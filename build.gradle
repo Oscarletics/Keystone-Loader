@@ -1,0 +1,23 @@
+allprojects {
+    group = 'dev.keystone'
+    version = '0.1.0-SNAPSHOT'
+    repositories { mavenCentral() }
+}
+subprojects {
+    apply plugin: 'java-library'
+    java { withJavadocJar(); withSourcesJar() }
+    tasks.withType(JavaCompile).configureEach {
+        options.release = 8
+        options.encoding = 'UTF-8'
+        options.compilerArgs += ['-Xlint:all,-options']
+    }
+    tasks.withType(Javadoc).configureEach { options.addStringOption('Xdoclint:all,-missing', '-quiet') }
+    dependencies {
+        testImplementation platform('org.junit:junit-bom:5.10.3')
+        testImplementation 'org.junit.jupiter:junit-jupiter'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    }
+    test { useJUnitPlatform(); testLogging { events 'failed'; exceptionFormat 'full' } }
+}
+// Tests may use modern Java; only shipped code is held to Java 8.
+subprojects { tasks.named('compileTestJava') { options.release = 17 } }
