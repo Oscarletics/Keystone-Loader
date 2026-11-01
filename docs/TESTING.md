@@ -38,10 +38,10 @@ Expect missing textures/models/names
 Please send `logs/latest.log` from the instance if launch fails.
 
 ## Installer (official launcher, Prism, server)
-* `keystone-installer-<v>.jar`: any OS, Java 8+; double-click it.
-* `Keystone-Installer-<v>-windows-x64.zip` (Windows): unzip it and run `Keystone Installer\Keystone Installer.exe`. No Java needed; a Java 21 runtime is bundled.
+* **Windows:** `Keystone-Installer-<v>.exe`. It's one file and needs no Java; a Java 21 runtime is built in.
+* **macOS / Linux / Windows with Java:** `keystone-installer-<v>.jar`. This is a universal jar: Java 8+, FlatLaf included, double-click it or run `java -jar`.
 
-Build both with `./gradlew :keystone-installer:assemble` (jar in `build/libs/`, zip in `build/distributions/`).
+Build both with `./gradlew :keystone-installer:assemble` (exe in `build/distributions/`, jar in `build/libs/`).
 
 The installer has light and dark themes, **Client** (Minecraft Launcher / Prism instance / Prism zip) and **Server** tabs, and a Minecraft version list.
 It finds the launcher folders itself (or use Browse), warns if Java 25 isn't found, and can add the Glow Berries example mod.
@@ -76,22 +76,28 @@ set `eula=true` in `eula.txt`, then start it again. It includes Glow Berries in 
 | Server zip: start, accept EULA, start again | server downloaded, Glow Berries initialized, `Done`, "Server started … with 1 Keystone mod(s)" |
 | `--example` on every target | `glowberries.jar` in `mods/` (also in the Prism zip) |
 | GUI under Xvfb | light and dark themes, both tabs, success page (screenshots above) |
-| Windows zip | see below; **not run on Windows yet** |
+| Windows exe | see below; **not run on Windows yet** (no Windows or Wine on the box) |
+| Universal jar | all 340 classes are Java 8 (major 52); FlatLaf's 5 Java 9 classes are under `META-INF/versions` (Multi-Release); FlatLaf natives for Windows, macOS and Linux included |
 
-### Windows build (no Launch4j)
-The Launch4j `.exe` was flagged by 3 antivirus engines on VirusTotal (Google, Sophos). That's a known Launch4j false positive, so it's gone.
-Now the build uses the same layout as `jpackage --type app-image`:
-* the stock OpenJDK `jpackageapplauncherw.exe` launcher, from the Windows Temurin 21 `jdk.jpackage.jmod`
-* `app/Keystone Installer.cfg` and the jar
-* a `runtime/` made by jlink from the Windows jmods (about 51 MB)
+### Windows exe (single file, no Launch4j, no packer)
+The Launch4j `.exe` was flagged by 3 antivirus engines on VirusTotal (Google, Sophos), a known Launch4j false positive, so it's gone.
+The new exe is a small Go launcher (`keystone-installer/src/windows/launcher/main.go`), cross-compiled on Linux.
+Inside it, a plain zip (Go `embed`, in the `.data` section, no overlay) holds:
+* a Java 21 runtime, jlinked from the Temurin Windows jmods with `--strip-debug --no-header-files --no-man-pages`
+* the installer jar
 
-The Windows JDK is downloaded once into `keystone-installer/.cache/`. The icon and version info are set with the `resedit` npm package (Node needed).
-There's no packing or obfuscation.
+On first start it unpacks this to `%LOCALAPPDATA%\Keystone\installer\<hash>` (once per build; folders left by older builds are removed), then runs `runtime\bin\javaw.exe -jar app\keystone-installer.jar`.
+If something fails, it shows a message box.
 
-PE check (pefile): x64, GUI subsystem, standard sections (`.text .rdata .data .pdata .fptable .rsrc .reloc`), checksum valid.
-It has an icon (7 sizes), a manifest, and version info: FileDescription "Keystone Installer", ProductName "Keystone", version 0.1.0-SNAPSHOT.
-It isn't code-signed. It hasn't been rescanned on VirusTotal (no API key on the box), so upload the zip/exe before release.
-An `.msi`/setup `.exe` isn't built yet: that needs WiX or Inno Setup, which need Windows or Wine, and Wine can't be installed on the box.
+The icon, version info and manifest (`asInvoker`, long paths) are set with the `resedit` npm package. Building needs Go 1.22+ and Node; the Windows JDK is downloaded once into `.cache/`.
+The build is reproducible: two clean builds give the same SHA-256 (jlink's timestamps in `java.exe`/`javaw.exe` are pinned).
+
+PE check (pefile):
+* x64, GUI subsystem, ASLR/DEP/high-entropy VA, valid checksum, and it imports only `kernel32.dll`.
+* An icon (7 sizes), version info ("Keystone Installer", 0.1.0-SNAPSHOT) and a manifest.
+* The `.data` section has entropy 8.0 because it holds the zipped runtime. It's a standard zip, not a packer: nothing decrypts or modifies code in memory.
+
+It isn't code-signed. It hasn't been rescanned on VirusTotal (no API key on the box), so upload it before announcing a release.
 
 ## Mods screen, branding and error screen
 The title screen has a **Mods** button (the Realms button is split in two) and a "Keystone <v> (N mods)" line above the version.

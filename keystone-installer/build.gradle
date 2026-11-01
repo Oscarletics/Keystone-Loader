@@ -25,15 +25,16 @@ tasks.named('jar') {
     manifest { attributes('Main-Class': 'dev.keystone.installer.Main', 'Multi-Release': 'true', 'Implementation-Title': 'Keystone Installer') }
 }
 
-// Windows app (jpackage layout, built on any OS without Wine):
-//   build/distributions/Keystone-Installer-<v>-windows-x64.zip  ->  Keystone Installer/Keystone Installer.exe + app/ + runtime/
-// The launcher is the stock jpackage launcher from a Temurin Windows JDK; the runtime is jlinked from that JDK's jmods with a
-// host JDK of the exact same version. Icon + version info are set with resedit (plain PE resource edit, no packer).
+// Windows: ONE file, build/distributions/Keystone-Installer-<v>.exe (no Wine, no Launch4j, no packer).
+// A small Go launcher (src/windows/launcher) embeds a plain zip with a jlinked Java runtime + the installer jar; on first
+// start it unpacks it to %LOCALAPPDATA%\\Keystone\\installer\\<hash> and runs javaw -jar. The runtime is jlinked from a
+// Temurin Windows JDK's jmods with a host JDK of the same version. Icon, version info and manifest are set with resedit.
+// Needs Go 1.22+ and Node on the build machine.
 def winFeature = (findProperty('keystone.winJdkFeature') ?: '21') as String
 def jdkCache = rootProject.file(".cache/jdk-${winFeature}")
 def adoptium = { String os, String type -> "https://api.adoptium.net/v3/binary/latest/${winFeature}/ga/${os}/x64/jdk/hotspot/normal/eclipse" }
 def fetchJdks = tasks.register('fetchWindowsJdks') {
-    description = "Downloads Temurin ${winFeature} for Windows (jmods + launcher) and for this host (jlink)"
+    description = "Downloads Temurin ${winFeature} for Windows (jmods) and for this host (jlink)"
     outputs.dir(jdkCache)
     onlyIf { !new File(jdkCache, 'ok').exists() }
     doLast {
@@ -49,48 +50,58 @@ def fetchJdks = tasks.register('fetchWindowsJdks') {
         new File(jdkCache, 'ok').text = 'ok'
     }
 }
-tasks.register('windowsApp') {
+tasks.register('windowsExe') {
     group = 'build'
-    description = 'Builds the Windows app folder + zip (Keystone Installer.exe with its own Java runtime)'
+    description = 'Builds the single-file Windows installer exe (with its own Java runtime)'
     dependsOn tasks.named('jar'), fetchJdks
     def ver = project.version.toString()
     def numeric = (ver =~ /^(\d+\.\d+\.\d+)/)[0][1]
     def out = layout.buildDirectory.dir('windows').get().asFile
-    def zip = layout.buildDirectory.file("distributions/Keystone-Installer-${ver}-windows-x64.zip").get().asFile
+    def exe = layout.buildDirectory.file("distributions/Keystone-Installer-${ver}.exe").get().asFile
     def jarFile = tasks.named('jar').get().archiveFile.get().asFile
     def execOps = project.services.get(org.gradle.process.ExecOperations)
     def winSrc = file('src/windows')
-    inputs.file(jarFile); inputs.dir(winSrc); outputs.file(zip)
+    inputs.file(jarFile); inputs.dir(winSrc); outputs.file(exe)
     doLast {
         def find = { String name -> def d = new File(jdkCache, name); def kids = d.listFiles().findAll { it.isDirectory() }; def h = kids[0]; new File(h, 'Contents/Home').isDirectory() ? new File(h, 'Contents/Home') : h }
         def winJdk = find('windows'), hostJdk = find('host')
-        def app = new File(out, 'Keystone Installer')
+        def stage = new File(out, 'payload')
         project.delete(out)
+        // runtime stored uncompressed inside; the payload zip compresses it once (smaller exe than double compression)
         execOps.exec { commandLine new File(hostJdk, 'bin/jlink').path, '--module-path', new File(winJdk, 'jmods').path,
-                '--add-modules', 'java.base,java.desktop,java.logging,java.naming,java.prefs,jdk.crypto.ec,jdk.crypto.cryptoki,jdk.charsets,jdk.zipfs,jdk.accessibility,jdk.localedata',
-                '--include-locales', 'en', '--strip-debug', '--no-header-files', '--no-man-pages', '--compress', 'zip-6', '--output', new File(app, 'runtime').path }
-        // jmod files are zip files with a 4-byte "JM" header
-        def jmod = new File(winJdk, 'jmods/jdk.jpackage.jmod').bytes
-        def tmpZip = new File(out, 'jpackage.zip'); tmpZip.bytes = jmod[4..-1] as byte[]
-        project.copy { from(project.zipTree(tmpZip)) { include 'classes/jdk/jpackage/internal/resources/jpackageapplauncherw.exe' }; into out; eachFile { it.path = 'Keystone Installer.exe' } }
-        tmpZip.delete()
-        project.copy { from new File(out, 'Keystone Installer.exe'); into app }
-        project.copy { from jarFile; into new File(app, 'app'); rename { 'keystone-installer.jar' } }
-        new File(app, 'app/Keystone Installer.cfg').text = "[Application]\r\napp.classpath=\$APPDIR\\keystone-installer.jar\r\napp.mainclass=dev.keystone.installer.Main\r\n\r\n[JavaOptions]\r\njava-options=-Djpackage.app-version=${numeric}\r\n"
-        project.copy { from(rootProject.file('LICENSE')); into app; rename { 'LICENSE.txt' } }
+                '--add-modules', 'java.base,java.desktop,java.logging,java.naming,java.prefs,jdk.crypto.ec,jdk.crypto.cryptoki,jdk.charsets,jdk.zipfs,jdk.accessibility',
+                '--strip-debug', '--no-header-files', '--no-man-pages', '--compress', 'zip-0', '--output', new File(stage, 'runtime').path }
+        // jlink stamps the current time into the launcher exes; drop the tools we don't need and pin the PE timestamp
+        // (and its now-stale checksum, optional for user-mode exes) so the build is reproducible
+        def bin = new File(stage, 'runtime/bin')
+        ['jabswitch', 'jaccessinspector', 'jaccesswalker', 'keytool', 'kinit', 'klist', 'ktab', 'jrunscript'].each { new File(bin, "${it}.exe").delete() }
+        ['java.exe', 'javaw.exe'].each { n ->
+            def f = new File(bin, n); def b = f.bytes
+            def pe = java.nio.ByteBuffer.wrap(b).order(java.nio.ByteOrder.LITTLE_ENDIAN).getInt(0x3c)
+            [pe + 8, pe + 88].each { o -> (0..3).each { b[o + it] = 0 as byte } }
+            f.bytes = b
+        }
+        project.copy { from jarFile; into new File(stage, 'app'); rename { 'keystone-installer.jar' } }
+        project.copy { from(rootProject.file('LICENSE')); into stage; rename { 'LICENSE.txt' } }
+        // Go module in build/, payload.zip next to main.go (go:embed); fixed timestamps keep it reproducible
+        def go = new File(out, 'launcher')
+        project.copy { from(new File(winSrc, 'launcher')) { exclude 'payload.zip' }; into go }
+        project.ant.zip(destfile: new File(go, 'payload.zip').path, level: 9, modificationtime: '2000-01-01T00:00:00Z') { zipfileset(dir: stage.path) }
+        def raw = new File(out, 'launcher.exe')
+        execOps.exec { workingDir go; environment GOOS: 'windows', GOARCH: 'amd64', CGO_ENABLED: '0', GOFLAGS: '-mod=mod'
+            commandLine 'go', 'build', '-trimpath', '-buildvcs=false', '-ldflags', '-s -w -H windowsgui -buildid=', '-o', raw.path, '.' }
         def tools = layout.buildDirectory.dir('pe-tools').get().asFile
         if (!new File(tools, 'node_modules/resedit').isDirectory()) {
             project.copy { from(winSrc) { include 'package.json' }; into tools }
             execOps.exec { workingDir tools; commandLine 'npm', 'install', '--silent', '--no-audit', '--no-fund' }
         }
         project.copy { from(winSrc) { include 'set-resources.mjs' }; into tools }
-        execOps.exec { workingDir tools; commandLine 'node', 'set-resources.mjs', new File(app, 'Keystone Installer.exe').path, new File(winSrc, 'keystone.ico').path, numeric, ver }
-        project.delete(new File(out, 'Keystone Installer.exe'))
-        zip.parentFile.mkdirs(); zip.delete()
-        project.ant.zip(destfile: zip.path) { zipfileset(dir: out.path) }
+        execOps.exec { workingDir tools; commandLine 'node', 'set-resources.mjs', raw.path, new File(winSrc, 'keystone.ico').path, numeric, ver, new File(winSrc, 'keystone.manifest').path }
+        exe.parentFile.mkdirs(); exe.delete()
+        java.nio.file.Files.copy(raw.toPath(), exe.toPath())
     }
 }
-tasks.named('assemble') { dependsOn 'windowsApp' }
+tasks.named('assemble') { dependsOn 'windowsExe' }
 
 // Dedicated-server package: build/distributions/Keystone-<mc>-server.zip (start.sh / start.bat fetch the server from Mojang on first run)
 tasks.register('serverZip', Zip) {

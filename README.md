@@ -2,7 +2,7 @@
 
 A new Minecraft mod loader, built from scratch. **One mod jar runs on every game version the loader supports** (target: 1.12.2 → 1.21.x), mods can be written in **Java or Python**, and existing **Forge/NeoForge mods** can run in a compatibility mode.
 
-> Status: **Phase 1 and Phase 2 done (Minecraft 26.3)**: stable API, manifest and `keystone-check`; loader with Mixin, networking and a mod handshake; client and dedicated server; Mods screen, error screens and crash reports; installer (GUI, CLI, Windows app zip) for the Minecraft Launcher, Prism and servers; Gradle plugin `dev.keystone.mod`, a mod template and the [first mod guide](docs/FIRST_MOD.md). Next: phase 3 (1.21.1 and 1.20.1 adapters).
+> Status: **Phase 1 and Phase 2 done (Minecraft 26.3)**: stable API, manifest and `keystone-check`; loader with Mixin, networking and a mod handshake; client and dedicated server; Mods screen, error screens and crash reports; installer (GUI, CLI, single-file Windows .exe, universal jar) for the Minecraft Launcher, Prism and servers; Gradle plugin `dev.keystone.mod`, a mod template and the [first mod guide](docs/FIRST_MOD.md). Next: phase 3 (1.21.1 and 1.20.1 adapters).
 
 ## Repository layout
 | Path | What |
