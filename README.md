@@ -132,7 +132,7 @@ Details and risks are in [docs/ROADMAP.md](docs/ROADMAP.md).
 - The API isn't complete yet: there's no GUI, rendering or worldgen API, so use Mixins for those.
 - Python mods and Forge/NeoForge/Fabric loading aren't implemented yet (phases 4 and 5).
 - Artifacts aren't on a public Maven repository; modders use `publishToMavenLocal`.
-- The Windows installer is **not code-signed**, so SmartScreen or antivirus reputation checks may warn about it. It has been tested under Wine but not yet on real Windows.
+- The Windows installer is **not code-signed**. It works on real Windows (tested by creating a Prism zip), but Norton flags it as an unsigned, little-known app, and SmartScreen may warn too.
 - Servers with Keystone content refuse vanilla clients (by design, with a clear message).
 - Everything is `0.1.0-SNAPSHOT`, and the API can still change before 1.0.
 
