@@ -1,0 +1,129 @@
+package dev.keystone.loader.compat;
+
+import dev.keystone.loader.KeystoneLoader;
+import dev.keystone.loader.remap.GameRemapper;
+import dev.keystone.loader.transform.KeystoneClassLoader;
+
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import java.util.zip.ZipFile;
+
+/** Glue between the launcher, the converter and the adapter's compatibility runtimes. */
+public final class CompatSupport {
+    private static final List<ConvertedMod> all = new ArrayList<ConvertedMod>();
+    private static final Map<String, CompatRuntime> runtimes = new HashMap<String, CompatRuntime>();
+    private static ClassLoader loader;
+
+    private CompatSupport() {}
+
+    /**
+     * @param mc game version
+     * @param side client or server
+     * @param classpath game jar (Mojang names), libraries, adapter
+     * @param adapter the adapter jar
+     * @return a converter (mappings load lazily, only if a mod needs them)
+     */
+    public static ModConverter converter(String mc, String side, List<File> classpath, File adapter) {
+        File cache = GameRemapper.cacheDir();
+        final NameMap[] im = new NameMap[1], srg = new NameMap[1];
+        final boolean[] srgDone = new boolean[1];
+        return new ModConverter(mc, side, cache, new CompatIndex(mc, classpath, adapter),
+                () -> { if (im[0] == null) im[0] = Mappings.intermediary(mc, side, cache); return im[0]; },
+                () -> { if (!srgDone[0]) { srg[0] = Mappings.srg(mc, side, cache); srgDone[0] = true; } return srg[0]; });
+    }
+
+    /** @param m a converted mod (any status), recorded for the report */
+    public static synchronized void record(ConvertedMod m) { all.add(m); }
+
+    /** @return every jar the converter looked at, including blocked ones */
+    public static synchronized List<ConvertedMod> converted() { return Collections.unmodifiableList(new ArrayList<ConvertedMod>(all)); }
+
+    /** @return converted mods that will load */
+    public static synchronized List<ConvertedMod> loaded() {
+        List<ConvertedMod> r = new ArrayList<ConvertedMod>();
+        for (ConvertedMod m : all) if (m.jar != null && (m.status == ConvertedMod.Status.CONVERTED || m.status == ConvertedMod.Status.WARNINGS)) r.add(m);
+        return r;
+    }
+
+    /**
+     * Prepares class loading for converted mods: access wideners/transformers and MixinExtras.
+     * @param l the game class loader
+     */
+    public static void setup(KeystoneClassLoader l) {
+        loader = l;
+        AccessRules rules = new AccessRules();
+        for (ConvertedMod m : loaded()) for (String f : m.accessFiles) {
+            try (ZipFile z = new ZipFile(m.jar)) {
+                if (z.getEntry(f) == null) continue;
+                try (InputStream in = z.getInputStream(z.getEntry(f))) { rules.add(new String(dev.keystone.loader.remap.JarRemapper.readAll(in), StandardCharsets.UTF_8), f); }
+            } catch (IOException e) { KeystoneLoader.logError("Could not read " + f + " from " + m.jar + ": " + e); }
+        }
+        if (rules.size() > 0) { l.addTransformer(rules); KeystoneLoader.log("Access wideners/transformers: " + rules.size() + " rule(s)"); }
+    }
+
+    /** @param m mod @param client running side @return Mixin configs of a converted mod for this side */
+    public static List<String> mixins(ConvertedMod m, boolean client) {
+        List<String> r = new ArrayList<String>();
+        for (String c : m.mixins) {
+            int at = c.indexOf('@');
+            if (at < 0) r.add(c);
+            else if (c.substring(at + 1).equals(client ? "client" : "server")) r.add(c.substring(0, at));
+        }
+        return r;
+    }
+
+    /**
+     * Runs a phase for every converted mod. Errors are reported like native mod failures.
+     * @param phase main, client or server
+     */
+    public static void runPhase(String phase) {
+        List<ConvertedMod> mods = loaded();
+        if (mods.isEmpty()) return;
+        if (runtimes.isEmpty()) for (CompatRuntime r : ServiceLoader.load(CompatRuntime.class, loader)) runtimes.put(r.loader(), r);
+        Set<CompatRuntime> used = new LinkedHashSet<CompatRuntime>();
+        for (ConvertedMod m : mods) {
+            CompatRuntime r = runtimes.get(m.loader.equals("library") ? "fabric" : m.loader);
+            if (r == null) {
+                if (phase.equals("main")) KeystoneLoader.logError(m.name + ": this Keystone build has no " + m.loader + " compatibility layer for Minecraft " + KeystoneLoader.gameVersion());
+                continue;
+            }
+            used.add(r);
+            try {
+                long t = System.nanoTime();
+                r.init(m, phase);
+                long ms = (System.nanoTime() - t) / 1000000;
+                if (ms > 0 || phase.equals("main")) KeystoneLoader.log("Compat: " + m.name + " (" + m.loader + ") " + phase + " phase done in " + ms + " ms");
+            } catch (Throwable t) {
+                KeystoneLoader.compatFailure(m.id, m.name, m.version, phase.equals("main") ? "initialize" : "initialize (" + phase + ")", t);
+            }
+        }
+        for (CompatRuntime r : used) try { r.afterPhase(phase); } catch (Throwable t) { KeystoneLoader.logError("Compat " + r.loader() + " " + phase + ": " + t); }
+    }
+
+    /** @return the report text (also written to {@code logs/keystone-compat.txt}) */
+    public static String report() {
+        StringBuilder b = new StringBuilder("Keystone compatibility report (Minecraft " + KeystoneLoader.gameVersion() + ")\n");
+        for (ConvertedMod m : converted()) {
+            b.append("\n* ").append(m.summary()).append('\n');
+            if (!m.reason.isEmpty() && m.status != ConvertedMod.Status.BLOCKED && m.status != ConvertedMod.Status.SKIPPED) b.append("    ").append(m.reason).append('\n');
+            for (String w : m.warnings) b.append("    warning: ").append(w).append('\n');
+            int n = 0;
+            for (String u : m.unmappable) { if (n++ == 40) { b.append("    ... ").append(m.unmappable.size() - 40).append(" more\n"); break; } b.append("    unresolved: ").append(u).append('\n'); }
+            for (ConvertedMod x : m.nested) b.append("    nested: ").append(x.summary()).append('\n');
+        }
+        return b.toString();
+    }
+
+    /** Writes {@code logs/keystone-compat.txt} and logs one line per mod. */
+    public static void writeReport() {
+        if (converted().isEmpty()) return;
+        for (ConvertedMod m : converted()) KeystoneLoader.log("Compat: " + m.summary());
+        File f = new File("logs/keystone-compat.txt");
+        try {
+            f.getParentFile().mkdirs();
+            java.nio.file.Files.write(f.toPath(), report().getBytes(StandardCharsets.UTF_8));
+            KeystoneLoader.log("Compatibility report: " + f.getPath());
+        } catch (IOException e) { KeystoneLoader.logError("Could not write " + f + ": " + e); }
+    }
+}

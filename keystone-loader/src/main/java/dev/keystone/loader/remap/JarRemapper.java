@@ -138,7 +138,8 @@ public final class JarRemapper extends Remapper {
         jo.closeEntry();
     }
 
-    static byte[] readAll(InputStream in) throws IOException {
+    /** @param in stream @return all its bytes @throws IOException on read failure */
+    public static byte[] readAll(InputStream in) throws IOException {
         ByteArrayOutputStream b = new ByteArrayOutputStream();
         byte[] buf = new byte[65536];
         int k;

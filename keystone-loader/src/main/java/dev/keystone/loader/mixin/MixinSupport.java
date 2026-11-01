@@ -36,7 +36,10 @@ public final class MixinSupport {
             if (m.mixins() != null) configs.add(m.mixins());
             for (DirectModule d : m.direct()) if (d.mixins() != null && d.appliesTo(gameVersion)) configs.add(d.mixins());
         }
+        for (dev.keystone.loader.compat.ConvertedMod c : dev.keystone.loader.compat.CompatSupport.loaded())
+            configs.addAll(dev.keystone.loader.compat.CompatSupport.mixins(c, client));
         MixinBootstrap.init();
+        com.llamalad7.mixinextras.MixinExtrasBootstrap.init();
         for (String cfg : configs) {
             if (loader.getResource(cfg) == null) throw new IllegalStateException("Mixin config '" + cfg + "' is missing from the mod jar");
             Mixins.addConfiguration(cfg);

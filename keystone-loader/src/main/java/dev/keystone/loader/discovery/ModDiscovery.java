@@ -57,11 +57,34 @@ public final class ModDiscovery {
      * @throws IOException on read failure
      */
     public static Result scan(File modsDir, String gameVersion, String apiVersion, Set<String> modules) throws IOException {
+        return scan(modsDir, gameVersion, apiVersion, modules, null);
+    }
+
+    /**
+     * Like {@link #scan(File, String, String, Set)}, converting Fabric/Forge/NeoForge jars first.
+     * @param modsDir folder to scan
+     * @param gameVersion running Minecraft version
+     * @param apiVersion Keystone API version
+     * @param modules API modules the adapter provides
+     * @param converter converts a foreign jar (may be null: foreign jars are skipped with a warning)
+     * @return result
+     * @throws IOException on read failure
+     */
+    public static Result scan(File modsDir, String gameVersion, String apiVersion, Set<String> modules,
+                              java.util.function.Function<File, dev.keystone.loader.compat.ConvertedMod> converter) throws IOException {
         Result r = new Result();
         if (!modsDir.isDirectory() && !modsDir.mkdirs()) throw new IOException("Cannot create " + modsDir);
-        File[] files = modsDir.listFiles((d, n) -> n.endsWith(".jar"));
-        if (files == null) return r;
-        Arrays.sort(files);
+        File[] listed = modsDir.listFiles((d, n) -> n.endsWith(".jar"));
+        if (listed == null) return r;
+        Arrays.sort(listed);
+        List<File> files = new ArrayList<File>();
+        for (File f : listed) {
+            if (converter != null && dev.keystone.loader.compat.ModConverter.detect(f) != null) {
+                dev.keystone.loader.compat.ConvertedMod c = converter.apply(f);
+                dev.keystone.loader.compat.CompatSupport.record(c);
+                addConverted(c, files, r);
+            } else files.add(f);
+        }
         Map<String, ModManifest> byId = new LinkedHashMap<String, ModManifest>();
         Map<String, File> jarOf = new HashMap<String, File>();
         for (File f : files) {
@@ -95,5 +118,18 @@ public final class ModDiscovery {
             if (o.canLoad()) r.mods.add(new Candidate(jarOf.get(m.id()), m, o));
         }
         return r;
+    }
+
+    private static void addConverted(dev.keystone.loader.compat.ConvertedMod c, List<File> files, Result r) {
+        switch (c.status) {
+            case CONVERTED: case WARNINGS:
+                files.add(c.jar);
+                for (dev.keystone.loader.compat.ConvertedMod n : c.nested) addConverted(n, files, r);
+                if (c.status == dev.keystone.loader.compat.ConvertedMod.Status.WARNINGS && !c.library)
+                    r.warnings.add(c.source.getName() + " (" + c.loader + ") converted with " + (c.warnings.size() + c.unmappable.size()) + " warning(s); see logs/keystone-compat.txt.");
+                break;
+            case BLOCKED: r.warnings.add(c.source.getName() + " (" + c.loader + ") not loaded: " + c.reason); break;
+            default: break;
+        }
     }
 }

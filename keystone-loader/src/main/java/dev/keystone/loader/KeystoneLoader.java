@@ -65,6 +65,9 @@ public final class KeystoneLoader {
                 fail(m, "initialize", t);
             }
         }
+        dev.keystone.loader.compat.CompatSupport.runPhase("main");
+        if ("server".equals(System.getProperty("keystone.side"))) dev.keystone.loader.compat.CompatSupport.runPhase("server");
+        dev.keystone.loader.compat.CompatSupport.writeReport();
     }
 
     private static void runPython(ModDiscovery.Candidate c, String entry, ModContext ctx) throws Exception {
@@ -101,6 +104,7 @@ public final class KeystoneLoader {
                 fail(m, "initialize its client side", t);
             }
         }
+        dev.keystone.loader.compat.CompatSupport.runPhase("client");
     }
 
     /** @param msg message for the console (before the game's logger exists) */
@@ -135,10 +139,16 @@ public final class KeystoneLoader {
      */
     public static void addDiscoveryProblem(String what) { failures.add(new Failure("", "Mod loading", what, null)); }
 
-    private static void fail(ModManifest m, String phase, Throwable t) {
-        Failure f = new Failure(m.id(), m.name(), phase, t);
+    private static void fail(ModManifest m, String phase, Throwable t) { compatFailure(m.id(), m.name(), m.version(), phase, t); }
+
+    /**
+     * Records a mod failure (used for native and converted mods).
+     * @param id mod id @param name display name @param version version @param phase what failed @param t cause
+     */
+    public static void compatFailure(String id, String name, String version, String phase, Throwable t) {
+        Failure f = new Failure(id, name, phase, t);
         failures.add(f);
-        logError(m.name() + " (" + m.id() + " " + m.version() + ") " + f.reason());
+        logError(name + " (" + id + " " + version + ") " + f.reason());
         java.io.StringWriter sw = new java.io.StringWriter();
         t.printStackTrace(new java.io.PrintWriter(sw));
         logError(sw.toString());

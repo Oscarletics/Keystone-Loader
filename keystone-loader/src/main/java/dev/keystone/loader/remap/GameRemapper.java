@@ -61,6 +61,22 @@ public final class GameRemapper {
         return out;
     }
 
+    /** @return the Keystone cache folder ({@code -Dkeystone.cacheDir}, default {@code ~/.keystone/cache}) */
+    public static File cacheDir() { return new File(System.getProperty("keystone.cacheDir", new File(System.getProperty("user.home"), ".keystone/cache").getPath())); }
+
+    /**
+     * @param version Minecraft version
+     * @param side "client" or "server"
+     * @return Mojang's mappings file, downloaded (SHA-1 checked) if needed
+     * @throws IOException if it cannot be fetched
+     */
+    public static File mappings(String version, String side) throws IOException {
+        String local = System.getProperty("keystone.mappings");
+        File mappings = local != null ? new File(local) : new File(cacheDir(), "mappings/" + version + "-" + side + ".txt");
+        if (!mappings.isFile()) download(version, side, mappings);
+        return mappings;
+    }
+
     private static void download(String version, String side, File dest) throws IOException {
         String manifest = get(MANIFEST);
         Matcher v = Pattern.compile("\\{\"id\":\\s*\"" + Pattern.quote(version) + "\"[^}]*?\"url\":\\s*\"([^\"]+)\"").matcher(manifest);

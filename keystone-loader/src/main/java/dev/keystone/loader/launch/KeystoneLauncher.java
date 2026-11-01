@@ -43,6 +43,8 @@ public final class KeystoneLauncher {
         List<URL> hidden = new ArrayList<URL>();
         List<String> adapters = new ArrayList<String>();
         String adapter = null;
+        File adapterFile = null;
+        List<File> classpath = new ArrayList<File>();
         for (String p : cp.split(File.pathSeparator)) {
             if (p.isEmpty()) continue;
             File f = new File(p);
@@ -52,7 +54,7 @@ public final class KeystoneLauncher {
             if (supports != null) {
                 adapters.add(f.getName() + " (" + supports + ")");
                 if (!matches(supports, gameVersion) || adapter != null) { hidden.add(f.toURI().toURL()); continue; }
-                adapter = f.getName();
+                adapter = f.getName(); adapterFile = f;
             }
             // 1.20.x/1.21.x ship obfuscated: run a copy remapped to Mojang's names instead.
             String side = dev.keystone.loader.remap.GameRemapper.obfuscatedSide(f);
@@ -61,10 +63,20 @@ public final class KeystoneLauncher {
                 f = dev.keystone.loader.remap.GameRemapper.remapped(f, gameVersion, side);
             }
             urls.add(f.toURI().toURL());
+            classpath.add(f);
         }
         if (adapter == null) throw new IllegalStateException("No Keystone adapter supports Minecraft " + gameVersion + "; found: " + adapters);
 
-        ModDiscovery.Result mods = ModDiscovery.scan(modsDir, gameVersion, KeystoneLoader.API_VERSION, KeystoneLoader.DEFAULT_MODULES);
+        String side = mainClass.contains(".client.") ? "client" : "server";
+        System.setProperty("keystone.side", side);
+        // Fabric/Forge/NeoForge jars are converted (and cached) here; the converter only builds its indexes if one is found.
+        final File adapterJar = adapterFile;
+        final dev.keystone.loader.compat.ModConverter[] conv = new dev.keystone.loader.compat.ModConverter[1];
+        ModDiscovery.Result mods = ModDiscovery.scan(modsDir, gameVersion, KeystoneLoader.API_VERSION, KeystoneLoader.DEFAULT_MODULES,
+                Boolean.getBoolean("keystone.noCompat") ? null : jar -> {
+                    if (conv[0] == null) conv[0] = dev.keystone.loader.compat.CompatSupport.converter(gameVersion, side, classpath, adapterJar);
+                    return conv[0].convert(jar);
+                });
         for (File jar : mods.jars()) urls.add(jar.toURI().toURL());
 
         KeystoneClassLoader loader = new KeystoneClassLoader(urls.toArray(new URL[0]), KeystoneLauncher.class.getClassLoader());
@@ -77,6 +89,7 @@ public final class KeystoneLauncher {
             transformers.add(t.getClass().getSimpleName());
         }
         KeystoneLoader.setup(loader, gameVersion, mods);
+        dev.keystone.loader.compat.CompatSupport.setup(loader);
         KeystoneLoader.log("Keystone " + KeystoneLoader.VERSION + " starting Minecraft " + gameVersion + " (Java " + System.getProperty("java.version") + ") with adapter " + adapter);
         mods.printReport();
         boolean client = mainClass.contains(".client.");

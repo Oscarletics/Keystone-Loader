@@ -90,6 +90,19 @@ public final class ProguardMappings {
         return dims + d;
     }
 
+    /** @param obf obfuscated class @return Mojang name or null */
+    public String className(String obf) { return classes.get(obf); }
+    /** @param owner obf owner @param name obf name @param desc obf descriptor @return Mojang name or null */
+    public String methodName(String owner, String name, String desc) { Map<String, String> m = methods.get(owner); return m == null ? null : m.get(name + desc); }
+    /** @param owner obf owner @param name obf name @param desc obf descriptor @return Mojang name or null */
+    public String fieldName(String owner, String name, String desc) { Map<String, String> m = fields.get(owner); return m == null ? null : m.get(name + ":" + desc); }
+    /** @param owner obf owner @param name obf field name (field names are unique per class) @return Mojang name or null */
+    public String fieldNameAnyDesc(String owner, String name) {
+        Map<String, String> m = fields.get(owner);
+        if (m != null) for (Map.Entry<String, String> e : m.entrySet()) if (e.getKey().startsWith(name + ":")) return e.getValue();
+        return null;
+    }
+
     /** @return number of mapped classes */
     public int classCount() { return classes.size(); }
 }

@@ -1,0 +1,521 @@
+package dev.keystone.loader.compat;
+
+import dev.keystone.loader.KeystoneLoader;
+import org.objectweb.asm.*;
+import org.objectweb.asm.commons.ClassRemapper;
+import org.objectweb.asm.commons.Remapper;
+import org.objectweb.asm.tree.*;
+
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.*;
+import java.util.function.Supplier;
+import java.util.jar.*;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
+import java.util.zip.ZipInputStream;
+
+/**
+ * First-run conversion of Fabric, Forge and NeoForge mod jars (see docs/COMPAT.md):
+ * <ol>
+ *   <li><b>Scan</b> the jar and detect its loader from {@code fabric.mod.json}, {@code META-INF/neoforge.mods.toml} or {@code META-INF/mods.toml}.</li>
+ *   <li><b>Check</b> the declared Minecraft range: converted mods stay tied to their original game version.</li>
+ *   <li><b>Remap</b> intermediary (Fabric) or SRG (Forge 1.20.1) names to Mojang's, in bytecode, refmaps, access wideners and transformers.</li>
+ *   <li><b>Rewrite</b> calls the compatibility layer implements differently (NeoForge/Forge {@code addListener(Consumer)} gets its event type).</li>
+ *   <li><b>Analyse</b> every reference against the game jar and Keystone's compatibility classes and list what can't be resolved.</li>
+ *   <li><b>Cache</b> the converted jar in {@code ~/.keystone/cache/converted}, keyed by the jar's SHA-256, game version and converter version.</li>
+ * </ol>
+ */
+public final class ModConverter {
+    /** Bump when the output format or rewrite rules change: invalidates the cache. */
+    public static final int FORMAT = 3;
+    static final String[] SHIM_PREFIXES = {"net/fabricmc/", "net/neoforged/", "net/minecraftforge/"};
+    /** Fabric API / loader mod ids that Keystone's compatibility layer stands in for. */
+    static final Set<String> PROVIDED_IDS = new HashSet<String>(Arrays.asList("minecraft", "java", "fabricloader", "fabric", "fabric-api",
+            "fabric-api-base", "forge", "neoforge", "mixinextras", "fabric-language-java"));
+
+    private final String mc, side;
+    private final File cacheDir;
+    private final CompatIndex index;
+    private final Supplier<NameMap> intermediary, srg;
+    private final String shimKey;
+
+    /**
+     * @param mc running game version
+     * @param side "client" or "server"
+     * @param cacheDir Keystone cache root
+     * @param index classes provided by the game and the compatibility layer
+     * @param intermediary lazily loads intermediary to Mojang names (Fabric on 1.20.x/1.21.x)
+     * @param srg lazily loads SRG to Mojang names (Forge 1.20.1), may return null when unsupported
+     */
+    public ModConverter(String mc, String side, File cacheDir, CompatIndex index, Supplier<NameMap> intermediary, Supplier<NameMap> srg) {
+        this.mc = mc; this.side = side; this.cacheDir = new File(cacheDir, "converted"); this.index = index;
+        this.intermediary = intermediary; this.srg = srg; this.shimKey = index.fingerprint();
+    }
+
+    /** @param jar a jar @return "fabric", "neoforge", "forge" or null */
+    public static String detect(File jar) {
+        try (ZipFile z = new ZipFile(jar)) { return detect(z); } catch (IOException e) { return null; }
+    }
+
+    /** @param zip jar @return "fabric", "forge", "neoforge", or null for Keystone mods and unknown jars */
+    public static String detect(ZipFile zip) {
+        if (zip.getEntry("keystone.mod.json") != null) return null; // native (or multi-loader with a Keystone manifest)
+        if (zip.getEntry("fabric.mod.json") != null) return "fabric";
+        if (zip.getEntry("META-INF/neoforge.mods.toml") != null) return "neoforge";
+        if (zip.getEntry("META-INF/mods.toml") != null) return "forge";
+        return null;
+    }
+
+    /**
+     * Converts (or loads from the cache) one mod jar.
+     * @param jar the mod as downloaded
+     * @return the result; never null (problems become BLOCKED)
+     */
+    public ConvertedMod convert(File jar) {
+        try {
+            String key = sha256(jar).substring(0, 24) + "-" + mc + "-" + side + "-f" + FORMAT + "-" + shimKey;
+            File out = new File(cacheDir, key + ".jar"), meta = new File(cacheDir, key + ".properties");
+            if (meta.isFile()) {
+                Properties p = new Properties();
+                try (InputStream in = new FileInputStream(meta)) { p.load(in); }
+                ConvertedMod m = ConvertedMod.fromProperties(p, jar, out.isFile() ? out : null);
+                loadNested(m, p, jar);
+                return m;
+            }
+            long t = System.currentTimeMillis();
+            ConvertedMod m;
+            try (ZipFile z = new ZipFile(jar)) { m = convert(jar, readAll(z), key, false); }
+            save(m, meta);
+            KeystoneLoader.log("Converted " + jar.getName() + " in " + (System.currentTimeMillis() - t) + " ms: " + m.summary());
+            return m;
+        } catch (Throwable e) {
+            ConvertedMod m = new ConvertedMod();
+            m.loader = "unknown"; m.originalId = m.id = jar.getName(); m.name = jar.getName(); m.version = "?"; m.source = jar;
+            m.status = ConvertedMod.Status.BLOCKED; m.reason = "conversion failed: " + e;
+            KeystoneLoader.logError("Could not convert " + jar.getName() + ": " + e);
+            return m;
+        }
+    }
+
+    private void save(ConvertedMod m, File meta) throws IOException {
+        meta.getParentFile().mkdirs();
+        Properties p = m.toProperties();
+        for (int i = 0; i < m.nested.size(); i++) {
+            ConvertedMod n = m.nested.get(i);
+            p.setProperty("nested." + i, n.jar == null ? "" : n.jar.getName());
+            File nm = new File(cacheDir, (n.jar == null ? m.id + "-nested-" + i : n.jar.getName().replace(".jar", "")) + ".properties");
+            try (OutputStream o = new FileOutputStream(nm)) { n.toProperties().store(o, "nested in " + m.source.getName()); }
+            p.setProperty("nestedMeta." + i, nm.getName());
+        }
+        File tmp = new File(meta.getPath() + ".tmp");
+        try (OutputStream o = new FileOutputStream(tmp)) { p.store(o, "Keystone conversion of " + m.source.getName()); }
+        if (!tmp.renameTo(meta)) { meta.delete(); tmp.renameTo(meta); }
+    }
+
+    private void loadNested(ConvertedMod m, Properties p, File source) throws IOException {
+        for (int i = 0; p.getProperty("nestedMeta." + i) != null; i++) {
+            Properties np = new Properties();
+            try (InputStream in = new FileInputStream(new File(cacheDir, p.getProperty("nestedMeta." + i)))) { np.load(in); }
+            String jn = p.getProperty("nested." + i, "");
+            File nj = jn.isEmpty() ? null : new File(cacheDir, jn);
+            m.nested.add(ConvertedMod.fromProperties(np, source, nj != null && nj.isFile() ? nj : null));
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
+
+    @SuppressWarnings("unchecked")
+    private ConvertedMod convert(File source, Map<String, byte[]> files, String key, boolean library) throws IOException {
+        ConvertedMod m = new ConvertedMod();
+        m.source = source; m.library = library;
+        m.loader = files.containsKey("fabric.mod.json") ? "fabric" : files.containsKey("META-INF/neoforge.mods.toml") ? "neoforge"
+                : files.containsKey("META-INF/mods.toml") ? "forge" : "library";
+        List<String> nestedJars = new ArrayList<String>();
+        String mcRange = null;
+        if (m.loader.equals("fabric")) mcRange = readFabric(m, files, nestedJars);
+        else if (m.loader.equals("forge") || m.loader.equals("neoforge")) mcRange = readForge(m, files, nestedJars);
+        else { m.originalId = source.getName().replace(".jar", ""); m.name = m.originalId; m.version = "library"; }
+        m.id = sanitize(m.originalId);
+        if (mcRange != null) {
+            m.builtFor = mcRange;
+            if (!CompatVersions.matches(m.loader, mcRange, mc)) {
+                m.status = ConvertedMod.Status.BLOCKED;
+                m.reason = "built for Minecraft " + mcRange + ", but this is " + mc + ". Converted mods only run on the version they were made for.";
+                return m;
+            }
+        }
+        if (m.status == ConvertedMod.Status.BLOCKED || m.status == ConvertedMod.Status.SKIPPED) return m;
+
+        // Pick the name translation.
+        NameMap names = NameMap.identity();
+        boolean obfGame = mc.startsWith("1.");
+        if (m.loader.equals("fabric") && obfGame) names = intermediary.get();
+        else if (m.loader.equals("forge")) {
+            names = srg.get();
+            if (names == null) { m.status = ConvertedMod.Status.BLOCKED; m.reason = "Forge mods are supported on 1.20.1 only"; return m; }
+        } else if (m.loader.equals("neoforge") && mc.startsWith("1.20")) {
+            m.status = ConvertedMod.Status.BLOCKED; m.reason = "NeoForge mods are supported on 1.21.1 only"; return m;
+        }
+
+        // Mod classes defined in this jar (they are not "missing" references).
+        Set<String> own = new HashSet<String>();
+        for (String n : files.keySet()) if (n.endsWith(".class")) own.add(n.substring(0, n.length() - 6));
+        Analysis an = new Analysis(own);
+
+        Map<String, byte[]> out = new LinkedHashMap<String, byte[]>();
+        Set<String> refmaps = new HashSet<String>();
+        for (String mx : m.mixins) {
+            byte[] b = files.get(mx.split("@")[0]);
+            if (b == null) { m.warnings.add("Mixin config " + mx + " is missing from the jar"); continue; }
+            Object cfg = MiniJson.parse(new String(b, StandardCharsets.UTF_8));
+            if (cfg instanceof Map) {
+                Object rm = ((Map<String, Object>) cfg).get("refmap");
+                if (rm instanceof String) refmaps.add((String) rm);
+            }
+        }
+        for (Map.Entry<String, byte[]> e : files.entrySet()) {
+            String n = e.getKey();
+            byte[] b = e.getValue();
+            if (n.startsWith("META-INF/") && (n.endsWith(".SF") || n.endsWith(".RSA") || n.endsWith(".DSA") || n.endsWith(".EC"))) continue;
+            if (nestedJars.contains(n)) continue;
+            if (n.equals("keystone.mod.json")) continue;
+            if (n.endsWith(".class")) {
+                if (n.startsWith("META-INF/versions/")) continue; // multi-release overlays: base classes win
+                b = rewriteClass(b, names, m, an);
+                String cn = n.substring(0, n.length() - 6);
+                out.put(names.mapClass(cn) + ".class", b);
+            } else if (refmaps.contains(n) || m.accessFiles.contains(n) || n.equals("META-INF/accesstransformer.cfg")) {
+                String text = new String(b, StandardCharsets.UTF_8), mapped = names.mapString(text);
+                if (names.hasForeignToken(mapped)) m.unmappable.add(n + ": names with no Mojang equivalent remain");
+                out.put(n, mapped.getBytes(StandardCharsets.UTF_8));
+                if (n.equals("META-INF/accesstransformer.cfg") && !m.accessFiles.contains(n)) m.accessFiles.add(n);
+            } else out.put(n, b);
+        }
+        an.report(m, index);
+        if (!m.warnings.isEmpty() && m.status == ConvertedMod.Status.CONVERTED) m.status = ConvertedMod.Status.WARNINGS;
+
+        // Nested jars: Fabric API modules and MixinExtras are provided by Keystone; others are converted alongside.
+        int i = 0;
+        for (String nj : nestedJars) {
+            byte[] b = files.get(nj);
+            if (b == null) continue;
+            Map<String, byte[]> nf = readAll(b);
+            String nid = nestedId(nf);
+            if (nid != null && (PROVIDED_IDS.contains(nid) || nid.startsWith("fabric-") || nid.startsWith("mixinextras"))) continue;
+            if (nf.keySet().stream().anyMatch(x -> x.startsWith("com/llamalad7/mixinextras/"))) continue;
+            ConvertedMod n = convert(source, nf, key + "-n" + (i++), true);
+            if (n.originalId == null || n.originalId.endsWith(".jar")) n.originalId = nj.substring(nj.lastIndexOf('/') + 1);
+            n.id = sanitize(n.originalId);
+            m.nested.add(n);
+        }
+
+        // keystone.mod.json so the rest of Keystone (packs, Mods screen, handshake) treats it like any mod.
+        Map<String, Object> km = new LinkedHashMap<String, Object>();
+        km.put("schema", 1.0); km.put("id", m.id); km.put("version", m.version); km.put("name", m.name);
+        if (!m.description.isEmpty()) km.put("description", m.description.length() > 300 ? m.description.substring(0, 300) : m.description);
+        km.put("authors", new ArrayList<Object>(m.authors)); km.put("api", "*"); km.put("modules", new ArrayList<Object>(Collections.singletonList("core")));
+        km.put("origin", m.loader.equals("library") ? "fabric" : m.loader); km.put("mcVersion", mc);
+        if (m.icon != null && out.containsKey(m.icon)) km.put("icon", m.icon);
+        Map<String, Object> deps = new LinkedHashMap<String, Object>();
+        for (String d : m.depends) deps.put(sanitize(d), "*");
+        if (!deps.isEmpty()) km.put("depends", deps);
+        out.put("keystone.mod.json", MiniJson.write(km).getBytes(StandardCharsets.UTF_8));
+        Properties p = m.toProperties();
+        ByteArrayOutputStream pb = new ByteArrayOutputStream(); p.store(pb, "Keystone conversion");
+        out.put("META-INF/keystone-compat.properties", pb.toByteArray());
+
+        File target = new File(cacheDir, key + ".jar");
+        writeJar(out, target);
+        m.jar = target;
+        return m;
+    }
+
+    // ---- metadata ---------------------------------------------------------------------------------------------------
+
+    @SuppressWarnings("unchecked")
+    private String readFabric(ConvertedMod m, Map<String, byte[]> files, List<String> nestedJars) {
+        Map<String, Object> j = (Map<String, Object>) MiniJson.parse(new String(files.get("fabric.mod.json"), StandardCharsets.UTF_8));
+        m.originalId = str(j.get("id"), "unknown"); m.name = str(j.get("name"), m.originalId); m.version = str(j.get("version"), "0");
+        m.description = str(j.get("description"), "");
+        Object icon = j.get("icon");
+        if (icon instanceof String) m.icon = (String) icon;
+        else if (icon instanceof Map && !((Map<?, ?>) icon).isEmpty()) m.icon = String.valueOf(((Map<?, ?>) icon).values().iterator().next());
+        if (j.get("authors") instanceof List) for (Object a : (List<Object>) j.get("authors")) m.authors.add(a instanceof Map ? str(((Map<?, ?>) a).get("name"), "?") : String.valueOf(a));
+        String env = str(j.get("environment"), "*");
+        if (env.equals("client") && side.equals("server")) { m.status = ConvertedMod.Status.SKIPPED; m.reason = "client-only mod"; }
+        if (env.equals("server") && side.equals("client")) { m.status = ConvertedMod.Status.SKIPPED; m.reason = "server-only mod"; }
+        Object eps = j.get("entrypoints");
+        if (eps instanceof Map) for (Map.Entry<String, Object> e : ((Map<String, Object>) eps).entrySet()) {
+            if (!(e.getValue() instanceof List)) continue;
+            for (Object o : (List<Object>) e.getValue()) {
+                String value = o instanceof Map ? str(((Map<?, ?>) o).get("value"), "") : String.valueOf(o);
+                String adapter = o instanceof Map ? str(((Map<?, ?>) o).get("adapter"), "default") : "default";
+                if (!adapter.equals("default")) {
+                    if (e.getKey().equals("main") || e.getKey().equals("client") || e.getKey().equals("server")) {
+                        m.status = ConvertedMod.Status.BLOCKED; m.reason = "uses the '" + adapter + "' language adapter (e.g. Kotlin), which Keystone doesn't provide";
+                    }
+                    continue;
+                }
+                m.addEntry(e.getKey(), value);
+            }
+        }
+        Object mixins = j.get("mixins");
+        if (mixins instanceof List) for (Object o : (List<Object>) mixins) {
+            if (o instanceof String) m.mixins.add((String) o);
+            else if (o instanceof Map) {
+                String c = str(((Map<?, ?>) o).get("config"), null), e = str(((Map<?, ?>) o).get("environment"), "*");
+                if (c != null) m.mixins.add(e.equals("*") ? c : c + "@" + e);
+            }
+        }
+        if (j.get("accessWidener") instanceof String) m.accessFiles.add((String) j.get("accessWidener"));
+        if (j.get("jars") instanceof List) for (Object o : (List<Object>) j.get("jars")) if (o instanceof Map) nestedJars.add(str(((Map<?, ?>) o).get("file"), ""));
+        String mcRange = null;
+        if (j.get("depends") instanceof Map) for (Map.Entry<String, Object> e : ((Map<String, Object>) j.get("depends")).entrySet()) {
+            String id = e.getKey(); Object v = e.getValue();
+            String range = v instanceof List ? join((List<Object>) v) : String.valueOf(v);
+            if (id.equals("minecraft")) mcRange = range;
+            else if (!PROVIDED_IDS.contains(id) && !id.startsWith("fabric-")) m.depends.add(id);
+        }
+        if (j.get("custom") instanceof Map && ((Map<?, ?>) j.get("custom")).containsKey("loom:injected_interfaces"))
+            m.warnings.add("Uses Loom interface injection; injected interface methods are not added to Minecraft classes");
+        return mcRange;
+    }
+
+    @SuppressWarnings("unchecked")
+    private String readForge(ConvertedMod m, Map<String, byte[]> files, List<String> nestedJars) throws IOException {
+        String tomlName = m.loader.equals("neoforge") ? "META-INF/neoforge.mods.toml" : "META-INF/mods.toml";
+        Map<String, Object> t = MiniToml.parse(new String(files.get(tomlName), StandardCharsets.UTF_8));
+        Object mods = t.get("mods");
+        Map<String, Object> first = mods instanceof List && !((List<?>) mods).isEmpty() ? (Map<String, Object>) ((List<?>) mods).get(0) : new HashMap<String, Object>();
+        String implVersion = null;
+        byte[] mf = files.get("META-INF/MANIFEST.MF");
+        Manifest manifest = mf == null ? null : new Manifest(new ByteArrayInputStream(mf));
+        if (manifest != null) implVersion = manifest.getMainAttributes().getValue("Implementation-Version");
+        m.originalId = str(first.get("modId"), "unknown");
+        m.version = str(first.get("version"), "0");
+        if (m.version.contains("${")) m.version = implVersion != null ? implVersion : "0";
+        m.name = str(first.get("displayName"), m.originalId);
+        m.description = str(first.get("description"), "").trim();
+        if (first.get("authors") != null) m.authors.add(String.valueOf(first.get("authors")));
+        if (first.get("logoFile") != null) m.icon = String.valueOf(first.get("logoFile"));
+        // Other mods in the same jar get their own @Mod classes; ids are found by scanning annotations.
+        if (manifest != null) {
+            String mc = manifest.getMainAttributes().getValue("MixinConfigs");
+            if (mc != null) for (String c : mc.split(",")) if (!c.trim().isEmpty()) m.mixins.add(c.trim());
+        }
+        if (t.get("mixins") instanceof List) for (Object o : (List<Object>) t.get("mixins")) if (o instanceof Map && ((Map<?, ?>) o).get("config") != null) m.mixins.add(String.valueOf(((Map<?, ?>) o).get("config")));
+        if (t.get("accessTransformers") instanceof List) for (Object o : (List<Object>) t.get("accessTransformers")) if (o instanceof Map && ((Map<?, ?>) o).get("file") != null) m.accessFiles.add(String.valueOf(((Map<?, ?>) o).get("file")));
+        for (String n : files.keySet()) if (n.startsWith("META-INF/jarjar/") && n.endsWith(".jar")) nestedJars.add(n);
+        String mcRange = null;
+        Object deps = t.get("dependencies");
+        if (deps instanceof Map) for (Object list : ((Map<String, Object>) deps).values()) {
+            if (!(list instanceof List)) continue;
+            for (Object o : (List<Object>) list) {
+                if (!(o instanceof Map)) continue;
+                Map<String, Object> d = (Map<String, Object>) o;
+                String id = str(d.get("modId"), "");
+                boolean required = Boolean.TRUE.equals(d.get("mandatory")) || "required".equals(d.get("type")) || (d.get("mandatory") == null && d.get("type") == null);
+                if (id.equals("minecraft")) mcRange = str(d.get("versionRange"), null);
+                else if (required && !PROVIDED_IDS.contains(id) && !id.equals(m.originalId)) m.depends.add(id);
+            }
+        }
+        // @Mod classes and @EventBusSubscriber classes come from bytecode annotations.
+        for (Map.Entry<String, byte[]> e : files.entrySet()) {
+            if (!e.getKey().endsWith(".class") || e.getKey().startsWith("META-INF/")) continue;
+            ClassNode cn = new ClassNode();
+            new ClassReader(e.getValue()).accept(cn, ClassReader.SKIP_CODE);
+            if (cn.visibleAnnotations == null) continue;
+            for (AnnotationNode a : cn.visibleAnnotations) {
+                if (a.desc.endsWith("/fml/common/Mod;")) m.addEntry("mod", cn.name.replace('/', '.') + "=" + annValue(a, "value", m.originalId));
+                if (a.desc.endsWith("/fml/common/Mod$EventBusSubscriber;") || a.desc.endsWith("/fml/common/EventBusSubscriber;")) {
+                    m.addEntry("subscriber", cn.name.replace('/', '.') + "|" + enumValue(a, "bus", "GAME") + "|" + enumList(a, "value"));
+                }
+            }
+        }
+        return mcRange;
+    }
+
+    private static String annValue(AnnotationNode a, String key, String def) {
+        if (a.values != null) for (int i = 0; i + 1 < a.values.size(); i += 2) if (key.equals(a.values.get(i))) return String.valueOf(a.values.get(i + 1));
+        return def;
+    }
+    private static String enumValue(AnnotationNode a, String key, String def) {
+        if (a.values != null) for (int i = 0; i + 1 < a.values.size(); i += 2)
+            if (key.equals(a.values.get(i)) && a.values.get(i + 1) instanceof String[]) return ((String[]) a.values.get(i + 1))[1];
+        return def;
+    }
+    @SuppressWarnings("unchecked")
+    private static String enumList(AnnotationNode a, String key) {
+        if (a.values != null) for (int i = 0; i + 1 < a.values.size(); i += 2)
+            if (key.equals(a.values.get(i)) && a.values.get(i + 1) instanceof List) {
+                StringBuilder b = new StringBuilder();
+                for (Object o : (List<Object>) a.values.get(i + 1)) if (o instanceof String[]) b.append(b.length() == 0 ? "" : ",").append(((String[]) o)[1]);
+                return b.toString();
+            }
+        return "CLIENT,DEDICATED_SERVER";
+    }
+
+    @SuppressWarnings("unchecked")
+    private static String nestedId(Map<String, byte[]> files) {
+        try {
+            if (files.containsKey("fabric.mod.json")) return str(((Map<String, Object>) MiniJson.parse(new String(files.get("fabric.mod.json"), StandardCharsets.UTF_8))).get("id"), null);
+        } catch (RuntimeException ignored) { }
+        return null;
+    }
+
+    // ---- bytecode ---------------------------------------------------------------------------------------------------
+
+    private byte[] rewriteClass(byte[] b, NameMap names, ConvertedMod m, Analysis an) {
+        ClassReader cr = new ClassReader(b);
+        ClassNode node = new ClassNode();
+        Remapper r = new Remapper() {
+            @Override public String map(String internalName) { return names.mapClass(internalName); }
+            @Override public String mapMethodName(String owner, String name, String desc) { return names.mapMember(name); }
+            @Override public String mapFieldName(String owner, String name, String desc) { return names.mapMember(name); }
+            @Override public String mapRecordComponentName(String owner, String name, String desc) { return names.mapMember(name); }
+            @Override public String mapInvokeDynamicMethodName(String name, String desc) { return names.mapMember(name); }
+            @Override public Object mapValue(Object v) { return v instanceof String ? names.mapString((String) v) : super.mapValue(v); }
+        };
+        cr.accept(new ClassRemapper(node, r) {
+            @Override protected AnnotationVisitor createAnnotationRemapper(String descriptor, AnnotationVisitor av) {
+                return new AnnotationVisitor(Opcodes.ASM9, super.createAnnotationRemapper(descriptor, av)) {
+                    @Override public void visit(String name, Object value) { super.visit(name, value instanceof String ? names.mapString((String) value) : value); }
+                    @Override public AnnotationVisitor visitArray(String name) { return wrap(super.visitArray(name)); }
+                    @Override public AnnotationVisitor visitAnnotation(String name, String d) { return wrap(super.visitAnnotation(name, d)); }
+                    private AnnotationVisitor wrap(AnnotationVisitor inner) {
+                        return new AnnotationVisitor(Opcodes.ASM9, inner) {
+                            @Override public void visit(String n, Object v) { super.visit(n, v instanceof String ? names.mapString((String) v) : v); }
+                            @Override public AnnotationVisitor visitArray(String n) { return wrap(super.visitArray(n)); }
+                            @Override public AnnotationVisitor visitAnnotation(String n, String d) { return wrap(super.visitAnnotation(n, d)); }
+                        };
+                    }
+                };
+            }
+        }, 0);
+        if (m.loader.equals("forge") || m.loader.equals("neoforge")) EventBusRewrite.apply(node);
+        an.scan(node, names);
+        ClassWriter cw = new ClassWriter(0);
+        node.accept(cw);
+        return cw.toByteArray();
+    }
+
+    /** Collects references and reports those that neither the game nor the compatibility layer provides. */
+    static final class Analysis {
+        final Set<String> own; final Map<String, Set<String>> members = new TreeMap<String, Set<String>>(); final Set<String> classes = new TreeSet<String>();
+        final Set<String> foreign = new TreeSet<String>();
+        Analysis(Set<String> own) { this.own = own; }
+
+        void scan(ClassNode n, NameMap names) {
+            type(n.superName); if (n.interfaces != null) for (String i : n.interfaces) type(i);
+            for (MethodNode mn : n.methods) {
+                desc(mn.desc);
+                if (mn.instructions == null) continue;
+                for (AbstractInsnNode in : mn.instructions) {
+                    if (in instanceof MethodInsnNode) { MethodInsnNode x = (MethodInsnNode) in; member(x.owner, x.name + x.desc); desc(x.desc); }
+                    else if (in instanceof FieldInsnNode) { FieldInsnNode x = (FieldInsnNode) in; member(x.owner, x.name + ":" + x.desc); desc(x.desc); }
+                    else if (in instanceof TypeInsnNode) type(((TypeInsnNode) in).desc);
+                    else if (in instanceof LdcInsnNode && ((LdcInsnNode) in).cst instanceof String && names.hasForeignToken((String) ((LdcInsnNode) in).cst)) foreign.add(n.name + ": \"" + ((LdcInsnNode) in).cst + "\"");
+                }
+            }
+            for (FieldNode f : n.fields) desc(f.desc);
+        }
+
+        private void desc(String d) { for (Type t : Type.getArgumentTypes(d.startsWith("(") ? d : "(" + d + ")V")) cls(t); if (d.startsWith("(")) cls(Type.getReturnType(d)); }
+        private void cls(Type t) { while (t.getSort() == Type.ARRAY) t = t.getElementType(); if (t.getSort() == Type.OBJECT) type(t.getInternalName()); }
+        private void type(String n) { if (n == null) return; if (n.startsWith("[")) { cls(Type.getType(n)); return; } if (!own.contains(n) && interesting(n)) classes.add(n); }
+        private void member(String owner, String m) {
+            if (owner.startsWith("[")) return;
+            type(owner);
+            if (own.contains(owner) || !interesting(owner)) return;
+            Set<String> s = members.get(owner); if (s == null) members.put(owner, s = new TreeSet<String>()); s.add(m);
+        }
+        private static boolean interesting(String n) { if (n.startsWith("net/minecraft/") || n.startsWith("com/mojang/")) return true; for (String p : SHIM_PREFIXES) if (n.startsWith(p)) return true; return false; }
+
+        void report(ConvertedMod m, CompatIndex idx) {
+            Set<String> missingApi = new TreeSet<String>();
+            for (String c : classes) {
+                if (idx.hasClass(c)) continue;
+                boolean shim = false; for (String p : SHIM_PREFIXES) if (c.startsWith(p)) shim = true;
+                if (shim) missingApi.add(c.replace('/', '.'));
+                else m.unmappable.add("class " + c.replace('/', '.') + " (not in Minecraft " + idx.mcVersion + ")");
+            }
+            for (Map.Entry<String, Set<String>> e : members.entrySet()) {
+                if (!idx.hasClass(e.getKey())) continue;
+                for (String mem : e.getValue()) if (!idx.hasMember(e.getKey(), mem)) {
+                    boolean shim = false; for (String p : SHIM_PREFIXES) if (e.getKey().startsWith(p)) shim = true;
+                    String what = e.getKey().replace('/', '.') + "." + mem.replaceAll("[:(].*", "");
+                    if (shim) missingApi.add(what); else m.unmappable.add("member " + what);
+                }
+            }
+            for (String f : foreign) m.unmappable.add("string " + f);
+            if (!missingApi.isEmpty()) {
+                StringBuilder b = new StringBuilder();
+                int n = 0;
+                for (String s : missingApi) { if (n++ < 6) b.append(n == 1 ? "" : ", ").append(s.replaceFirst("^net\\.(fabricmc\\.fabric\\.api|fabricmc|neoforged|minecraftforge)\\.", "")); }
+                if (missingApi.size() > 6) b.append(", ... (").append(missingApi.size() - 6).append(" more)");
+                m.warnings.add("Uses " + missingApi.size() + " " + m.loader + " API element(s) Keystone doesn't provide yet: " + b);
+                for (String s : missingApi) m.unmappable.add("api " + s);
+            }
+            int game = 0; for (String u : m.unmappable) if (!u.startsWith("api ")) game++;
+            if (game > 0) m.warnings.add(game + " Minecraft reference(s) could not be resolved (see the compat report)");
+        }
+    }
+
+    // ---- io ---------------------------------------------------------------------------------------------------------
+
+    static String sanitize(String id) {
+        String s = id.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]", "_");
+        if (s.isEmpty() || !Character.isLetter(s.charAt(0))) s = "m" + s;
+        if (s.length() < 2) s = s + "_";
+        return s.length() > 64 ? s.substring(0, 64) : s;
+    }
+
+    private static String str(Object o, String def) { return o == null ? def : String.valueOf(o); }
+    private static String join(List<Object> l) { StringBuilder b = new StringBuilder(); for (Object o : l) b.append(b.length() == 0 ? "" : " || ").append(o); return b.toString(); }
+
+    static Map<String, byte[]> readAll(ZipFile z) throws IOException {
+        Map<String, byte[]> m = new LinkedHashMap<String, byte[]>();
+        for (ZipEntry e : Collections.list(z.entries())) if (!e.isDirectory()) try (InputStream in = z.getInputStream(e)) { m.put(e.getName(), dev.keystone.loader.remap.JarRemapper.readAll(in)); }
+        return m;
+    }
+
+    static Map<String, byte[]> readAll(byte[] jar) throws IOException {
+        Map<String, byte[]> m = new LinkedHashMap<String, byte[]>();
+        try (ZipInputStream in = new ZipInputStream(new ByteArrayInputStream(jar))) {
+            ZipEntry e;
+            while ((e = in.getNextEntry()) != null) if (!e.isDirectory()) m.put(e.getName(), dev.keystone.loader.remap.JarRemapper.readAll(in));
+        }
+        return m;
+    }
+
+    private static void writeJar(Map<String, byte[]> files, File target) throws IOException {
+        target.getParentFile().mkdirs();
+        File tmp = new File(target.getPath() + ".tmp");
+        try (JarOutputStream jo = new JarOutputStream(new BufferedOutputStream(new FileOutputStream(tmp)))) {
+            Set<String> dirs = new HashSet<String>();
+            for (Map.Entry<String, byte[]> e : files.entrySet()) {
+                String n = e.getKey();
+                byte[] b = e.getValue();
+                if (n.equals("META-INF/MANIFEST.MF")) { // drop per-entry digests of signed jars
+                    Manifest mf = new Manifest(new ByteArrayInputStream(b)); mf.getEntries().clear();
+                    ByteArrayOutputStream bo = new ByteArrayOutputStream(); mf.write(bo); b = bo.toByteArray();
+                }
+                for (int i = n.indexOf('/'); i > 0; i = n.indexOf('/', i + 1)) { String d = n.substring(0, i + 1); if (dirs.add(d)) { jo.putNextEntry(new ZipEntry(d)); jo.closeEntry(); } }
+                jo.putNextEntry(new ZipEntry(n)); jo.write(b); jo.closeEntry();
+            }
+        }
+        if (!tmp.renameTo(target)) { target.delete(); if (!tmp.renameTo(target)) throw new IOException("cannot write " + target); }
+    }
+
+    static String sha256(File f) throws IOException {
+        try (InputStream in = new FileInputStream(f)) {
+            MessageDigest d = MessageDigest.getInstance("SHA-256");
+            byte[] b = new byte[65536]; int k;
+            while ((k = in.read(b)) > 0) d.update(b, 0, k);
+            StringBuilder s = new StringBuilder(); for (byte x : d.digest()) s.append(String.format("%02x", x));
+            return s.toString();
+        } catch (java.security.NoSuchAlgorithmException e) { throw new IOException(e); }
+    }
+}

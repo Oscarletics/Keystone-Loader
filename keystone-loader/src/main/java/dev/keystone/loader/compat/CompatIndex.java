@@ -1,0 +1,97 @@
+package dev.keystone.loader.compat;
+
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.ClassVisitor;
+import org.objectweb.asm.FieldVisitor;
+import org.objectweb.asm.MethodVisitor;
+import org.objectweb.asm.Opcodes;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.*;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
+
+/**
+ * What the running game provides: Minecraft (Mojang names), its libraries, and Keystone's compatibility classes in
+ * the adapter. Used to tell which references of a converted mod resolve. Classes are parsed on demand.
+ */
+public final class CompatIndex implements AutoCloseable {
+    final String mcVersion;
+    private final List<File> jars;
+    private final List<ZipFile> zips = new ArrayList<ZipFile>();
+    private Map<String, ZipFile> where;
+    private final Map<String, Info> parsed = new HashMap<String, Info>();
+    private final String fingerprint;
+
+    private static final class Info { String sup; String[] itf = new String[0]; final Set<String> members = new HashSet<String>(); }
+
+    /**
+     * @param mcVersion game version
+     * @param jars game jar (Mojang names), libraries and the adapter jar
+     * @param adapter the adapter jar (its contents key the conversion cache)
+     */
+    public CompatIndex(String mcVersion, List<File> jars, File adapter) {
+        this.mcVersion = mcVersion; this.jars = jars;
+        this.fingerprint = adapter == null ? "0" : Long.toHexString((adapter.length() * 31 + adapter.lastModified()) & 0xffffffffL);
+    }
+
+    String fingerprint() { return fingerprint; }
+
+    private synchronized Map<String, ZipFile> where() {
+        if (where != null) return where;
+        where = new HashMap<String, ZipFile>();
+        for (File f : jars) {
+            if (!f.isFile() || !f.getName().endsWith(".jar")) continue;
+            try {
+                ZipFile z = new ZipFile(f); zips.add(z);
+                for (ZipEntry e : Collections.list(z.entries())) {
+                    String n = e.getName();
+                    if (n.endsWith(".class") && !n.startsWith("META-INF/")) where.putIfAbsent(n.substring(0, n.length() - 6), z);
+                }
+            } catch (IOException ignored) { }
+        }
+        return where;
+    }
+
+    /** @param internal class @return true if the game, a library or the compatibility layer defines it */
+    public boolean hasClass(String internal) { return internal.startsWith("java/") || internal.startsWith("javax/") || where().containsKey(internal); }
+
+    /** @param owner class @param member name+desc (method) or name:desc (field) @return true if it, or a supertype, declares it */
+    public boolean hasMember(String owner, String member) {
+        Deque<String> todo = new ArrayDeque<String>(Collections.singleton(owner));
+        Set<String> seen = new HashSet<String>();
+        String name = member.replaceAll("[:(].*", "");
+        while (!todo.isEmpty()) {
+            String c = todo.poll();
+            if (!seen.add(c)) continue;
+            if (c.startsWith("java/") || c.startsWith("javax/") || c.startsWith("jdk/")) return true; // JDK supertypes: trust them
+            Info i = info(c);
+            if (i == null) return true; // unknown supertype (e.g. another library): can't tell, don't warn
+            if (i.members.contains(member)) return true;
+            if (member.indexOf('(') > 0 && i.members.contains(name + "(*")) return true; // varargs/bridges: name-only match for methods
+            if (i.sup != null) todo.add(i.sup);
+            todo.addAll(Arrays.asList(i.itf));
+        }
+        return false;
+    }
+
+    private synchronized Info info(String c) {
+        if (parsed.containsKey(c)) return parsed.get(c);
+        Info info = null;
+        ZipFile z = where().get(c);
+        if (z != null) try (InputStream in = z.getInputStream(z.getEntry(c + ".class"))) {
+            final Info i = info = new Info();
+            new ClassReader(in).accept(new ClassVisitor(Opcodes.ASM9) {
+                @Override public void visit(int v, int a, String n, String s, String sup, String[] itf) { i.sup = sup; if (itf != null) i.itf = itf; }
+                @Override public MethodVisitor visitMethod(int a, String n, String d, String s, String[] e) { i.members.add(n + d); i.members.add(n + "(*"); return null; }
+                @Override public FieldVisitor visitField(int a, String n, String d, String s, Object v) { i.members.add(n + ":" + d); return null; }
+            }, ClassReader.SKIP_CODE);
+        } catch (IOException ignored) { }
+        parsed.put(c, info);
+        return info;
+    }
+
+    @Override public void close() { for (ZipFile z : zips) try { z.close(); } catch (IOException ignored) { } }
+}
