@@ -31,5 +31,38 @@ Mods may use Minecraft classes and Mixins in `direct` modules, declared per vers
 ## 4. Fabric compatibility (phase 5)
 Fabric is closer in design (Mixin, intermediary), so it is easier: provide Fabric Loader and Fabric API shims plus a mapping translation. Sinytra Connector's approach is the reference. Planned for phase 5, alongside the Forge/NeoForge layer, so the remapper, cache and reports are shared.
 
-## 5. Mixing ecosystems
+## 5. Strategy (Phase 5, dev4)
+Priority: **Fabric first-class, NeoForge content mods next, Forge 1.20.1 after that.** Generic gaps are fixed in the shims rather than with per-mod hacks:
+- **Patched vanilla members.** NeoForge adds methods/fields to vanilla classes. `PatchedMembers` rewrites references to them at conversion time (NeoForge mods only) into static helpers (`Patched`, `ClientPatched`): creative tab builder extras, `Ingredient` list codecs, `BlockEntityType.getValidBlocks`, payload `send`/`hasChannel`, `getPersistentData`, `getCapability` on levels/entities/stacks, `isMultipartEntity`, NeoForge `KeyMapping` constructors, `ItemProperties`/render layer registration.
+- **Client-only members on servers.** `@OnlyIn(CLIENT)` / `@Environment(CLIENT)` members are stripped from mod classes at load time on a dedicated server (`DistStripper`), so it is not done during conversion and the same cached jar serves both sides.
+- **Jar-in-jar mods** (e.g. SpectreLib inside Comforts) are initialised as mods, before their parent.
+- **Failure isolation.** A mod that throws during registration or a mod-bus event is reported and skipped; the others keep loading. The client lists it in the Mods screen; a dedicated server refuses to start.
+- **Compat report.** The Mods screen shows, per converted mod, its loader, target version and status (works / partial with warnings / not supported), lists blocked mods with the reason, and summarises the totals on the Keystone entry. The full report is `logs/keystone-compat.txt`.
+
+## 6. Compat patches
+`CompatPatches` is a table keyed on **loader + mod id + version prefix**, applied after conversion. A patch either **blocks** a mod with a readable message or **warns**. Current entries:
+- FerriteCore (NeoForge): blocked. It rewrites NeoForge-patched internals; its Fabric build works on Keystone.
+- Sodium (any loader): blocked, not supported yet. Sodium replaces the chunk renderer and relies on loader-specific rendering hooks; a specialist patch is planned but not started.
+Third-party mods are never redistributed; patches are applied to the user's own jar on their machine.
+
+## 7. Results (v0.1.0-dev4)
+| Mod | Loader | MC | Result | Notes |
+|---|---|---|---|---|
+| Chunky, Clumps, No Chat Reports, AppleSkin, Fast IP Ping, Packet Fixer | NeoForge | 1.21.1 | works | client world + dedicated server smoke |
+| Architectury, Cloth Config, Balm (+Kuma API), Searchables | NeoForge | 1.21.1 | works | libraries; Balm needed payload/creative-tab fixes |
+| Waystones, Gravestone, Iron Furnaces, Torchmaster, Nature's Compass, NetherPortalFix | NeoForge | 1.21.1 | works | client + server smoke; deeper gameplay not exhaustively tested |
+| Macaw's Bridges / Doors / Windows | NeoForge | 1.21.1 | works | content mods |
+| Lithium | NeoForge | 1.21.1 | works | loads; smoke only |
+| Jade | NeoForge | 1.21.1 | partial | loads; overlay theme is not loaded (NPE caught by Jade) |
+| JEI | NeoForge | 1.21.1 | fails cleanly | obfuscated KeyMapping construction with NeoForge key-conflict types |
+| Controlling | NeoForge | 1.21.1 | fails cleanly | mixin accessor targets NeoForge-patched `KeyBindsScreen` field |
+| Mouse Tweaks | NeoForge | 1.21.1 | fails cleanly | needs `Minecraft.getInstance()` during mod construction |
+| Comforts (+ SpectreLib) | NeoForge | 1.21.1 | fails | SpectreLib server configs not loaded; crashes on sleep/join. Parked |
+| Farmer's Delight | NeoForge | 1.21.1 | fails cleanly | NeoForge-patched `FenceGateBlock(Properties, SoundEvent, SoundEvent)` constructor |
+| FerriteCore | NeoForge | 1.21.1 | blocked (by design) | compat patch: use its Fabric build |
+| Sodium | any | any | blocked (by design) | compat patch: not supported yet |
+| Chunky, Clumps, No Chat Reports, AppleSkin, Fast IP Ping, FerriteCore, Packet Fixer | Forge | 1.20.1 | works | client world + server smoke |
+| Chunky, Clumps, No Chat Reports, AppleSkin, Fast IP Ping, FerriteCore, Krypton, Lithium, Packet Fixer, ThreadTweak | Fabric | 1.21.1 | works | client world smoke (Fabric API jar is skipped; Keystone provides it) |
+
+## 8. Mixing ecosystems
 Converted Forge mods and native mods share registries and the event bus through the compatibility layer. Cross-ecosystem interactions (for example a Forge mod's capability read by a native mod) go through `storage` attachments.

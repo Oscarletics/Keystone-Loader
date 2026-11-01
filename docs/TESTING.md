@@ -229,3 +229,12 @@ Also checked:
 - Unit tests: `GraalPyHostTest` (tracebacks, paths) and the manifest/checker tests for `py:` entrypoints.
 
 Try it in Prism: import `Keystone-<mc>-prism-python.zip`. The first launch downloads GraalPy (about 198 MB). In a world, run `/pyberries` and break a sweet berry bush.
+
+## Compatibility smoke tests (dev4)
+Put third-party test jars in a folder outside the repo (they are never committed or redistributed) and pass it with `-Pkeystone.extraMods=<dir>`:
+
+```
+gradlew :keystone-adapter-1211:runServer -Pkeystone.acceptEula=true -Pkeystone.smokeTest=true -Pkeystone.extraMods=<dir>
+gradlew :keystone-adapter-1211:runClient -Pkeystone.clientSmokeTest=true -Pkeystone.clientWorld=true -Pkeystone.extraMods=<dir>
+```
+Delete `run/client-<version>/saves/world` first for a fresh world. The client smoke opens the Mods screen on any failed mod (compat report) and checks that the examples' join/leave listeners fire. Results are in [COMPAT.md](docs/COMPAT.md#7-results-v010-dev4).
