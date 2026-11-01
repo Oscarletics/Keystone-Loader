@@ -25,8 +25,10 @@ public final class CompatPatches {
     static {
         PATCHES.add(new Patch("neoforge", "ferritecore", "", Action.BLOCK,
             "its NeoForge build replaces block-state property maps through NeoForge's patched StateHolder, which crashes on vanilla's (use the Fabric build of FerriteCore instead; it works)"));
-        PATCHES.add(new Patch("*", "sodium", "", Action.BLOCK,
-            "Sodium replaces Minecraft's renderer through hundreds of mixins and loader-specific hooks; Keystone does not support it yet (planned as a specialist patch, see COMPAT.md)"));
+        PATCHES.add(new Patch("fabric", "sodium", "", Action.WARN,
+            "Sodium support is experimental (specialist patch); report rendering problems with Sodium removed first"));
+        for (String l : new String[] {"neoforge", "forge"}) PATCHES.add(new Patch(l, "sodium", "", Action.BLOCK,
+            "the NeoForge/Forge build of Sodium relies on loader-patched rendering hooks Keystone does not provide; use the Fabric build of Sodium instead (experimental)"));
     }
     private CompatPatches() {}
 
