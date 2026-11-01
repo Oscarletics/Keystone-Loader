@@ -1,4 +1,4 @@
-# Project "Keystone" (placeholder name) — a cross-version Minecraft mod loader
+# Keystone — a cross-version Minecraft mod loader
 
 A new Minecraft mod loader, built from scratch. **One mod jar runs on every game version the loader supports** (target: 1.12.2 → 1.21.x), mods can be written in **Java or Python**, and existing **Forge/NeoForge mods** can run in a compatibility mode.
 
@@ -22,15 +22,6 @@ Requires JDK 17+ to run Gradle, plus a **JDK 25** toolchain for the 26.x adapter
 ./gradlew :keystone-checker:run --args="path/to/mod.jar"
 ./gradlew :keystone-adapter-26x:runServer -Pkeystone.acceptEula=true -Pkeystone.smokeTest=true   # boots a 26.3 server with the example mod
 ```
-
-## Name ideas
-| Name | Why |
-|---|---|
-| **Keystone** | The piece that holds every version together |
-| **Polymer** | Many versions, one chain (check for clashes with the existing Fabric "Polymer" library) |
-| **Bedrock Loader** | Stable base under everything (may be confused with Bedrock Edition) |
-| **Anvil** | Mods are forged once, fit everywhere (clashes with the Anvil world format name) |
-| **Prism** | One mod, split cleanly across every version |
 
 ## Goals
 1. **Write once, run on every supported version**, for mods built against our API.

@@ -28,9 +28,12 @@
 - Breaking a sweet berry bush prints **Berries!** in chat (toggle in `minecraft/config/glowberries.toml`).
 - Glow Pie in the Food & Drinks creative tab, Glow Lamp in Building Blocks.
 
+### Status
+**Confirmed by Oscar (1 Nov 2026):** the first Prism zip imports and launches in his Prism Launcher. Keystone loads,
+the Glow Berries items and block exist and `/glow` is present. Textures, models and names were missing in that build.
+
 ### Known limits (client)
-The client path is **not yet verified in a real Prism launch** (only the server path is proven, see below, and a
-Prism-style classpath launch of the packaged jars against the server). Expect missing textures/models/names
+Expect missing textures/models/names
 (no resource generation yet), and joining a *vanilla* server is unaffected. See `docs/VERSIONS_26X.md` → client plan.
 Please send `logs/latest.log` from the instance if launch fails.
 

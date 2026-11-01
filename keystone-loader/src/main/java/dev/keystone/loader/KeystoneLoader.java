@@ -62,6 +62,31 @@ public final class KeystoneLoader {
         }
     }
 
+    private static boolean clientInitialized;
+
+    /**
+     * Runs every mod's {@code client} entrypoint ({@link dev.keystone.api.ClientModInitializer}).
+     * Called by the adapter once the game client exists; later calls do nothing.
+     * @param contexts builds each mod's context
+     */
+    public static synchronized void initClientMods(Function<ModManifest, ModContext> contexts) {
+        if (clientInitialized) return;
+        clientInitialized = true;
+        for (ModDiscovery.Candidate c : mods()) {
+            ModManifest m = c.manifest();
+            String entry = m.entrypoints().get("client");
+            if (entry == null) continue;
+            try {
+                Object o = Class.forName(entry, true, gameLoader).getDeclaredConstructor().newInstance();
+                if (!(o instanceof dev.keystone.api.ClientModInitializer)) throw new IllegalStateException(entry + " does not implement ClientModInitializer");
+                ((dev.keystone.api.ClientModInitializer) o).initClient(contexts.apply(m));
+                log("Initialized client side of " + m.name() + " (" + m.id() + ")");
+            } catch (Throwable t) {
+                throw new RuntimeException("Mod " + m.name() + " (" + m.id() + ") failed to initialize its client side: " + t, t);
+            }
+        }
+    }
+
     /** @param msg message for the console (before the game's logger exists) */
     public static void log(String msg) { System.out.println("[Keystone] " + msg); }
 }
