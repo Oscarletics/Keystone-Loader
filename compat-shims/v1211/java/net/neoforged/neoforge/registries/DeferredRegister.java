@@ -51,23 +51,44 @@ public class DeferredRegister<T> {
     public ResourceKey<? extends Registry<T>> getRegistryKey() { return registryKey; }
     public ResourceLocation getRegistryName() { return registryKey.location(); }
     public String getNamespace() { return namespace; }
-    @SuppressWarnings("unchecked") public Registry<T> getRegistry() { return (Registry<T>) BuiltInRegistries.REGISTRY.get(registryKey.location()); }
+    public Registry<T> getRegistry() { return dev.keystone.compat.neoforge.ModRegistries.get(registryKey); }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     private void doRegister() {
         registered = true;
         Registry<T> reg = getRegistry();
-        if (reg == null) { dev.keystone.loader.KeystoneLoader.logError("DeferredRegister: registry " + registryKey.location() + " (" + namespace + ") is not a built-in registry; Keystone only supports built-in registries"); return; }
-        for (Map.Entry<DeferredHolder<T, ? extends T>, Supplier<? extends T>> e : entries.entrySet()) Registry.register((Registry) reg, e.getKey().getId(), e.getValue().get());
+        for (Map.Entry<DeferredHolder<T, ? extends T>, Supplier<? extends T>> e : entries.entrySet()) {
+            T v = e.getValue().get();
+            net.minecraft.core.Holder.Reference h = Registry.registerForHolder((Registry) reg, e.getKey().getId(), v);
+            // NeoForge binds at registration; vanilla only on freeze, but later entries often read earlier ones
+            if (!h.isBound()) h.bindValue(v);
+        }
     }
 
-    /** Called by Keystone: registers every pending DeferredRegister, built-in registry order first (blocks before items). */
+    /** Keystone keeps no id aliases yet; old ids simply stay unknown. */
+    public void addAlias(ResourceLocation from, ResourceLocation to) {
+        dev.keystone.loader.KeystoneLoader.log("Compat: " + namespace + " registry alias " + from + " -> " + to + " ignored");
+    }
+
+    /** Called by Keystone: registers every pending DeferredRegister, vanilla registry order first (blocks before items). */
     public static void keystone$registerAll() {
         List<DeferredRegister<?>> list;
         synchronized (PENDING) { list = new ArrayList<>(PENDING); PENDING.clear(); }
-        List<String> first = Arrays.asList("minecraft:block", "minecraft:fluid", "minecraft:item");
+        // vanilla registry order (sounds and fluids before blocks, blocks before items), then mod registries
+        List<String> first = Arrays.asList("minecraft:sound_event", "minecraft:fluid", "minecraft:mob_effect", "minecraft:block", "minecraft:entity_type", "minecraft:item");
         list.sort(Comparator.comparingInt(d -> { int i = first.indexOf(d.registryKey.location().toString()); return i < 0 ? first.size() : i; }));
-        for (DeferredRegister<?> d : list) d.doRegister();
+        // one mod's broken registration fails that mod (server refuses to start, client shows it) without stopping the others
+        java.util.Set<String> failed = new java.util.HashSet<>();
+        for (DeferredRegister<?> d : list) {
+            if (failed.contains(d.namespace)) continue;
+            try { d.doRegister(); }
+            catch (VirtualMachineError e) { throw e; }
+            catch (Throwable e) {
+                failed.add(d.namespace);
+                if (Boolean.getBoolean("keystone.debug")) e.printStackTrace();
+                dev.keystone.loader.KeystoneLoader.compatFailure(d.namespace, d.namespace, "", "register its " + d.registryKey.location() + " entries", e);
+            }
+        }
     }
 
     public static class Items extends DeferredRegister<Item> {

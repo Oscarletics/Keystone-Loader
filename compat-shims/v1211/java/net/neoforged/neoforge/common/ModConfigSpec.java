@@ -50,6 +50,12 @@ public class ModConfigSpec implements IConfigSpec {
         public <V extends Enum<V>> EnumValue<V> defineEnum(String path, V def) { return new EnumValue<>(entry(split(path), def, null, null, null)); }
         @SafeVarargs public final <V extends Enum<V>> EnumValue<V> defineEnum(String path, V def, V... ok) { Set<V> s = new HashSet<>(Arrays.asList(ok)); return new EnumValue<>(entry(split(path), def, o -> s.contains(o), null, null)); }
         public <V extends Enum<V>> EnumValue<V> defineEnum(String path, V def, Collection<V> ok) { return new EnumValue<>(entry(split(path), def, ok::contains, null, null)); }
+        public <V extends Enum<V>> EnumValue<V> defineEnum(String path, V def, com.electronwill.nightconfig.core.EnumGetMethod m) { return defineEnum(path, def); }
+        public <V extends Enum<V>> EnumValue<V> defineEnum(List<String> path, V def) { return new EnumValue<>(entry(path, def, null, null, null)); }
+        public <V extends Enum<V>> EnumValue<V> defineEnum(List<String> path, V def, com.electronwill.nightconfig.core.EnumGetMethod m) { return defineEnum(path, def); }
+        @SafeVarargs public final <V extends Enum<V>> EnumValue<V> defineEnum(String path, V def, com.electronwill.nightconfig.core.EnumGetMethod m, V... ok) { return defineEnum(path, def, ok); }
+        public <V extends Enum<V>> EnumValue<V> defineEnum(String path, V def, com.electronwill.nightconfig.core.EnumGetMethod m, Collection<V> ok) { return defineEnum(path, def, ok); }
+        public <V extends Enum<V>> EnumValue<V> defineEnum(String path, V def, com.electronwill.nightconfig.core.EnumGetMethod m, Predicate<Object> valid) { return new EnumValue<>(entry(split(path), def, valid, null, null)); }
         public <T> ConfigValue<List<? extends T>> defineList(String path, List<? extends T> def, Predicate<Object> el) { return list(split(path), def, el); }
         public <T> ConfigValue<List<? extends T>> defineList(List<String> path, List<? extends T> def, Predicate<Object> el) { return list(path, def, el); }
         public <T> ConfigValue<List<? extends T>> defineList(String path, List<? extends T> def, Supplier<T> newEl, Predicate<Object> el) { return list(split(path), def, el); }

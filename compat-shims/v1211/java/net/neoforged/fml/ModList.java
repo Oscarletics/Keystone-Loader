@@ -18,4 +18,5 @@ public class ModList {
     public void forEachModContainer(java.util.function.BiConsumer<String, ModContainer> c) { for (ModContainer m : NeoForgeRuntime.containers()) c.accept(m.getModId(), m); }
     public void forEachModFile(Consumer<ModFileInfo> c) { for (ModFileInfo f : NeoForgeRuntime.files()) c.accept(f); }
     public boolean isLoading() { return false; }
+    public List<net.neoforged.neoforgespi.language.ModFileScanData> getAllScanData() { return dev.keystone.compat.neoforge.ScanData.all(); }
 }

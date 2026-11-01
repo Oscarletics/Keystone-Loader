@@ -20,4 +20,8 @@ public interface IEventBus {
     @SuppressWarnings({"unchecked", "rawtypes"}) default void keystone$addListener(EventPriority p, Consumer l, Class type) { addListener(p, false, type, l); }
     @SuppressWarnings({"unchecked", "rawtypes"}) default void keystone$addListener(EventPriority p, boolean rc, Consumer l, Class type) { addListener(p, rc, type, l); }
     @SuppressWarnings({"unchecked", "rawtypes"}) default void keystone$addListener(boolean rc, Consumer l, Class type) { addListener(EventPriority.NORMAL, rc, type, l); }
+    // the event class was given explicitly: the rewrite's inferred type is ignored
+    @SuppressWarnings({"unchecked", "rawtypes"}) default void keystone$addListener(Class type, Consumer l, Class inferred) { addListener(EventPriority.NORMAL, false, type, l); }
+    @SuppressWarnings({"unchecked", "rawtypes"}) default void keystone$addListener(EventPriority p, Class type, Consumer l, Class inferred) { addListener(p, false, type, l); }
+    @SuppressWarnings({"unchecked", "rawtypes"}) default void keystone$addListener(EventPriority p, boolean rc, Class type, Consumer l, Class inferred) { addListener(p, rc, type, l); }
 }

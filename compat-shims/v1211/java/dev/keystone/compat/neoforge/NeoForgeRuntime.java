@@ -31,7 +31,7 @@ public final class NeoForgeRuntime implements CompatRuntime {
     private static boolean hooked;
 
     /** A NeoForge mod's container with its own mod bus. */
-    public static final class Container extends ModContainer {
+    public static final class Container extends net.neoforged.fml.javafmlmod.FMLModContainer {
         final Bus bus;
         final List<Object> instances = new ArrayList<>();
         Container(ModInfo info) { super(info); bus = new Bus(info.getModId() + " mod bus"); }
@@ -78,7 +78,7 @@ public final class NeoForgeRuntime implements CompatRuntime {
         Constructor<?> best = null;
         for (Constructor<?> k : cls.getDeclaredConstructors()) {
             boolean ok = true;
-            for (Class<?> t : k.getParameterTypes()) ok &= t == IEventBus.class || t == ModContainer.class || t == Dist.class || t == Container.class;
+            for (Class<?> t : k.getParameterTypes()) ok &= t == IEventBus.class || t == ModContainer.class || t == Dist.class || t == Container.class || t == net.neoforged.fml.javafmlmod.FMLModContainer.class;
             if (ok && (best == null || k.getParameterCount() > best.getParameterCount())) best = k;
         }
         if (best == null) throw new IllegalStateException(cls.getName() + " has no constructor NeoForge could call (only IEventBus, ModContainer and Dist arguments are supported)");
@@ -89,10 +89,18 @@ public final class NeoForgeRuntime implements CompatRuntime {
         try { return best.newInstance(args); } catch (java.lang.reflect.InvocationTargetException e) { throw e.getCause(); }
     }
 
+    private static final java.util.Set<String> FAILED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     private static void postMod(java.util.function.Function<Container, ? extends Event> f) {
         for (Container c : CONTAINERS.values()) {
+            if (FAILED.contains(c.getModId())) continue;
             try { c.bus.post(f.apply(c)); }
-            catch (RuntimeException | Error t) { dev.keystone.loader.KeystoneLoader.logError("NeoForge mod " + c.getModId() + " failed handling " + t); throw t; }
+            catch (VirtualMachineError t) { throw t; }
+            catch (RuntimeException | Error t) {
+                // this mod fails (the server refuses to start, the client lists it); the others still load
+                FAILED.add(c.getModId());
+                dev.keystone.loader.KeystoneLoader.compatFailure(c.getModId(), c.getModId(), "", "run its NeoForge setup events", t);
+            }
         }
     }
 
@@ -114,9 +122,12 @@ public final class NeoForgeRuntime implements CompatRuntime {
         if (CONTAINERS.isEmpty()) return;
         if (phase.equals("main")) {
             DeferredRegister.keystone$registerAll();
+            for (net.minecraft.core.Registry<?> r : ModRegistries.builtInRegistries()) postMod(c -> new net.neoforged.neoforge.registries.RegisterEvent(r.key(), r));
             loadConfigs(ModConfig.Type.COMMON, ModConfig.Type.STARTUP);
             if (dist().isClient()) loadConfigs(ModConfig.Type.CLIENT);
             postMod(c -> new net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent());
+            MenuData.register();
+            postMod(c -> new net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent());
             postMod(c -> new net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent());
             postMod(FMLCommonSetupEvent::new);
             postMod(InterModEnqueueEvent::new);
@@ -135,6 +146,13 @@ public final class NeoForgeRuntime implements CompatRuntime {
             postMod(c -> new net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent());
             postMod(c -> new net.neoforged.neoforge.client.event.RegisterGuiLayersEvent());
             postMod(c -> new net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent());
+            postMod(c -> new net.neoforged.neoforge.client.event.RegisterMenuScreensEvent());
+            postMod(c -> new net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterLayerDefinitions());
+            postMod(c -> new net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers());
+            postMod(c -> new net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent());
+            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+            if (mc.getBlockColors() != null) postMod(c -> new net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Block(mc.getBlockColors()));
+            if (mc.itemColors != null) postMod(c -> new net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item(mc.itemColors, mc.getBlockColors()));
             postMod(FMLClientSetupEvent::new);
             NeoClientHooks.install();
         }
@@ -144,7 +162,7 @@ public final class NeoForgeRuntime implements CompatRuntime {
     static final class Events implements LoaderEvents {
         private static final IEventBus B = NeoForge.EVENT_BUS;
         public void serverStarting(net.minecraft.server.MinecraftServer s) { loadConfigs(ModConfig.Type.SERVER); B.post(new net.neoforged.neoforge.event.server.ServerAboutToStartEvent(s)); }
-        public void serverStarted(net.minecraft.server.MinecraftServer s) { B.post(new net.neoforged.neoforge.event.server.ServerStartingEvent(s)); B.post(new net.neoforged.neoforge.event.server.ServerStartedEvent(s)); }
+        public void serverStarted(net.minecraft.server.MinecraftServer s) { net.neoforged.neoforge.server.permission.PermissionAPI.initializePermissionAPI(); B.post(new net.neoforged.neoforge.event.server.ServerStartingEvent(s)); B.post(new net.neoforged.neoforge.event.server.ServerStartedEvent(s)); }
         public void serverStopping(net.minecraft.server.MinecraftServer s) { B.post(new net.neoforged.neoforge.event.server.ServerStoppingEvent(s)); }
         public void serverStopped(net.minecraft.server.MinecraftServer s) { B.post(new net.neoforged.neoforge.event.server.ServerStoppedEvent(s)); }
         public void serverTick(net.minecraft.server.MinecraftServer s, boolean start) { B.post(start ? new net.neoforged.neoforge.event.tick.ServerTickEvent.Pre(s) : new net.neoforged.neoforge.event.tick.ServerTickEvent.Post(s)); }

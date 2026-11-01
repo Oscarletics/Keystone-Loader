@@ -20,22 +20,27 @@ public class DeferredHolder<R, T extends R> implements Holder<R>, Supplier<T> {
     @SuppressWarnings("unchecked")
     private Holder<R> delegate() {
         if (holder == null) {
-            Registry<R> reg = (Registry<R>) BuiltInRegistries.REGISTRY.get(key.registry());
-            if (reg == null) throw new IllegalStateException("Unknown registry " + key.registry());
+            Registry<R> reg = dev.keystone.compat.neoforge.ModRegistries.get(ResourceKey.<R>createRegistryKey(key.registry()));
             holder = reg.getHolder(key).orElseThrow(() -> new IllegalStateException("Registry entry not present: " + key.location()));
         }
         return holder;
     }
 
-    @SuppressWarnings("unchecked") public T get() { return (T) delegate().value(); }
-    public R value() { return delegate().value(); }
+    @SuppressWarnings("unchecked") public T get() { return (T) value(); }
+    public R value() {
+        Holder<R> h = delegate();
+        if (h.isBound()) return h.value();
+        // registered but not bound yet (vanilla binds values when the registry freezes)
+        R v = dev.keystone.compat.neoforge.ModRegistries.get(ResourceKey.<R>createRegistryKey(key.registry())).get(key);
+        if (v == null) throw new IllegalStateException("Registry entry not present: " + key.location());
+        return v;
+    }
     public ResourceLocation getId() { return key.location(); }
     public ResourceKey<R> getKey() { return key; }
     public Optional<T> asOptional() { return isBound() ? Optional.of(get()) : Optional.empty(); }
     public boolean isBound() {
         if (holder != null) return holder.isBound();
-        @SuppressWarnings("unchecked") Registry<R> reg = (Registry<R>) BuiltInRegistries.REGISTRY.get(key.registry());
-        return reg != null && reg.containsKey(key.location());
+        return dev.keystone.compat.neoforge.ModRegistries.get(ResourceKey.<R>createRegistryKey(key.registry())).containsKey(key.location());
     }
     public boolean is(ResourceLocation id) { return id.equals(key.location()); }
     public boolean is(ResourceKey<R> k) { return k == key || k.equals(key); }
