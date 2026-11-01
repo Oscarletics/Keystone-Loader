@@ -18,7 +18,7 @@ import net.minecraft.world.level.storage.loot.LootTable;
  */
 final class ClientSmoke {
     static final boolean ENABLED = Boolean.getBoolean("keystone.clientSmokeTest");
-    private static int allTicks, titleTicks, worldTicks, failures;
+    private static int otherTicks, allTicks, titleTicks, worldTicks, failures;
 
     private ClientSmoke() {}
 
@@ -26,6 +26,15 @@ final class ClientSmoke {
 
     static void tick(Minecraft mc) {
         if (++allTicks % 200 == 1) KeystoneLoader.log("CLIENT-SMOKE tick " + allTicks + " screen=" + (mc.gui.screen() == null ? "none" : mc.gui.screen().getClass().getSimpleName()));
+        if (mc.gui.screen() instanceof net.minecraft.client.gui.screens.DisconnectedScreen ds) {
+            if (++otherTicks == 40) {
+                KeystoneLoader.log("CLIENT-SMOKE disconnect screen: " + ds.getTitle().getString() + " / " + mc.gui.screen().getNarrationMessage().getString().replace('\n', ' '));
+                Screenshot.grab(mc, false);
+                KeystoneLoader.log("CLIENT-SMOKE screenshot taken (disconnect)");
+            }
+            if (otherTicks == 60) finish(mc);
+            return;
+        }
         if (mc.player == null && mc.gui.screen() instanceof TitleScreen && !Boolean.getBoolean("keystone.clientSmokeWorld")) {
             if (++titleTicks == 100) {
                 check("title screen reached; lang item.glowberries.glow_pie = '" + I18n.get("item.glowberries.glow_pie") + "'",
