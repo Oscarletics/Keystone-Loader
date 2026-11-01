@@ -77,6 +77,22 @@ public final class CompatIndex implements AutoCloseable {
         return false;
     }
 
+    /** @param owner class @param name method name @return true if the class or a non-JDK supertype the index knows declares a method with that name */
+    public boolean hasMethodNamed(String owner, String name) {
+        Deque<String> todo = new ArrayDeque<String>(Collections.singleton(owner));
+        Set<String> seen = new HashSet<String>();
+        while (!todo.isEmpty()) {
+            String c = todo.poll();
+            if (!seen.add(c)) continue;
+            Info i = info(c);
+            if (i == null) continue;
+            if (i.members.contains(name + "(*")) return true;
+            if (i.sup != null) todo.add(i.sup);
+            todo.addAll(Arrays.asList(i.itf));
+        }
+        return false;
+    }
+
     private synchronized Info info(String c) {
         if (parsed.containsKey(c)) return parsed.get(c);
         Info info = null;

@@ -66,43 +66,48 @@ public final class GameHooks {
 
     /** Installed by the adapter. */
     public static volatile Bridge bridge = new Bridge() {};
+    /** Installed by the Forge/NeoForge runtime. */
+    public static volatile LoaderEvents loader = LoaderEvents.NONE;
     private static MinecraftServer server;
 
     // ---- lifecycle ----
 
-    public static void serverStarting(MinecraftServer s) { server = s; FabricLoaderImpl.INSTANCE.setGameInstance(s); ServerLifecycleEvents.SERVER_STARTING.invoker().onServerStarting(s); }
+    public static void serverStarting(MinecraftServer s) { server = s; loader.serverStarting(s); FabricLoaderImpl.INSTANCE.setGameInstance(s); ServerLifecycleEvents.SERVER_STARTING.invoker().onServerStarting(s); }
 
     public static void serverStarted(MinecraftServer s) {
         ServerLifecycleEvents.SERVER_STARTED.invoker().onServerStarted(s);
-        for (ServerLevel w : s.getAllLevels()) { ServerWorldEvents.LOAD.invoker().onWorldLoad(s, w); bridge.worldLoad(w); }
+        for (ServerLevel w : s.getAllLevels()) { ServerWorldEvents.LOAD.invoker().onWorldLoad(s, w); bridge.worldLoad(w); loader.levelLoad(w); }
+        loader.serverStarted(s);
     }
 
     public static void serverStopping(MinecraftServer s) {
         bridge.serverStopping(s);
+        loader.serverStopping(s);
         ServerLifecycleEvents.SERVER_STOPPING.invoker().onServerStopping(s);
         for (ServerLevel w : s.getAllLevels()) ServerWorldEvents.UNLOAD.invoker().onWorldUnload(s, w);
     }
 
-    public static void serverStopped(MinecraftServer s) { ServerLifecycleEvents.SERVER_STOPPED.invoker().onServerStopped(s); server = null; }
-    public static void serverTickStart(MinecraftServer s) { ServerTickEvents.START_SERVER_TICK.invoker().onStartTick(s); }
-    public static void serverTickEnd(MinecraftServer s) { ServerTickEvents.END_SERVER_TICK.invoker().onEndTick(s); }
-    public static void worldTickStart(ServerLevel w) { ServerTickEvents.START_WORLD_TICK.invoker().onStartTick(w); }
-    public static void worldTickEnd(ServerLevel w) { ServerTickEvents.END_WORLD_TICK.invoker().onEndTick(w); }
+    public static void serverStopped(MinecraftServer s) { loader.serverStopped(s); ServerLifecycleEvents.SERVER_STOPPED.invoker().onServerStopped(s); server = null; }
+    public static void serverTickStart(MinecraftServer s) { ServerTickEvents.START_SERVER_TICK.invoker().onStartTick(s); loader.serverTick(s, true); }
+    public static void serverTickEnd(MinecraftServer s) { ServerTickEvents.END_SERVER_TICK.invoker().onEndTick(s); loader.serverTick(s, false); }
+    public static void worldTickStart(ServerLevel w) { ServerTickEvents.START_WORLD_TICK.invoker().onStartTick(w); loader.levelTick(w, true); }
+    public static void worldTickEnd(ServerLevel w) { ServerTickEvents.END_WORLD_TICK.invoker().onEndTick(w); loader.levelTick(w, false); }
     /** @return the running server, or null */ public static MinecraftServer server() { return server; }
 
     public static void commands(CommandDispatcher<CommandSourceStack> d, CommandBuildContext ctx, Commands.CommandSelection sel) {
         CommandRegistrationCallback.EVENT.invoker().register(d, ctx, sel);
+        loader.commands(d, ctx, sel);
     }
 
-    public static void playerJoin(ServerPlayer p) { bridge.join(p); VersionHooks.playerJoin(p); }
-    public static void playerLeave(ServerPlayer p) { bridge.leave(p); VersionHooks.playerLeave(p); }
+    public static void playerJoin(ServerPlayer p) { bridge.join(p); VersionHooks.playerJoin(p); loader.join(p); }
+    public static void playerLeave(ServerPlayer p) { loader.leave(p); bridge.leave(p); VersionHooks.playerLeave(p); }
 
     // ---- interaction ----
 
     /** @return non-null to cancel vanilla with that result */
     public static InteractionResult useBlock(ServerPlayer p, Level w, InteractionHand h, BlockHitResult hit) {
         InteractionResult r = UseBlockCallback.EVENT.invoker().interact(p, w, h, hit);
-        if (r == InteractionResult.PASS && bridge.useBlock(p, w, h, hit)) r = InteractionResult.FAIL;
+        if (r == InteractionResult.PASS && (loader.useBlock(p, w, h, hit) || bridge.useBlock(p, w, h, hit))) r = InteractionResult.FAIL;
         if (r == InteractionResult.PASS) return null;
         resync(p, w, hit.getBlockPos());
         resync(p, w, hit.getBlockPos().relative(hit.getDirection()));
@@ -116,7 +121,7 @@ public final class GameHooks {
             if (r.getObject() != stack && !r.getObject().isEmpty()) p.setItemInHand(h, r.getObject());
             return r.getResult();
         }
-        return bridge.useItem(p, w, h, stack) ? InteractionResult.FAIL : null;
+        return loader.useItem(p, w, h, stack) || bridge.useItem(p, w, h, stack) ? InteractionResult.FAIL : null;
     }
 
     /** @return true to cancel */
@@ -136,7 +141,7 @@ public final class GameHooks {
     /** @return true to cancel */
     public static boolean beforeBreak(ServerPlayer p, Level w, BlockPos pos) {
         BlockState st = w.getBlockState(pos); BlockEntity be = w.getBlockEntity(pos);
-        if (PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(w, p, pos, st, be)) { lastBreak.set(new Object[]{st, be}); return false; }
+        if (PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(w, p, pos, st, be) && !loader.breakBlock(p, w, pos, st)) { lastBreak.set(new Object[]{st, be}); return false; }
         PlayerBlockBreakEvents.CANCELED.invoker().onBlockBreakCanceled(w, p, pos, st, be);
         resync(p, w, pos);
         return true;
@@ -150,7 +155,7 @@ public final class GameHooks {
     }
 
     public static void placed(Player p, Level w, BlockPos pos) {
-        if (p instanceof ServerPlayer) bridge.placed((ServerPlayer) p, w, pos, w.getBlockState(pos));
+        if (p instanceof ServerPlayer) { bridge.placed((ServerPlayer) p, w, pos, w.getBlockState(pos)); loader.placed((ServerPlayer) p, w, pos, w.getBlockState(pos)); }
     }
 
     private static void resync(ServerPlayer p, Level w, BlockPos pos) { if (p.connection != null) p.connection.send(new ClientboundBlockUpdatePacket(w, pos)); }
@@ -160,17 +165,18 @@ public final class GameHooks {
     /** @return false to cancel the damage */
     public static boolean damage(LivingEntity e, DamageSource s, float amount) {
         if (e.level().isClientSide) return true;
-        return ServerLivingEntityEvents.ALLOW_DAMAGE.invoker().allowDamage(e, s, amount) && bridge.damage(e, s, amount);
+        return ServerLivingEntityEvents.ALLOW_DAMAGE.invoker().allowDamage(e, s, amount) && bridge.damage(e, s, amount) && !loader.damage(e, s, amount);
     }
 
     public static void death(LivingEntity e, DamageSource s) {
         if (e.level().isClientSide) return;
         ServerLivingEntityEvents.AFTER_DEATH.invoker().afterDeath(e, s);
         bridge.death(e, s);
+        loader.death(e, s);
     }
 
     /** @return true to cancel the broadcast */
-    public static boolean chat(ServerPlayer p, String message) { return bridge.chat(p, message); }
+    public static boolean chat(ServerPlayer p, String message) { return loader.chat(p, message) || bridge.chat(p, message); }
 
     // ---- creative tabs ----
 
@@ -181,6 +187,7 @@ public final class GameHooks {
         FabricItemGroupEntries entries = new FabricItemGroupEntries(params, d, s);
         if (ev != null) ev.invoker().modifyEntries(entries);
         ItemGroupEvents.MODIFY_ENTRIES_ALL.invoker().modifyEntries(tab, entries);
+        loader.tabContents(tab, key, entries);
         if (d.size() == display.size() && s.size() == search.size()) return;
         display.clear(); display.addAll(d);
         search.clear(); search.addAll(s);
@@ -190,7 +197,8 @@ public final class GameHooks {
 
     /** @param base vanilla's server data listeners @return with mods' listeners added */
     public static List<PreparableReloadListener> serverListeners(List<PreparableReloadListener> base) {
-        List<IdentifiableResourceReloadListener> extra = ResourceManagerHelper.Impl.listeners(false);
+        List<PreparableReloadListener> extra = new ArrayList<>(ResourceManagerHelper.Impl.listeners(false));
+        loader.reloadListeners(extra);
         if (extra.isEmpty()) return base;
         List<PreparableReloadListener> r = new ArrayList<>(base);
         r.addAll(extra);

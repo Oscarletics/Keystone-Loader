@@ -22,11 +22,13 @@ public final class ClientGameHooks {
     private static boolean started;
 
     public static void tickStart(Minecraft mc) {
+        GameHooks.loader.clientTick(true);
         ClientTickEvents.START_CLIENT_TICK.invoker().onStartTick(mc);
         if (mc.level != null) ClientTickEvents.START_WORLD_TICK.invoker().onStartTick(mc.level);
     }
 
     public static void tickEnd(Minecraft mc) {
+        GameHooks.loader.clientTick(false);
         ClientTickEvents.END_CLIENT_TICK.invoker().onEndTick(mc);
         if (mc.level != null) ClientTickEvents.END_WORLD_TICK.invoker().onEndTick(mc.level);
     }

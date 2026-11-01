@@ -1,0 +1,85 @@
+package dev.keystone.compat.forge;
+
+import java.lang.annotation.Annotation;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
+
+/**
+ * The event bus behind the Forge and NeoForge {@code IEventBus} shims: listeners by event class, five priorities,
+ * cancellation, and {@code @SubscribeEvent} scanning (matched by annotation name, so it serves both loaders).
+ */
+public final class EventCore {
+    /** Implemented by both loaders' event base classes. */
+    public interface Cancel { boolean keystone$isCanceled(); }
+
+    private static final class L {
+        final Class<?> type; final int priority; final boolean receiveCanceled; final Consumer<Object> fn; final Object owner;
+        L(Class<?> type, int priority, boolean rc, Consumer<Object> fn, Object owner) { this.type = type; this.priority = priority; this.receiveCanceled = rc; this.fn = fn; this.owner = owner; }
+    }
+
+    private final List<L> listeners = new CopyOnWriteArrayList<>();
+    private final String name;
+
+    /** @param name for error messages */
+    public EventCore(String name) { this.name = name; }
+
+    /** @param priority 0 (highest) to 4 (lowest) */
+    @SuppressWarnings("unchecked")
+    public synchronized void add(int priority, boolean receiveCanceled, Class<?> type, Consumer<?> fn, Object owner) {
+        if (type == null) throw new IllegalArgumentException("Keystone could not tell the event type of a listener on " + name + "; use addListener(EventClass.class, ...) or @SubscribeEvent");
+        List<L> n = new ArrayList<>(listeners);
+        n.add(new L(type, priority, receiveCanceled, (Consumer<Object>) fn, owner));
+        n.sort(Comparator.comparingInt(l -> l.priority)); // stable: registration order within a priority
+        listeners.clear(); listeners.addAll(n);
+    }
+
+    /** Registers the {@code @SubscribeEvent} methods: static ones for a Class, instance ones for an object. */
+    public void register(Object target) {
+        boolean statics = target instanceof Class;
+        Class<?> c = statics ? (Class<?>) target : target.getClass();
+        int found = 0;
+        for (Class<?> k = c; k != null && k != Object.class; k = k.getSuperclass()) {
+            for (Method m : k.getDeclaredMethods()) {
+                Annotation sub = null;
+                for (Annotation a : m.getDeclaredAnnotations()) if (a.annotationType().getSimpleName().equals("SubscribeEvent")) sub = a;
+                if (sub == null || Modifier.isStatic(m.getModifiers()) != statics || m.getParameterCount() != 1) continue;
+                int prio = 2; boolean rc = false;
+                try { prio = ((Enum<?>) sub.annotationType().getMethod("priority").invoke(sub)).ordinal(); } catch (Exception ignored) {}
+                try { rc = (Boolean) sub.annotationType().getMethod("receiveCanceled").invoke(sub); } catch (Exception ignored) {}
+                m.setAccessible(true);
+                final Object inst = statics ? null : target;
+                add(prio, rc, m.getParameterTypes()[0], e -> {
+                    try { m.invoke(inst, e); }
+                    catch (java.lang.reflect.InvocationTargetException x) { throw sneaky(x.getCause()); }
+                    catch (IllegalAccessException x) { throw new IllegalStateException(x); }
+                }, target);
+                found++;
+            }
+            if (statics) break;
+        }
+        if (found == 0) dev.keystone.loader.KeystoneLoader.log("Compat: " + c.getName() + " was registered on " + name + " but has no @SubscribeEvent methods");
+    }
+
+    public void unregister(Object target) { listeners.removeIf(l -> l.owner == target); }
+
+    /** @return the event, after every matching listener ran (canceled events skip listeners that don't receive them) */
+    public <T> T post(T event) {
+        for (L l : listeners) {
+            if (!l.type.isInstance(event)) continue;
+            if (!l.receiveCanceled && event instanceof Cancel && ((Cancel) event).keystone$isCanceled()) continue;
+            l.fn.accept(event);
+        }
+        return event;
+    }
+
+    /** @return true if anything listens for this type (lets hooks skip building events) */
+    public boolean has(Class<?> type) { for (L l : listeners) if (l.type.isAssignableFrom(type) || type.isAssignableFrom(l.type)) return true; return false; }
+
+    @SuppressWarnings("unchecked")
+    private static <X extends Throwable> RuntimeException sneaky(Throwable t) throws X { throw (X) t; }
+}

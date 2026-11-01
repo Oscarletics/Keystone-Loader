@@ -28,6 +28,7 @@ public final class ConvertedMod {
     /** Access widener / transformer resources in the converted jar. */ public final List<String> accessFiles = new ArrayList<String>();
     /** Required mod ids (original ids) that Keystone does not provide itself. */ public final List<String> depends = new ArrayList<String>();
     /** Extra ids the mod answers to (Fabric {@code provides}). */ public final List<String> provides = new ArrayList<String>();
+    /** Mixin targets that only exist in a patched (Forge/NeoForge) game; transient. */ public final transient Set<String> patchedTargets = new LinkedHashSet<String>();
     /** Things that may not work, for players. */ public final List<String> warnings = new ArrayList<String>();
     /** Unmappable references (class or member names), for the detailed report. */ public final List<String> unmappable = new ArrayList<String>();
     /** Nested mods/libraries converted along with this one. */ public final List<ConvertedMod> nested = new ArrayList<ConvertedMod>();

@@ -29,7 +29,7 @@ import java.util.zip.ZipInputStream;
  */
 public final class ModConverter {
     /** Bump when the output format or rewrite rules change: invalidates the cache. */
-    public static final int FORMAT = 8;
+    public static final int FORMAT = 12;
     static final String[] SHIM_PREFIXES = {"net/fabricmc/", "net/neoforged/", "net/minecraftforge/"};
     /** Fabric API / loader mod ids that Keystone's compatibility layer stands in for. */
     static final Set<String> PROVIDED_IDS = new HashSet<String>(Arrays.asList("minecraft", "java", "fabricloader", "fabric", "fabric-api",
@@ -199,6 +199,12 @@ public final class ModConverter {
             } else out.put(n, b);
         }
         for (String mx : m.mixins) pruneMixins(mx.split("@")[0], out, own, names, m);
+        if (!m.patchedTargets.isEmpty()) {
+            m.status = ConvertedMod.Status.BLOCKED;
+            m.reason = "its mixins change Minecraft code that only exists in " + (m.loader.equals("forge") ? "Forge" : "NeoForge") + "'s patched game (" + m.patchedTargets.iterator().next()
+                    + (m.patchedTargets.size() > 1 ? " and " + (m.patchedTargets.size() - 1) + " more" : "") + "), which Keystone cannot provide";
+            return m;
+        }
         an.report(m, index);
         if (!m.warnings.isEmpty() && m.status == ConvertedMod.Status.CONVERTED) m.status = ConvertedMod.Status.WARNINGS;
 
@@ -338,7 +344,7 @@ public final class ModConverter {
             new ClassReader(e.getValue()).accept(cn, ClassReader.SKIP_CODE);
             if (cn.visibleAnnotations == null) continue;
             for (AnnotationNode a : cn.visibleAnnotations) {
-                if (a.desc.endsWith("/fml/common/Mod;")) m.addEntry("mod", cn.name.replace('/', '.') + "=" + annValue(a, "value", m.originalId));
+                if (a.desc.endsWith("/fml/common/Mod;")) m.addEntry("mod", cn.name.replace('/', '.') + "=" + annValue(a, "value", m.originalId) + "|" + enumList(a, "dist"));
                 if (a.desc.endsWith("/fml/common/Mod$EventBusSubscriber;") || a.desc.endsWith("/fml/common/EventBusSubscriber;")) {
                     m.addEntry("subscriber", cn.name.replace('/', '.') + "|" + enumValue(a, "bus", "GAME") + "|" + enumList(a, "value"));
                 }
@@ -505,11 +511,18 @@ public final class ModConverter {
         Map<String, Object> cfg = (Map<String, Object>) parsed;
         String pkg = cfg.get("package") instanceof String ? ((String) cfg.get("package")).replace('.', '/') + "/" : "";
         boolean changed = false;
+        Map<String, Object> refmap = Collections.emptyMap();
+        if (cfg.get("refmap") instanceof String && out.get(cfg.get("refmap")) != null) {
+            Object r = MiniJson.parse(new String(out.get(cfg.get("refmap")), StandardCharsets.UTF_8));
+            if (r instanceof Map && ((Map<String, Object>) r).get("mappings") instanceof Map) refmap = (Map<String, Object>) ((Map<String, Object>) r).get("mappings");
+        }
         for (String list : new String[]{"mixins", "client", "server"}) {
             if (!(cfg.get(list) instanceof List) || list.equals(side.equals("server") ? "client" : "server")) continue; // the other side's list never applies
             List<Object> keep = new ArrayList<Object>();
             for (Object o : (List<Object>) cfg.get(list)) {
                 String missing = o instanceof String ? missingTarget(out.get(pkg + ((String) o).replace('.', '/') + ".class"), own, names) : null;
+                String patched = missing == null && o instanceof String && !m.loader.equals("fabric") ? patchedTarget(out.get(pkg + ((String) o).replace('.', '/') + ".class"), own, names, refmap) : null;
+                if (patched != null) m.patchedTargets.add(patched);
                 if (missing == null) keep.add(o);
                 else { changed = true; m.warnings.add("Mixin " + o + " skipped: its target " + missing.replace('/', '.') + " is not available under Keystone"); }
             }
@@ -537,6 +550,54 @@ public final class ModConverter {
             }
         }, org.objectweb.asm.ClassReader.SKIP_CODE);
         for (String t : targets) if (!own.contains(t) && !index.hasClass(t)) return t;
+        return null;
+    }
+
+    private static final Set<String> INJECTORS = new HashSet<String>(Arrays.asList("Inject", "Redirect", "ModifyArg", "ModifyArgs", "ModifyVariable", "ModifyConstant",
+            "WrapOperation", "WrapWithCondition", "ModifyExpressionValue", "ModifyReturnValue", "ModifyReceiver", "WrapMethod"));
+
+    /** @return "Owner.method" for the first injector whose target methods exist in none of the mixin's (game) targets, else null */
+    @SuppressWarnings("unchecked")
+    private String patchedTarget(byte[] cls, Set<String> own, NameMap names, Map<String, Object> refmap) {
+        if (cls == null || index == null) return null;
+        ClassNode cn = new ClassNode();
+        new ClassReader(cls).accept(cn, ClassReader.SKIP_CODE);
+        List<String> targets = new ArrayList<String>();
+        if (cn.invisibleAnnotations != null) for (AnnotationNode a : cn.invisibleAnnotations) if (a.desc.equals("Lorg/spongepowered/asm/mixin/Mixin;") && a.values != null)
+            for (int i = 0; i + 1 < a.values.size(); i += 2) if (a.values.get(i + 1) instanceof List) for (Object v : (List<?>) a.values.get(i + 1)) {
+                if (v instanceof Type) targets.add(((Type) v).getInternalName());
+                else if (v instanceof String) targets.add(names.mapClass(((String) v).replace('.', '/')));
+            }
+        for (String t : targets) if (own.contains(t) || !index.hasClass(t) || !t.startsWith("net/minecraft/") && !t.startsWith("com/mojang/")) return null;
+        if (targets.isEmpty()) return null;
+        Map<String, Object> refs = refmap.get(cn.name) instanceof Map ? (Map<String, Object>) refmap.get(cn.name) : Collections.<String, Object>emptyMap();
+        for (MethodNode mn : cn.methods) {
+            List<AnnotationNode> anns = new ArrayList<AnnotationNode>();
+            if (mn.visibleAnnotations != null) anns.addAll(mn.visibleAnnotations);
+            if (mn.invisibleAnnotations != null) anns.addAll(mn.invisibleAnnotations);
+            for (AnnotationNode a : anns) {
+                String simple = a.desc.substring(a.desc.lastIndexOf('/') + 1, a.desc.length() - 1);
+                if (!INJECTORS.contains(simple) || a.values == null) continue;
+                List<String> methods = new ArrayList<String>(); boolean optional = false;
+                for (int i = 0; i + 1 < a.values.size(); i += 2) {
+                    Object k = a.values.get(i), v = a.values.get(i + 1);
+                    if ("method".equals(k) && v instanceof List) for (Object o : (List<?>) v) methods.add(String.valueOf(o));
+                    if ("require".equals(k) && Integer.valueOf(0).equals(v)) optional = true;
+                }
+                if (optional || methods.isEmpty()) continue;
+                boolean any = false;
+                for (String spec : methods) {
+                    if (refs.get(spec) instanceof String) spec = (String) refs.get(spec);
+                    String n = spec.startsWith("L") && spec.contains(";") ? spec.substring(spec.indexOf(';') + 1) : spec;
+                    if (n.matches("(method|field|comp)_\\d+.*")) { any = true; break; } // intermediary without a refmap entry: can't tell
+                    n = n.replaceAll("[(:].*", "");
+                    if (n.isEmpty() || n.contains("*") || n.startsWith("<") || n.contains("/")) { any = true; break; }
+                    for (String t : targets) if (index.hasMethodNamed(t, n)) { any = true; break; }
+                    if (any) break;
+                }
+                if (!any) return targets.get(0).substring(targets.get(0).lastIndexOf('/') + 1) + "." + methods.get(0).replaceAll("[(:].*", "");
+            }
+        }
         return null;
     }
 

@@ -20,6 +20,8 @@ public final class ClientVersionHooks {
     private ClientVersionHooks() {}
     /** Keystone HUD overlay hook, set by the adapter. */
     public static volatile java.util.function.BiConsumer<GuiGraphics, Float> hud;
+    /** Forge/NeoForge overlay hook, set by that runtime. */
+    public static volatile java.util.function.BiConsumer<GuiGraphics, Float> loaderHud;
 
     public static PacketSender sender() {
         return new PacketSender() {
@@ -33,11 +35,14 @@ public final class ClientVersionHooks {
         Minecraft mc = Minecraft.getInstance();
         ClientPlayConnectionEvents.INIT.invoker().onPlayInit(h, mc);
         ClientPlayConnectionEvents.JOIN.invoker().onPlayReady(h, sender(), mc);
+        GameHooks.loader.clientLogin();
     }
 
     public static void hud(GuiGraphics g, DeltaTracker t) {
         HudRenderCallback.EVENT.invoker().onHudRender(g, t);
         java.util.function.BiConsumer<GuiGraphics, Float> k = hud;
+        if (k != null) k.accept(g, t.getGameTimeDeltaPartialTick(false));
+        k = loaderHud;
         if (k != null) k.accept(g, t.getGameTimeDeltaPartialTick(false));
     }
 
