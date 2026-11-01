@@ -16,6 +16,10 @@ public final class Installer {
     public final String version, minecraft;
     private final List<String> libraries;
     private final PrintStream log;
+    /** Also put the Glow Berries example mod into mods/. */
+    public boolean includeExample;
+    /** Minecraft versions this installer has Keystone builds for. */
+    public final List<String> supported;
 
     /** @param log progress output */
     public Installer(PrintStream log) throws IOException {
@@ -24,6 +28,7 @@ public final class Installer {
         version = p.getProperty("version");
         minecraft = p.getProperty("minecraft");
         libraries = Arrays.asList(p.getProperty("libraries").split(","));
+        supported = Arrays.asList(p.getProperty("supported", minecraft).split(","));
         this.log = log;
     }
 
@@ -99,7 +104,7 @@ public final class Installer {
         vdir.mkdirs();
         write(new File(vdir, versionId() + ".json"), json);
         log.println("Wrote " + new File(vdir, versionId() + ".json"));
-        new File(mcDir, "mods").mkdirs();
+        example(new File(mcDir, "mods"));
         if (profile) addProfile(mcDir, now);
         log.println("Done. Open the Minecraft Launcher and pick the \"Keystone " + minecraft + "\" installation. Put mods in " + new File(mcDir, "mods"));
     }
@@ -134,7 +139,7 @@ public final class Installer {
         for (int i = 2; dir.exists(); i++) dir = new File(instances, name = base + " (" + i + ")");
         Map<String, byte[]> files = prismFiles(name);
         for (Map.Entry<String, byte[]> e : files.entrySet()) { File out = new File(dir, e.getKey()); out.getParentFile().mkdirs(); Files.write(out.toPath(), e.getValue()); }
-        new File(dir, "minecraft/mods").mkdirs();
+        example(new File(dir, "minecraft/mods"));
         log.println("Created Prism instance " + dir);
         log.println("Done. Restart Prism Launcher (or press F5) and launch \"" + name + "\". Put mods in " + new File(dir, "minecraft/mods"));
         return dir;
@@ -148,6 +153,7 @@ public final class Installer {
                 z.putNextEntry(new ZipEntry(e.getKey())); z.write(e.getValue()); z.closeEntry();
             }
             z.putNextEntry(new ZipEntry("minecraft/mods/")); z.closeEntry();
+            if (includeExample) { z.putNextEntry(new ZipEntry("minecraft/mods/glowberries.jar")); z.write(read("example/glowberries.jar")); z.closeEntry(); }
         }
         log.println("Wrote " + zip + ". In Prism Launcher: Add Instance > Import > choose this file.");
     }
@@ -164,6 +170,7 @@ public final class Installer {
         File mc = new File(ks, "minecraft");
         File game = new File(mc, "game.jar");
         if (!game.isFile()) {
+            dir.mkdirs();
             log.println("Downloading the Minecraft " + minecraft + " server from Mojang...");
             String manifest = http("https://piston-meta.mojang.com/mc/game/version_manifest_v2.json");
             Matcher v = Pattern.compile("\\{\\s*\"id\"\\s*:\\s*\"" + Pattern.quote(minecraft) + "\"[^}]*?\"url\"\\s*:\\s*\"([^\"]+)\"").matcher(manifest);
@@ -202,13 +209,20 @@ public final class Installer {
         a.append("-cp\n\"").append(String.join(File.pathSeparator, cp)).append("\"\n");
         a.append("dev.keystone.loader.launch.KeystoneLauncher\n");
         write(args, a.toString());
-        new File(dir, "mods").mkdirs();
+        example(new File(dir, "mods"));
         File sh = new File(dir, "start.sh");
         if (!sh.exists()) { write(sh, "#!/bin/sh\ncd \"$(dirname \"$0\")\"\nexec java @.keystone/server.args nogui \"$@\"\n"); sh.setExecutable(true); }
         File bat = new File(dir, "start.bat");
         if (!bat.exists()) write(bat, "@echo off\r\ncd /d \"%~dp0\"\r\njava @.keystone/server.args nogui %*\r\npause\r\n");
         log.println("Done. Start the server with ./start.sh (or start.bat). Put mods in " + new File(dir, "mods")
                 + ". On first start, accept the Minecraft EULA in eula.txt.");
+    }
+
+    private void example(File mods) throws IOException {
+        mods.mkdirs();
+        if (!includeExample) return;
+        copy("example/glowberries.jar", new File(mods, "glowberries.jar"));
+        log.println("Added the Glow Berries example mod to " + mods);
     }
 
     private static void collectJars(File d, String rel, List<String> out) {
