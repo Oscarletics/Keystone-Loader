@@ -1,0 +1,68 @@
+package dev.keystone.loader.launch;
+
+import dev.keystone.loader.KeystoneLoader;
+import dev.keystone.loader.discovery.ModDiscovery;
+import dev.keystone.loader.transform.ClassTransformer;
+import dev.keystone.loader.transform.KeystoneClassLoader;
+
+import java.io.File;
+import java.lang.reflect.Method;
+import java.net.URL;
+import java.util.*;
+
+/**
+ * Bootstrap ("Keystone Launch"). The launcher profile runs this class instead of the game's
+ * main class. It builds a {@link KeystoneClassLoader} over the game, its libraries and the
+ * version adapter, discovers mods, then starts the game inside that loader.
+ *
+ * <p>System properties:
+ * <ul>
+ *   <li>{@code keystone.gameClasspath}: game jar, libraries and adapter (path-separator list)</li>
+ *   <li>{@code keystone.mainClass}: the game's main class</li>
+ *   <li>{@code keystone.gameVersion}: e.g. {@code 26.3}</li>
+ *   <li>{@code keystone.modsDir}: mods folder (default {@code mods})</li>
+ * </ul>
+ * Program arguments are passed to the game unchanged.
+ */
+public final class KeystoneLauncher {
+    private KeystoneLauncher() {}
+
+    /**
+     * @param args game arguments
+     * @throws Throwable anything the game throws
+     */
+    public static void main(String[] args) throws Throwable {
+        String cp = required("keystone.gameClasspath");
+        String mainClass = required("keystone.mainClass");
+        String gameVersion = required("keystone.gameVersion");
+        File modsDir = new File(System.getProperty("keystone.modsDir", "mods"));
+
+        List<URL> urls = new ArrayList<URL>();
+        for (String p : cp.split(File.pathSeparator)) if (!p.isEmpty()) urls.add(new File(p).toURI().toURL());
+
+        KeystoneLoader.log("Keystone " + KeystoneLoader.VERSION + " starting Minecraft " + gameVersion + " (Java " + System.getProperty("java.version") + ")");
+        ModDiscovery.Result mods = ModDiscovery.scan(modsDir, gameVersion, KeystoneLoader.API_VERSION, KeystoneLoader.DEFAULT_MODULES);
+        for (File jar : mods.jars()) urls.add(jar.toURI().toURL());
+
+        KeystoneClassLoader loader = new KeystoneClassLoader(urls.toArray(new URL[0]), KeystoneLauncher.class.getClassLoader());
+        for (ClassTransformer t : ServiceLoader.load(ClassTransformer.class, loader)) {
+            loader.addTransformer(t);
+            KeystoneLoader.log("Transformer: " + t.getClass().getName());
+        }
+        KeystoneLoader.setup(loader, gameVersion, mods);
+        mods.printReport();
+        if (!mods.fatal().isEmpty()) {
+            KeystoneLoader.log("Refusing to start: fix the errors above.");
+            System.exit(1);
+        }
+        Thread.currentThread().setContextClassLoader(loader);
+        Method main = Class.forName(mainClass, true, loader).getMethod("main", String[].class);
+        main.invoke(null, (Object) args);
+    }
+
+    private static String required(String key) {
+        String v = System.getProperty(key);
+        if (v == null || v.isEmpty()) throw new IllegalStateException("Missing -D" + key);
+        return v;
+    }
+}
