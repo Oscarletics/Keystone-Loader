@@ -29,6 +29,8 @@ public final class MixinSupport {
         KeystoneMixinService.loader = loader;
         KeystoneMixinService.side = client ? "CLIENT" : "SERVER";
         List<String> configs = new ArrayList<String>();
+        // The version adapter's own Mixins (networking, branding, screens), if it ships any.
+        if (loader.getResource("keystone-adapter.mixins.json") != null) configs.add("keystone-adapter.mixins.json");
         for (ModDiscovery.Candidate c : mods) {
             ModManifest m = c.manifest();
             if (m.mixins() != null) configs.add(m.mixins());

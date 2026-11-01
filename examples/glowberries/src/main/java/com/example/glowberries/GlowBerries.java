@@ -13,6 +13,7 @@ import dev.keystone.api.item.CreativeTabs;
 import dev.keystone.api.item.Food;
 import dev.keystone.api.item.Item;
 import dev.keystone.api.item.ItemDefinition;
+import dev.keystone.api.network.Networking;
 import dev.keystone.api.registry.Registries;
 import dev.keystone.api.registry.RegistryRef;
 import dev.keystone.api.text.Color;
@@ -52,6 +53,15 @@ public final class GlowBerries implements ModInitializer {
             source.player().give(glowPie.get().stack(config.get(PIE_COUNT)));
             return 1;
         });
+        // Networking: registered on both sides; handlers run on the receiving side's game thread.
+        final Networking net = ctx.network();
+        net.register("status", GlowPackets.Status.class, Networking.Direction.TO_CLIENT, GlowPackets.Status.CODEC,
+                (status, player) -> GlowBerriesClient.onStatus(player, status));
+        net.register("ping", GlowPackets.Ping.class, Networking.Direction.TO_SERVER, GlowPackets.Ping.CODEC, (ping, player) -> {
+            ctx.logger().info("Ping from {}: {}", player.name(), ping.message);
+            net.sendTo(player, new GlowPackets.Status("pong: " + ping.message, config.get(PIE_COUNT)));
+        });
+
         ctx.logger().info("Glow Berries ready on Minecraft {} (side={})", ctx.features().gameVersion(), ctx.side());
     }
 }

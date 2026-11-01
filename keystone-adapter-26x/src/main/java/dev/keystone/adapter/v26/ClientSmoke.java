@@ -51,7 +51,19 @@ final class ClientSmoke {
                 srv.execute(() -> srv.getCommands().performPrefixedCommand(srv.getPlayerList().getPlayer(id).createCommandSourceStack().withPermission(net.minecraft.server.permissions.PermissionSet.ALL_PERMISSIONS), c));
             }
         }
+        if (worldTicks == 70) {
+            try {
+                Class.forName("com.example.glowberries.GlowBerriesClient", true, ClientSmoke.class.getClassLoader()).getMethod("ping", String.class).invoke(null, "hello from the client");
+                KeystoneLoader.log("CLIENT-SMOKE sent glowberries:ping");
+            } catch (ReflectiveOperationException e) { check("ping sent: " + e, false); }
+        }
         if (worldTicks == 120) {
+            check("Keystone handshake passed (integrated server)", Net26.HANDSHAKES_PASSED.get() > 0);
+            String st = null;
+            try { st = (String) Class.forName("com.example.glowberries.GlowBerriesClient", true, ClientSmoke.class.getClassLoader()).getField("lastStatus").get(null); }
+            catch (ReflectiveOperationException e) { st = e.toString(); }
+            check("network round trip ping -> status: '" + st + "'", "pong: hello from the client".equals(st));
+            check("client brand is '" + net.minecraft.client.ClientBrandRetriever.getClientModName() + "'", "keystone".equals(net.minecraft.client.ClientBrandRetriever.getClientModName()));
             check("lang item.glowberries.glow_pie = '" + I18n.get("item.glowberries.glow_pie") + "'", I18n.get("item.glowberries.glow_pie").equals("Glow Pie"));
             check("lang block.glowberries.glow_lamp = '" + I18n.get("block.glowberries.glow_lamp") + "'", I18n.get("block.glowberries.glow_lamp").equals("Glow Lamp"));
             for (String m : new String[]{"glowberries:glow_pie", "glowberries:glow_lamp"}) {

@@ -115,6 +115,7 @@ public final class Hooks {
      * @param server the server
      */
     public static void onServerTick(MinecraftServer server) {
+        Net26.tick(server);
         if (!started) {
             started = true;
             Runtime26.bindTabs(); // integrated (client) servers skip DedicatedServer.initServer

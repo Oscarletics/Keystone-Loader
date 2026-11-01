@@ -37,7 +37,7 @@ final class Context26 implements ModContext {
     @Override public Commands commands() {
         return (name, ex) -> { Hooks.COMMANDS.put(name, ex); log.info("Command /{} will be registered with Brigadier", name); };
     }
-    @Override public Networking network() { throw new UnsupportedOperationException("networking not implemented on 26.x yet"); }
+    @Override public Networking network() { return Net26.forMod(m.id()); }
     @Override public ModConfig config(ConfigSpec spec) {
         java.nio.file.Path f = java.nio.file.Paths.get(System.getProperty("keystone.configDir", "config"), m.id() + ".toml");
         try {

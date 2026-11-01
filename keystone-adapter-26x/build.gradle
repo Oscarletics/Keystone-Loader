@@ -9,7 +9,7 @@ def mcDir = rootProject.file(".cache/minecraft/${mcVersion}")
 ext.mcVersion = mcVersion
 
 java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }
-tasks.withType(JavaCompile).configureEach { options.release = 25 }
+tasks.withType(JavaCompile).configureEach { options.release = 25; options.compilerArgs += ['-Xlint:-classfile'] }
 
 // Downloads the official server from Mojang's version manifest into .cache/ (never committed)
 // and unpacks the bundler: game jar + libraries.
@@ -134,7 +134,7 @@ def prismStage = tasks.register('prismStage') {
         project.delete(stage)
         def libs = libJars().collect { f ->
             // Prism local libraries: libraries/<artifact>-<version>.jar, referenced as group:artifact:version.
-            def m = (f.name =~ /^(.+?)-(\d+\.[\w.\-]*)\.jar$/)
+            def m = (f.name =~ /^(.+?)-(\d+\.[\w.\-+]*)\.jar$/)
             def (art, v) = m ? [m[0][1], m[0][2]] : [f.name - '.jar', ver]
             project.copy { from f; into new File(stage, 'libraries'); rename { "${art}-${v}.jar" } }
             [name: "dev.keystone.local:${art}:${v}", 'MMC-hint': 'local']
