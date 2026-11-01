@@ -74,8 +74,33 @@ public final class CompatSupport {
                 try (InputStream in = z.getInputStream(z.getEntry(f))) { rules.add(new String(dev.keystone.loader.remap.JarRemapper.readAll(in), StandardCharsets.UTF_8), f); }
             } catch (IOException e) { KeystoneLoader.logError("Could not read " + f + " from " + m.jar + ": " + e); }
         }
+        // Fabric API's own wideners are transitive: mods compiled against it rely on them (e.g. AppleSkin on 26.x).
+        // Its jar is skipped (Keystone provides the API), so apply the transitive rules of its modules. Only on 26.x,
+        // where they are already in Mojang names.
+        if (!KeystoneLoader.gameVersion().startsWith("1.")) for (ConvertedMod m : all())
+            if (m.status == ConvertedMod.Status.SKIPPED && m.source != null && ("fabric-api".equals(m.id) || m.source.getName().startsWith("fabric-api"))) addTransitive(rules, m.source);
         if (!loaded().isEmpty() && l.getResource("net/minecraft/client/Minecraft.class") == null) l.addTransformer(new DistStripper());
         if (rules.size() > 0) { l.addTransformer(rules); KeystoneLoader.log("Access wideners/transformers: " + rules.size() + " rule(s)"); }
+    }
+
+    /** Adds the transitive access rules of the Fabric API modules nested in a jar. */
+    private static void addTransitive(AccessRules rules, java.io.File jar) {
+        try (ZipFile z = new ZipFile(jar)) {
+            java.util.Enumeration<? extends java.util.zip.ZipEntry> es = z.entries();
+            while (es.hasMoreElements()) {
+                java.util.zip.ZipEntry e = es.nextElement();
+                if (!e.getName().startsWith("META-INF/jars/") || !e.getName().endsWith(".jar")) continue;
+                try (java.util.zip.ZipInputStream in = new java.util.zip.ZipInputStream(z.getInputStream(e))) {
+                    for (java.util.zip.ZipEntry n; (n = in.getNextEntry()) != null; ) {
+                        if (!n.getName().endsWith(".accesswidener") && !n.getName().endsWith(".classtweaker")) continue;
+                        String text = new String(dev.keystone.loader.remap.JarRemapper.readAll(in), StandardCharsets.UTF_8);
+                        StringBuilder b = new StringBuilder();
+                        for (String line : text.split("\n")) if (b.length() == 0 || line.trim().startsWith("transitive-")) b.append(line).append('\n');
+                        rules.add(b.toString(), e.getName() + "!" + n.getName());
+                    }
+                }
+            }
+        } catch (IOException e) { KeystoneLoader.logError("Could not read Fabric API access rules from " + jar + ": " + e); }
     }
 
     /** @param m mod @param client running side @return Mixin configs of a converted mod for this side */

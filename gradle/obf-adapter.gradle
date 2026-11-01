@@ -229,6 +229,8 @@ tasks.register('runClient', JavaExec) {
             extra.each { ant.copy(file: it, todir: mods, overwrite: true) }
             marker.text = extra.collect { it.name }.join('\n')
         }
+        // -Pkeystone.onboarding=true: fresh options.txt so the first-boot accessibility onboarding screen opens (regression smoke)
+        if (findProperty('keystone.onboarding') == 'true') { new File(runDir, 'options.txt').delete() /* true first boot: no options.txt */; systemProperty 'keystone.clientSmokeOnboarding', 'true' }
         def world = new File(runDir, 'saves/world')
         def serverWorld = rootProject.file("run/${mcVersion}/world")
         if (findProperty('keystone.clientWorld') == 'true') {
@@ -238,7 +240,7 @@ tasks.register('runClient', JavaExec) {
         }
         classpath = project(':keystone-loader').sourceSets.main.runtimeClasspath + files(fileTree(new File(clientDir, 'libraries')) { include '**/*.jar' }.files.sort(),
                 new File(clientDir, 'client.jar'), tasks.jar.archiveFile, project(':keystone-adapter-26x').tasks.jar.archiveFile, project(':keystone-python').tasks.jar.archiveFile)
-        new File(runDir, 'options.txt').with { if (!exists()) text = 'onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\nsoundCategory_master:0.0\n' }
+        new File(runDir, 'options.txt').with { if (!exists() && findProperty('keystone.onboarding') != 'true') text = 'onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\nsoundCategory_master:0.0\n' }
         // Sounds and other downloadable assets are not needed for the tests: use an empty asset index.
         def idx = rootProject.file('.cache/assets/indexes/keystone-empty.json'); idx.parentFile.mkdirs(); idx.text = '{"objects":{}}'
         systemProperty 'keystone.gameVersion', mcVersion

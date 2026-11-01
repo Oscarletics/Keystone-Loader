@@ -89,8 +89,8 @@ public final class GameHooks {
     public static void serverStopped(MinecraftServer s) { loader.serverStopped(s); ServerLifecycleEvents.SERVER_STOPPED.invoker().onServerStopped(s); server = null; }
     public static void serverTickStart(MinecraftServer s) { ServerTickEvents.START_SERVER_TICK.invoker().onStartTick(s); loader.serverTick(s, true); }
     public static void serverTickEnd(MinecraftServer s) { ServerTickEvents.END_SERVER_TICK.invoker().onEndTick(s); loader.serverTick(s, false); }
-    public static void worldTickStart(ServerLevel w) { ServerTickEvents.START_WORLD_TICK.invoker().onStartTick(w); loader.levelTick(w, true); }
-    public static void worldTickEnd(ServerLevel w) { ServerTickEvents.END_WORLD_TICK.invoker().onEndTick(w); loader.levelTick(w, false); }
+    public static void worldTickStart(ServerLevel w) { ServerTickEvents.START_WORLD_TICK.invoker().onStartTick(w); ServerTickEvents.START_LEVEL_TICK.invoker().onStartTick(w); loader.levelTick(w, true); }
+    public static void worldTickEnd(ServerLevel w) { ServerTickEvents.END_WORLD_TICK.invoker().onEndTick(w); ServerTickEvents.END_LEVEL_TICK.invoker().onEndTick(w); loader.levelTick(w, false); }
     /** @return the running server, or null */ public static MinecraftServer server() { return server; }
 
     public static void commands(CommandDispatcher<CommandSourceStack> d, CommandBuildContext ctx, Commands.CommandSelection sel) {

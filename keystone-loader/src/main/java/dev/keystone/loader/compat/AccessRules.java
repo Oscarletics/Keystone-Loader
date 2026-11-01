@@ -21,10 +21,11 @@ public final class AccessRules implements ClassTransformer {
      * @param source file name, for messages
      */
     public void add(String text, String source) {
-        boolean aw = text.trim().startsWith("accessWidener");
+        // Fabric access wideners; "classTweaker v1" is the same format under its 26.x name (".classtweaker" files)
+        boolean aw = text.trim().startsWith("accessWidener") || text.trim().startsWith("classTweaker");
         for (String raw : text.split("\n")) {
             String l = raw.replaceAll("#.*", "").trim();
-            if (l.isEmpty() || l.startsWith("accessWidener")) continue;
+            if (l.isEmpty() || l.startsWith("accessWidener") || l.startsWith("classTweaker")) continue;
             String[] p = l.split("\\s+");
             if (aw) {
                 String kind = p[0].replace("transitive-", "");

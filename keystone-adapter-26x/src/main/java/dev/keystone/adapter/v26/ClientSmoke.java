@@ -20,11 +20,19 @@ final class ClientSmoke {
     static final boolean ENABLED = Boolean.getBoolean("keystone.clientSmokeTest");
     private static int otherTicks, allTicks, titleTicks, worldTicks, failures;
 
+    private static int onboardingTicks; private static boolean onboardingSeen;
     private ClientSmoke() {}
 
     private static void check(String what, boolean ok) { if (!ok) failures++; KeystoneLoader.log("CLIENT-SMOKE " + (ok ? "PASS " : "FAIL ") + what); }
 
     static void tick(Minecraft mc) {
+        if (!onboardingSeen) { // first-boot screen (mods' mixins into its widgets must not crash)
+            if (mc.gui.screen() instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen) {
+                if (++onboardingTicks == 40) { onboardingSeen = true; check("accessibility onboarding screen opened and rendered", true); mc.gui.screen().onClose(); }
+                return;
+            }
+            if (mc.gui.screen() instanceof TitleScreen) { onboardingSeen = true; if (Boolean.getBoolean("keystone.clientSmokeOnboarding")) check("accessibility onboarding screen opened", false); }
+        }
         if (++allTicks % 200 == 1) KeystoneLoader.log("CLIENT-SMOKE tick " + allTicks + " screen=" + (mc.gui.screen() == null ? "none" : mc.gui.screen().getClass().getSimpleName()));
         if (mc.gui.screen() instanceof net.minecraft.client.gui.screens.DisconnectedScreen ds) {
             if (++otherTicks == 40) {
