@@ -25,6 +25,8 @@ public final class CompatPatches {
     static {
         PATCHES.add(new Patch("neoforge", "ferritecore", "", Action.BLOCK,
             "its NeoForge build replaces block-state property maps through NeoForge's patched StateHolder, which crashes on vanilla's (use the Fabric build of FerriteCore instead; it works)"));
+        PATCHES.add(new Patch("neoforge", "lithium", "", Action.BLOCK,
+            "its NeoForge build reads chunk and block-update fields that only NeoForge's patched game has (e.g. ChunkHolder.currentlyLoading); try the Fabric build of Lithium instead"));
         PATCHES.add(new Patch("fabric", "sodium", "", Action.WARN,
             "Sodium support is experimental (specialist patch); report rendering problems with Sodium removed first"));
         for (String l : new String[] {"neoforge", "forge"}) PATCHES.add(new Patch(l, "sodium", "", Action.BLOCK,

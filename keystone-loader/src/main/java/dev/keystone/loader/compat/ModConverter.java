@@ -29,7 +29,7 @@ import java.util.zip.ZipInputStream;
  */
 public final class ModConverter {
     /** Bump when the output format or rewrite rules change: invalidates the cache. */
-    public static final int FORMAT = 35;
+    public static final int FORMAT = 49;
     static final String[] SHIM_PREFIXES = {"net/fabricmc/", "net/neoforged/", "net/minecraftforge/"};
     /** Fabric API / loader mod ids that Keystone's compatibility layer stands in for. */
     static final Set<String> PROVIDED_IDS = new HashSet<String>(Arrays.asList("minecraft", "java", "fabricloader", "fabric", "fabric-api",
@@ -584,7 +584,9 @@ public final class ModConverter {
                 String missing = o instanceof String ? missingTarget(out.get(pkg + ((String) o).replace('.', '/') + ".class"), own, names) : null;
                 String patched = missing == null && o instanceof String && !m.loader.equals("fabric") ? patchedTarget(out.get(pkg + ((String) o).replace('.', '/') + ".class"), own, names, refmap) : null;
                 if (patched != null && patched.startsWith("~")) { changed = true; m.warnings.add("Mixin " + o + " skipped: it hooks a lambda (" + patched.substring(1) + ") that is numbered differently in this game build"); continue; }
-                if (patched != null) m.patchedTargets.add(patched);
+                // a mixin into code only the patched game has is dropped on its own: the rest of the mod still runs (partial)
+                if (patched != null && patched.startsWith("!")) { m.patchedTargets.add(patched.substring(1)); keep.add(o); continue; }
+                if (patched != null) { changed = true; m.warnings.add("Mixin " + o + " skipped: it changes " + patched + ", which only exists in the patched game; the feature it adds will be missing"); continue; }
                 if (missing == null) keep.add(o);
                 else { changed = true; m.warnings.add("Mixin " + o + " skipped: its target " + missing.replace('/', '.') + " is not available under Keystone"); }
             }
@@ -639,6 +641,22 @@ public final class ModConverter {
             if (mn.invisibleAnnotations != null) anns.addAll(mn.invisibleAnnotations);
             for (AnnotationNode a : anns) {
                 String simple = a.desc.substring(a.desc.lastIndexOf('/') + 1, a.desc.length() - 1);
+                if ((simple.equals("Accessor") || simple.equals("Invoker")) && a.desc.startsWith("Lorg/spongepowered/")) {
+                    // the mod's own code calls accessors, so one into patched-only code blocks the whole mod ("!")
+                    String v = null;
+                    if (a.values != null) for (int i = 0; i + 1 < a.values.size(); i += 2) if ("value".equals(a.values.get(i))) v = String.valueOf(a.values.get(i + 1));
+                    if (v == null) v = mn.name.replaceFirst("^(get|set|is|call|invoke)", "");
+                    if (v.isEmpty() || v.contains("/")) continue;
+                    if (refs.get(v) instanceof String) continue; // remapped by the refmap: judged elsewhere
+                    boolean found = false;
+                    for (String t : targets) {
+                        String lc = Character.toLowerCase(v.charAt(0)) + v.substring(1);
+                        if (simple.equals("Invoker") ? index.declaresMethod(t, v) || index.declaresMethod(t, lc) : index.hasMember(t, v + ":" + (mn.desc.endsWith(")V") ? Type.getArgumentTypes(mn.desc)[0].getDescriptor() : Type.getReturnType(mn.desc).getDescriptor()), true)
+                            || index.hasMember(t, lc + ":" + (mn.desc.endsWith(")V") ? Type.getArgumentTypes(mn.desc)[0].getDescriptor() : Type.getReturnType(mn.desc).getDescriptor()), true)) found = true;
+                    }
+                    if (!found) return "!" + targets.get(0).substring(targets.get(0).lastIndexOf('/') + 1) + "." + v;
+                    continue;
+                }
                 if (!INJECTORS.contains(simple) || a.values == null) continue;
                 List<String> methods = new ArrayList<String>(); boolean optional = false;
                 for (int i = 0; i + 1 < a.values.size(); i += 2) {
@@ -653,9 +671,11 @@ public final class ModConverter {
                     String n = spec.startsWith("L") && spec.contains(";") ? spec.substring(spec.indexOf(';') + 1) : spec;
                     if (n.matches("(method|field|comp)_\\d+.*")) continue; // intermediary name (multi-loader jars): judged by the other names
                     if (!n.startsWith("lambda$")) onlyLambdas = false;
+                    n = n.replaceAll("^\\s+|\\s+$", "");
+                    String full = n.matches("[\\w$]+\\(.*") ? n : null; // name plus exact descriptor
                     n = n.replaceAll("[(:].*", "");
                     if (n.isEmpty() || n.contains("*") || n.startsWith("<") || n.contains("/")) { any = true; break; }
-                    for (String t : targets) if (index.hasMethodNamed(t, n)) { any = true; break; }
+                    for (String t : targets) if (index.declaresMethod(t, full != null ? full : n)) { any = true; break; }
                     if (any) break;
                 }
                 if (!any && onlyLambdas && methods.toString().contains("lambda$")) // lambda numbering differs between builds: drop just this mixin

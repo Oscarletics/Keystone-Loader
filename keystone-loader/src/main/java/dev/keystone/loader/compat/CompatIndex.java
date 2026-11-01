@@ -59,18 +59,21 @@ public final class CompatIndex implements AutoCloseable {
     public boolean hasClass(String internal) { return internal.startsWith("java/") || internal.startsWith("javax/") || where().containsKey(internal); }
 
     /** @param owner class @param member name+desc (method) or name:desc (field) @return true if it, or a supertype, declares it */
-    public boolean hasMember(String owner, String member) {
+    public boolean hasMember(String owner, String member) { return hasMember(owner, member, false); }
+
+    /** @param exact methods must match their descriptor exactly (no name-only fallback) */
+    public boolean hasMember(String owner, String member, boolean exact) {
         Deque<String> todo = new ArrayDeque<String>(Collections.singleton(owner));
         Set<String> seen = new HashSet<String>();
         String name = member.replaceAll("[:(].*", "");
         while (!todo.isEmpty()) {
             String c = todo.poll();
             if (!seen.add(c)) continue;
-            if (c.startsWith("java/") || c.startsWith("javax/") || c.startsWith("jdk/")) return true; // JDK supertypes: trust them
+            if (c.startsWith("java/") || c.startsWith("javax/") || c.startsWith("jdk/")) { if (exact) continue; return true; } // JDK supertypes: trust them
             Info i = info(c);
             if (i == null) return true; // unknown supertype (e.g. another library): can't tell, don't warn
             if (i.members.contains(member)) return true;
-            if (member.indexOf('(') > 0 && i.members.contains(name + "(*")) return true; // varargs/bridges: name-only match for methods
+            if (!exact && member.indexOf('(') > 0 && i.members.contains(name + "(*")) return true; // varargs/bridges: name-only match for methods
             if (i.sup != null) todo.add(i.sup);
             todo.addAll(Arrays.asList(i.itf));
         }
@@ -78,6 +81,13 @@ public final class CompatIndex implements AutoCloseable {
     }
 
     /** @param owner class @param name method name @return true if the class or a non-JDK supertype the index knows declares a method with that name */
+    /** @return true if the class itself declares the method ("name(desc)" exact, or by name) — what mixin injectors need */
+    public boolean declaresMethod(String owner, String method) {
+        Info i = info(owner);
+        if (i == null) return true;
+        return method.contains("(") ? i.members.contains(method) : i.members.contains(method + "(*");
+    }
+
     public boolean hasMethodNamed(String owner, String name) {
         Deque<String> todo = new ArrayDeque<String>(Collections.singleton(owner));
         Set<String> seen = new HashSet<String>();
