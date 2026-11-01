@@ -23,7 +23,7 @@ public final class KeystoneClassLoader extends URLClassLoader {
 
     private static final String[] PARENT_FIRST = {
             "java.", "javax.", "jdk.", "sun.", "com.sun.",
-            "dev.keystone.api.", "dev.keystone.manifest.", "dev.keystone.loader.", "org.objectweb.asm.", "com.google.gson."
+            "dev.keystone.api.", "dev.keystone.manifest.", "dev.keystone.loader.", "org.objectweb.asm."
     };
     private final List<ClassTransformer> transformers = new CopyOnWriteArrayList<ClassTransformer>();
 

@@ -1,0 +1,56 @@
+# Supporting Minecraft 26.x
+
+Decision (Nov 2026): the 26.x adapter is built in **phase 2, alongside 1.21.1**, and it comes first because it needs no remapping.
+
+## Facts (checked 1 Nov 2026)
+| Item | Value | Source |
+|---|---|---|
+| Releases | 26.1, 26.1.1, 26.1.2, 26.2, **26.3** (latest); snapshot 26.4-snapshot-6 | Mojang `version_manifest_v2.json` |
+| Java | **25** (`javaVersion.majorVersion: 25`, launcher component `java-runtime-epsilon`) | 26.3 version JSON; minecraft.wiki |
+| Obfuscation | **None.** 26.1 is the first unobfuscated release; official names and parameter names ship in the jar. Obfuscation maps exist only for 1.14.4–1.21.11 | minecraft.wiki "Obfuscation map"; Fabric 26.1 blog |
+| Server jar | A "bundler" jar (`Main-Class: net.minecraft.bundler.Main`, `Bundler-Format: 1.0`) holding the real jar at `META-INF/versions/26.3/server-26.3.jar` plus 39 libraries in `META-INF/libraries/` (`libraries.list`). Real main class: `net.minecraft.server.Main` | inspected on the box |
+| Client | `client.jar` (~41 MB) from the same version JSON; main class `net.minecraft.client.main.Main`; libraries are listed in the version JSON | 26.3 version JSON |
+| Versioning | Year-based (`26.x`), so version comparison must be numeric: 26.1 > 1.21.11 (handled by `Version`) | |
+
+## How the others handled 26.x
+- **Fabric:** Yarn and intermediary are dropped for 26.1+, and mods use the official names. A new `net.fabricmc.fabric-loom` plugin does no remapping, uses plain `implementation`/`jar`, and needs Java 25 and Gradle 9.4. **No 1.21.11-or-older mod works on 26.1 without recompiling.**
+- **NeoForge:** NeoForm (its MCP descendant) was simplified, versioned as `26.1-N`; Parchment is no longer needed. NeoForge signalled 26.1 as the next stable modding version, replacing 1.21.1.
+- **Sinytra Connector:** actively supports 26.1 and 26.2; 1.21.1 is LTS.
+
+## What this means for Keystone
+1. **No remapping on 26.x.** The adapter compiles straight against the official jar, and the loader's class names at runtime equal the dev-time names. Direct-access modules and Mixins for 26.x use official names.
+2. **Pre-26 adapters still need remapping** (Mojang maps for 1.14.4–1.21.11, community maps for older versions). The remapper is a pre-26 concern only.
+3. **Java:** the loader core and API stay at Java 8 bytecode (they load fine on 25). The 26.x adapter is compiled with `--release 25`. Mods stay at Java 8 to remain cross-version; 26.x-only direct modules may use newer Java.
+4. **Converted mods:** a NeoForge 26.x mod uses official names directly, so the future converter has no SRG/intermediary step on 26.x. Converted mods remain pinned to their exact version.
+5. **Dev kit:** must run on Gradle 9.x and provide a Java 25 toolchain for 26.x targets (this repo now uses Gradle 9.2.0).
+
+## Current state (groundwork, done)
+- `keystone-loader`: `KeystoneLauncher` → child-first `KeystoneClassLoader` (game, libraries, adapter and mods) with a `ClassTransformer` pipeline (ServiceLoader), and `ModDiscovery` using `keystone-manifest` (manifest errors, load checks, Forge/Fabric jars reported and skipped).
+- `keystone-adapter-26x`:
+  - `downloadMinecraft` fetches the server from Mojang's version manifest, verifies its SHA-1 and unpacks the bundler into `.cache/` (git-ignored, never committed).
+  - Compiles against the real 26.x jar.
+  - An ASM transformer injects hooks into `DedicatedServer.initServer()` (mod init) and `MinecraftServer.tickServer()` (server started/tick events).
+  - `runServer` boots a headless dedicated server with the example mod: `./gradlew :keystone-adapter-26x:runServer -Pkeystone.acceptEula=true -Pkeystone.smokeTest=true` (the EULA flag means you agree to the Minecraft EULA). Pick another release with `-Pkeystone.mc26.version=26.2`.
+
+Proof (26.3, 1 Nov 2026):
+```
+    [Keystone] Keystone 0.1.0-SNAPSHOT starting Minecraft 26.3 (Java 25.0.5)
+    [Keystone] Transformer: dev.keystone.adapter.v26.ServerTransformer
+    [Keystone] Loading 1 mod(s): glowberries 0.1.0
+    [12:09:30] [Server thread/INFO]: [STDOUT]: [Keystone] 26.x adapter: initServer hook reached; initializing mods
+    [12:09:30] [Server thread/INFO]: Glow Berries ready on Minecraft 26.3
+    [12:09:30] [Server thread/INFO]: [STDOUT]: [Keystone] Initialized Glow Berries (glowberries 0.1.0)
+    [12:09:30] [Server thread/INFO]: [STDOUT]: [Keystone] Recorded registrations: 1 item(s) [glowberries:glow_pie], 1 block(s) [glowberries:glow_lamp], commands [glow]
+    [12:09:33] [Server thread/INFO]: Done (2.224s)! For help, type "help"
+    [12:09:33] [Server thread/INFO]: [STDOUT]: [Keystone] Server started on tick 0 with 1 Keystone mod(s)
+    [12:09:33] [Server thread/INFO]: [STDOUT]: [Keystone] Smoke test: stopping server
+    [12:09:33] [Server thread/INFO]: Stopping server
+```
+
+## Next steps
+1. **Real registry injection:** register recorded blocks/items into `BuiltInRegistries` before they freeze (hook in `Bootstrap`/registry freeze), and create `Item`/`Block` with `ResourceKey`-based properties.
+2. Brigadier bridge for commands; a block-break event hook; config files on disk.
+3. Bring in Mixin (official names, no refmap needed on 26.x) to replace hand-written ASM.
+4. Client: download the client jar and libraries from the version JSON; headless client smoke test under Xvfb.
+5. Run the smoke test on every 26.x release in CI (26.1, 26.1.2, 26.2, 26.3).
+6. Then the 1.21.1 adapter (needs the remapper) to prove one jar works on both lines.

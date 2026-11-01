@@ -3,7 +3,7 @@
 | Phase | Scope | Milestone / exit criteria |
 |---|---|---|
 | **1 — API design & format** ✅ done (Nov 2026) | Module list, core/events/registries/items/blocks API, manifest schema, design reviews | Javadoc'd API stubs; sample mods compile; manifest validator |
-| **2 — Core on 26.x + 1.21.1, dev kit** | Bootstrap, classloading, Mixin, remapping, 26.x adapter (first, no remapping needed) and 1.21.1 adapter (core, events, items, blocks, commands, config), installer, mod list, error screens, Gradle plugin, templates | Sample mod runs in client + dedicated server; installer creates a working profile |
+| **2 — Core on 26.x + 1.21.1, dev kit** 🚧 groundwork done: 26.3 server boots with Keystone ([VERSIONS_26X.md](VERSIONS_26X.md)) | Bootstrap, classloading, Mixin, remapping, 26.x adapter (first, no remapping needed) and 1.21.1 adapter (core, events, items, blocks, commands, config), installer, mod list, error screens, Gradle plugin, templates | Sample mod runs in client + dedicated server; installer creates a working profile |
 | **3 — Second adapter: 1.20.1** | `adapter-1.20.1`, `runMatrix`, feature flags | **The same jar runs on 1.20.1 and 1.21.1** in CI |
 | **4 — Python** | GraalPy runtime component, bindings generator, type stubs, hot reload | Python sample mod at parity with the Java sample; performance numbers published |
 | **5 — Forge/NeoForge converter** | Remapper, compatibility layer for Forge 1.20.1 / NeoForge 1.21.1, cache, reports | Top-N simple content mods converted and passing smoke tests |

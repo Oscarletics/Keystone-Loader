@@ -1,0 +1,79 @@
+import groovy.json.JsonSlurper
+import java.security.MessageDigest
+import java.util.zip.ZipFile
+
+description = 'Keystone adapter for Minecraft 26.x (unobfuscated, Java 25)'
+
+def mcVersion = (findProperty('keystone.mc26.version') ?: '26.3') as String
+def mcDir = rootProject.file(".cache/minecraft/${mcVersion}")
+ext.mcVersion = mcVersion
+
+java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }
+tasks.withType(JavaCompile).configureEach { options.release = 25 }
+
+// Downloads the official server from Mojang's version manifest into .cache/ (never committed)
+// and unpacks the bundler: game jar + libraries.
+def downloadMinecraft = tasks.register('downloadMinecraft') {
+    description = "Downloads the Minecraft ${mcVersion} server from Mojang"
+    outputs.dir(mcDir)
+    onlyIf { !new File(mcDir, 'game.jar').exists() }
+    doLast {
+        def manifest = new JsonSlurper().parse(new URL('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json'))
+        def entry = manifest.versions.find { it.id == mcVersion }
+        if (entry == null) throw new GradleException("Minecraft ${mcVersion} is not in Mojang's version manifest")
+        def meta = new JsonSlurper().parse(new URL(entry.url))
+        if (meta.javaVersion.majorVersion != 25) logger.warn("Minecraft ${mcVersion} wants Java ${meta.javaVersion.majorVersion}")
+        def server = meta.downloads.server
+        mcDir.mkdirs()
+        def bundle = new File(mcDir, 'server-bundle.jar')
+        new URL(server.url).withInputStream { i -> bundle.withOutputStream { o -> o << i } }
+        def sha1 = MessageDigest.getInstance('SHA-1').digest(bundle.bytes).encodeHex().toString()
+        if (sha1 != server.sha1) throw new GradleException("SHA-1 mismatch for server jar: ${sha1} != ${server.sha1}")
+        new ZipFile(bundle).withCloseable { z ->
+            z.entries().each { e ->
+                if (e.directory) return
+                File out = null
+                if (e.name.startsWith('META-INF/versions/') && e.name.endsWith('.jar')) out = new File(mcDir, 'game.jar')
+                else if (e.name.startsWith('META-INF/libraries/')) out = new File(mcDir, 'libraries/' + e.name.substring('META-INF/libraries/'.length()))
+                if (out != null) { out.parentFile.mkdirs(); z.getInputStream(e).withCloseable { i -> out.withOutputStream { o -> o << i } } }
+            }
+        }
+        bundle.delete()
+        new File(mcDir, 'version.json').text = groovy.json.JsonOutput.toJson([id: meta.id, mainClass: 'net.minecraft.server.Main', java: meta.javaVersion.majorVersion])
+    }
+}
+
+def mcFiles = files({ new File(mcDir, 'game.jar') }, fileTree(new File(mcDir, 'libraries')) { include '**/*.jar' }).builtBy(downloadMinecraft)
+
+dependencies {
+    compileOnly project(':keystone-loader')
+    compileOnly mcFiles
+}
+
+// Boots a dedicated server headlessly with Keystone and the example mod.
+// Requires -Pkeystone.acceptEula=true: you must agree to the Minecraft EULA (https://aka.ms/MinecraftEULA).
+tasks.register('runServer', JavaExec) {
+    group = 'keystone'
+    dependsOn tasks.named('jar'), ':examples:glowberries:jar', downloadMinecraft
+    def runDir = rootProject.file("run/${mcVersion}")
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+    classpath = project(':keystone-loader').sourceSets.main.runtimeClasspath
+    mainClass = 'dev.keystone.loader.launch.KeystoneLauncher'
+    workingDir = runDir
+    args 'nogui'
+    maxHeapSize = '2G'
+    doFirst {
+        if (findProperty('keystone.acceptEula') != 'true') throw new GradleException('Pass -Pkeystone.acceptEula=true to accept the Minecraft EULA (https://aka.ms/MinecraftEULA)')
+        runDir.mkdirs()
+        new File(runDir, 'eula.txt').text = 'eula=true\n'
+        new File(runDir, 'server.properties').with { if (!exists()) text = 'online-mode=false\nspawn-protection=0\nserver-port=25599\n' }
+        def mods = new File(runDir, 'mods'); mods.mkdirs()
+        project(':examples:glowberries').tasks.jar.outputs.files.each { f -> ant.copy(file: f, todir: mods, overwrite: true) }
+        def cp = [new File(mcDir, 'game.jar')] + fileTree(new File(mcDir, 'libraries')) { include '**/*.jar' }.files.sort() + tasks.jar.outputs.files.files
+        systemProperty 'keystone.gameClasspath', cp.collect { it.absolutePath }.join(File.pathSeparator)
+        systemProperty 'keystone.mainClass', 'net.minecraft.server.Main'
+        systemProperty 'keystone.gameVersion', mcVersion
+        systemProperty 'keystone.modsDir', new File(runDir, 'mods').absolutePath
+        if (findProperty('keystone.smokeTest') == 'true') systemProperty 'keystone.stopAfterStart', 'true'
+    }
+}

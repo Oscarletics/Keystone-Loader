@@ -2,22 +2,25 @@
 
 A new Minecraft mod loader, built from scratch. **One mod jar runs on every game version the loader supports** (target: 1.12.2 → 1.21.x), mods can be written in **Java or Python**, and existing **Forge/NeoForge mods** can run in a compatibility mode.
 
-> Status: **Phase 1 done**: the stable API (Java 8 source), the manifest schema, parser and validator, the `keystone-check` tool and an example mod. There is no loader or game adapter yet (phase 2).
+> Status: **Phase 1 done**: the stable API (Java 8 source), the manifest schema, parser and validator, the `keystone-check` tool and an example mod. **Phase 2 has started**: the loader core and a Minecraft 26.x adapter boot a headless 26.3 dedicated server that loads and initializes the example mod (registries are recorded, not yet injected).
 
 ## Repository layout
 | Path | What |
 |---|---|
 | `keystone-api/` | The stable modding API (Java 8, javadoc'd): core, registries, blocks, items, events, world, entities, text, config, networking and commands skeletons |
 | `keystone-manifest/` | `keystone.mod.json` model, parser/validator, version ranges, load-time checks (with the player-facing messages) |
+| `keystone-loader/` | Loader core: `KeystoneLauncher`, transforming class loader, mod discovery |
+| `keystone-adapter-26x/` | Minecraft 26.x adapter (Java 25); downloads the server from Mojang into `.cache/` |
 | `keystone-checker/` | `keystone-check` CLI: validates a mod jar (manifest, API-only bytecode, Java 8 target) |
 | `examples/glowberries/` | Example mod in Java, plus a Python sketch; `check` runs `keystone-check` on its jar |
 | `docs/` | Design docs and `keystone.mod.schema.json` |
 
 ## Build
-Requires JDK 17+ (the code is compiled with `--release 8`).
+Requires JDK 17+ to run Gradle, plus a **JDK 25** toolchain for the 26.x adapter (point Gradle at it with `org.gradle.java.installations.paths` in `~/.gradle/gradle.properties`). `./gradlew build` downloads the Minecraft server jar from Mojang into `.cache/` the first time (never committed).
 ```
 ./gradlew build                                   # compile, javadoc, tests, check the example mod
 ./gradlew :keystone-checker:run --args="path/to/mod.jar"
+./gradlew :keystone-adapter-26x:runServer -Pkeystone.acceptEula=true -Pkeystone.smokeTest=true   # boots a 26.3 server with the example mod
 ```
 
 ## Name ideas
