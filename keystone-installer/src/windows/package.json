@@ -1,0 +1,1 @@
+{ "name": "keystone-installer-windows", "private": true, "type": "module", "dependencies": { "resedit": "2.0.3", "pe-library": "1.0.1" } }

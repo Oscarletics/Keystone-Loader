@@ -7,70 +7,90 @@ tasks.named('processResources') {
     def stage = project(':keystone-adapter-26x').layout.buildDirectory.dir('prism-stage/libraries')
     inputs.dir(stage)
     from(stage) { into 'keystone-install/libraries' }
+    from(project(':examples:glowberries').tasks.named('jar')) { into 'keystone-install/example'; rename { 'glowberries.jar' } }
     def v = project.version.toString()
     doLast {
         def names = stage.get().asFile.list().findAll { it.endsWith('.jar') }.sort()
         new File(destinationDir, 'keystone-install/index.properties').text =
-                "version=${v}\nminecraft=${mcVersion}\nlibraries=${names.join(',')}\n"
+                "version=${v}\nminecraft=${mcVersion}\nsupported=${mcVersion}\nlibraries=${names.join(',')}\n"
     }
 }
+dependencies { implementation 'com.formdev:flatlaf:3.5.4' }
 tasks.named('jar') {
+    // Self-contained: FlatLaf is bundled (plain classes, no packer or obfuscation).
+    dependsOn configurations.runtimeClasspath
+    from({ configurations.runtimeClasspath.collect { zipTree(it) } }) { exclude 'META-INF/*.SF', 'META-INF/*.RSA', 'META-INF/*.DSA', 'META-INF/MANIFEST.MF', 'module-info.class' }
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     archiveFileName = "keystone-installer-${project.version}.jar"
-    manifest { attributes('Main-Class': 'dev.keystone.installer.Main') }
+    manifest { attributes('Main-Class': 'dev.keystone.installer.Main', 'Multi-Release': 'true', 'Implementation-Title': 'Keystone Installer') }
 }
 
-// Windows .exe wrapper (Launch4j, runs on Linux/macOS/Windows build hosts): build/libs/keystone-installer-<v>.exe
-configurations { launch4jCore { transitive = false }; launch4jDeps; launch4jWorkdir { transitive = false } }
-dependencies {
-    launch4jCore 'net.sf.launch4j:launch4j:3.50:core'
-    launch4jDeps 'com.thoughtworks.xstream:xstream:1.4.20', 'commons-beanutils:commons-beanutils:1.9.4', 'commons-logging:commons-logging:1.2'
-    def os = System.getProperty('os.name').toLowerCase()
-    def wd = os.contains('win') ? 'win32' : os.contains('mac') ? 'mac' : 'linux64'
-    launch4jWorkdir "net.sf.launch4j:launch4j:3.50:workdir-${wd}"
-}
-tasks.register('installerExe') {
-    group = 'build'
-    description = 'Wraps the installer jar in a Windows .exe with Launch4j'
-    dependsOn tasks.named('jar')
-    def work = layout.buildDirectory.dir('launch4j').get().asFile
-    def exe = layout.buildDirectory.file("libs/keystone-installer-${project.version}.exe").get().asFile
-    def jarFile = tasks.named('jar').get().archiveFile.get().asFile
-    def core = configurations.launch4jCore, deps = configurations.launch4jDeps, wdc = configurations.launch4jWorkdir
-    def ver = project.version.toString()
-    def numeric = (ver =~ /^(\d+)\.(\d+)\.(\d+)/)[0][1..3].join('.') + '.0'
-    def execOps = project.services.get(org.gradle.process.ExecOperations)
-    def javaExec = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(17) }
-    inputs.file(jarFile); outputs.file(exe)
+// Windows app (jpackage layout, built on any OS without Wine):
+//   build/distributions/Keystone-Installer-<v>-windows-x64.zip  ->  Keystone Installer/Keystone Installer.exe + app/ + runtime/
+// The launcher is the stock jpackage launcher from a Temurin Windows JDK; the runtime is jlinked from that JDK's jmods with a
+// host JDK of the exact same version. Icon + version info are set with resedit (plain PE resource edit, no packer).
+def winFeature = (findProperty('keystone.winJdkFeature') ?: '21') as String
+def jdkCache = rootProject.file(".cache/jdk-${winFeature}")
+def adoptium = { String os, String type -> "https://api.adoptium.net/v3/binary/latest/${winFeature}/ga/${os}/x64/jdk/hotspot/normal/eclipse" }
+def fetchJdks = tasks.register('fetchWindowsJdks') {
+    description = "Downloads Temurin ${winFeature} for Windows (jmods + launcher) and for this host (jlink)"
+    outputs.dir(jdkCache)
+    onlyIf { !new File(jdkCache, 'ok').exists() }
     doLast {
-        project.delete(work)
-        project.copy { from(project.zipTree(wdc.singleFile)); into work; exclude 'META-INF/**'; eachFile { it.path = it.path.replaceFirst('^launch4j-[^/]*-workdir-[^/]*/', '') }; includeEmptyDirs = false }
-        project.copy { from core; into work; rename { 'launch4j.jar' } }
-        fileTree(new File(work, 'bin')).each { it.setExecutable(true) }
-        def cfg = new File(work, 'installer.xml')
-        cfg.text = """<launch4jConfig>
-  <headerType>gui</headerType>
-  <jar>${jarFile.absolutePath}</jar>
-  <outfile>${exe.absolutePath}</outfile>
-  <errTitle>Keystone Installer</errTitle>
-  <downloadUrl>https://adoptium.net/</downloadUrl>
-  <jre><path>%JAVA_HOME%;%PATH%</path><requiresJdk>false</requiresJdk><minVersion>1.8.0</minVersion></jre>
-  <versionInfo>
-    <fileVersion>${numeric}</fileVersion><txtFileVersion>${ver}</txtFileVersion>
-    <fileDescription>Keystone Installer</fileDescription><copyright>LGPL-3.0-only</copyright>
-    <productVersion>${numeric}</productVersion><txtProductVersion>${ver}</txtProductVersion>
-    <productName>Keystone</productName><internalName>keystone-installer</internalName><originalFilename>keystone-installer.exe</originalFilename>
-  </versionInfo>
-</launch4jConfig>
-"""
-        execOps.javaexec {
-            executable = javaExec.get().executablePath.asFile.absolutePath
-            classpath(new File(work, "launch4j.jar"), deps)
-            mainClass = 'net.sf.launch4j.Main'
-            args cfg.absolutePath
+        jdkCache.mkdirs()
+        def hostOs = System.getProperty('os.name').toLowerCase().contains('mac') ? 'mac' : System.getProperty('os.name').toLowerCase().contains('win') ? 'windows' : 'linux'
+        [windows: 'windows', host: hostOs].each { name, os ->
+            def archive = new File(jdkCache, "${name}.${os == 'windows' ? 'zip' : 'tar.gz'}")
+            new URL(adoptium(os, 'jdk')).withInputStream { i -> archive.withOutputStream { o -> o << i } }
+            def dest = new File(jdkCache, name)
+            project.copy { from(os == 'windows' ? project.zipTree(archive) : project.tarTree(archive)); into dest }
+            archive.delete()
         }
+        new File(jdkCache, 'ok').text = 'ok'
     }
 }
-tasks.named('assemble') { dependsOn 'installerExe' }
+tasks.register('windowsApp') {
+    group = 'build'
+    description = 'Builds the Windows app folder + zip (Keystone Installer.exe with its own Java runtime)'
+    dependsOn tasks.named('jar'), fetchJdks
+    def ver = project.version.toString()
+    def numeric = (ver =~ /^(\d+\.\d+\.\d+)/)[0][1]
+    def out = layout.buildDirectory.dir('windows').get().asFile
+    def zip = layout.buildDirectory.file("distributions/Keystone-Installer-${ver}-windows-x64.zip").get().asFile
+    def jarFile = tasks.named('jar').get().archiveFile.get().asFile
+    def execOps = project.services.get(org.gradle.process.ExecOperations)
+    def winSrc = file('src/windows')
+    inputs.file(jarFile); inputs.dir(winSrc); outputs.file(zip)
+    doLast {
+        def find = { String name -> def d = new File(jdkCache, name); def kids = d.listFiles().findAll { it.isDirectory() }; def h = kids[0]; new File(h, 'Contents/Home').isDirectory() ? new File(h, 'Contents/Home') : h }
+        def winJdk = find('windows'), hostJdk = find('host')
+        def app = new File(out, 'Keystone Installer')
+        project.delete(out)
+        execOps.exec { commandLine new File(hostJdk, 'bin/jlink').path, '--module-path', new File(winJdk, 'jmods').path,
+                '--add-modules', 'java.base,java.desktop,java.logging,java.naming,java.prefs,jdk.crypto.ec,jdk.crypto.cryptoki,jdk.charsets,jdk.zipfs,jdk.accessibility,jdk.localedata',
+                '--include-locales', 'en', '--strip-debug', '--no-header-files', '--no-man-pages', '--compress', 'zip-6', '--output', new File(app, 'runtime').path }
+        // jmod files are zip files with a 4-byte "JM" header
+        def jmod = new File(winJdk, 'jmods/jdk.jpackage.jmod').bytes
+        def tmpZip = new File(out, 'jpackage.zip'); tmpZip.bytes = jmod[4..-1] as byte[]
+        project.copy { from(project.zipTree(tmpZip)) { include 'classes/jdk/jpackage/internal/resources/jpackageapplauncherw.exe' }; into out; eachFile { it.path = 'Keystone Installer.exe' } }
+        tmpZip.delete()
+        project.copy { from new File(out, 'Keystone Installer.exe'); into app }
+        project.copy { from jarFile; into new File(app, 'app'); rename { 'keystone-installer.jar' } }
+        new File(app, 'app/Keystone Installer.cfg').text = "[Application]\r\napp.classpath=\$APPDIR\\keystone-installer.jar\r\napp.mainclass=dev.keystone.installer.Main\r\n\r\n[JavaOptions]\r\njava-options=-Djpackage.app-version=${numeric}\r\n"
+        project.copy { from(rootProject.file('LICENSE')); into app; rename { 'LICENSE.txt' } }
+        def tools = layout.buildDirectory.dir('pe-tools').get().asFile
+        if (!new File(tools, 'node_modules/resedit').isDirectory()) {
+            project.copy { from(winSrc) { include 'package.json' }; into tools }
+            execOps.exec { workingDir tools; commandLine 'npm', 'install', '--silent', '--no-audit', '--no-fund' }
+        }
+        project.copy { from(winSrc) { include 'set-resources.mjs' }; into tools }
+        execOps.exec { workingDir tools; commandLine 'node', 'set-resources.mjs', new File(app, 'Keystone Installer.exe').path, new File(winSrc, 'keystone.ico').path, numeric, ver }
+        project.delete(new File(out, 'Keystone Installer.exe'))
+        zip.parentFile.mkdirs(); zip.delete()
+        project.ant.zip(destfile: zip.path) { zipfileset(dir: out.path) }
+    }
+}
+tasks.named('assemble') { dependsOn 'windowsApp' }
 
 // Dedicated-server package: build/distributions/Keystone-<mc>-server.zip (start.sh / start.bat fetch the server from Mojang on first run)
 tasks.register('serverZip', Zip) {

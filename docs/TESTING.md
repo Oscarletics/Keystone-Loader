@@ -38,10 +38,18 @@ Expect missing textures/models/names
 Please send `logs/latest.log` from the instance if launch fails.
 
 ## Installer (official launcher, Prism, server)
-`keystone-installer-<v>.jar` (any OS, Java 8+; double-click) or `keystone-installer-<v>.exe` (Windows). Build both with
-`./gradlew :keystone-installer:assemble` → `keystone-installer/build/libs/`.
+* `keystone-installer-<v>.jar`: any OS, Java 8+; double-click it.
+* `Keystone-Installer-<v>-windows-x64.zip` (Windows): unzip it and run `Keystone Installer\Keystone Installer.exe`. No Java needed; a Java 21 runtime is bundled.
 
-![installer](img/installer-gui.png)
+Build both with `./gradlew :keystone-installer:assemble` (jar in `build/libs/`, zip in `build/distributions/`).
+
+The installer has light and dark themes, **Client** (Minecraft Launcher / Prism instance / Prism zip) and **Server** tabs, and a Minecraft version list.
+It finds the launcher folders itself (or use Browse), warns if Java 25 isn't found, and can add the Glow Berries example mod.
+It shows progress and a log while it works, and next steps when it's done.
+
+![client tab](img/installer-client.png)
+![server tab, dark](img/installer-server-dark.png)
+![done](img/installer-success.png)
 
 * **Minecraft Launcher**: writes `versions/keystone-<v>-26.3/*.json` (inherits from 26.3, main class KeystoneLauncher,
   Keystone jars under `libraries/dev/keystone/local/`) and a "Keystone 26.3" profile in `launcher_profiles.json`
@@ -51,7 +59,7 @@ Please send `logs/latest.log` from the instance if launch fails.
 * **Prism instance zip**: same as `Keystone-26.3-prism.zip`; import it via Add Instance > Import.
 * **Dedicated server**: downloads the server from Mojang (SHA-1 checked), writes `.keystone/server.args`, `start.sh` and `start.bat`.
 
-CLI: `java -jar keystone-installer.jar --official|--prism|--prism-zip|--server [--dir PATH] [--no-profile]` (`--help` lists the defaults).
+CLI: `java -jar keystone-installer.jar --official|--prism|--prism-zip|--server [--dir PATH] [--no-profile] [--example]` (`--help` lists the defaults).
 Errors are plain sentences (for example "…/.minecraft does not exist. Start the Minecraft Launcher once, or choose the right folder."), and the exit code is 1.
 
 **Server zip**: `Keystone-26.3-server.zip` (`./gradlew :keystone-installer:serverZip`). Unzip it, run `./start.sh` (or `start.bat`) with Java 25 on the PATH,
@@ -66,8 +74,24 @@ set `eula=true` in `eula.txt`, then start it again. It includes Glow Berries in 
 | `--prism-zip` | importable zip |
 | Missing folder | friendly message, exit 1 |
 | Server zip: start, accept EULA, start again | server downloaded, Glow Berries initialized, `Done`, "Server started … with 1 Keystone mod(s)" |
-| GUI under Xvfb | screenshots `img/installer-gui.png` and `img/installer-gui-error.png` (wrong folder) |
-| `.exe` | built with Launch4j on Linux (PE header OK); **not run on Windows yet** |
+| `--example` on every target | `glowberries.jar` in `mods/` (also in the Prism zip) |
+| GUI under Xvfb | light and dark themes, both tabs, success page (screenshots above) |
+| Windows zip | see below; **not run on Windows yet** |
+
+### Windows build (no Launch4j)
+The Launch4j `.exe` was flagged by 3 antivirus engines on VirusTotal (Google, Sophos). That's a known Launch4j false positive, so it's gone.
+Now the build uses the same layout as `jpackage --type app-image`:
+* the stock OpenJDK `jpackageapplauncherw.exe` launcher, from the Windows Temurin 21 `jdk.jpackage.jmod`
+* `app/Keystone Installer.cfg` and the jar
+* a `runtime/` made by jlink from the Windows jmods (about 51 MB)
+
+The Windows JDK is downloaded once into `keystone-installer/.cache/`. The icon and version info are set with the `resedit` npm package (Node needed).
+There's no packing or obfuscation.
+
+PE check (pefile): x64, GUI subsystem, standard sections (`.text .rdata .data .pdata .fptable .rsrc .reloc`), checksum valid.
+It has an icon (7 sizes), a manifest, and version info: FileDescription "Keystone Installer", ProductName "Keystone", version 0.1.0-SNAPSHOT.
+It isn't code-signed. It hasn't been rescanned on VirusTotal (no API key on the box), so upload the zip/exe before release.
+An `.msi`/setup `.exe` isn't built yet: that needs WiX or Inno Setup, which need Windows or Wine, and Wine can't be installed on the box.
 
 ## Mods screen, branding and error screen
 The title screen has a **Mods** button (the Realms button is split in two) and a "Keystone <v> (N mods)" line above the version.
