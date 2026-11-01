@@ -338,6 +338,7 @@ class events:
     """Event types for @mod.on(...)."""
     BLOCK_BREAK = _EventType(_PlayerEvents.BLOCK_BREAK, BlockBreakEvent, "BLOCK_BREAK")
     PLAYER_JOIN = _EventType(_PlayerEvents.JOIN, JoinEvent, "PLAYER_JOIN")
+    PLAYER_LEAVE = _EventType(_PlayerEvents.LEAVE, JoinEvent, "PLAYER_LEAVE")
     SERVER_TICK = _EventType(_LifecycleEvents.SERVER_TICK, ServerTickEvent, "SERVER_TICK")
     SERVER_STARTED = _EventType(_LifecycleEvents.SERVER_STARTED, ServerStartedEvent, "SERVER_STARTED")
 

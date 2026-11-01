@@ -91,6 +91,18 @@ public final class Hooks {
         }, args);
     }
 
+    /** Injected at the tail of {@code PlayerList.placeNewPlayer}. @param player the player */
+    public static void onPlayerJoin(ServerPlayer player) {
+        final Player p = new Wrappers.PlayerW(player);
+        EVENTS.post(PlayerEvents.JOIN, () -> p);
+    }
+
+    /** Injected at the head of {@code PlayerList.remove}. @param player the player */
+    public static void onPlayerLeave(ServerPlayer player) {
+        final Player p = new Wrappers.PlayerW(player);
+        EVENTS.post(PlayerEvents.LEAVE, () -> p);
+    }
+
     /**
      * Injected at the head of {@code ServerPlayerGameMode.destroyBlock}.
      * @param player the player

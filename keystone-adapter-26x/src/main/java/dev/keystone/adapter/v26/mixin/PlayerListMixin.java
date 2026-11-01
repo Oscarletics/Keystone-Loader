@@ -15,5 +15,11 @@ abstract class PlayerListMixin {
     @Inject(method = "placeNewPlayer", at = @At("TAIL"))
     private void keystone$join(Connection connection, ServerPlayer player, CommonListenerCookie cookie, CallbackInfo ci) {
         Net26.onPlayerJoin(player);
+        dev.keystone.adapter.v26.Hooks.onPlayerJoin(player);
+    }
+
+    @Inject(method = "remove", at = @At("HEAD"))
+    private void keystone$leave(ServerPlayer player, CallbackInfo ci) {
+        dev.keystone.adapter.v26.Hooks.onPlayerLeave(player);
     }
 }

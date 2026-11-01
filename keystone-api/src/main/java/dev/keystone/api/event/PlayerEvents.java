@@ -14,6 +14,9 @@ public final class PlayerEvents {
     /** A player joined the server. */
     public static final EventKey<Join> JOIN = EventKey.of(Identifier.of("keystone", "player/join"), Join.class);
 
+    /** A player is leaving the server (disconnect or kick); the player is still in the world. @since 0.1.0-dev4 */
+    public static final EventKey<Leave> LEAVE = EventKey.of(Identifier.of("keystone", "player/leave"), Leave.class);
+
     /** Block break. */
     public interface BlockBreak extends Cancellable {
         /**
@@ -31,4 +34,6 @@ public final class PlayerEvents {
     }
     /** Join. */
     public interface Join extends Event { /** @return the player */ Player player(); }
+    /** Leave. */
+    public interface Leave extends Event { /** @return the player */ Player player(); }
 }
