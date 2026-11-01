@@ -54,3 +54,44 @@ Proof (26.3, 1 Nov 2026):
 4. Client: download the client jar and libraries from the version JSON; headless client smoke test under Xvfb.
 5. Run the smoke test on every 26.x release in CI (26.1, 26.1.2, 26.2, 26.3).
 6. Then the 1.21.1 adapter (needs the remapper) to prove one jar works on both lines.
+
+
+## Real registrations (Nov 2026)
+
+Mods now initialize at the head of `BuiltInRegistries.freeze()` (injected), so their blocks, block items and items are
+created as real vanilla objects (`BlockBehaviour.Properties`/`Item.Properties` with `setId`, `FoodProperties`) and
+registered before the freeze. Block states are added to `Block.BLOCK_STATE_REGISTRY`. Creative tab placement wraps the
+tab's display generator after tab holders bind (server init). Commands become Brigadier literals (with a greedy `args`
+argument) injected at the end of the `Commands` constructor. `ServerPlayerGameMode.destroyBlock` posts
+`PlayerEvents.BLOCK_BREAK` (cancel returns false). Configs live in `config/<modid>.toml`.
+
+Smoke test (`./gradlew :keystone-adapter-26x:runServer -Pkeystone.acceptEula=true -Pkeystone.smokeTest=true`),
+headless 26.3 server, Java 25. The player-side checks use an offline in-process `ServerPlayer` (no network connection):
+
+```
+[Keystone] 26.x adapter: registries about to freeze; initializing mods
+[main/INFO]: Config loaded from /workspace/mod-loader/run/26.3/config/glowberries.toml
+[Keystone] Bound into vanilla registries: items [glowberries:glow_lamp, glowberries:glow_pie], blocks [glowberries:glow_lamp]; creative tabs [minecraft:building_blocks, minecraft:food_and_drinks]; commands [glow]
+[Server thread/INFO]: [Keystone] 26.x adapter: initServer reached with 1 mod(s)
+[Server thread/INFO]: [Keystone] SMOKE PASS BuiltInRegistries.ITEM.getValue(glowberries:glow_pie) = glowberries:glow_pie food=FoodProperties[nutrition=8, saturation=0.6, canAlwaysEat=false]
+[Server thread/INFO]: [Keystone] SMOKE PASS BuiltInRegistries.BLOCK.getValue(glowberries:glow_lamp) = Block{glowberries:glow_lamp} light=15
+[Server thread/INFO]: [Keystone] SMOKE PASS block item glowberries:glow_lamp -> glowberries:glow_lamp
+[Server thread/INFO]: [Keystone] SMOKE PASS creative tab food_and_drinks contains glow_pie
+[Server thread/INFO]: [Keystone] SMOKE console> /setblock 0 200 0 glowberries:glow_lamp
+[Server thread/INFO]: System chat: Changed the block at 0, 200, 0
+[Server thread/INFO]: [Keystone] SMOKE PASS setblock placed glow_lamp: state at 0,200,0 = Block{glowberries:glow_lamp}
+[Server thread/INFO]: [Keystone] SMOKE console> /glow
+[Server thread/INFO]: System chat: Players only
+[Server thread/INFO]: [Keystone] SMOKE console> /glow
+[Server thread/INFO]: [Keystone] SMOKE PASS /glow as player gave pies: inventory has 1
+[Server thread/INFO]: [Keystone] SMOKE console> /give @s glowberries:glow_pie 3
+[Server thread/INFO]: System chat: Gave 3 [item.glowberries.glow_pie] to KeystoneSmoke
+[Server thread/INFO]: [Keystone] SMOKE PASS vanilla /give @s glowberries:glow_pie 3: inventory 1 -> 4
+[Server thread/INFO]: [to KeystoneSmoke] Berries!
+[Server thread/INFO]: [Keystone] SMOKE PASS player broke sweet_berry_bush via ServerPlayerGameMode.destroyBlock (BLOCK_BREAK fired; see 'Berries!' above)
+[Server thread/INFO]: [Keystone] SMOKE PASS ItemStack wrapper: 5x glowberries:glow_pie item.id=glowberries:glow_pie maxStack=64
+[Server thread/INFO]: [Keystone] SMOKE result: ALL PASSED
+```
+
+Known limits: vanilla clients cannot join a server with Keystone content (no registry sync / client side yet);
+no textures, models, lang or loot tables are generated (the lamp drops nothing; the pie shows a missing texture).
