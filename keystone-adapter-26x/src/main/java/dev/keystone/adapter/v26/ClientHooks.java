@@ -1,0 +1,27 @@
+package dev.keystone.adapter.v26;
+
+import dev.keystone.loader.KeystoneLoader;
+import net.minecraft.client.Minecraft;
+
+/** Client-only entry points; this class is only loaded inside the game client. */
+public final class ClientHooks {
+    private ClientHooks() {}
+
+    /**
+     * Injected before the {@code Minecraft} constructor returns.
+     * @param mc the client
+     */
+    public static void onClientInit(Minecraft mc) {
+        KeystoneLoader.log("26.x adapter: client created; running client entrypoints");
+        KeystoneLoader.initClientMods(m -> { Runtime26.currentMod = m.id(); return new Context26(m); });
+        Runtime26.currentMod = "minecraft";
+    }
+
+    /**
+     * Injected at the head of {@code Minecraft.tick()}.
+     * @param mc the client
+     */
+    public static void onClientTick(Minecraft mc) {
+        if (ClientSmoke.ENABLED) ClientSmoke.tick(mc);
+    }
+}

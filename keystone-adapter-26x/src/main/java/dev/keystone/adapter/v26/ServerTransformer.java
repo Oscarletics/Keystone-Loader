@@ -16,10 +16,14 @@ public final class ServerTransformer implements ClassTransformer {
     static final String REGISTRIES = "net/minecraft/core/registries/BuiltInRegistries";
     static final String COMMANDS = "net/minecraft/commands/Commands";
     static final String GAME_MODE = "net/minecraft/server/level/ServerPlayerGameMode";
+    static final String PACK_REPO = "net/minecraft/server/packs/repository/PackRepository";
+    static final String MINECRAFT = "net/minecraft/client/Minecraft";
     private static final String HOOKS = "dev/keystone/adapter/v26/Hooks";
+    private static final String CLIENT_HOOKS = "dev/keystone/adapter/v26/ClientHooks";
 
     @Override public boolean handles(String n) {
-        return n.equals(DEDICATED) || n.equals(SERVER) || n.equals(REGISTRIES) || n.equals(COMMANDS) || n.equals(GAME_MODE);
+        return n.equals(DEDICATED) || n.equals(SERVER) || n.equals(REGISTRIES) || n.equals(COMMANDS) || n.equals(GAME_MODE)
+                || n.equals(PACK_REPO) || n.equals(MINECRAFT);
     }
 
     @Override public byte[] transform(String name, byte[] bytes) {
@@ -32,15 +36,21 @@ public final class ServerTransformer implements ClassTransformer {
                 String target = name + "." + m + desc;
                 switch (target) {
                     case DEDICATED + ".initServer()Z":
-                        done.add(target); return head(mv, Opcodes.ALOAD, 0, "onServerInit", "(L" + SERVER + ";)V");
+                        done.add(target); return head(mv, Opcodes.ALOAD, 0, HOOKS, "onServerInit", "(L" + SERVER + ";)V");
                     case SERVER + ".tickServer(Ljava/util/function/BooleanSupplier;)V":
-                        done.add(target); return head(mv, Opcodes.ALOAD, 0, "onServerTick", "(L" + SERVER + ";)V");
+                        done.add(target); return head(mv, Opcodes.ALOAD, 0, HOOKS, "onServerTick", "(L" + SERVER + ";)V");
                     case REGISTRIES + ".freeze()V":
-                        done.add(target); return head(mv, -1, 0, "beforeRegistryFreeze", "()V");
+                        done.add(target); return head(mv, -1, 0, HOOKS, "beforeRegistryFreeze", "()V");
                     case GAME_MODE + ".destroyBlock(Lnet/minecraft/core/BlockPos;)Z":
                         done.add(target); return blockBreak(mv);
+                    case PACK_REPO + ".<init>([Lnet/minecraft/server/packs/repository/RepositorySource;)V":
+                        done.add(target); return packSources(mv);
+                    case MINECRAFT + ".<init>(Lnet/minecraft/client/main/GameConfig;)V":
+                        done.add(target); return beforeReturn(mv, CLIENT_HOOKS, "onClientInit", "(L" + MINECRAFT + ";)V");
+                    case MINECRAFT + ".tick()V":
+                        done.add(target); return head(mv, Opcodes.ALOAD, 0, CLIENT_HOOKS, "onClientTick", "(L" + MINECRAFT + ";)V");
                     default:
-                        if (name.equals(COMMANDS) && m.equals("<init>")) { done.add(COMMANDS); return beforeReturn(mv); }
+                        if (name.equals(COMMANDS) && m.equals("<init>")) { done.add(COMMANDS); return beforeReturn(mv, HOOKS, "onCommands", "(L" + COMMANDS + ";)V"); }
                         return mv;
                 }
             }
@@ -49,23 +59,37 @@ public final class ServerTransformer implements ClassTransformer {
         return cw.toByteArray();
     }
 
-    private static MethodVisitor head(MethodVisitor mv, int loadOp, int var, String hook, String hookDesc) {
+    private static MethodVisitor head(MethodVisitor mv, int loadOp, int var, String owner, String hook, String hookDesc) {
         return new MethodVisitor(Opcodes.ASM9, mv) {
             @Override public void visitCode() {
                 super.visitCode();
                 if (loadOp >= 0) super.visitVarInsn(loadOp, var);
-                super.visitMethodInsn(Opcodes.INVOKESTATIC, HOOKS, hook, hookDesc, false);
+                super.visitMethodInsn(Opcodes.INVOKESTATIC, owner, hook, hookDesc, false);
             }
             @Override public void visitMaxs(int s, int l) { super.visitMaxs(Math.max(s, 1), l); }
         };
     }
 
-    private static MethodVisitor beforeReturn(MethodVisitor mv) {
+    /** {@code sources = ModPacks.withKeystone(sources);} at the head of the constructor. */
+    private static MethodVisitor packSources(MethodVisitor mv) {
+        return new MethodVisitor(Opcodes.ASM9, mv) {
+            @Override public void visitCode() {
+                super.visitCode();
+                super.visitVarInsn(Opcodes.ALOAD, 1);
+                super.visitMethodInsn(Opcodes.INVOKESTATIC, "dev/keystone/adapter/v26/ModPacks", "withKeystone",
+                        "([Lnet/minecraft/server/packs/repository/RepositorySource;)[Lnet/minecraft/server/packs/repository/RepositorySource;", false);
+                super.visitVarInsn(Opcodes.ASTORE, 1);
+            }
+            @Override public void visitMaxs(int s, int l) { super.visitMaxs(Math.max(s, 1), l); }
+        };
+    }
+
+    private static MethodVisitor beforeReturn(MethodVisitor mv, String owner, String hook, String hookDesc) {
         return new MethodVisitor(Opcodes.ASM9, mv) {
             @Override public void visitInsn(int op) {
                 if (op == Opcodes.RETURN) {
                     super.visitVarInsn(Opcodes.ALOAD, 0);
-                    super.visitMethodInsn(Opcodes.INVOKESTATIC, HOOKS, "onCommands", "(L" + COMMANDS + ";)V", false);
+                    super.visitMethodInsn(Opcodes.INVOKESTATIC, owner, hook, hookDesc, false);
                 }
                 super.visitInsn(op);
             }

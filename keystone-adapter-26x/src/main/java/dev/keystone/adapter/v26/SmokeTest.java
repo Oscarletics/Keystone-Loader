@@ -67,6 +67,14 @@ final class SmokeTest {
         fake.gameMode.destroyBlock(bush);
         check("player broke sweet_berry_bush via ServerPlayerGameMode.destroyBlock (BLOCK_BREAK fired; see 'Berries!' above)", level.getBlockState(bush).isAir());
 
+        var lt = server.reloadableRegistries().getLootTable(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, Identifier.parse("glowberries:blocks/glow_lamp")));
+        check("loot table glowberries:blocks/glow_lamp loaded from the mod jar", lt != net.minecraft.world.level.storage.loot.LootTable.EMPTY);
+        for (String r : new String[]{"glowberries:glow_pie", "glowberries:glow_lamp"})
+            check("recipe " + r + " loaded from the mod jar", server.getRecipeManager().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, Identifier.parse(r))).isPresent());
+        check("pack keystone/glowberries enabled: " + server.getPackRepository().getSelectedIds(), server.getPackRepository().getSelectedIds().contains("keystone/glowberries"));
+        cmd(server, asPlayer, "setblock 0 200 0 air destroy");
+        var drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(base).inflate(2));
+        check("breaking glow_lamp drops it (loot table): " + drops.stream().map(e -> e.getItem().toString()).toList(), drops.stream().anyMatch(e -> e.getItem().is(BuiltInRegistries.ITEM.getValue(lamp))));
         var stack = new Wrappers.StackW(new ItemStack(pieItem, 5));
         check("ItemStack wrapper: " + stack + " item.id=" + stack.item().id() + " maxStack=" + stack.item().maxStackSize(), stack.count() == 5 && stack.item().id().toString().equals("glowberries:glow_pie"));
     }

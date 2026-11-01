@@ -47,7 +47,9 @@ final class Context26 implements ModContext {
             return c;
         } catch (java.io.IOException e) { throw new java.io.UncheckedIOException("Cannot load " + f, e); }
     }
-    @Override public Side side() { return Side.SERVER; }
+    /** Physical side: CLIENT when the game client classes are present (Prism/launcher), else SERVER. */
+    static final Side SIDE = Context26.class.getClassLoader().getResource("net/minecraft/client/Minecraft.class") != null ? Side.CLIENT : Side.SERVER;
+    @Override public Side side() { return SIDE; }
     @Override public Features features() {
         return new Features() {
             public boolean has(Feature f) { return true; }

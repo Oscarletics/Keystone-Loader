@@ -1,0 +1,77 @@
+package dev.keystone.adapter.v26;
+
+import dev.keystone.loader.KeystoneLoader;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.renderer.item.MissingItemModel;
+import net.minecraft.client.resources.language.I18n;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.storage.loot.LootTable;
+
+/**
+ * Client smoke test ({@code -Dkeystone.clientSmokeTest=true}): screenshots the title screen, or, with
+ * {@code --quickPlaySingleplayer}, runs commands in a world, checks mod assets/data, screenshots and quits.
+ */
+final class ClientSmoke {
+    static final boolean ENABLED = Boolean.getBoolean("keystone.clientSmokeTest");
+    private static int titleTicks, worldTicks, failures;
+
+    private ClientSmoke() {}
+
+    private static void check(String what, boolean ok) { if (!ok) failures++; KeystoneLoader.log("CLIENT-SMOKE " + (ok ? "PASS " : "FAIL ") + what); }
+
+    static void tick(Minecraft mc) {
+        if (mc.player == null && mc.gui.screen() instanceof TitleScreen && !Boolean.getBoolean("keystone.clientSmokeWorld")) {
+            if (++titleTicks == 100) {
+                check("title screen reached; lang item.glowberries.glow_pie = '" + I18n.get("item.glowberries.glow_pie") + "'",
+                        I18n.get("item.glowberries.glow_pie").equals("Glow Pie"));
+                Screenshot.grab(mc, false);
+                KeystoneLoader.log("CLIENT-SMOKE screenshot taken (title)");
+            }
+            if (titleTicks == 140) finish(mc);
+            return;
+        }
+        if (mc.player == null || mc.level == null) return;
+        worldTicks++;
+        if (worldTicks == 60) {
+            KeystoneLoader.log("CLIENT-SMOKE in world as " + mc.player.getName().getString());
+            for (String c : new String[]{"time set noon", "gamemode creative", "clear", "glow",
+                    "give @s glowberries:glow_lamp 16", "give @s minecraft:glow_berries 8",
+                    "setblock ~2 ~ ~ glowberries:glow_lamp", "setblock ~2 ~1 ~ glowberries:glow_lamp",
+                    "tp @s ~ ~ ~ -90 20"}) {
+                KeystoneLoader.log("CLIENT-SMOKE /" + c);
+                mc.player.connection.sendCommand(c);
+            }
+        }
+        if (worldTicks == 120) {
+            check("lang item.glowberries.glow_pie = '" + I18n.get("item.glowberries.glow_pie") + "'", I18n.get("item.glowberries.glow_pie").equals("Glow Pie"));
+            check("lang block.glowberries.glow_lamp = '" + I18n.get("block.glowberries.glow_lamp") + "'", I18n.get("block.glowberries.glow_lamp").equals("Glow Lamp"));
+            for (String m : new String[]{"glowberries:glow_pie", "glowberries:glow_lamp"}) {
+                Object model = mc.getModelManager().getItemModel(Identifier.parse(m));
+                check("item model " + m + " = " + model.getClass().getSimpleName(), !(model instanceof MissingItemModel));
+            }
+            check("player holds " + mc.player.getMainHandItem(), mc.player.getMainHandItem().getItem().toString().contains("glow"));
+            MinecraftServer server = mc.getSingleplayerServer();
+            if (server != null) {
+                server.execute(() -> {
+                    LootTable lt = server.reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, Identifier.parse("glowberries:blocks/glow_lamp")));
+                    check("loot table glowberries:blocks/glow_lamp loaded", lt != LootTable.EMPTY);
+                    for (String r : new String[]{"glowberries:glow_pie", "glowberries:glow_lamp"})
+                        check("recipe " + r + " loaded", server.getRecipeManager().byKey(ResourceKey.create(Registries.RECIPE, Identifier.parse(r))).isPresent());
+                });
+            }
+            Screenshot.grab(mc, false);
+            KeystoneLoader.log("CLIENT-SMOKE screenshot taken (world)");
+        }
+        if (worldTicks == 160) finish(mc);
+    }
+
+    private static void finish(Minecraft mc) {
+        KeystoneLoader.log("CLIENT-SMOKE result: " + (failures == 0 ? "ALL PASSED" : failures + " FAILURE(S)"));
+        mc.stop();
+    }
+}

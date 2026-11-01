@@ -43,10 +43,40 @@ def downloadMinecraft = tasks.register('downloadMinecraft') {
     }
 }
 
+// Client jar + its libraries (compile-time only: the adapter's client hooks reference client classes).
+def clientDir = new File(mcDir, 'client')
+def downloadClient = tasks.register('downloadClient') {
+    description = "Downloads the Minecraft ${mcVersion} client jar and libraries from Mojang"
+    outputs.dir(clientDir)
+    onlyIf { !new File(clientDir, 'client.jar').exists() }
+    doLast {
+        def manifest = new JsonSlurper().parse(new URL('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json'))
+        def meta = new JsonSlurper().parse(new URL(manifest.versions.find { it.id == mcVersion }.url))
+        def fetch = { String url, String sha, File out ->
+            if (out.exists()) return
+            out.parentFile.mkdirs()
+            def tmp = new File(out.path + '.part')
+            new URL(url).withInputStream { i -> tmp.withOutputStream { o -> o << i } }
+            def got = MessageDigest.getInstance('SHA-1').digest(tmp.bytes).encodeHex().toString()
+            if (got != sha) throw new GradleException("SHA-1 mismatch for ${url}")
+            tmp.renameTo(out)
+        }
+        meta.libraries.each { l ->
+            boolean ok = true
+            (l.rules ?: []).each { r -> boolean m = r.os == null || r.os.name == 'linux'; if (r.action == 'allow') ok = m; else if (m) ok = false }
+            def a = l.downloads?.artifact
+            if (ok && a) fetch(a.url, a.sha1, new File(clientDir, 'libraries/' + a.path))
+        }
+        fetch(meta.downloads.client.url, meta.downloads.client.sha1, new File(clientDir, 'client.jar'))
+    }
+}
+def clientFiles = files({ new File(clientDir, 'client.jar') }, fileTree(new File(clientDir, 'libraries')) { include '**/*.jar' }).builtBy(downloadClient)
+
 def mcFiles = files({ new File(mcDir, 'game.jar') }, fileTree(new File(mcDir, 'libraries')) { include '**/*.jar' }).builtBy(downloadMinecraft)
 
 dependencies {
     compileOnly project(':keystone-loader')
+    compileOnly clientFiles
     compileOnly mcFiles
 }
 

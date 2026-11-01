@@ -52,6 +52,6 @@ public final class GlowBerries implements ModInitializer {
             source.player().give(glowPie.get().stack(config.get(PIE_COUNT)));
             return 1;
         });
-        ctx.logger().info("Glow Berries ready on Minecraft {}", ctx.features().gameVersion());
+        ctx.logger().info("Glow Berries ready on Minecraft {} (side={})", ctx.features().gameVersion(), ctx.side());
     }
 }

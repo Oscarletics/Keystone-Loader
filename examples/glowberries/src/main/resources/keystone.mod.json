@@ -11,6 +11,7 @@
   "modules": ["core", "blocks", "items", "events", "commands", "config"],
   "entrypoints": {
     "main": "com.example.glowberries.GlowBerries",
+    "client": "com.example.glowberries.GlowBerriesClient",
     "python": "glowberries:GlowBerriesPy"
   },
   "side": "both"
