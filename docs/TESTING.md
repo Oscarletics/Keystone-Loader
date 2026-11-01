@@ -37,9 +37,58 @@ Expect missing textures/models/names
 (no resource generation yet), and joining a *vanilla* server is unaffected. See `docs/VERSIONS_26X.md` → client plan.
 Please send `logs/latest.log` from the instance if launch fails.
 
-## Official launcher (secondary)
-Not packaged yet. Manual route: copy the 26.3 version JSON into `versions/keystone-26.3/`, set `mainClass` to
-`dev.keystone.loader.launch.KeystoneLauncher`, add the Keystone jars as libraries, add `-Dkeystone.gameVersion=26.3`.
+## Installer (official launcher, Prism, server)
+`keystone-installer-<v>.jar` (any OS, Java 8+; double-click) or `keystone-installer-<v>.exe` (Windows). Build both with
+`./gradlew :keystone-installer:assemble` → `keystone-installer/build/libs/`.
+
+![installer](img/installer-gui.png)
+
+* **Minecraft Launcher**: writes `versions/keystone-<v>-26.3/*.json` (inherits from 26.3, main class KeystoneLauncher,
+  Keystone jars under `libraries/dev/keystone/local/`) and a "Keystone 26.3" profile in `launcher_profiles.json`
+  (a backup is saved as `launcher_profiles.json.keystone-backup`; re-running replaces the profile, it doesn't duplicate it).
+  Pick that installation in the launcher and press Play; the launcher downloads 26.3 itself if needed.
+* **Prism Launcher: create an instance**: makes `instances/Keystone 26.3/` in the Prism data folder (found per OS, including Flatpak). Press F5 in Prism.
+* **Prism instance zip**: same as `Keystone-26.3-prism.zip`; import it via Add Instance > Import.
+* **Dedicated server**: downloads the server from Mojang (SHA-1 checked), writes `.keystone/server.args`, `start.sh` and `start.bat`.
+
+CLI: `java -jar keystone-installer.jar --official|--prism|--prism-zip|--server [--dir PATH] [--no-profile]` (`--help` lists the defaults).
+Errors are plain sentences (for example "…/.minecraft does not exist. Start the Minecraft Launcher once, or choose the right folder."), and the exit code is 1.
+
+**Server zip**: `Keystone-26.3-server.zip` (`./gradlew :keystone-installer:serverZip`). Unzip it, run `./start.sh` (or `start.bat`) with Java 25 on the PATH,
+set `eula=true` in `eula.txt`, then start it again. It includes Glow Berries in `mods/`.
+
+### Tested on the box (Nov 1 2026)
+| Test | Result |
+|---|---|
+| `--official` into a temp `.minecraft` with an existing profile | version JSON (10 libraries, `inheritsFrom` 26.3), profile added, existing profile kept, second run doesn't duplicate it |
+| Launch using the libraries the official install wrote | title screen, `CLIENT-SMOKE ALL PASSED` |
+| `--prism` into a temp Prism dir | `instances/Keystone 26.3/` with patches, mmc-pack, instance.cfg, libraries |
+| `--prism-zip` | importable zip |
+| Missing folder | friendly message, exit 1 |
+| Server zip: start, accept EULA, start again | server downloaded, Glow Berries initialized, `Done`, "Server started … with 1 Keystone mod(s)" |
+| GUI under Xvfb | screenshots `img/installer-gui.png` and `img/installer-gui-error.png` (wrong folder) |
+| `.exe` | built with Launch4j on Linux (PE header OK); **not run on Windows yet** |
+
+## Mods screen, branding and error screen
+The title screen has a **Mods** button (the Realms button is split in two) and a "Keystone <v> (N mods)" line above the version.
+F3 and the server list brand show `keystone`.
+
+![title](img/title-mods-button.png) ![mods](img/mods-screen.png)
+
+If a mod throws during start-up, the game still opens and shows which mod failed and why. A report with the full stack
+trace goes to `crash-reports/keystone-<date>.txt`; the log gets one ERROR line plus the trace. In the Mods screen, the
+failed mod is shown in red. A dedicated server with a failed mod logs the same report and stops (exit code 1)
+instead of running half-loaded.
+
+![error](img/error-screen.png) ![failed](img/mods-screen-failed.png)
+
+Reproduce: put a mod whose `init` throws into `mods/` (the test used `brokenmod`, which throws
+`IllegalStateException: config file broken.toml is missing the 'power' setting`).
+
+## For mod developers
+See [FIRST_MOD.md](FIRST_MOD.md): `./gradlew publishToMavenLocal`, copy `templates/mod-template`, then `./gradlew build`
+(runs keystone-check), `runClient`, `runServer`. Tested from a copy in /tmp: build + check OK, runServer reaches "Done"
+with the template mod, runClient opens the game with it. Javadoc: `./gradlew javadocAll` → `build/docs/javadoc-all/`.
 
 ## Headless server smoke test (CI-friendly)
 `./gradlew :keystone-adapter-26x:runServer -Pkeystone.acceptEula=true -Pkeystone.smokeTest=true`

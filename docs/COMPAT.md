@@ -28,8 +28,8 @@ Mods may use Minecraft classes and Mixins in `direct` modules, declared per vers
 - Each Forge version has a different API, so the layer is per Forge version: we start with 1.20.1 Forge and 1.21.1 NeoForge.
 - **Goal:** a high percentage of simple/content mods (blocks, items, recipes, events), with a public compatibility list.
 
-## 4. Fabric compatibility (later, optional)
-Fabric is closer in design (Mixin, intermediary), so it is easier: provide Fabric Loader and Fabric API shims plus a mapping translation. Sinytra Connector's approach is the reference. Planned for phase 6.
+## 4. Fabric compatibility (phase 5)
+Fabric is closer in design (Mixin, intermediary), so it is easier: provide Fabric Loader and Fabric API shims plus a mapping translation. Sinytra Connector's approach is the reference. Planned for phase 5, alongside the Forge/NeoForge layer, so the remapper, cache and reports are shared.
 
 ## 5. Mixing ecosystems
 Converted Forge mods and native mods share registries and the event bus through the compatibility layer. Cross-ecosystem interactions (for example a Forge mod's capability read by a native mod) go through `storage` attachments.

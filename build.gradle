@@ -23,7 +23,7 @@ subprojects {
 // Tests may use modern Java; only shipped code is held to Java 8.
 subprojects { tasks.named('compileTestJava') { options.release = 17 } }
 // Everything except the example is published: ./gradlew publishToMavenLocal
-configure(subprojects.findAll { !it.path.startsWith(':examples') }) {
+configure(subprojects.findAll { !it.path.startsWith(':examples') && it.path != ':keystone-installer' }) {
     apply plugin: 'maven-publish'
     afterEvaluate {
         if (!plugins.hasPlugin('java-gradle-plugin')) {
