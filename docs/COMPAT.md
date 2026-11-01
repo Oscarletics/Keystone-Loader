@@ -63,11 +63,11 @@ All rows below come from the client smoke (world load, mods screen, screenshot) 
 | **Sodium** 0.8.13 | Fabric | 1.21.1 | **partial** (new) | loads and renders the world; 2 warnings. NeoForge/Forge builds of Sodium are blocked: use the Fabric build |
 | Chunky, Clumps, No Chat Reports, AppleSkin, Fast IP Ping, FerriteCore, Krypton, Lithium, Packet Fixer, ThreadTweak | Fabric | 1.21.1 | works | Fabric API jar is skipped; Keystone provides it |
 | Chunky, Clumps, No Chat Reports, AppleSkin, Fast IP Ping, FerriteCore, Packet Fixer | Forge | 1.20.1 | works | client world + server smoke |
-| **Chunky, Clumps, No Chat Reports, Cloth Config, Fast IP Ping, FerriteCore, Lithium** | Fabric | **26.3** | **works** (new) | 26.x compat mode; Fabric API 0.165 jar is skipped, Keystone provides it |
-| AppleSkin, JEI (+MezzConfig) | Fabric | 26.3 | partial | load; AppleSkin misses 26.x-renamed `ServerTickEvents.END_LEVEL_TICK` and a debug-screen access widener; JEI's init runs too early for recipe serializers |
+| **Chunky, Clumps, No Chat Reports, AppleSkin, Cloth Config, Fast IP Ping, FerriteCore, Lithium** | Fabric | **26.3** | **works** (new) | 26.x compat mode; Fabric API 0.165 jar is skipped, Keystone provides it |
+| JEI (+MezzConfig) | Fabric | 26.3 | partial | loads; JEI's init runs too early for recipe serializers |
 | Any NeoForge mod | NeoForge | 26.3 | blocked | no NeoForge layer for 26.x yet; reported as "use the Fabric build" |
 
-**26.x compat mode** (dev5): 26.x mods use Mojang names, so no remapping. The shared Fabric shims are translated to 26.x names at build time (`ResourceLocation`→`Identifier`, `GuiGraphics`→`GuiGraphicsExtractor`, `isClientSide`→`isClientSide()`), with 26.x-specific files in `compat-shims/v26x`. The mods screen shows a compatibility report on 26.3, 1.21.1 and 1.20.1.
+**26.x compat mode** (dev5): 26.x mods use Mojang names, so no remapping. The shared Fabric shims are translated to 26.x names at build time (`ResourceLocation`→`Identifier`, `GuiGraphics`→`GuiGraphicsExtractor`, `isClientSide`→`isClientSide()`), with 26.x-specific files in `compat-shims/v26x`. 26.x Fabric access wideners are `.classtweaker` files (`classTweaker v1` header); Keystone reads both formats and also applies Fabric API's transitive wideners, since its jar is skipped (dev6 fix for No Chat Reports crashing on first boot). The mods screen shows a compatibility report on 26.3, 1.21.1 and 1.20.1.
 
 ## 8. Mixing ecosystems
 Converted Forge mods and native mods share registries and the event bus through the compatibility layer. Cross-ecosystem interactions (for example a Forge mod's capability read by a native mod) go through `storage` attachments.

@@ -257,3 +257,11 @@ Put test mods (downloaded yourself, never committed) in a folder and run the cli
 | Forge set (7 jars) | 1.20.1 | 9 loaded | ALL PASSED |
 | Fabric 26.3 set (10 jars incl. Fabric API 0.165) | 26.3 | 13 loaded | ALL PASSED (AppleSkin, JEI partial) |
 | NeoForge 26.3 set | 26.3 | NeoForge jars blocked with a message | ALL PASSED |
+
+## First-boot regression smoke (dev6)
+`-Pkeystone.onboarding=true` deletes the run's `options.txt` so the first-boot accessibility onboarding screen opens; the smoke checks it renders, then closes it. Catches mods whose mixins into widgets need access wideners (No Chat Reports crashed here on 26.3 in dev5).
+
+```
+./gradlew :keystone-adapter-26x:runClient  -Pkeystone.clientSmokeTest=true -Pkeystone.onboarding=true -Pkeystone.extraMods=/path/to/mods
+./gradlew :keystone-adapter-1211:runClient -Pkeystone.clientSmokeTest=true -Pkeystone.onboarding=true -Pkeystone.extraMods=/path/to/mods
+```
