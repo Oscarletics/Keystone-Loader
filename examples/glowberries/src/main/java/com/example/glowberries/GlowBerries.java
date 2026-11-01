@@ -43,6 +43,8 @@ public final class GlowBerries implements ModInitializer {
                 BlockDefinition.builder().material(BlockDefinition.Material.GLASS).light(15).strength(0.3f).withItem().build());
 
         final Identifier berryBush = Identifier.parse("minecraft:sweet_berry_bush");
+        ctx.events().on(PlayerEvents.JOIN, e -> ctx.logger().info("Glow Berries: {} joined", e.player().name()));
+        ctx.events().on(PlayerEvents.LEAVE, e -> ctx.logger().info("Glow Berries: {} left", e.player().name()));
         ctx.events().on(PlayerEvents.BLOCK_BREAK, e -> {
             if (config.get(CHAT) && e.state().is(berryBush))
                 e.player().sendMessage(Text.literal("Berries!").color(Color.GOLD));

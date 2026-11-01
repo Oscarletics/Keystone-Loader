@@ -16,6 +16,14 @@ def init(mod: ks.Mod):
     pie = mod.items.register("python_pie", food=ks.Food(6, 0.6))
     lamp = mod.blocks.register("snake_lamp", material=ks.materials.GLASS, light=12, strength=0.3)
 
+    @mod.on(ks.events.PLAYER_JOIN)
+    def on_join(e):
+        mod.log.info("Python Berries: %s joined", e.player.name)
+
+    @mod.on(ks.events.PLAYER_LEAVE)
+    def on_leave(e):
+        mod.log.info("Python Berries: %s left", e.player.name)
+
     @mod.on(ks.events.BLOCK_BREAK)
     def on_break(e):
         if e.state.is_("minecraft:sweet_berry_bush"):

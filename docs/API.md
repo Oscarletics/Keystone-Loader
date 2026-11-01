@@ -53,6 +53,18 @@ public final class GlowBerries implements ModInitializer {
 ```
 Registration takes a version-independent *definition* (`ItemDefinition`, `BlockDefinition`) and returns a `RegistryRef` to the live object, which the adapter builds in each game version's own registration phase.
 
+## Events
+
+| Event | Java | Python | Since |
+|---|---|---|---|
+| Server started | `LifecycleEvents.SERVER_STARTED` | `events.SERVER_STARTED` | dev1 |
+| Server tick | `LifecycleEvents.SERVER_TICK` | `events.SERVER_TICK` | dev1 |
+| Player breaks a block (cancellable) | `PlayerEvents.BLOCK_BREAK` | `events.BLOCK_BREAK` | dev1 |
+| Player joined | `PlayerEvents.JOIN` | `events.PLAYER_JOIN` | dev4 (declared earlier but never fired; now fired on all adapters) |
+| Player leaving | `PlayerEvents.LEAVE` | `events.PLAYER_LEAVE` | dev4 |
+
+All events fire identically on 1.20.1, 1.21.1 and 26.x; the client smoke test checks join/leave through the Glow Berries (Java) and Python Berries examples.
+
 ## Python mods
 Python mods are implemented (phase 4). They use a Pythonic `keystone` package (`mod.items.register`, `@mod.on(...)`, `@mod.command`, `mod.channel`, `mod.config`) rather than the Java API directly. See [PYTHON_MODS.md](PYTHON_MODS.md) and [examples/pythonberries](../examples/pythonberries).
 
