@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "id": "mymod",
+  "version": "0.1.0",
+  "name": "My Mod",
+  "description": "My first Keystone mod.",
+  "authors": ["You"],
+  "license": "LGPL-3.0-only",
+  "api": ">=0.1 <1.0",
+  "modules": ["core", "items", "commands"],
+  "entrypoints": { "main": "com.example.mymod.MyMod" },
+  "side": "both"
+}

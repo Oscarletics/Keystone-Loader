@@ -155,7 +155,7 @@ name=Keystone ${mcVersion}
 iconKey=default
 notes=Keystone ${ver} test instance with the Glow Berries example mod. Needs Java 25.
 OverrideJavaArgs=true
-JvmArgs=-Dkeystone.gameVersion=${mcVersion}
+JvmArgs=-Dkeystone.gameVersion=${mcVersion} --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow
 """
         project.copy { from project(':examples:glowberries').tasks.jar; into new File(stage, 'minecraft/mods') }
     }

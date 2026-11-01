@@ -1,0 +1,14 @@
+plugins {
+    id 'dev.keystone.mod' version '0.1.0-SNAPSHOT'
+}
+
+group = 'com.example'
+version = '0.1.0'
+
+keystone {
+    minecraft = '26.3'     // version used by runClient / runServer
+    // acceptEula = true   // or pass -Pkeystone.acceptEula=true to runServer
+}
+
+// Gradle itself runs on Java 17+; runClient/runServer use a Java 25 toolchain.
+java { toolchain { languageVersion = JavaLanguageVersion.of(17) } }

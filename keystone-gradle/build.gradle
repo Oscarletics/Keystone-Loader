@@ -1,0 +1,19 @@
+apply plugin: 'java-gradle-plugin'
+description = 'Gradle plugin for Keystone mods: keystoneCheck, runClient, runServer'
+tasks.withType(JavaCompile).configureEach { options.release = 17 }
+gradlePlugin {
+    plugins {
+        keystone {
+            id = 'dev.keystone.mod'
+            implementationClass = 'dev.keystone.gradle.KeystonePlugin'
+            displayName = 'Keystone mod plugin'
+            description = project.description
+        }
+    }
+}
+// The plugin defaults its Keystone dependencies to its own version.
+tasks.named('processResources') {
+    def v = project.version.toString()
+    inputs.property 'v', v
+    doLast { new File(destinationDir, 'keystone-gradle.properties').text = "version=${v}\n" }
+}

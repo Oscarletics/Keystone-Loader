@@ -22,3 +22,32 @@ subprojects {
 }
 // Tests may use modern Java; only shipped code is held to Java 8.
 subprojects { tasks.named('compileTestJava') { options.release = 17 } }
+// Everything except the example is published: ./gradlew publishToMavenLocal
+configure(subprojects.findAll { !it.path.startsWith(':examples') }) {
+    apply plugin: 'maven-publish'
+    afterEvaluate {
+        if (!plugins.hasPlugin('java-gradle-plugin')) {
+            publishing { publications { maven(MavenPublication) { from components.java } } }
+        }
+        publishing.publications.withType(MavenPublication).configureEach {
+            pom {
+                name = project.name
+                description = project.description
+                url = 'https://github.com/Oscarletics/Keystone-Loader'
+                licenses { license { name = 'LGPL-3.0-only'; url = 'https://www.gnu.org/licenses/lgpl-3.0.html' } }
+            }
+        }
+    }
+}
+// One javadoc site for the public modules: build/docs/javadoc-all/index.html
+tasks.register('javadocAll', Javadoc) {
+    group = 'documentation'
+    description = 'Builds a single javadoc site for the Keystone API, manifest and loader'
+    def mods = ['keystone-api', 'keystone-manifest', 'keystone-loader'].collect { project(":$it") }
+    source mods.collect { it.sourceSets.main.allJava }
+    classpath = files(mods.collect { it.sourceSets.main.compileClasspath + it.sourceSets.main.output })
+    destinationDir = layout.buildDirectory.dir('docs/javadoc-all').get().asFile
+    title = "Keystone ${version} API"
+    options.addStringOption('Xdoclint:none', '-quiet')
+    options.links('https://docs.oracle.com/javase/8/docs/api/')
+}
