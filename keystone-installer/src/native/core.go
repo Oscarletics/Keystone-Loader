@@ -3,7 +3,6 @@
 package main
 
 import (
-	"strconv"
 	"archive/zip"
 	"bytes"
 	"crypto/sha1"
@@ -19,6 +18,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -34,9 +34,10 @@ type Installer struct {
 	Libraries          []string
 	Supported          []string
 	// JavaFor maps a Minecraft version to the Java major version it needs.
-	JavaFor map[string]int
-	IncludeExample     bool
-	Log                func(string)
+	JavaFor              map[string]int
+	IncludeExample       bool
+	IncludePythonExample bool
+	Log                  func(string)
 	// MojangManifest is the version manifest URL (tests point it at a local server).
 	MojangManifest string
 	now            func() time.Time
@@ -281,6 +282,13 @@ func (in *Installer) ExportPrismZip(zipPath string) error {
 		}
 		put("minecraft/mods/glowberries.jar", b)
 	}
+	if in.IncludePythonExample {
+		b, err := res("example/pythonberries.jar")
+		if err != nil {
+			return err
+		}
+		put("minecraft/mods/pythonberries.jar", b)
+	}
 	if err := z.Close(); err != nil {
 		return err
 	}
@@ -418,13 +426,18 @@ func extractTo(e *zip.File, out string) error {
 
 func (in *Installer) example(mods string) error {
 	os.MkdirAll(mods, 0o755)
-	if !in.IncludeExample {
-		return nil
+	if in.IncludeExample {
+		if err := copyRes("example/glowberries.jar", filepath.Join(mods, "glowberries.jar")); err != nil {
+			return err
+		}
+		in.Log("Added the Glow Berries example mod to " + mods)
 	}
-	if err := copyRes("example/glowberries.jar", filepath.Join(mods, "glowberries.jar")); err != nil {
-		return err
+	if in.IncludePythonExample {
+		if err := copyRes("example/pythonberries.jar", filepath.Join(mods, "pythonberries.jar")); err != nil {
+			return err
+		}
+		in.Log("Added the Python Berries example mod to " + mods)
 	}
-	in.Log("Added the Glow Berries example mod to " + mods)
 	return nil
 }
 

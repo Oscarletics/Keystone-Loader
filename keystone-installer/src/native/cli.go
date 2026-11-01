@@ -1,10 +1,10 @@
 package main
 
 import (
-	"strings"
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 // cli mirrors the Java installer's command line. Returns the exit code.
@@ -12,7 +12,7 @@ func cli(args []string) int {
 	attachConsole()
 	env := SystemEnv()
 	target, dir, mc := "official", "", ""
-	profile, ifMissing, example := true, false, false
+	profile, ifMissing, example, pyExample := true, false, false, false
 	for i := 0; i < len(args); i++ {
 		switch args[i] {
 		case "--cli":
@@ -38,6 +38,8 @@ func cli(args []string) int {
 			profile = false
 		case "--example":
 			example = true
+		case "--python-example":
+			pyExample = true
 		case "--help", "-h", "/?":
 			help(env)
 			return 0
@@ -53,6 +55,7 @@ func cli(args []string) int {
 		return 1
 	}
 	in.IncludeExample = example
+	in.IncludePythonExample = pyExample
 	if mc != "" {
 		if err := in.Select(mc); err != nil {
 			fmt.Fprintln(os.Stderr, err)
@@ -86,7 +89,7 @@ func cli(args []string) int {
 
 func help(env Env) {
 	exe := filepath.Base(os.Args[0])
-	fmt.Printf("Usage: %s [--official | --prism | --prism-zip | --server] [--minecraft VERSION] [--dir PATH] [--no-profile] [--example]\n"+
+	fmt.Printf("Usage: %s [--official | --prism | --prism-zip | --server] [--minecraft VERSION] [--dir PATH] [--no-profile] [--example] [--python-example]\n"+
 		"  --minecraft  Minecraft version: "+strings.Join(supported(), ", ")+" (default: the first)\n"+
 		"  --official   install into the Minecraft Launcher (default); --dir = .minecraft folder (default %s)\n"+
 		"  --prism      create a Prism Launcher instance; --dir = Prism data folder (default %s)\n"+
@@ -94,6 +97,7 @@ func help(env Env) {
 		"  --server     set up a dedicated server (downloads it from Mojang); --dir = server folder (default .)\n"+
 		"  --no-profile don't add a profile to launcher_profiles.json\n"+
 		"  --example    also install the Glow Berries example mod\n"+
+		"  --python-example  also install the Python Berries example mod (downloads GraalPy, ~200 MB, on first start)\n"+
 		"Without options the installer window opens. Log: %s\n", exe, DefaultMinecraftDir(env), DefaultPrismDir(env), logPath())
 }
 

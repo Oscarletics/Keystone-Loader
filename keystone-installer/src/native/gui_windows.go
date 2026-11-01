@@ -1,12 +1,12 @@
 package main
 
 import (
-	"strconv"
 	"bytes"
 	"fmt"
 	"image/png"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 	"unsafe"
@@ -39,23 +39,23 @@ func fatal(msg string) {
 }
 
 type ui struct {
-	mw                                    *walk.MainWindow
-	in                                    *Installer
-	env                                   Env
-	form, done                            *walk.Composite
-	tabs                                  *walk.TabWidget
-	version                               *walk.ComboBox
-	official, prism, prismZip             *walk.RadioButton
-	clientDir, serverDir                  *walk.LineEdit
-	clientDetect, javaLabel               *walk.Label
-	profile, clientExample, serverExample *walk.CheckBox
-	log, doneLog                          *walk.TextEdit
-	progress                              *walk.ProgressBar
-	install                               *walk.PushButton
-	doneTitle, doneSteps                  *walk.Label
-	doneFolder                            string
-	java                                  []JavaFound
-	busy                                  bool
+	mw                                                                      *walk.MainWindow
+	in                                                                      *Installer
+	env                                                                     Env
+	form, done                                                              *walk.Composite
+	tabs                                                                    *walk.TabWidget
+	version                                                                 *walk.ComboBox
+	official, prism, prismZip                                               *walk.RadioButton
+	clientDir, serverDir                                                    *walk.LineEdit
+	clientDetect, javaLabel                                                 *walk.Label
+	profile, clientExample, serverExample, clientPyExample, serverPyExample *walk.CheckBox
+	log, doneLog                                                            *walk.TextEdit
+	progress                                                                *walk.ProgressBar
+	install                                                                 *walk.PushButton
+	doneTitle, doneSteps                                                    *walk.Label
+	doneFolder                                                              string
+	java                                                                    []JavaFound
+	busy                                                                    bool
 }
 
 func gui() error {
@@ -112,6 +112,7 @@ func gui() error {
 						}},
 						CheckBox{AssignTo: &u.profile, Text: "Create a launcher profile", Checked: true},
 						CheckBox{AssignTo: &u.clientExample, Text: "Include the Glow Berries example mod"},
+						CheckBox{AssignTo: &u.clientPyExample, Text: "Include the Python Berries example mod (downloads ~200 MB on first start)"},
 						VSpacer{},
 					}},
 					{Title: "Server", Layout: VBox{Alignment: AlignHNearVNear}, Children: []Widget{
@@ -123,6 +124,7 @@ func gui() error {
 							Label{Font: small, Text: "Downloads the official server from Mojang (SHA-1 checked) and writes start.bat / start.sh.\r\nOn first start, accept the Minecraft EULA in eula.txt."},
 						}},
 						CheckBox{AssignTo: &u.serverExample, Text: "Include the Glow Berries example mod"},
+						CheckBox{AssignTo: &u.serverPyExample, Text: "Include the Python Berries example mod (downloads ~200 MB on first start)"},
 						VSpacer{},
 					}},
 				}, OnCurrentIndexChanged: u.updateJava},
@@ -143,7 +145,12 @@ func gui() error {
 				Composite{Layout: HBox{MarginsZero: true}, Children: []Widget{
 					HSpacer{},
 					PushButton{Text: "Open folder", OnClicked: func() { openFolder(u.doneFolder) }},
-					PushButton{Text: "Install another", OnClicked: func() { u.progress.SetValue(0); u.done.SetVisible(false); u.form.SetVisible(true); u.mw.RequestLayout() }},
+					PushButton{Text: "Install another", OnClicked: func() {
+						u.progress.SetValue(0)
+						u.done.SetVisible(false)
+						u.form.SetVisible(true)
+						u.mw.RequestLayout()
+					}},
 					PushButton{Text: "Close", OnClicked: func() { u.mw.Close() }},
 				}},
 			}},
@@ -278,9 +285,9 @@ func (u *ui) doInstall() {
 	u.busy = true
 	target := u.target()
 	dir := u.clientDir.Text()
-	example := u.clientExample.Checked()
+	example, pyExample := u.clientExample.Checked(), u.clientPyExample.Checked()
 	if target == "server" {
-		dir, example = u.serverDir.Text(), u.serverExample.Checked()
+		dir, example, pyExample = u.serverDir.Text(), u.serverExample.Checked(), u.serverPyExample.Checked()
 	}
 	profile := u.profile.Checked()
 	u.log.SetText("")
@@ -290,6 +297,7 @@ func (u *ui) doInstall() {
 	logf("install target=%s dir=%s example=%v profile=%v", target, dir, example, profile)
 	in := *u.in
 	in.IncludeExample = example
+	in.IncludePythonExample = pyExample
 	in.Log = func(s string) {
 		logf("%s", s)
 		u.mw.Synchronize(func() { u.log.AppendText(s + "\r\n") })
@@ -340,14 +348,14 @@ func (u *ui) finished(target, folder string, err error) {
 			"\n4. Click \"Mods\" on the title screen to see what's loaded."
 	case "prism":
 		title = "Prism instance created"
-		steps = "1. Open Prism Launcher (or press F5 if it's already open).\n2. Launch the \"" + filepath.Base(folder) + "\" instance. Prism needs Java "+strconv.Itoa(u.in.Java())+" for it.\n3. Put mods (.jar) in " +
+		steps = "1. Open Prism Launcher (or press F5 if it's already open).\n2. Launch the \"" + filepath.Base(folder) + "\" instance. Prism needs Java " + strconv.Itoa(u.in.Java()) + " for it.\n3. Put mods (.jar) in " +
 			filepath.Join(folder, "minecraft", "mods")
 	case "zip":
 		title = "Prism instance zip saved"
-		steps = "1. In Prism Launcher: Add Instance > Import.\n2. Choose " + u.clientDir.Text() + "\n3. Launch the \"Keystone " + mc + "\" instance (needs Java "+strconv.Itoa(u.in.Java())+")."
+		steps = "1. In Prism Launcher: Add Instance > Import.\n2. Choose " + u.clientDir.Text() + "\n3. Launch the \"Keystone " + mc + "\" instance (needs Java " + strconv.Itoa(u.in.Java()) + ")."
 	default:
 		title = "Server ready"
-		steps = "1. Open " + folder + "\n2. Run start.bat (Java "+strconv.Itoa(u.in.Java())+" must be installed).\n3. Accept the EULA in eula.txt, then run start.bat again.\n4. Put mods (.jar) in " + filepath.Join(folder, "mods")
+		steps = "1. Open " + folder + "\n2. Run start.bat (Java " + strconv.Itoa(u.in.Java()) + " must be installed).\n3. Accept the EULA in eula.txt, then run start.bat again.\n4. Put mods (.jar) in " + filepath.Join(folder, "mods")
 	}
 	u.doneFolder = folder
 	u.doneTitle.SetText(title)

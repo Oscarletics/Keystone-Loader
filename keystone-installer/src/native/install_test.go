@@ -1,7 +1,6 @@
 package main
 
 import (
-	"strconv"
 	"archive/zip"
 	"bytes"
 	"crypto/sha1"
@@ -14,6 +13,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -27,6 +27,7 @@ func newIn(t *testing.T, example bool) *Installer {
 		t.Fatal(err)
 	}
 	in.IncludeExample = example
+	in.IncludePythonExample = example
 	return in
 }
 
@@ -95,7 +96,7 @@ func TestOfficialMatchesJava(t *testing.T) {
 		profile  bool
 		twice    bool
 	}{
-		{"existing profiles, twice", existingProfiles, []string{"--example"}, true, true},
+		{"existing profiles, twice", existingProfiles, []string{"--example", "--python-example"}, true, true},
 		{"no profiles file", "", nil, true, false},
 		{"empty profiles", "{\"profiles\":{},\"version\":3}", nil, true, false},
 		{"no profile", existingProfiles, []string{"--no-profile"}, false, false},
@@ -128,7 +129,7 @@ func TestPrismMatchesJava(t *testing.T) {
 		os.MkdirAll(filepath.Join(d, "instances"), 0o755)
 	}
 	for n := 0; n < 2; n++ { // second run makes "Keystone 26.3 (2)"
-		runJava(t, "--prism", "--dir", j, "--example")
+		runJava(t, "--prism", "--dir", j, "--example", "--python-example")
 		if _, err := newIn(t, true).InstallPrism(g); err != nil {
 			t.Fatal(err)
 		}
@@ -158,7 +159,7 @@ func TestPrismZipMatchesJava(t *testing.T) {
 		d := t.TempDir()
 		args := []string{"--prism-zip", "--dir", filepath.Join(d, "j.zip")}
 		if ex {
-			args = append(args, "--example")
+			args = append(args, "--example", "--python-example")
 		}
 		runJava(t, args...)
 		if err := newIn(t, ex).ExportPrismZip(filepath.Join(d, "g.zip")); err != nil {
@@ -177,7 +178,7 @@ func TestServerMatchesJava(t *testing.T) {
 		os.WriteFile(filepath.Join(mc, "game.jar"), []byte("game"), 0o644)
 		os.WriteFile(filepath.Join(mc, "libraries", "com", "x", "1", "x-1.jar"), []byte("lib"), 0o644)
 	}
-	runJava(t, "--server", "--dir", j, "--example")
+	runJava(t, "--server", "--dir", j, "--example", "--python-example")
 	if err := newIn(t, true).InstallServer(g, false); err != nil {
 		t.Fatal(err)
 	}

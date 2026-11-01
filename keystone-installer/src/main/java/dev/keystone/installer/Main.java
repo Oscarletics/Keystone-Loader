@@ -14,7 +14,7 @@ public final class Main {
         Installer.Target target = Installer.Target.OFFICIAL;
         File dir = null;
         String mc = null;
-        boolean profile = true, ifMissing = false, example = false;
+        boolean profile = true, ifMissing = false, example = false, pyExample = false;
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
                 case "--cli": break;
@@ -27,12 +27,14 @@ public final class Main {
                 case "--if-missing": ifMissing = true; break;
                 case "--no-profile": profile = false; break;
                 case "--example": example = true; break;
+                case "--python-example": pyExample = true; break;
                 case "--help": case "-h": help(); return;
                 default: System.err.println("Unknown option " + args[i]); help(); System.exit(2);
             }
         }
         Installer in = new Installer(System.out);
         in.includeExample = example;
+        in.includePythonExample = pyExample;
         if (mc != null) {
             try { in.select(mc); } catch (IllegalArgumentException e) { System.err.println(e.getMessage()); System.exit(2); }
         }
@@ -55,7 +57,7 @@ public final class Main {
     }
 
     private static void help() {
-        System.out.println("Usage: java -jar keystone-installer.jar [--cli] [--official | --prism | --prism-zip | --server] [--minecraft VERSION] [--dir PATH] [--no-profile] [--example]\n"
+        System.out.println("Usage: java -jar keystone-installer.jar [--cli] [--official | --prism | --prism-zip | --server] [--minecraft VERSION] [--dir PATH] [--no-profile] [--example] [--python-example]\n"
                 + "  --minecraft  Minecraft version: " + supported() + " (default: the first)\n"
                 + "  --official   install into the Minecraft Launcher (default); --dir = .minecraft folder (default " + Installer.defaultMinecraftDir() + ")\n"
                 + "  --prism      create a Prism Launcher instance; --dir = Prism data folder (default " + Installer.defaultPrismDir() + ")\n"
@@ -63,6 +65,7 @@ public final class Main {
                 + "  --server     set up a dedicated server (downloads it from Mojang); --dir = server folder (default .)\n"
                 + "  --no-profile don't add a profile to launcher_profiles.json\n"
                 + "  --example    also install the Glow Berries example mod\n"
+                + "  --python-example  also install the Python Berries example mod (downloads GraalPy, ~200 MB, on first start)\n"
                 + "Without options (and with a display) the installer window opens.");
     }
 }

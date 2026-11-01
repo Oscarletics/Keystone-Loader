@@ -26,9 +26,11 @@ final class InstallerGui {
     private final JLabel clientDetect = new JLabel();
     private final JCheckBox profile = new JCheckBox("Create a launcher profile", true);
     private final JCheckBox clientExample = new JCheckBox("Include the Glow Berries example mod");
+    private final JCheckBox clientPyExample = new JCheckBox("Include the Python Berries example mod (downloads ~200 MB on first start)");
     // server tab
     private final JTextField serverDir = new JTextField(new File(System.getProperty("user.home"), "keystone-server").getPath());
     private final JCheckBox serverExample = new JCheckBox("Include the Glow Berries example mod");
+    private final JCheckBox serverPyExample = new JCheckBox("Include the Python Berries example mod (downloads ~200 MB on first start)");
     private final JTabbedPane tabs = new JTabbedPane();
     private final JComboBox<String> version;
     // footer
@@ -129,6 +131,7 @@ final class InstallerGui {
         g.gap();
         g.full(profile);
         g.full(clientExample);
+        g.full(clientPyExample);
         clientDir.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
             public void insertUpdate(javax.swing.event.DocumentEvent e) { detect(); }
             public void removeUpdate(javax.swing.event.DocumentEvent e) { detect(); }
@@ -146,6 +149,7 @@ final class InstallerGui {
         s.full(note);
         s.gap();
         s.full(serverExample);
+        s.full(serverPyExample);
         s.filler();
 
         tabs.addTab("Client", client);
@@ -290,8 +294,9 @@ final class InstallerGui {
                     }
                 }, true, "UTF-8");
                 Installer i = new Installer(ps).select(info.minecraft);
-                if (isServer) { i.includeExample = serverExample.isSelected(); i.installServer(dir, false); doneFolder = dir; return "server"; }
+                if (isServer) { i.includeExample = serverExample.isSelected(); i.includePythonExample = serverPyExample.isSelected(); i.installServer(dir, false); doneFolder = dir; return "server"; }
                 i.includeExample = clientExample.isSelected();
+                i.includePythonExample = clientPyExample.isSelected();
                 if (official.isSelected()) { i.installOfficial(dir, profile.isSelected()); doneFolder = dir; return "official"; }
                 if (prism.isSelected()) { doneFolder = i.installPrism(dir); return "prism"; }
                 i.exportPrismZip(dir); doneFolder = dir.getAbsoluteFile().getParentFile(); return "zip";

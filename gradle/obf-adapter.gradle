@@ -119,7 +119,7 @@ tasks.register('runServer', JavaExec) {
 
 // Prism Launcher instance zip: build/distributions/Keystone-<mc>-prism.zip
 def prismStage = tasks.register('prismStage') {
-    dependsOn tasks.named('jar'), ':keystone-loader:jar', ':examples:glowberries:jar'
+    dependsOn tasks.named('jar'), ':keystone-loader:jar', ':keystone-python:jar', ':examples:glowberries:jar'
     def ver = rootProject.version.toString()
     def loaderRt = project(':keystone-loader').configurations.runtimeClasspath
     def libJars = { (loaderRt.files.findAll { !it.name.startsWith("gson") && !it.name.startsWith("error_prone") } + project(':keystone-loader').tasks.jar.archiveFile.get().asFile
@@ -163,6 +163,16 @@ tasks.register('prismInstance', Zip) {
     destinationDirectory = layout.buildDirectory.dir('distributions')
     from(prismStage)
 }
+// Same instance plus the Python Berries example (GraalPy, ~200 MB, downloads on first launch).
+tasks.register('prismInstancePython', Zip) {
+    group = 'keystone'
+    description = "Packages a Prism Launcher instance for Minecraft ${mcVersion} with Keystone and both example mods (Java + Python)"
+    archiveFileName = "Keystone-${mcVersion}-prism-python.zip"
+    destinationDirectory = layout.buildDirectory.dir('distributions')
+    from(prismStage)
+    from(project(':examples:pythonberries').tasks.named('jar')) { into 'minecraft/mods' }
+}
+tasks.named('assemble') { dependsOn 'prismInstancePython' }
 
 // Game client the way Prism runs it: the OBFUSCATED client jar, its libraries, the loader and every adapter on the
 // JVM class path, KeystoneLauncher as main class. Needs a display (e.g. Xvfb). -Pkeystone.clientSmokeTest=true runs
