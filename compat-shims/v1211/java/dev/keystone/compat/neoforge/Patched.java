@@ -23,4 +23,18 @@ public final class Patched {
     public static net.minecraft.world.item.CreativeModeTab.Builder withSearchBar(net.minecraft.world.item.CreativeModeTab.Builder b, int w) { return b; }
     public static net.minecraft.world.item.CreativeModeTab.Builder withBackgroundLocation(net.minecraft.world.item.CreativeModeTab.Builder b, net.minecraft.resources.ResourceLocation l) { return b; }
     public static java.util.Set<net.minecraft.world.level.block.Block> getValidBlocks(net.minecraft.world.level.block.entity.BlockEntityType<?> t) { return t.validBlocks; }
+    // NeoForge's send(CustomPacketPayload) on server connections
+    public static void send(net.minecraft.server.network.ServerGamePacketListenerImpl l, net.minecraft.network.protocol.common.custom.CustomPacketPayload p) { l.send(new net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket(p)); }
+    public static void send(net.minecraft.server.network.ServerCommonPacketListenerImpl l, net.minecraft.network.protocol.common.custom.CustomPacketPayload p) { l.send(new net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket(p)); }
+    // NeoForge's channel queries: Keystone negotiates no channels, so a payload is assumed to be understood
+    public static boolean hasChannel(net.minecraft.server.network.ServerGamePacketListenerImpl l, Object payloadOrId) { return true; }
+    public static boolean hasChannel(net.minecraft.server.network.ServerCommonPacketListenerImpl l, Object payloadOrId) { return true; }
+    public static net.minecraft.nbt.CompoundTag getPersistentData(net.minecraft.world.entity.Entity e) { return ((PersistentDataHolder) e).keystone$persistentData(); }
+    // NeoForge's getCapability on levels, entities and stacks
+    public static Object getCapability(net.minecraft.world.level.Level l, net.neoforged.neoforge.capabilities.BlockCapability c, net.minecraft.core.BlockPos p, Object ctx) { return c.getCapability(l, p, null, null, ctx); }
+    public static Object getCapability(net.minecraft.world.level.Level l, net.neoforged.neoforge.capabilities.BlockCapability c, net.minecraft.core.BlockPos p, net.minecraft.world.level.block.state.BlockState s, net.minecraft.world.level.block.entity.BlockEntity be, Object ctx) { return c.getCapability(l, p, s, be, ctx); }
+    public static Object getCapability(net.minecraft.world.entity.Entity e, net.neoforged.neoforge.capabilities.EntityCapability c, Object ctx) { return c.getCapability(e, ctx); }
+    public static Object getCapability(net.minecraft.world.entity.Entity e, net.neoforged.neoforge.capabilities.EntityCapability c) { return c.getCapability(e, null); }
+    public static Object getCapability(net.minecraft.world.item.ItemStack s, net.neoforged.neoforge.capabilities.ItemCapability c, Object ctx) { return c.getCapability(s, ctx); }
+    public static Object getCapability(net.minecraft.world.item.ItemStack s, net.neoforged.neoforge.capabilities.ItemCapability c) { return c.getCapability(s, null); }
 }
