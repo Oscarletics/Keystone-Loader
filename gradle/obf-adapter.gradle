@@ -160,3 +160,41 @@ tasks.register('prismInstance', Zip) {
     destinationDirectory = layout.buildDirectory.dir('distributions')
     from(prismStage)
 }
+
+// Game client the way Prism runs it: the OBFUSCATED client jar, its libraries, the loader and every adapter on the
+// JVM class path, KeystoneLauncher as main class. Needs a display (e.g. Xvfb). -Pkeystone.clientSmokeTest=true runs
+// the client smoke test; -Pkeystone.clientWorld=true opens a singleplayer world (a copy of the runServer world).
+tasks.register('runClient', JavaExec) {
+    group = 'keystone'
+    dependsOn tasks.named('jar'), ':examples:glowberries:jar', downloadMinecraft, ':keystone-adapter-26x:jar'
+    def runDir = rootProject.file("run/client-${mcVersion}")
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(javaVersion) }
+    mainClass = 'dev.keystone.loader.launch.KeystoneLauncher'
+    workingDir = runDir
+    maxHeapSize = '3G'
+    doFirst {
+        runDir.mkdirs()
+        def mods = new File(runDir, 'mods'); mods.mkdirs()
+        project(':examples:glowberries').tasks.jar.outputs.files.each { f -> ant.copy(file: f, todir: mods, overwrite: true) }
+        def world = new File(runDir, 'saves/world')
+        def serverWorld = rootProject.file("run/${mcVersion}/world")
+        if (findProperty('keystone.clientWorld') == 'true') {
+            if (!serverWorld.isDirectory()) throw new GradleException("Run runServer first: the client opens a copy of its world")
+            project.delete(world)
+            project.copy { from serverWorld; into world; exclude 'session.lock' }
+        }
+        classpath = project(':keystone-loader').sourceSets.main.runtimeClasspath + files(fileTree(new File(clientDir, 'libraries')) { include '**/*.jar' }.files.sort(),
+                new File(clientDir, 'client.jar'), tasks.jar.archiveFile, project(':keystone-adapter-26x').tasks.jar.archiveFile)
+        new File(runDir, 'options.txt').with { if (!exists()) text = 'onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\nsoundCategory_master:0.0\n' }
+        // Sounds and other downloadable assets are not needed for the tests: use an empty asset index.
+        def idx = rootProject.file('.cache/assets/indexes/keystone-empty.json'); idx.parentFile.mkdirs(); idx.text = '{"objects":{}}'
+        systemProperty 'keystone.gameVersion', mcVersion
+        systemProperty 'keystone.modsDir', mods.absolutePath
+        systemProperty 'keystone.cacheDir', ksCache.absolutePath
+        if (findProperty('keystone.clientSmokeTest') == 'true') systemProperty 'keystone.clientSmokeTest', 'true'
+        if (findProperty('keystone.clientWorld') == 'true') systemProperty 'keystone.clientSmokeWorld', 'true'
+        args '--username', 'KeystoneDev', '--version', mcVersion, '--gameDir', runDir.absolutePath, '--assetsDir', rootProject.file('.cache/assets').absolutePath,
+                '--assetIndex', 'keystone-empty', '--accessToken', '0', '--uuid', '00000000000000000000000000000001', '--userType', 'legacy', '--width', '1100', '--height', '700'
+        if (findProperty('keystone.clientWorld') == 'true') args '--quickPlaySingleplayer', 'world'
+    }
+}
