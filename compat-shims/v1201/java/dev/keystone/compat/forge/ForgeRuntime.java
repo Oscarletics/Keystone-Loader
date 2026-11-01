@@ -89,10 +89,18 @@ public final class ForgeRuntime implements CompatRuntime {
         try { return best.newInstance(args); } catch (java.lang.reflect.InvocationTargetException e) { throw e.getCause(); }
     }
 
+    private static final java.util.Set<String> FAILED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     private static void postMod(java.util.function.Function<Container, ? extends Event> f) {
         for (Container c : CONTAINERS.values()) {
+            if (FAILED.contains(c.getModId())) continue;
             try { c.bus.post(f.apply(c)); }
-            catch (RuntimeException | Error t) { dev.keystone.loader.KeystoneLoader.logError("Forge mod " + c.getModId() + " failed handling " + t); throw t; }
+            catch (VirtualMachineError t) { throw t; }
+            catch (RuntimeException | Error t) {
+                // this mod fails (the server refuses to start, the client lists it); the others still load
+                FAILED.add(c.getModId());
+                dev.keystone.loader.KeystoneLoader.compatFailure(c.getModId(), c.getModId(), "", "run its Forge setup events", t);
+            }
         }
     }
 

@@ -31,7 +31,22 @@ public final class EventCore {
     /** @param priority 0 (highest) to 4 (lowest) */
     @SuppressWarnings("unchecked")
     public synchronized void add(int priority, boolean receiveCanceled, Class<?> type, Consumer<?> fn, Object owner) {
-        if (type == null) throw new IllegalArgumentException("Keystone could not tell the event type of a listener on " + name + "; use addListener(EventClass.class, ...) or @SubscribeEvent");
+        if (type == null) {
+            // a lambda/method reference: its event type is learned from which events it accepts (see post)
+            Consumer<Object> raw = (Consumer<Object>) fn;
+            java.util.Map<Class<?>, Boolean> seen = new java.util.concurrent.ConcurrentHashMap<>();
+            fn = (Consumer<Object>) e -> {
+                Boolean ok = seen.get(e.getClass());
+                if (ok == Boolean.FALSE) return;
+                try { raw.accept(e); if (ok == null) seen.put(e.getClass(), true); }
+                catch (ClassCastException x) {
+                    StackTraceElement[] st = x.getStackTrace();
+                    if (ok == null && st.length > 0 && (st[0].getClassName().contains("$$Lambda") || st[0].getClassName().startsWith(EventCore.class.getName()))) seen.put(e.getClass(), false);
+                    else throw x;
+                }
+            };
+            type = Object.class;
+        }
         List<L> n = new ArrayList<>(listeners);
         n.add(new L(type, priority, receiveCanceled, (Consumer<Object>) fn, owner));
         n.sort(Comparator.comparingInt(l -> l.priority)); // stable: registration order within a priority

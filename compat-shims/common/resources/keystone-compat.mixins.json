@@ -16,12 +16,22 @@
     "ReloadableServerResourcesMixin",
     "ChatMixin",
     "ServerVersionMixin",
-    "ItemStackExtMixin"
+    "ItemStackExtMixin",
+    "DefaultAttributesMixin",
+    "PlayerMenuExtMixin",
+    "EntityAttachMixin",
+    "BlockEntityAttachMixin",
+    "LevelAttachMixin",
+    "ChunkAccessAttachMixin",
+    "RegistryBindMixin",
+    "CreativeModeTabsMixin",
+    "WorldLifecycleMixin"
   ],
   "client": [
     "MinecraftClientMixin",
     "ClientVersionMixin",
-    "GuiMixin"
+    "GuiMixin",
+    "LayerDefinitionsMixin"
   ],
   "injectors": {
     "defaultRequire": 1
