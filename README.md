@@ -1,62 +1,152 @@
-# Keystone — a cross-version Minecraft mod loader
+# Keystone
 
-A new Minecraft mod loader, built from scratch. **One mod jar runs on every game version the loader supports** (target: 1.12.2 → 1.21.x), mods can be written in **Java or Python**, and existing **Forge/NeoForge mods** can run in a compatibility mode.
+Keystone is a Minecraft mod loader written from scratch. The goal is that **one mod jar runs on every Minecraft version Keystone supports**, through a stable API with an adapter for each game version. Later on, mods can also be written in **Python**, and **Forge, NeoForge and Fabric mods** can be loaded in a compatibility mode.
 
-> Status: **Phase 1 and Phase 2 done (Minecraft 26.3)**: stable API, manifest and `keystone-check`; loader with Mixin, networking and a mod handshake; client and dedicated server; Mods screen, error screens and crash reports; installer (GUI, CLI, native Windows .exe, universal jar) for the Minecraft Launcher, Prism and servers; Gradle plugin `dev.keystone.mod`, a mod template and the [first mod guide](docs/FIRST_MOD.md). Next: phase 3 (1.21.1 and 1.20.1 adapters).
+**Status (November 2026): `0.1.0-SNAPSHOT`, development builds**
+
+| | |
+|---|---|
+| Phase 1: API design and mod format | ✅ done |
+| Phase 2: loader core and dev kit | ✅ done on **Minecraft 26.3**: client and dedicated server, Mixin, networking and join handshake, Mods screen, error screen, installer, Gradle plugin, mod template |
+| Phase 3: 1.21.1 and 1.20.1 adapters | ⏭ next |
+
+![Title screen with Keystone](docs/img/client-title-26.3.png)
+
+## Features
+
+**For players**
+- An installer for the Minecraft Launcher (adds a "Keystone 26.3" profile), Prism Launcher (creates an instance or an importable zip) and dedicated servers (downloads the server from Mojang and checks its SHA-1).
+- A **Mods** button on the title screen and a mod list, with a "Keystone <version> (N mods)" line on the title screen.
+- If a mod fails while the game starts, the game still opens and shows which mod failed and why. A crash report goes to `crash-reports/keystone-<date>.txt`, and a dedicated server stops cleanly instead of running half-loaded.
+- A join handshake: vanilla clients, and clients with different Keystone mods, get a clear disconnect message.
+
+| Mods screen | Error screen |
+|---|---|
+| ![Mods screen](docs/img/mods-screen.png) | ![Error screen](docs/img/error-screen.png) |
+
+**For modders**
+- A stable Java 8 API (`keystone-api`, with javadoc): mod entrypoints (common and client), registries, blocks, items, food, creative tabs, events (e.g. block break), commands, on-disk config (TOML), networking with typed packets, logging, and wrappers for players, worlds, entities and item stacks.
+- Mod jars load as built-in resource and data packs, so `assets/` and `data/` work like vanilla's: textures, models, lang, loot tables, recipes.
+- Mixin support (sponge-mixin 0.8.7) for direct access to Minecraft code when the API isn't enough.
+- A manifest format, `keystone.mod.json`, with a [JSON schema](docs/keystone.mod.schema.json), version ranges and load-time checks with readable messages.
+- `keystone-check`: validates a mod jar's manifest, API-only bytecode (Mixin packages excepted) and Java 8 target.
+- The Gradle plugin `dev.keystone.mod`, with `runClient`, `runServer` and `keystoneCheck`, plus a mod template and the example mod Glow Berries.
+
+## Downloads
+
+Development builds are on the pre-release [**v0.1.0-dev1**](https://github.com/Oscarletics/Keystone-Loader/releases/tag/v0.1.0-dev1):
+
+| File | Use |
+|---|---|
+| `Keystone-Installer-0.1.0-SNAPSHOT.exe` | Windows installer: a native app that needs no Java to install |
+| `keystone-installer-0.1.0-SNAPSHOT.jar` | The same installer for macOS, Linux or Windows with Java 8+ |
+| `Keystone-26.3-prism.zip` | A Prism Launcher instance (Add Instance > Import) |
+| `Keystone-26.3-server.zip` | A dedicated server folder with `start.sh` / `start.bat` |
+
+**Playing needs Java 25** (Minecraft 26.x). The Minecraft Launcher brings its own; Prism can download it.
+
+## Quick start: players
+
+**Installer**
+1. Run the installer (exe or jar).
+2. Pick **Client**, then Minecraft Launcher or Prism, or pick **Server**. Optionally tick the Glow Berries example mod, then click **Install**.
+3. In the Minecraft Launcher, choose the "Keystone 26.3" installation and press Play. In Prism, press F5 and launch "Keystone 26.3".
+4. Put mods (`.jar`) in the `mods` folder the installer shows.
+
+**Prism zip**
+- In Prism: **Add Instance > Import**, choose `Keystone-26.3-prism.zip`, then launch it.
+
+**Command line**
+- `Keystone-Installer.exe` or `java -jar keystone-installer.jar` with `--official | --prism | --prism-zip | --server [--dir PATH] [--example]`.
+- `--help` lists everything.
+
+| Windows installer | Installer jar |
+|---|---|
+| ![Windows installer](docs/img/installer-windows-client.png) | ![Installer jar](docs/img/installer-client.png) |
+
+If something fails, see [docs/TESTING.md](docs/TESTING.md). Logs are in the instance's `logs/latest.log`, and the Windows installer writes `%LOCALAPPDATA%\Keystone\installer.log`.
+
+## Quick start: modders
+
+Keystone isn't on a public Maven repository yet, so you publish it locally once:
+
+```bash
+git clone https://github.com/Oscarletics/Keystone-Loader && cd Keystone-Loader
+./gradlew publishToMavenLocal          # dev.keystone:* and the dev.keystone.mod plugin into ~/.m2
+cp -r templates/mod-template ~/mymod && cd ~/mymod
+./gradlew build                        # compiles and runs keystone-check
+./gradlew runClient                    # or runServer (needs JDK 25)
+```
+
+The full walkthrough is in [docs/FIRST_MOD.md](docs/FIRST_MOD.md). For the API, see [docs/API.md](docs/API.md) or run `./gradlew javadocAll`.
 
 ## Repository layout
+
 | Path | What |
 |---|---|
-| `keystone-api/` | The stable modding API (Java 8, javadoc'd): core, registries, blocks, items, events, world, entities, text, config, networking and commands skeletons |
-| `keystone-manifest/` | `keystone.mod.json` model, parser/validator, version ranges, load-time checks (with the player-facing messages) |
-| `keystone-loader/` | Loader core: `KeystoneLauncher`, transforming class loader, mod discovery |
-| `keystone-adapter-26x/` | Minecraft 26.x adapter (Java 25); downloads the server from Mojang into `.cache/` |
-| `keystone-checker/` | `keystone-check` CLI: validates a mod jar (manifest, API-only bytecode, Java 8 target) |
-| `examples/glowberries/` | Example mod in Java, plus a Python sketch; `check` runs `keystone-check` on its jar |
-| `docs/` | Design docs and `keystone.mod.schema.json` |
+| `keystone-api/` | The stable modding API (Java 8) |
+| `keystone-manifest/` | `keystone.mod.json` model, parser, validator, version ranges and load checks |
+| `keystone-loader/` | Loader core: `KeystoneLauncher`, transforming class loader, mod discovery, Mixin service, config files |
+| `keystone-adapter-26x/` | Minecraft 26.x adapter (Java 25): hooks, registries, networking, client UI; builds the Prism instance zip |
+| `keystone-checker/` | The `keystone-check` CLI |
+| `keystone-gradle/` | The Gradle plugin `dev.keystone.mod` |
+| `keystone-installer/` | The installer jar (Swing/FlatLaf GUI + CLI), the native Windows installer (`src/native`, Go) and the server zip |
+| `templates/mod-template/` | A starter mod project |
+| `examples/glowberries/` | The example mod: items, a block, a command, config, packets, a Mixin, resources (plus a Python sketch) |
+| `docs/` | Design docs, guides, the manifest schema and screenshots |
 
-## Build
-Requires JDK 17+ to run Gradle, plus a **JDK 25** toolchain for the 26.x adapter (point Gradle at it with `org.gradle.java.installations.paths` in `~/.gradle/gradle.properties`). `./gradlew build` downloads the Minecraft server jar from Mojang into `.cache/` the first time (never committed).
+## Building from source
+
+You need:
+- **JDK 17+** to run Gradle.
+- **JDK 25** for the 26.x adapter. Gradle finds installed JDKs; otherwise set `org.gradle.java.installations.paths` in `~/.gradle/gradle.properties`.
+- **Go 1.22+ and Node.js** for the Windows installer exe only.
+
+The first build downloads Minecraft from Mojang into `.cache/`. Minecraft is never committed or redistributed.
+
+```bash
+./gradlew build                                       # everything, with tests
+./gradlew :keystone-adapter-26x:prismInstance         # Prism instance zip
+./gradlew :keystone-installer:assemble                # installer jar + Windows exe
+./gradlew :keystone-installer:serverZip               # server zip
+./gradlew :keystone-adapter-26x:runServer -Pkeystone.acceptEula=true -Pkeystone.smokeTest=true   # headless server smoke test
 ```
-./gradlew build                                   # compile, javadoc, tests, check the example mod
-./gradlew :keystone-checker:run --args="path/to/mod.jar"
-./gradlew :keystone-adapter-26x:runServer -Pkeystone.acceptEula=true -Pkeystone.smokeTest=true   # boots a 26.3 server with the example mod
-```
 
-## Goals
-1. **Write once, run on every supported version**, for mods built against our API.
-2. **Fully featured API**, so most mods never need to touch Minecraft code.
-3. **Direct access when you need it**: an opt-in mode for Minecraft classes and Mixins, checked per version.
-4. **Python and Java**, both first-class and using the same API.
-5. **Compatibility mode** for Forge and NeoForge mods, converted on first run and cached.
-6. **Intuitive**: a one-click installer, a launcher profile, a mod list screen and clear errors for players; a Gradle dev kit, templates and docs for developers.
+## Roadmap
 
-## Non-goals
-- Making Forge, NeoForge or Fabric mods cross-version. Converted mods stay on their original game version.
-- Shipping Minecraft code. We never redistribute it.
+| Phase | Scope | Status |
+|---|---|---|
+| 1 | API design and mod format | ✅ done |
+| 2 | Loader core on 26.x and dev kit: client + server, Mixin, networking, handshake, Mods and error screens, installer, Gradle plugin, template | ✅ done (26.3) |
+| 3 | Adapters for 1.21.1 and 1.20.1: **the same jar runs on 26.3, 1.21.1 and 1.20.1** | ⏭ next |
+| 4 | Python mods (GraalPy) | planned |
+| 5 | Loading Forge, NeoForge and Fabric mods (compatibility layers, remapping, cache) | planned |
+| 6 | Older versions: 1.19.x, 1.18.2, 1.16.5, 1.12.2 | planned |
+| ongoing | More API: GUI, rendering, worldgen, sounds, particles, more entities | in progress |
 
-## Roadmap (summary)
-| Phase | Deliverable |
-|---|---|
-| 1 ✅ | API design and mod format |
-| 2 | Loader core on 1.21.1, plus the dev kit |
-| 3 | 1.20.1 adapter: the **same jar runs on both** |
-| 4 | Python mods |
-| 5 | Forge/NeoForge converter |
-| 6 | Older versions back to 1.12.2; optional Fabric compatibility |
+Details and risks are in [docs/ROADMAP.md](docs/ROADMAP.md).
 
-See [docs/ROADMAP.md](docs/ROADMAP.md).
+## Known limitations
+
+- **One Minecraft version so far: 26.3.** The other adapters start in phase 3.
+- The API isn't complete yet: there's no GUI, rendering or worldgen API, so use Mixins for those.
+- Python mods and Forge/NeoForge/Fabric loading aren't implemented yet (phases 4 and 5).
+- Artifacts aren't on a public Maven repository; modders use `publishToMavenLocal`.
+- The Windows installer is **not code-signed**, so SmartScreen or antivirus reputation checks may warn about it. It has been tested under Wine but not yet on real Windows.
+- Servers with Keystone content refuse vanilla clients (by design, with a clear message).
+- Everything is `0.1.0-SNAPSHOT`, and the API can still change before 1.0.
 
 ## Docs
+
+- [FIRST_MOD.md](docs/FIRST_MOD.md): create your first mod
+- [TESTING.md](docs/TESTING.md): how to try Keystone, what's been tested, the installer
+- [API.md](docs/API.md): API modules and examples
+- [MOD_FORMAT.md](docs/MOD_FORMAT.md): mod jar layout and `keystone.mod.json`
 - [DESIGN.md](docs/DESIGN.md): architecture
-- [API.md](docs/API.md): API modules, plus Java and Python examples
-- [MOD_FORMAT.md](docs/MOD_FORMAT.md): mod file layout and manifest
-- [COMPAT.md](docs/COMPAT.md): Forge/NeoForge/Fabric compatibility and direct-access mode
-- [ROADMAP.md](docs/ROADMAP.md): phases, milestones, risks, testing and licensing
+- [VERSIONS_26X.md](docs/VERSIONS_26X.md): supporting Minecraft 26.x
+- [COMPAT.md](docs/COMPAT.md): Forge/NeoForge/Fabric compatibility and direct access
+- [ROADMAP.md](docs/ROADMAP.md): phases, risks, decisions
 
 ## Licence
-Keystone is licensed under the **GNU Lesser General Public License v3.0** ([LICENSE](LICENSE); the GPL-3.0 text it builds on is in [COPYING](COPYING)). Mods that only use the Keystone API can use any licence they like; changes to Keystone itself must be shared under the LGPL.
 
-## Trying it
-
-See [docs/TESTING.md](docs/TESTING.md): build `./gradlew :keystone-adapter-26x:prismInstance` and import the zip into Prism Launcher.
+Keystone is licensed under the **GNU Lesser General Public License v3.0** ([LICENSE](LICENSE); the GPL-3.0 text it builds on is in [COPYING](COPYING)). Mods that only use the Keystone API can use any licence; changes to Keystone itself must be shared under the LGPL.
