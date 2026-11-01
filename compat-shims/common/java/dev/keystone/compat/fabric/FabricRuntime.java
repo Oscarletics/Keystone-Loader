@@ -1,0 +1,27 @@
+package dev.keystone.compat.fabric;
+
+import dev.keystone.loader.compat.CompatRuntime;
+import dev.keystone.loader.compat.ConvertedMod;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.api.DedicatedServerModInitializer;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.loader.api.entrypoint.PreLaunchEntrypoint;
+
+/** Starts converted Fabric mods: preLaunch + main with Keystone's mod init, client and server when those sides start. */
+public final class FabricRuntime implements CompatRuntime {
+    @Override public String loader() { return "fabric"; }
+
+    @Override public void init(ConvertedMod mod, String phase) throws Throwable {
+        FabricLoaderImpl l = FabricLoaderImpl.INSTANCE;
+        if (phase.equals("main")) {
+            for (String e : mod.entry("preLaunch")) ((PreLaunchEntrypoint) l.create(e)).onPreLaunch();
+            for (String e : mod.entry("main")) ((ModInitializer) l.create(e)).onInitialize();
+        } else if (phase.equals("client")) {
+            for (String e : mod.entry("client")) ((ClientModInitializer) l.create(e)).onInitializeClient();
+        } else if (phase.equals("server")) {
+            for (String e : mod.entry("server")) ((DedicatedServerModInitializer) l.create(e)).onInitializeServer();
+        }
+    }
+
+    @Override public void afterPhase(String phase) { if (phase.equals("client")) dev.keystone.compat.GameHooks.clientStarted(); }
+}

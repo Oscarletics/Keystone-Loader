@@ -14,5 +14,6 @@ abstract class PlayerListMixin {
     @Inject(method = "placeNewPlayer", at = @At("TAIL"))
     private void keystone$join(Connection connection, ServerPlayer player, CallbackInfo ci) {
         Net1201.onPlayerJoin(player);
+        dev.keystone.compat.GameHooks.playerJoin(player);
     }
 }

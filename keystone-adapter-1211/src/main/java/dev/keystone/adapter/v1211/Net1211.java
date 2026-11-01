@@ -39,7 +39,9 @@ public final class Net1211 {
 
     /** Called by the DiscardedPayload mixin for unknown ids: claim Keystone's ones. */
     public static StreamCodec<FriendlyByteBuf, KeystonePayload> codecFor(ResourceLocation id) {
-        return id.equals(HELLO) || CHANNELS.containsKey(id) ? KeystonePayload.codec(id) : null;
+        if (id.equals(HELLO) || CHANNELS.containsKey(id)) return KeystonePayload.codec(id);
+        @SuppressWarnings("unchecked") StreamCodec<FriendlyByteBuf, KeystonePayload> fabric = (StreamCodec<FriendlyByteBuf, KeystonePayload>) (StreamCodec<?, ?>) dev.keystone.compat.VersionHooks.codec(id);
+        return fabric; // a converted Fabric mod's payload type (null: unknown, vanilla discards it)
     }
 
     /** The per-mod {@link Networking}. */

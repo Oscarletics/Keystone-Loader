@@ -1,0 +1,3 @@
+accessWidener v2 named
+# What Fabric API widens and its public signatures expose
+accessible class net/minecraft/world/item/CreativeModeTab$TabVisibility

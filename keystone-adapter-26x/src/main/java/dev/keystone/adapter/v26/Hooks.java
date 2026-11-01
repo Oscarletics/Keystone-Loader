@@ -128,6 +128,9 @@ public final class Hooks {
             KeystoneLoader.log("Server started on tick " + server.getTickCount() + " with " + KeystoneLoader.mods().size() + " Keystone mod(s)");
             if (Boolean.getBoolean("keystone.stopAfterStart")) {
                 SmokeTest.run(server);
+                // -Dkeystone.smokeCommands="a;b" runs console commands (e.g. a converted mod's) before stopping
+                for (String cmd : System.getProperty("keystone.smokeCommands", "").split(";"))
+                    if (!cmd.trim().isEmpty()) { KeystoneLoader.log("Smoke test: /" + cmd.trim()); server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), cmd.trim()); }
                 KeystoneLoader.log("Smoke test: stopping server");
                 server.halt(false);
             }

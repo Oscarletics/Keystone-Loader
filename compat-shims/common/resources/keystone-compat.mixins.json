@@ -1,0 +1,28 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.keystone.compat.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "MinecraftServerMixin",
+    "ServerLevelMixin",
+    "CommandsMixin",
+    "PlayerListMixin",
+    "ServerPlayerGameModeMixin",
+    "LivingEntityMixin",
+    "PlayerMixin",
+    "BlockItemMixin",
+    "CreativeModeTabMixin",
+    "ReloadableServerResourcesMixin",
+    "ChatMixin",
+    "ServerVersionMixin"
+  ],
+  "client": [
+    "MinecraftClientMixin",
+    "ClientVersionMixin",
+    "GuiMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
