@@ -51,6 +51,8 @@ Development builds are on the pre-release [**v0.1.0-dev2**](https://github.com/O
 | `Keystone-<mc>-prism.zip` | A Prism Launcher instance (Add Instance > Import), for 26.3, 1.21.1 or 1.20.1 |
 | `Keystone-<mc>-server.zip` | A dedicated server folder with `start.sh` / `start.bat`, for 26.3, 1.21.1 or 1.20.1 |
 
+Oscar confirmed in his own game that the same Glow Berries jar from dev2 works on 26.3 and 1.21.1 (1.20.1 passes the automated server and client tests).
+
 **Java:** 26.3 needs Java 25, 1.21.1 needs Java 21 and 1.20.1 needs Java 17. The Minecraft Launcher brings its own; Prism can download it.
 
 On 1.21.1 and 1.20.1, the first launch downloads Mojang's official mappings and remaps the game locally (a few seconds, cached in `~/.keystone/cache`). Nothing from Minecraft is redistributed.

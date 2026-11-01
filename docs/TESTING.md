@@ -32,6 +32,9 @@
 **Confirmed by Oscar (1 Nov 2026):** the first Prism zip imports and launches in his Prism Launcher. Keystone loads,
 the Glow Berries items and block exist and `/glow` is present. Textures, models and names were missing in that build.
 
+**Confirmed by Oscar (1 Nov 2026, v0.1.0-dev2):** the *same* `glowberries-0.1.0.jar` works in real games on **26.3 and 1.21.1**
+(1.20.1 was verified here by the automated server and client smoke tests).
+
 ### Known limits (client)
 Expect missing textures/models/names
 (no resource generation yet), and joining a *vanilla* server is unaffected. See `docs/VERSIONS_26X.md` → client plan.
