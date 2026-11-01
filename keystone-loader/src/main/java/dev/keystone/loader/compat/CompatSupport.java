@@ -93,8 +93,18 @@ public final class CompatSupport {
      * Runs a phase for every converted mod. Errors are reported like native mod failures.
      * @param phase main, client or server
      */
-    public static void runPhase(String phase) {
+    public static void runPhase(String phase) { runPhase(phase, null); }
+
+    private static final Set<String> done = new HashSet<String>();
+
+    /**
+     * Runs a phase for the converted mods of one loader only (null = all); each mod runs each phase once.
+     * @param phase main, client or server @param onlyLoader e.g. "fabric" for Fabric's early client entrypoints
+     */
+    public static void runPhase(String phase, String onlyLoader) {
         List<ConvertedMod> mods = loaded();
+        String ol = onlyLoader;
+        mods.removeIf(m -> (ol != null && !(ol.equals(m.loader) || (ol.equals("fabric") && m.loader.equals("library")))) || !done.add(phase + "|" + m.id));
         if (mods.isEmpty()) return;
         if (runtimes.isEmpty()) for (CompatRuntime r : ServiceLoader.load(CompatRuntime.class, loader)) runtimes.put(r.loader(), r);
         Set<CompatRuntime> used = new LinkedHashSet<CompatRuntime>();
