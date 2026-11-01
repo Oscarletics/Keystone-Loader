@@ -29,7 +29,7 @@ import java.util.zip.ZipInputStream;
  */
 public final class ModConverter {
     /** Bump when the output format or rewrite rules change: invalidates the cache. */
-    public static final int FORMAT = 26;
+    public static final int FORMAT = 35;
     static final String[] SHIM_PREFIXES = {"net/fabricmc/", "net/neoforged/", "net/minecraftforge/"};
     /** Fabric API / loader mod ids that Keystone's compatibility layer stands in for. */
     static final Set<String> PROVIDED_IDS = new HashSet<String>(Arrays.asList("minecraft", "java", "fabricloader", "fabric", "fabric-api",
@@ -219,7 +219,9 @@ public final class ModConverter {
             if (b == null) continue;
             Map<String, byte[]> nf = readAll(b);
             String nid = nestedId(nf);
-            if (nid != null && (PROVIDED_IDS.contains(nid) || nid.startsWith("fabric-") || nid.startsWith("mixinextras"))) continue;
+            if (nid != null && (PROVIDED_IDS.contains(nid) || nid.startsWith("mixinextras"))) continue;
+            // A Fabric API module the layer does not cover at all (e.g. the renderer API) is converted and loaded from the mod's own copy.
+            if (nid != null && nid.startsWith("fabric-") && providedByLayer(nf)) continue;
             if (nf.keySet().stream().anyMatch(x -> x.startsWith("com/llamalad7/mixinextras/"))) continue;
             ConvertedMod n = convert(source, nf, key + "-n" + (i++), true);
             if (n.originalId == null || n.originalId.endsWith(".jar")) n.originalId = nj.substring(nj.lastIndexOf('/') + 1);
@@ -392,6 +394,14 @@ public final class ModConverter {
         return null;
     }
 
+    /** @return true if the compatibility layer covers this Fabric API module (defines any of its API classes, or it has none) */
+    private boolean providedByLayer(Map<String, byte[]> files) {
+        boolean api = false;
+        for (String f : files.keySet())
+            if (f.startsWith("net/fabricmc/fabric/api/") && f.endsWith(".class")) { api = true; if (index.hasClass(f.substring(0, f.length() - 6))) return true; }
+        return !api;
+    }
+
     // ---- bytecode ---------------------------------------------------------------------------------------------------
 
     private byte[] rewriteClass(byte[] b, NameMap names, ConvertedMod m, Analysis an) {
@@ -417,13 +427,35 @@ public final class ModConverter {
             @Override protected AnnotationVisitor createAnnotationRemapper(String descriptor, AnnotationVisitor av) {
                 return new AnnotationVisitor(Opcodes.ASM9, super.createAnnotationRemapper(descriptor, av)) {
                     @Override public void visit(String name, Object value) { super.visit(name, value instanceof String ? names.mapString((String) value) : value); }
-                    @Override public AnnotationVisitor visitArray(String name) { return wrap(super.visitArray(name)); }
+                    @Override public AnnotationVisitor visitArray(String name) { return "method".equals(name) && descriptor != null && descriptor.startsWith("Lorg/spongepowered/") ? selectors(super.visitArray(name)) : wrap(super.visitArray(name)); }
                     @Override public AnnotationVisitor visitAnnotation(String name, String d) { return wrap(super.visitAnnotation(name, d)); }
+                    private AnnotationVisitor selectors(AnnotationVisitor inner) {
+                        return new AnnotationVisitor(Opcodes.ASM9, inner) {
+                            @Override public void visit(String n, Object v) { super.visit(n, v instanceof String ? names.mapSelector((String) v) : v); }
+                        };
+                    }
                     private AnnotationVisitor wrap(AnnotationVisitor inner) {
                         return new AnnotationVisitor(Opcodes.ASM9, inner) {
                             @Override public void visit(String n, Object v) { super.visit(n, v instanceof String ? names.mapString((String) v) : v); }
                             @Override public AnnotationVisitor visitArray(String n) { return wrap(super.visitArray(n)); }
                             @Override public AnnotationVisitor visitAnnotation(String n, String d) { return wrap(super.visitAnnotation(n, d)); }
+                        };
+                    }
+                };
+            }
+            @Override protected MethodVisitor createMethodRemapper(MethodVisitor mv) {
+                return new org.objectweb.asm.commons.MethodRemapper(Opcodes.ASM9, mv, remapper) {
+                    @Override protected AnnotationVisitor createAnnotationRemapper(String descriptor, AnnotationVisitor av) {
+                        AnnotationVisitor base = super.createAnnotationRemapper(descriptor, av);
+                        if (descriptor == null || !descriptor.startsWith("Lorg/spongepowered/") && !descriptor.startsWith("Lcom/llamalad7/mixinextras/")) return base;
+                        return new AnnotationVisitor(Opcodes.ASM9, base) {
+                            @Override public AnnotationVisitor visitArray(String name) {
+                                AnnotationVisitor in = super.visitArray(name);
+                                if (!"method".equals(name)) return in;
+                                return new AnnotationVisitor(Opcodes.ASM9, in) {
+                                    @Override public void visit(String n, Object v) { super.visit(n, v instanceof String ? names.selectorWithDesc((String) v) : v); }
+                                };
+                            }
                         };
                     }
                 };

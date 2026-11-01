@@ -25,6 +25,7 @@ public final class NameMap {
     static final Pattern TOKEN = Pattern.compile("net[/.]minecraft[/.]class_\\d+(?:\\$class_\\d+)*|\\b(?:method|field|comp)_\\d+\\b|\\b[mf]_\\d+_\\b");
     final Map<String, String> classes = new HashMap<String, String>(); // internal name -> internal name
     final Map<String, String> members = new HashMap<String, String>(); // method_1/field_1/m_1_/f_1_ -> named
+    final Map<String, String> methodDescs = new HashMap<String, String>(); // method_1 -> Mojang-named descriptor (intermediary only)
     /** "intermediary", "srg" or "mojang" (identity). */
     public final String namespace;
 
@@ -55,7 +56,10 @@ public final class NameMap {
                         if (named != null) n.classes.put(p[2], named);
                     } else if (owner != null && p.length == 5 && (p[1].equals("m") || p[1].equals("f"))) {
                         String named = p[1].equals("m") ? mojang.methodName(owner, p[3], p[2]) : mojang.fieldName(owner, p[3], p[2]);
-                        if (named != null) n.members.put(p[4], named);
+                        if (named != null) {
+                            n.members.put(p[4], named);
+                            if (p[1].equals("m")) n.methodDescs.put(p[4], mojangDesc(p[2], mojang));
+                        }
                     }
                 }
             }
@@ -90,6 +94,27 @@ public final class NameMap {
         }
         return n;
     }
+
+    private static String mojangDesc(String officialDesc, ProguardMappings mojang) {
+        Matcher m = Pattern.compile("L([^;]+);").matcher(officialDesc);
+        StringBuffer b = new StringBuffer();
+        while (m.find()) { String c = mojang.className(m.group(1)); m.appendReplacement(b, Matcher.quoteReplacement("L" + (c != null ? c : m.group(1)) + ";")); }
+        m.appendTail(b);
+        return b.toString();
+    }
+
+    /**
+     * A bare Mixin target selector ({@code method_1234}) names one method exactly, but its Mojang name can be overloaded
+     * (e.g. {@code blitToScreen(II)} and {@code blitToScreen(IIZ)}); the descriptor is added so Mixin picks the right one.
+     * @param sel selector @return Mojang selector
+     */
+    public String mapSelector(String sel) {
+        String d = methodDescs.get(sel);
+        return d != null ? mapMember(sel) + d : mapString(sel);
+    }
+
+    /** @param sel bare intermediary selector @return selector with its (Mojang-named) descriptor appended, still unmapped */
+    public String selectorWithDesc(String sel) { String d = methodDescs.get(sel); return d != null ? sel + d : sel; }
 
     /** @return number of names known */ public int size() { return classes.size() + members.size(); }
 
