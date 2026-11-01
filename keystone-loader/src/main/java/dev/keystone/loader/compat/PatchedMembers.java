@@ -16,6 +16,8 @@ final class PatchedMembers {
         STATICS.put("net/minecraft/client/renderer/item/ItemProperties.register(Lnet/minecraft/world/item/Item;Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/client/renderer/item/ItemPropertyFunction;)V", "dev/keystone/compat/neoforge/ClientPatched.registerItemProperty");
         STATICS.put("net/minecraft/client/renderer/ItemBlockRenderTypes.setRenderLayer(Lnet/minecraft/world/level/block/Block;Lnet/minecraft/client/renderer/RenderType;)V", "dev/keystone/compat/neoforge/ClientPatched.setRenderLayer");
         STATICS.put("net/minecraft/client/renderer/ItemBlockRenderTypes.setRenderLayer(Lnet/minecraft/world/level/material/Fluid;Lnet/minecraft/client/renderer/RenderType;)V", "dev/keystone/compat/neoforge/ClientPatched.setRenderLayer");
+        for (String t : new String[] {"BlockTags", "ItemTags", "EntityTypeTags", "FluidTags", "BiomeTags", "DamageTypeTags", "EnchantmentTags", "StructureTags", "PoiTypeTags", "GameEventTags", "BannerPatternTags", "InstrumentTags", "PaintingVariantTags", "CatVariantTags", "FlatLevelGeneratorPresetTags", "WorldPresetTags"})
+            STATICS.put("net/minecraft/tags/" + t + ".create(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/tags/TagKey;", "dev/keystone/compat/neoforge/Patched.tag" + t);
         STATICS.put("net/minecraft/world/item/CreativeModeTab.builder()Lnet/minecraft/world/item/CreativeModeTab$Builder;", "dev/keystone/compat/neoforge/Patched.creativeTabBuilder");
     }
     /** Instance methods NeoForge adds; redirected to statics taking the receiver first. */
@@ -58,6 +60,15 @@ final class PatchedMembers {
         VIRTUALS.put("net/minecraft/world/item/ItemStack.getCapability(" + ic + "Ljava/lang/Object;)Ljava/lang/Object;", "dev/keystone/compat/neoforge/Patched.getCapability");
         VIRTUALS.put("net/minecraft/world/item/ItemStack.getCapability(" + ic + ")Ljava/lang/Object;", "dev/keystone/compat/neoforge/Patched.getCapability");
         VIRTUALS.put(b + ".withBackgroundLocation(Lnet/minecraft/resources/ResourceLocation;)" + bd, "dev/keystone/compat/neoforge/Patched.withBackgroundLocation");
+        VIRTUALS.put("net/minecraft/world/item/ItemStack.getCraftingRemainingItem()Lnet/minecraft/world/item/ItemStack;", "dev/keystone/compat/neoforge/Patched.getCraftingRemainingItem");
+        VIRTUALS.put("net/minecraft/world/item/ItemStack.hasCraftingRemainingItem()Z", "dev/keystone/compat/neoforge/Patched.hasCraftingRemainingItem");
+        VIRTUALS.put("net/minecraft/world/food/FoodProperties$Builder.effect(Ljava/util/function/Supplier;F)Lnet/minecraft/world/food/FoodProperties$Builder;", "dev/keystone/compat/neoforge/Patched.foodEffect");
+        VIRTUALS.put("net/minecraft/world/item/Item.getFoodProperties(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/food/FoodProperties;", "dev/keystone/compat/neoforge/Patched.getFoodProperties");
+        VIRTUALS.put("net/minecraft/world/item/ItemStack.getFoodProperties(Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/food/FoodProperties;", "dev/keystone/compat/neoforge/Patched.getFoodProperties");
+        VIRTUALS.put("net/minecraft/world/effect/MobEffectInstance.getCures()Ljava/util/Set;", "dev/keystone/compat/neoforge/Patched.getCures");
+        VIRTUALS.put("net/minecraft/server/level/ServerLevel.isAreaLoaded(Lnet/minecraft/core/BlockPos;I)Z", "dev/keystone/compat/neoforge/Patched.isAreaLoaded");
+        VIRTUALS.put("net/minecraft/world/item/ItemStack.canPerformAction(Lnet/neoforged/neoforge/common/ItemAbility;)Z", "dev/keystone/compat/neoforge/Patched.canPerformAction");
+        VIRTUALS.put("net/minecraft/world/level/block/state/BlockBehaviour$Properties.lootFrom(Ljava/util/function/Supplier;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;", "dev/keystone/compat/neoforge/Patched.lootFrom");
     }
     /** Constructors NeoForge adds to vanilla classes: {@code new X(..)} becomes a static factory call. */
     private static final Map<String, String> CTORS = new HashMap<>();
@@ -66,6 +77,16 @@ final class PatchedMembers {
         String type = "Lcom/mojang/blaze3d/platform/InputConstants$Type;I", key = "Lcom/mojang/blaze3d/platform/InputConstants$Key;";
         for (String args : new String[] {ctx + type, ctx + key, ctx + mod + type, ctx + mod + key})
             CTORS.put(km + ".(Ljava/lang/String;" + args + "Ljava/lang/String;)V", "dev/keystone/compat/neoforge/ClientPatched.keyMapping");
+    }
+    /**
+     * NeoForge constructors that also work as super() calls: a static adapter consumes the trailing NeoForge-only
+     * arguments and leaves one value; with "swap" it is swapped below the remaining argument. Value: adapter|vanillaDesc|swap.
+     */
+    private static final Map<String, String[]> SHAPED_CTORS = new HashMap<>();
+    static {
+        SHAPED_CTORS.put("net/minecraft/world/level/block/FenceGateBlock.(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;Lnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundEvent;)V",
+            new String[] {"dev/keystone/compat/neoforge/Patched.fenceGateSounds(Lnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundEvent;)Lnet/minecraft/world/level/block/state/properties/WoodType;",
+                "(Lnet/minecraft/world/level/block/state/properties/WoodType;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V", "swap"});
     }
     private PatchedMembers() {}
 
@@ -103,6 +124,16 @@ final class PatchedMembers {
     }
 
     private static void ctors(MethodNode m) {
+        for (AbstractInsnNode i : m.instructions.toArray()) {
+            if (i.getOpcode() != org.objectweb.asm.Opcodes.INVOKESPECIAL || !((MethodInsnNode) i).name.equals("<init>")) continue;
+            MethodInsnNode mi = (MethodInsnNode) i;
+            String[] sh = SHAPED_CTORS.get(mi.owner + "." + mi.desc);
+            if (sh == null) continue;
+            int dot = sh[0].indexOf('.'), par = sh[0].indexOf('(');
+            m.instructions.insertBefore(mi, new MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, sh[0].substring(0, dot), sh[0].substring(dot + 1, par), sh[0].substring(par), false));
+            if ("swap".equals(sh[2])) m.instructions.insertBefore(mi, new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.SWAP));
+            mi.desc = sh[1];
+        }
         java.util.ArrayDeque<TypeInsnNode> news = new java.util.ArrayDeque<>();
         for (AbstractInsnNode i : m.instructions.toArray()) {
             if (i.getOpcode() == org.objectweb.asm.Opcodes.NEW) { news.push((TypeInsnNode) i); continue; }

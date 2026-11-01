@@ -10,6 +10,58 @@ import net.minecraft.world.item.crafting.Ingredient;
  */
 public final class Patched {
     private Patched() {}
+    // NeoForge's XTags.create(ResourceLocation)
+    public static net.minecraft.tags.TagKey<?> tagBlockTags(net.minecraft.resources.ResourceLocation id) { return net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK, id); }
+    public static net.minecraft.tags.TagKey<?> tagItemTags(net.minecraft.resources.ResourceLocation id) { return net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, id); }
+    public static net.minecraft.tags.TagKey<?> tagEntityTypeTags(net.minecraft.resources.ResourceLocation id) { return net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, id); }
+    public static net.minecraft.tags.TagKey<?> tagFluidTags(net.minecraft.resources.ResourceLocation id) { return net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.FLUID, id); }
+    public static net.minecraft.tags.TagKey<?> tagBiomeTags(net.minecraft.resources.ResourceLocation id) { return net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BIOME, id); }
+    public static net.minecraft.tags.TagKey<?> tagDamageTypeTags(net.minecraft.resources.ResourceLocation id) { return net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.DAMAGE_TYPE, id); }
+    public static net.minecraft.tags.TagKey<?> tagEnchantmentTags(net.minecraft.resources.ResourceLocation id) { return net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ENCHANTMENT, id); }
+    public static net.minecraft.tags.TagKey<?> tagStructureTags(net.minecraft.resources.ResourceLocation id) { return net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.STRUCTURE, id); }
+    public static net.minecraft.tags.TagKey<?> tagPoiTypeTags(net.minecraft.resources.ResourceLocation id) { return net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.POINT_OF_INTEREST_TYPE, id); }
+    public static net.minecraft.tags.TagKey<?> tagGameEventTags(net.minecraft.resources.ResourceLocation id) { return net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.GAME_EVENT, id); }
+    public static net.minecraft.tags.TagKey<?> tagBannerPatternTags(net.minecraft.resources.ResourceLocation id) { return net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BANNER_PATTERN, id); }
+    public static net.minecraft.tags.TagKey<?> tagInstrumentTags(net.minecraft.resources.ResourceLocation id) { return net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.INSTRUMENT, id); }
+    public static net.minecraft.tags.TagKey<?> tagPaintingVariantTags(net.minecraft.resources.ResourceLocation id) { return net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.PAINTING_VARIANT, id); }
+    public static net.minecraft.tags.TagKey<?> tagCatVariantTags(net.minecraft.resources.ResourceLocation id) { return net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.CAT_VARIANT, id); }
+    public static net.minecraft.tags.TagKey<?> tagFlatLevelGeneratorPresetTags(net.minecraft.resources.ResourceLocation id) { return net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.FLAT_LEVEL_GENERATOR_PRESET, id); }
+    public static net.minecraft.tags.TagKey<?> tagWorldPresetTags(net.minecraft.resources.ResourceLocation id) { return net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.WORLD_PRESET, id); }
+    public static net.minecraft.world.item.ItemStack getCraftingRemainingItem(net.minecraft.world.item.ItemStack s) {
+        net.minecraft.world.item.Item r = s.getItem().getCraftingRemainingItem(); return r == null ? net.minecraft.world.item.ItemStack.EMPTY : new net.minecraft.world.item.ItemStack(r);
+    }
+    public static boolean hasCraftingRemainingItem(net.minecraft.world.item.ItemStack s) { return s.getItem().hasCraftingRemainingItem(); }
+    // food and effects NeoForge patches in
+    public static net.minecraft.world.food.FoodProperties.Builder foodEffect(net.minecraft.world.food.FoodProperties.Builder b, java.util.function.Supplier<net.minecraft.world.effect.MobEffectInstance> e, float p) { return b.effect(e.get(), p); }
+    public static net.minecraft.world.food.FoodProperties getFoodProperties(net.minecraft.world.item.Item i, net.minecraft.world.item.ItemStack s, net.minecraft.world.entity.LivingEntity e) { return s.get(net.minecraft.core.component.DataComponents.FOOD); }
+    public static net.minecraft.world.food.FoodProperties getFoodProperties(net.minecraft.world.item.ItemStack s, net.minecraft.world.entity.LivingEntity e) { return s.get(net.minecraft.core.component.DataComponents.FOOD); }
+    /** NeoForge's effect cures (milk, totem, ...); Keystone has none, so nothing cures a modded effect specially. */
+    public static java.util.Set<Object> getCures(net.minecraft.world.effect.MobEffectInstance i) { return new java.util.HashSet<>(); }
+    public static boolean isAreaLoaded(net.minecraft.server.level.ServerLevel l, net.minecraft.core.BlockPos c, int r) { return l.hasChunksAt(c.offset(-r, -r, -r), c.offset(r, r, r)); }
+    /** NeoForge's {@code ItemStack.canPerformAction}: answered from the vanilla tool class. */
+    public static boolean canPerformAction(net.minecraft.world.item.ItemStack s, net.neoforged.neoforge.common.ItemAbility a) {
+        net.minecraft.world.item.Item i = s.getItem(); String n = a.name();
+        if (n.startsWith("axe_")) return i instanceof net.minecraft.world.item.AxeItem;
+        if (n.startsWith("pickaxe_")) return i instanceof net.minecraft.world.item.PickaxeItem;
+        if (n.startsWith("shovel_")) return i instanceof net.minecraft.world.item.ShovelItem;
+        if (n.startsWith("hoe_") || n.equals("till")) return i instanceof net.minecraft.world.item.HoeItem;
+        if (n.startsWith("sword_")) return i instanceof net.minecraft.world.item.SwordItem;
+        if (n.startsWith("shears_")) return i instanceof net.minecraft.world.item.ShearsItem;
+        if (n.equals("shield_block")) return i instanceof net.minecraft.world.item.ShieldItem;
+        if (n.equals("fishing_rod_cast")) return i instanceof net.minecraft.world.item.FishingRodItem;
+        if (n.equals("trident_throw")) return i instanceof net.minecraft.world.item.TridentItem;
+        if (n.equals("brush_brush")) return i instanceof net.minecraft.world.item.BrushItem;
+        return false;
+    }
+    /** NeoForge's {@code Properties.lootFrom(Supplier<Block>)}: vanilla dropsLike when the block is already available. */
+    public static net.minecraft.world.level.block.state.BlockBehaviour.Properties lootFrom(net.minecraft.world.level.block.state.BlockBehaviour.Properties p, java.util.function.Supplier<? extends net.minecraft.world.level.block.Block> b) {
+        try { return p.dropsLike(b.get()); } catch (RuntimeException notYet) { return p; }
+    }
+    /** NeoForge's {@code FenceGateBlock(Properties, open, close)}: an unregistered wood type carrying the sounds. */
+    public static net.minecraft.world.level.block.state.properties.WoodType fenceGateSounds(net.minecraft.sounds.SoundEvent open, net.minecraft.sounds.SoundEvent close) {
+        return new net.minecraft.world.level.block.state.properties.WoodType("keystone_compat", net.minecraft.world.level.block.state.properties.BlockSetType.OAK,
+            net.minecraft.world.level.block.SoundType.WOOD, net.minecraft.world.level.block.SoundType.HANGING_SIGN, close, open);
+    }
     public static final Codec<List<Ingredient>> INGREDIENT_LIST_CODEC = Ingredient.CODEC.listOf();
     public static final Codec<List<Ingredient>> INGREDIENT_LIST_CODEC_NONEMPTY = Ingredient.CODEC_NONEMPTY.listOf();
     /** NeoForge's {@code CreativeModeTab.builder()}: a tab placed by registration order. */
