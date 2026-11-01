@@ -17,9 +17,9 @@ vi.lang = 1033;
 vi.setFileVersion(a, b, c, 0, 1033);
 vi.setProductVersion(a, b, c, 0, 1033);
 vi.setStringValues({ lang: 1033, codepage: 1200 }, {
-  CompanyName: 'Keystone', FileDescription: 'Keystone Installer', FileVersion: display, ProductVersion: display,
+  CompanyName: 'Keystone Project', FileDescription: 'Keystone Installer', FileVersion: display, ProductVersion: display,
   ProductName: 'Keystone', InternalName: 'Keystone Installer', OriginalFilename: "Keystone-Installer.exe",
-  LegalCopyright: 'Keystone contributors. LGPL-3.0-only', Comments: 'Installs the Keystone Minecraft mod loader. Source: https://github.com/Oscarletics/Keystone-Loader',
+  LegalCopyright: 'Keystone contributors. LGPL-3.0-only', Comments: 'Native installer for the Keystone Minecraft mod loader (no Java needed). Source: https://github.com/Oscarletics/Keystone-Loader',
 });
 res.entries = res.entries.filter(x => x.type !== 16);
 vi.outputToResourceEntries(res.entries);

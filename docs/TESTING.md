@@ -38,10 +38,10 @@ Expect missing textures/models/names
 Please send `logs/latest.log` from the instance if launch fails.
 
 ## Installer (official launcher, Prism, server)
-* **Windows:** `Keystone-Installer-<v>.exe`. It's one file and needs no Java; a Java 21 runtime is built in.
+* **Windows:** `Keystone-Installer-<v>.exe`. It's a native Windows app (about 13 MB) and needs no Java to install.
 * **macOS / Linux / Windows with Java:** `keystone-installer-<v>.jar`. This is a universal jar: Java 8+, FlatLaf included, double-click it or run `java -jar`.
 
-Build both with `./gradlew :keystone-installer:assemble` (exe in `build/distributions/`, jar in `build/libs/`).
+Build both with `./gradlew :keystone-installer:assemble` (exe in `build/distributions/`, jar in `build/libs/`). Building the exe needs Go 1.22+ and Node.
 
 The installer has light and dark themes, **Client** (Minecraft Launcher / Prism instance / Prism zip) and **Server** tabs, and a Minecraft version list.
 It finds the launcher folders itself (or use Browse), warns if Java 25 isn't found, and can add the Glow Berries example mod.
@@ -76,28 +76,47 @@ set `eula=true` in `eula.txt`, then start it again. It includes Glow Berries in 
 | Server zip: start, accept EULA, start again | server downloaded, Glow Berries initialized, `Done`, "Server started … with 1 Keystone mod(s)" |
 | `--example` on every target | `glowberries.jar` in `mods/` (also in the Prism zip) |
 | GUI under Xvfb | light and dark themes, both tabs, success page (screenshots above) |
-| Windows exe | see below; **not run on Windows yet** (no Windows or Wine on the box) |
+| Windows exe | `go test` checks the output against the jar (see below); GUI and CLI tried under Wine 10. **Not run on real Windows yet** |
 | Universal jar | all 340 classes are Java 8 (major 52); FlatLaf's 5 Java 9 classes are under `META-INF/versions` (Multi-Release); FlatLaf natives for Windows, macOS and Linux included |
 
-### Windows exe (single file, no Launch4j, no packer)
-The Launch4j `.exe` was flagged by 3 antivirus engines on VirusTotal (Google, Sophos), a known Launch4j false positive, so it's gone.
-The new exe is a small Go launcher (`keystone-installer/src/windows/launcher/main.go`), cross-compiled on Linux.
-Inside it, a plain zip (Go `embed`, in the `.data` section, no overlay) holds:
-* a Java 21 runtime, jlinked from the Temurin Windows jmods with `--strip-debug --no-header-files --no-man-pages`
-* the installer jar
+### Windows exe: native, no Java
+Earlier Windows builds were flagged by some antivirus engines, and the last one didn't run properly on a real PC. It painted mostly a white window and Norton blocked it.
+* The Launch4j exe got 3 detections.
+* The Go launcher that unpacked a bundled Java got a few small-vendor detections.
 
-On first start it unpacks this to `%LOCALAPPDATA%\Keystone\installer\<hash>` (once per build; folders left by older builds are removed), then runs `runtime\bin\javaw.exe -jar app\keystone-installer.jar`.
-If something fails, it shows a message box.
+So the Windows installer is now a native Win32 app written in Go (`keystone-installer/src/native`, GUI with `lxn/walk`), cross-compiled on Linux.
+* No Java, no packer, no self-extraction. It writes no executables and starts no programs (except Explorer, when you click "Open folder").
+* The Keystone jars and the example mod are embedded as plain files (`go:embed`) and only written where you install.
+* The window runs its message loop on the locked main thread. The install runs on a goroutine and reports back through posted messages, so the window keeps painting.
+* It has the same features as the jar: Client tab (Minecraft Launcher profile / Prism instance / Prism zip), Server tab, version list, Browse, an example mod option, progress, log and a success page.
+* It finds `%APPDATA%\.minecraft` and Prism: `%APPDATA%\PrismLauncher`, portable installs (next to the installer, `%LOCALAPPDATA%\Programs\PrismLauncher`), and Scoop.
+* It warns when Java 25 isn't found (it reads the `release` files of installed JDKs; nothing is run).
+* The server download comes from Mojang and is SHA-1 checked.
+* There's no dark theme (it uses the normal Windows controls).
+* Command line: the same flags as the jar (`Keystone-Installer.exe --prism-zip --dir C:\x.zip --example`); output goes to the console it was started from.
+* Log: `%LOCALAPPDATA%\Keystone\installer.log` (startup, Java found, every install step, errors, crashes). Please send it if something fails.
 
-The icon, version info and manifest (`asInvoker`, long paths) are set with the `resedit` npm package. Building needs Go 1.22+ and Node; the Windows JDK is downloaded once into `.cache/`.
-The build is reproducible: two clean builds give the same SHA-256 (jlink's timestamps in `java.exe`/`javaw.exe` are pinned).
+![client tab](img/installer-windows-client.png)
+![server tab](img/installer-windows-server.png)
+![done](img/installer-windows-success.png)
 
-PE check (pefile):
-* x64, GUI subsystem, ASLR/DEP/high-entropy VA, valid checksum, and it imports only `kernel32.dll`.
-* An icon (7 sizes), version info ("Keystone Installer", 0.1.0-SNAPSHOT) and a manifest.
-* The `.data` section has entropy 8.0 because it holds the zipped runtime. It's a standard zip, not a packer: nothing decrypts or modifies code in memory.
+Tests (`./gradlew :keystone-installer:nativeTest`, part of `check`):
+* The Go installer and the Java jar install into temp folders, and every file must be identical (timestamps aside):
+  * official: existing profiles run twice (no duplicate, backup written), no profiles file, empty profiles, `--no-profile`
+  * Prism instance run twice (makes "(2)")
+  * Prism zip with and without the example mod
+  * server with a pre-seeded game jar
+* Missing folders and a bad `launcher_profiles.json` give the same messages.
+* A fake Mojang server checks the server download, the SHA-1 mismatch case and `--if-missing`.
+* The Windows default paths (Prism portable) and Java detection are tested on Linux through a fake environment.
+* By hand: a real `--server` download from Mojang (62 MB, SHA-1 OK).
+* In Wine 10 (a portable build in `/tmp`, not part of the build), the window painted correctly, an official install with the example mod worked, and the CLI wrote a Prism zip.
 
-It isn't code-signed. It hasn't been rescanned on VirusTotal (no API key on the box), so upload it before announcing a release.
+PE check (pefile): x64, GUI subsystem, ASLR/DEP, valid checksum, no overlay, normal entropy (no packed data).
+It imports only `kernel32.dll`, and has an icon, a manifest (common controls v6, per-monitor DPI v2, `asInvoker`) and version info (company "Keystone Project", product "Keystone", "Keystone Installer", 0.1.0-SNAPSHOT).
+
+**Not signed.** A new unsigned exe can still get a Windows SmartScreen "unrecognized app" warning or a Norton reputation check until it's code-signed or has been downloaded enough.
+VirusTotal hasn't been rerun on this build (no API key on the box).
 
 ## Mods screen, branding and error screen
 The title screen has a **Mods** button (the Realms button is split in two) and a "Keystone <v> (N mods)" line above the version.
