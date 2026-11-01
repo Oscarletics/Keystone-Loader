@@ -41,6 +41,17 @@ glowberries-1.0.0.jar
 - `api` and `modules` are what make a jar cross-version: the loader runs it on any game version whose adapter provides those modules at a compatible API version.
 - Each `direct` block is loaded only on matching game versions. With `required: false` the mod runs without it; with `true` the loader shows "Glow Berries is not supported on 1.12.2 (its direct-access code only targets 1.20.1–1.21.1)."
 
+## Resources and version overlays
+
+`assets/` and `data/` in the mod jar load as a built-in pack. When a data format differs between game versions, put the
+version-specific file under an overlay folder; on that version it replaces the base file with the same path:
+
+| Folder | Used on | Example |
+|---|---|---|
+| (base) `data/`, `assets/` | 26.x | `data/glowberries/recipe/glow_pie.json` |
+| `mc1_21_1/data/...` | 1.21.1 | recipe ingredients as objects, `result.id` |
+| `mc1_20_1/data/...` | 1.20.1 | plural folders: `recipes/`, `loot_tables/blocks/`; `result.item` |
+
 ## Load-time checks
 1. Validate the manifest schema.
 2. Check API version and module availability for this adapter.

@@ -86,12 +86,23 @@ tasks.register('windowsExe') {
 tasks.named('assemble') { dependsOn 'windowsExe' }
 
 // Dedicated-server package: build/distributions/Keystone-<mc>-server.zip (start.sh / start.bat fetch the server from Mojang on first run)
-tasks.register('serverZip', Zip) {
+// One server zip per Minecraft version: Keystone-<mc>-server.zip (scripts pass --minecraft <mc>).
+def serverZips = targets.collect { mc, javaMajor ->
+    tasks.register("serverZip${mc.replace('.', '')}", Zip) {
+        group = 'keystone'
+        description = "Packages a Keystone dedicated server folder for Minecraft ${mc} (with the example mod)"
+        archiveFileName = "Keystone-${mc}-server.zip"
+        destinationDirectory = layout.buildDirectory.dir('distributions')
+        from(tasks.named('jar')) { rename { 'keystone-installer.jar' } }
+        from('src/server') {
+            filePermissions { unix('rwxr-xr-x') }
+            filter { String l -> l.replace('Java 25', "Java ${javaMajor}").replace('--server --dir .', "--server --minecraft ${mc} --dir .") }
+        }
+        from(project(':examples:glowberries').tasks.named('jar')) { into 'mods' }
+    }
+}
+tasks.register('serverZip') {
     group = 'keystone'
-    description = 'Packages a Keystone dedicated server folder (with the example mod)'
-    archiveFileName = "Keystone-${mcVersion}-server.zip"
-    destinationDirectory = layout.buildDirectory.dir('distributions')
-    from(tasks.named('jar')) { rename { 'keystone-installer.jar' } }
-    from('src/server') { filePermissions { unix('rwxr-xr-x') } }
-    from(project(':examples:glowberries').tasks.named('jar')) { into 'mods' }
+    description = 'Packages a Keystone dedicated server folder for every supported Minecraft version'
+    dependsOn serverZips
 }

@@ -163,3 +163,43 @@ checks passing (lang, item models, held item, loot table, recipes).
 
 What to check in Prism: the textured Glow Lamp / Glow Pie, names shown as "Glow Lamp"/"Glow Pie",
 breaking a lamp in survival drops it, and both recipes appear in the crafting table.
+
+## Phase 3: one jar on 26.3, 1.21.1 and 1.20.1
+
+The byte-identical `glowberries-0.1.0-SNAPSHOT.jar` (SHA-256 `9ab667eb0a329b67a2ae90272c2f4b5cb0ae0d143cae33f6f5a0085aac9b5330`)
+was copied into each run's `mods/` and passed every check:
+
+| Minecraft | Java | Server (`runServer -Pkeystone.smokeTest=true`) | Client title + Mods screen | Client world (handshake, packets, lang, models, loot, recipes) |
+|---|---|---|---|---|
+| 26.3 | 25 | `SMOKE result: ALL PASSED` | `CLIENT-SMOKE result: ALL PASSED` | `CLIENT-SMOKE result: ALL PASSED` |
+| 1.21.1 | 21 | `SMOKE result: ALL PASSED` | `CLIENT-SMOKE result: ALL PASSED` | `CLIENT-SMOKE result: ALL PASSED` |
+| 1.20.1 | 17 | `SMOKE result: ALL PASSED` | `CLIENT-SMOKE result: ALL PASSED` | `CLIENT-SMOKE result: ALL PASSED` |
+
+Reproduce (clients under Xvfb, `DISPLAY=:79`; run `runServer` first, since the world test opens a copy of its world):
+
+```bash
+for a in 26x 1211 1201; do
+  ./gradlew :keystone-adapter-$a:runServer -Pkeystone.acceptEula=true -Pkeystone.smokeTest=true
+  ./gradlew :keystone-adapter-$a:runClient -Pkeystone.clientSmokeTest=true
+  ./gradlew :keystone-adapter-$a:runClient -Pkeystone.clientSmokeTest=true -Pkeystone.clientWorld=true
+done
+```
+
+How it works:
+- **Adapter selection:** each adapter jar declares `Keystone-Adapter-For` (`26.*`, `1.21.1`, `1.20.1`). The launcher keeps the one
+  matching `-Dkeystone.gameVersion` and hides the others, and logs `starting Minecraft <v> (Java <n>) with adapter <jar>`.
+- **Remapping:** 1.21.1 and 1.20.1 ship obfuscated. On first launch Keystone downloads Mojang's mappings (SHA-1 checked)
+  and remaps the game jar to Mojang names (`Remapped 6148 classes` on the 1.21.1 server, `5460` on 1.20.1), cached in
+  `~/.keystone/cache`. Adapters and mod Mixins use Mojang names, so no refmap is needed.
+- **Version overlays:** `mc1_21_1/` and `mc1_20_1/` in the mod jar replace base files on that version (1.21.1 uses vanilla
+  pack overlays; 1.20.1 has none, so Keystone implements the lookup).
+- **Installers:** both installers (exe and jar) offer all three versions (`--minecraft`), write the right Java flags for each, and
+  the installer-made 1.20.1 (Java 17) and 1.21.1 (Java 21) servers passed the smoke test.
+
+| 1.21.1 Mods screen | 1.20.1 Mods screen |
+|---|---|
+| ![1.21.1](img/mods-screen-1.21.1.png) | ![1.20.1](img/mods-screen-1.20.1.png) |
+
+![1.21.1 title](img/client-title-1.21.1.png) ![1.20.1 title](img/client-title-1.20.1.png)
+
+Not covered by the automated runs: sounds (the tests use an empty asset index) and a real Microsoft-account login.
