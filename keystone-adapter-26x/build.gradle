@@ -167,3 +167,4 @@ tasks.register('prismInstance', Zip) {
     destinationDirectory = layout.buildDirectory.dir('distributions')
     from(prismStage)
 }
+tasks.named('jar') { manifest { attributes('Keystone-Adapter-For': '26.*') } }

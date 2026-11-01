@@ -31,7 +31,7 @@ public final class ModsScreen extends Screen {
         entries.add(new Entry("keystone", "Keystone", KeystoneLoader.VERSION,
                 "The Keystone mod loader. Minecraft " + SharedConstants.getCurrentVersion().name() + ", Keystone API " + KeystoneLoader.API_VERSION
                         + ". Mods written against the Keystone API run on every supported game version.",
-                List.of("Oscar"), "LGPL-3.0", null, null));
+                List.of("Oscar (Oscarletics)", "Grok Bot"), "LGPL-3.0", null, null));
         for (ModDiscovery.Candidate c : KeystoneLoader.mods()) {
             ModManifest m = c.manifest();
             String problem = null;

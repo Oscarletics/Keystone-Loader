@@ -33,6 +33,34 @@ public final class KeystoneClassLoader extends URLClassLoader {
      */
     public KeystoneClassLoader(URL[] urls, ClassLoader parent) { super(urls, parent); }
 
+    private final List<String> hidden = new CopyOnWriteArrayList<String>();
+
+    /**
+     * Hides a jar that is also on the parent class path (an unused adapter, or the obfuscated game jar replaced by
+     * its remapped copy): its resources are no longer visible through this loader.
+     * @param jar jar URL
+     */
+    public void hide(URL jar) { hidden.add(jar.toExternalForm()); }
+
+    private boolean isHidden(URL res) {
+        String s = res.toExternalForm();
+        for (String h : hidden) if (s.startsWith("jar:" + h + "!") || s.equals(h)) return true;
+        return false;
+    }
+
+    @Override public URL getResource(String name) {
+        URL u = findResource(name); // child-first, like classes
+        if (u != null) return u;
+        u = getParent() == null ? null : getParent().getResource(name);
+        return u == null || isHidden(u) ? null : u;
+    }
+
+    @Override public java.util.Enumeration<URL> getResources(String name) throws IOException {
+        java.util.LinkedHashSet<URL> out = new java.util.LinkedHashSet<URL>(java.util.Collections.list(findResources(name)));
+        if (getParent() != null) for (URL u : java.util.Collections.list(getParent().getResources(name))) if (!isHidden(u)) out.add(u);
+        return java.util.Collections.enumeration(out);
+    }
+
     /** @param t transformer to add */
     public void addTransformer(ClassTransformer t) { transformers.add(t); }
 
@@ -46,7 +74,11 @@ public final class KeystoneClassLoader extends URLClassLoader {
             Class<?> c = findLoadedClass(name);
             if (c == null) {
                 try { c = findClass(name); }
-                catch (ClassNotFoundException e) { c = getParent().loadClass(name); }
+                catch (ClassNotFoundException e) {
+                    c = getParent().loadClass(name);
+                    java.security.CodeSource src = c.getProtectionDomain() == null ? null : c.getProtectionDomain().getCodeSource();
+                    if (src != null && src.getLocation() != null && isHidden(src.getLocation())) throw new ClassNotFoundException(name);
+                }
             }
             if (resolve) resolveClass(c);
             return c;

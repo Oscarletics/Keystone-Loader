@@ -1,0 +1,4 @@
+description = 'Keystone adapter for Minecraft 1.21.1 (obfuscated; remapped to Mojang names, Java 21)'
+ext.mcVersion = '1.21.1'
+ext.javaVersion = 21
+apply from: rootProject.file('gradle/obf-adapter.gradle')

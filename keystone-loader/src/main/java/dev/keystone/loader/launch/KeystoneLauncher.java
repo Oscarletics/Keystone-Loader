@@ -40,19 +40,41 @@ public final class KeystoneLauncher {
         File modsDir = new File(System.getProperty("keystone.modsDir", "mods"));
 
         List<URL> urls = new ArrayList<URL>();
-        for (String p : cp.split(File.pathSeparator)) if (!p.isEmpty()) urls.add(new File(p).toURI().toURL());
+        List<URL> hidden = new ArrayList<URL>();
+        List<String> adapters = new ArrayList<String>();
+        String adapter = null;
+        for (String p : cp.split(File.pathSeparator)) {
+            if (p.isEmpty()) continue;
+            File f = new File(p);
+            // Version adapters declare the game versions they support; only the matching one is used.
+            String supports = adapterVersions(f);
+            if (supports != null) {
+                adapters.add(f.getName() + " (" + supports + ")");
+                if (!matches(supports, gameVersion) || adapter != null) { hidden.add(f.toURI().toURL()); continue; }
+                adapter = f.getName();
+            }
+            // 1.20.x/1.21.x ship obfuscated: run a copy remapped to Mojang's names instead.
+            String side = dev.keystone.loader.remap.GameRemapper.obfuscatedSide(f);
+            if (side != null) {
+                hidden.add(f.toURI().toURL());
+                f = dev.keystone.loader.remap.GameRemapper.remapped(f, gameVersion, side);
+            }
+            urls.add(f.toURI().toURL());
+        }
+        if (adapter == null) throw new IllegalStateException("No Keystone adapter supports Minecraft " + gameVersion + "; found: " + adapters);
 
         ModDiscovery.Result mods = ModDiscovery.scan(modsDir, gameVersion, KeystoneLoader.API_VERSION, KeystoneLoader.DEFAULT_MODULES);
         for (File jar : mods.jars()) urls.add(jar.toURI().toURL());
 
         KeystoneClassLoader loader = new KeystoneClassLoader(urls.toArray(new URL[0]), KeystoneLauncher.class.getClassLoader());
+        for (URL h : hidden) loader.hide(h);
         List<String> transformers = new ArrayList<String>();
         for (ClassTransformer t : ServiceLoader.load(ClassTransformer.class, loader)) {
             loader.addTransformer(t);
             transformers.add(t.getClass().getSimpleName());
         }
         KeystoneLoader.setup(loader, gameVersion, mods);
-        KeystoneLoader.log("Keystone " + KeystoneLoader.VERSION + " starting Minecraft " + gameVersion + " (Java " + System.getProperty("java.version") + ")");
+        KeystoneLoader.log("Keystone " + KeystoneLoader.VERSION + " starting Minecraft " + gameVersion + " (Java " + System.getProperty("java.version") + ") with adapter " + adapter);
         mods.printReport();
         boolean client = mainClass.contains(".client.");
         if (!mods.fatal().isEmpty()) {
@@ -69,6 +91,28 @@ public final class KeystoneLauncher {
         dev.keystone.loader.mixin.MixinSupport.init(loader, gameVersion, client, mods.mods());
         Method main = Class.forName(mainClass, true, loader).getMethod("main", String[].class);
         main.invoke(null, (Object) args);
+    }
+
+    /** @return the {@code Keystone-Adapter-For} manifest attribute of an adapter jar, else null */
+    static String adapterVersions(File f) {
+        if (!f.isFile() || !f.getName().endsWith(".jar")) return null;
+        try (java.util.jar.JarFile j = new java.util.jar.JarFile(f)) {
+            java.util.jar.Manifest m = j.getManifest();
+            return m == null ? null : m.getMainAttributes().getValue("Keystone-Adapter-For");
+        } catch (java.io.IOException e) { return null; }
+    }
+
+    /**
+     * @param supports comma-separated versions; a trailing {@code *} matches a prefix (e.g. {@code 26.*})
+     * @param version game version
+     * @return true if supported
+     */
+    static boolean matches(String supports, String version) {
+        for (String s : supports.split(",")) {
+            s = s.trim();
+            if (s.endsWith("*") ? version.startsWith(s.substring(0, s.length() - 1)) : version.equals(s)) return true;
+        }
+        return false;
     }
 
     private static String required(String key) {

@@ -1,0 +1,172 @@
+package dev.keystone.adapter.v1211;
+
+import dev.keystone.api.Identifier;
+import dev.keystone.api.block.Block;
+import dev.keystone.api.block.BlockDefinition;
+import dev.keystone.api.item.CreativeTabs;
+import dev.keystone.api.item.Item;
+import dev.keystone.api.item.ItemDefinition;
+import dev.keystone.api.item.ItemStack;
+import dev.keystone.api.registry.Registry;
+import dev.keystone.api.registry.RegistryRef;
+import dev.keystone.api.spi.KeystoneRuntime;
+import dev.keystone.loader.KeystoneLoader;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+
+import java.lang.reflect.Field;
+import java.util.*;
+import java.util.function.Function;
+
+/**
+ * 1211 runtime. Mods register during {@code BuiltInRegistries.freeze()} (see {@link Hooks}); the
+ * definitions are then turned into real vanilla objects and registered before the freeze.
+ */
+public final class Runtime1211 implements KeystoneRuntime {
+    static String currentMod = "minecraft";
+
+    /** Records definitions, then binds them to vanilla objects. */
+    static final class Deferred<D, T, M> implements Registry<D, T> {
+        final Identifier id; final net.minecraft.core.Registry<M> vanilla; final Function<M, T> wrap;
+        final Map<Identifier, D> pending = new LinkedHashMap<>();
+        final Map<Identifier, T> bound = new LinkedHashMap<>();
+        Deferred(Identifier id, net.minecraft.core.Registry<M> vanilla, Function<M, T> wrap) { this.id = id; this.vanilla = vanilla; this.wrap = wrap; }
+        @Override public Identifier id() { return id; }
+        @Override public RegistryRef<T> register(String path, D def) {
+            Identifier key = Identifier.of(currentMod, path);
+            if (frozen) throw new IllegalStateException("Registries are frozen; register " + key + " during init");
+            if (pending.putIfAbsent(key, Objects.requireNonNull(def)) != null) throw new IllegalArgumentException("Duplicate registration " + key);
+            return new RegistryRef<T>() {
+                public Identifier id() { return key; }
+                public boolean isBound() { return bound.containsKey(key); }
+                public T get() {
+                    T t = bound.get(key);
+                    if (t == null) throw new IllegalStateException(key + " is not bound yet (registries bind at the end of mod init)");
+                    return t;
+                }
+                @Override public String toString() { return "RegistryRef[" + key + "]"; }
+            };
+        }
+        @Override public Optional<T> get(Identifier i) {
+            T t = bound.get(i);
+            if (t != null) return Optional.of(t);
+            return Optional.ofNullable(vanilla.get(Wrappers.mc(i))).map(wrap);
+        }
+    }
+
+    static boolean frozen;
+    static final Deferred<BlockDefinition, Block, net.minecraft.world.level.block.Block> BLOCKS =
+            new Deferred<>(Identifier.of("minecraft", "block"), BuiltInRegistries.BLOCK, Wrappers.BlockW::new);
+    static final Deferred<ItemDefinition, Item, net.minecraft.world.item.Item> ITEMS =
+            new Deferred<>(Identifier.of("minecraft", "item"), BuiltInRegistries.ITEM, Wrappers.ItemW::new);
+    /** Items to add to each vanilla creative tab. */
+    static final Map<String, List<net.minecraft.world.item.Item>> TAB_ADDITIONS = new LinkedHashMap<>();
+
+    @Override public Registry<BlockDefinition, Block> blocks() { return BLOCKS; }
+    @Override public Registry<ItemDefinition, Item> items() { return ITEMS; }
+    @Override public ItemStack createStack(Item item, int count) {
+        net.minecraft.world.item.Item mc = item instanceof Wrappers.ItemW w ? w.mc() : BuiltInRegistries.ITEM.get(Wrappers.mc(item.id()));
+        return new Wrappers.StackW(new net.minecraft.world.item.ItemStack(mc, count));
+    }
+
+    /** Keystone tab id to vanilla 1211 creative tab id. */
+    static String vanillaTab(Identifier tab) {
+        if (tab.equals(CreativeTabs.BUILDING)) return "minecraft:building_blocks";
+        if (tab.equals(CreativeTabs.FOOD)) return "minecraft:food_and_drinks";
+        if (tab.equals(CreativeTabs.TOOLS)) return "minecraft:tools_and_utilities";
+        if (tab.equals(CreativeTabs.COMBAT)) return "minecraft:combat";
+        if (tab.equals(CreativeTabs.MISC)) return "minecraft:ingredients";
+        return tab.toString();
+    }
+
+    static SoundType sound(BlockDefinition.Material m) {
+        switch (m) {
+            case WOOD: return SoundType.WOOD;
+            case GLASS: return SoundType.GLASS;
+            case METAL: return SoundType.METAL;
+            case PLANT: return SoundType.GRASS;
+            case SOIL: return SoundType.GRAVEL;
+            default: return SoundType.STONE;
+        }
+    }
+
+    /** Creates and registers vanilla objects for everything recorded. Called just before the freeze. */
+    static void bindAll() {
+        for (Map.Entry<Identifier, BlockDefinition> e : BLOCKS.pending.entrySet()) {
+            BlockDefinition d = e.getValue();
+            ResourceKey<net.minecraft.world.level.block.Block> key = ResourceKey.create(Registries.BLOCK, Wrappers.mc(e.getKey()));
+            BlockBehaviour.Properties p = BlockBehaviour.Properties.of()
+                    .strength(d.hardness(), d.resistance()).sound(sound(d.material()));
+            final int light = d.light();
+            if (light > 0) p.lightLevel(s -> light);
+            if (d.requiresTool()) p.requiresCorrectToolForDrops();
+            if (d.material() == BlockDefinition.Material.GLASS) p.noOcclusion();
+            net.minecraft.world.level.block.Block b = net.minecraft.core.Registry.register(BuiltInRegistries.BLOCK, key, new net.minecraft.world.level.block.Block(p));
+            for (net.minecraft.world.level.block.state.BlockState s : b.getStateDefinition().getPossibleStates()) {
+                net.minecraft.world.level.block.Block.BLOCK_STATE_REGISTRY.add(s);
+                s.initCache();
+            }
+            Wrappers.DEFS.put(b, d);
+            BLOCKS.bound.put(e.getKey(), new Wrappers.BlockW(b));
+            if (d.withItem()) {
+                ResourceKey<net.minecraft.world.item.Item> ik = ResourceKey.create(Registries.ITEM, Wrappers.mc(e.getKey()));
+                BlockItem bi = new BlockItem(b, new net.minecraft.world.item.Item.Properties());
+                bi.registerBlocks(net.minecraft.world.item.Item.BY_BLOCK, bi);
+                net.minecraft.core.Registry.register(BuiltInRegistries.ITEM, ik, bi);
+                ITEMS.bound.put(e.getKey(), new Wrappers.ItemW(bi));
+                TAB_ADDITIONS.computeIfAbsent(vanillaTab(CreativeTabs.BUILDING), k -> new ArrayList<>()).add(bi);
+            }
+        }
+        for (Map.Entry<Identifier, ItemDefinition> e : ITEMS.pending.entrySet()) {
+            ItemDefinition d = e.getValue();
+            ResourceKey<net.minecraft.world.item.Item> key = ResourceKey.create(Registries.ITEM, Wrappers.mc(e.getKey()));
+            net.minecraft.world.item.Item.Properties p = new net.minecraft.world.item.Item.Properties();
+            if (d.durability() > 0) p.durability(d.durability()); else p.stacksTo(d.maxStack());
+            if (d.food() != null) p.food(Compat.food(d.food().nutrition(), d.food().saturation(), d.food().isAlwaysEdible()));
+            net.minecraft.world.item.Item it = net.minecraft.core.Registry.register(BuiltInRegistries.ITEM, key, new net.minecraft.world.item.Item(p));
+            ITEMS.bound.put(e.getKey(), new Wrappers.ItemW(it));
+            TAB_ADDITIONS.computeIfAbsent(vanillaTab(d.tab()), k -> new ArrayList<>()).add(it);
+        }
+        frozen = true;
+    }
+
+    /** Tab holders are only bound after the freeze, so this runs later (at server init). */
+    private static boolean tabsBound;
+    static synchronized void bindTabs() {
+        if (tabsBound) return;
+        tabsBound = true;
+        for (Map.Entry<String, List<net.minecraft.world.item.Item>> e : TAB_ADDITIONS.entrySet()) addToTab(e.getKey(), e.getValue());
+    }
+
+    /** Wraps the tab's display generator so our items follow the vanilla ones. */
+    private static void addToTab(String tabId, List<net.minecraft.world.item.Item> items) {
+        CreativeModeTab tab = BuiltInRegistries.CREATIVE_MODE_TAB.get(net.minecraft.resources.ResourceLocation.parse(tabId));
+        if (tab == null) { KeystoneLoader.log("WARN unknown creative tab " + tabId); return; }
+        try {
+            Field f = CreativeModeTab.class.getDeclaredField("displayItemsGenerator");
+            f.setAccessible(true);
+            CreativeModeTab.DisplayItemsGenerator orig = (CreativeModeTab.DisplayItemsGenerator) f.get(tab);
+            // Output is a protected interface, so call it reflectively from a proxy.
+            java.lang.reflect.Method accept = Class.forName("net.minecraft.world.item.CreativeModeTab$Output")
+                    .getMethod("accept", net.minecraft.world.level.ItemLike.class);
+            accept.setAccessible(true);
+            Object wrapped = java.lang.reflect.Proxy.newProxyInstance(Runtime1211.class.getClassLoader(),
+                    new Class<?>[]{CreativeModeTab.DisplayItemsGenerator.class}, (proxy, m, args) -> {
+                        if (!m.getName().equals("accept")) return m.invoke(orig, args);
+                        m.setAccessible(true);
+                        m.invoke(orig, args);
+                        for (net.minecraft.world.item.Item i : items) accept.invoke(args[1], i);
+                        return null;
+                    });
+            f.set(tab, wrapped);
+        } catch (ReflectiveOperationException | RuntimeException ex) {
+            KeystoneLoader.log("WARN could not add items to creative tab " + tabId + ": " + ex);
+        }
+    }
+}

@@ -1,0 +1,162 @@
+// Shared build logic for adapters of obfuscated Minecraft versions (1.20.x / 1.21.x).
+// The project sets ext.mcVersion and ext.javaVersion before applying this script.
+// Minecraft jars and Mojang's mappings are downloaded into .cache/ at build time and remapped locally;
+// none of them is committed or redistributed.
+import groovy.json.JsonSlurper
+import groovy.json.JsonOutput
+import java.security.MessageDigest
+import java.util.zip.ZipFile
+
+def mcVersion = project.ext.mcVersion as String
+int javaVersion = project.ext.javaVersion as int
+def mcDir = rootProject.file(".cache/minecraft/${mcVersion}")
+def clientDir = new File(mcDir, 'client')
+// Same layout GameRemapper uses at runtime, so test runs reuse the downloaded mappings and remapped jars.
+def ksCache = rootProject.file('.cache/keystone')
+
+java { toolchain { languageVersion = JavaLanguageVersion.of(javaVersion) } }
+tasks.withType(JavaCompile).configureEach { options.release = javaVersion; options.compilerArgs += ['-Xlint:-classfile,-processing'] }
+tasks.named('jar') { manifest { attributes('Keystone-Adapter-For': mcVersion) } }
+
+def versionMeta = { ->
+    def manifest = new JsonSlurper().parse(new URL('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json'))
+    def entry = manifest.versions.find { it.id == mcVersion }
+    if (entry == null) throw new GradleException("Minecraft ${mcVersion} is not in Mojang's version manifest")
+    new JsonSlurper().parse(new URL(entry.url))
+}
+def fetch = { String url, String sha, File out ->
+    if (out.exists()) return
+    out.parentFile.mkdirs()
+    def tmp = new File(out.path + '.part')
+    new URL(url).withInputStream { i -> tmp.withOutputStream { o -> o << i } }
+    def got = MessageDigest.getInstance('SHA-1').digest(tmp.bytes).encodeHex().toString()
+    if (sha != null && got != sha) throw new GradleException("SHA-1 mismatch for ${url}")
+    tmp.renameTo(out)
+}
+
+def downloadMinecraft = tasks.register('downloadMinecraft') {
+    description = "Downloads the Minecraft ${mcVersion} server, client, libraries and Mojang mappings"
+    outputs.dir(mcDir)
+    onlyIf { !new File(mcDir, 'version.json').exists() }
+    doLast {
+        def meta = versionMeta()
+        mcDir.mkdirs()
+        def bundle = new File(mcDir, 'server-bundle.jar')
+        fetch(meta.downloads.server.url, meta.downloads.server.sha1, bundle)
+        new ZipFile(bundle).withCloseable { z ->
+            z.entries().each { e ->
+                if (e.directory) return
+                File out = null
+                if (e.name.startsWith('META-INF/versions/') && e.name.endsWith('.jar')) out = new File(mcDir, 'game.jar')
+                else if (e.name.startsWith('META-INF/libraries/')) out = new File(mcDir, 'libraries/' + e.name.substring('META-INF/libraries/'.length()))
+                if (out != null) { out.parentFile.mkdirs(); z.getInputStream(e).withCloseable { i -> out.withOutputStream { o -> o << i } } }
+            }
+        }
+        bundle.delete()
+        meta.libraries.each { l ->
+            boolean ok = true
+            (l.rules ?: []).each { r -> boolean m = r.os == null || r.os.name == 'linux'; if (r.action == 'allow') ok = m; else if (m) ok = false }
+            def a = l.downloads?.artifact
+            if (ok && a) fetch(a.url, a.sha1, new File(clientDir, 'libraries/' + a.path))
+        }
+        fetch(meta.downloads.client.url, meta.downloads.client.sha1, new File(clientDir, 'client.jar'))
+        ['client', 'server'].each { s -> def d = meta.downloads["${s}_mappings"]; fetch(d.url, d.sha1, new File(ksCache, "mappings/${mcVersion}-${s}.txt")) }
+        fetch(meta.assetIndex.url, meta.assetIndex.sha1, new File(rootProject.file('.cache/assets'), "indexes/${meta.assetIndex.id}.json"))
+        new File(mcDir, 'version.json').text = JsonOutput.toJson([id: meta.id, java: meta.javaVersion.majorVersion, assetIndex: meta.assetIndex.id])
+    }
+}
+
+// Remapped (Mojang names) client jar to compile against; it contains the server classes too.
+def remappedClient = new File(mcDir, 'client-mojmap.jar')
+def remapClient = tasks.register('remapClient', JavaExec) {
+    dependsOn downloadMinecraft, ':keystone-loader:classes'
+    outputs.file(remappedClient)
+    onlyIf { !remappedClient.exists() }
+    classpath = project(':keystone-loader').sourceSets.main.runtimeClasspath
+    mainClass = 'dev.keystone.loader.remap.JarRemapper'
+    args new File(clientDir, 'client.jar').path, new File(ksCache, "mappings/${mcVersion}-client.txt").path, remappedClient.path
+    maxHeapSize = '2G'
+}
+
+dependencies {
+    compileOnly project(':keystone-loader')
+    compileOnly files(remappedClient) { builtBy remapClient }
+    compileOnly fileTree(new File(clientDir, 'libraries')) { include '**/*.jar' }
+}
+tasks.named('compileJava') { dependsOn remapClient }
+
+// Headless dedicated server with Keystone and the example mod. The OBFUSCATED server jar goes on the
+// classpath, exactly as a real install: the loader remaps it at launch. Needs -Pkeystone.acceptEula=true.
+tasks.register('runServer', JavaExec) {
+    group = 'keystone'
+    dependsOn tasks.named('jar'), ':examples:glowberries:jar', downloadMinecraft
+    def runDir = rootProject.file("run/${mcVersion}")
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(javaVersion) }
+    classpath = project(':keystone-loader').sourceSets.main.runtimeClasspath
+    mainClass = 'dev.keystone.loader.launch.KeystoneLauncher'
+    workingDir = runDir
+    args 'nogui'
+    maxHeapSize = '2G'
+    doFirst {
+        if (findProperty('keystone.acceptEula') != 'true') throw new GradleException('Pass -Pkeystone.acceptEula=true to accept the Minecraft EULA (https://aka.ms/MinecraftEULA)')
+        runDir.mkdirs()
+        new File(runDir, 'eula.txt').text = 'eula=true\n'
+        new File(runDir, 'server.properties').with { if (!exists()) text = 'online-mode=false\nspawn-protection=0\nserver-port=25599\n' }
+        def mods = new File(runDir, 'mods'); mods.mkdirs()
+        project(':examples:glowberries').tasks.jar.outputs.files.each { f -> ant.copy(file: f, todir: mods, overwrite: true) }
+        def cp = [new File(mcDir, 'game.jar')] + fileTree(new File(mcDir, 'libraries')) { include '**/*.jar' }.files.sort() + tasks.jar.outputs.files.files
+        systemProperty 'keystone.gameClasspath', cp.collect { it.absolutePath }.join(File.pathSeparator)
+        systemProperty 'keystone.mainClass', 'net.minecraft.server.Main'
+        systemProperty 'keystone.gameVersion', mcVersion
+        systemProperty 'keystone.modsDir', mods.absolutePath
+        systemProperty 'keystone.cacheDir', ksCache.absolutePath
+        if (findProperty('keystone.smokeTest') == 'true') systemProperty 'keystone.stopAfterStart', 'true'
+    }
+}
+
+// Prism Launcher instance zip: build/distributions/Keystone-<mc>-prism.zip
+def prismStage = tasks.register('prismStage') {
+    dependsOn tasks.named('jar'), ':keystone-loader:jar', ':examples:glowberries:jar'
+    def ver = rootProject.version.toString()
+    def loaderRt = project(':keystone-loader').configurations.runtimeClasspath
+    def libJars = { (loaderRt.files.findAll { !it.name.startsWith("gson") && !it.name.startsWith("error_prone") } + project(':keystone-loader').tasks.jar.archiveFile.get().asFile
+            + tasks.jar.archiveFile.get().asFile) }
+    def stage = layout.buildDirectory.dir('prism-stage').get().asFile
+    outputs.dir(stage)
+    outputs.upToDateWhen { false }
+    doLast {
+        project.delete(stage)
+        def libs = libJars().collect { f ->
+            def m = (f.name =~ /^(.+?)-(\d+\.[\w.\-+]*)\.jar$/)
+            def (art, v) = m ? [m[0][1], m[0][2]] : [f.name - '.jar', ver]
+            project.copy { from f; into new File(stage, 'libraries'); rename { "${art}-${v}.jar" } }
+            [name: "dev.keystone.local:${art}:${v}", 'MMC-hint': 'local']
+        }
+        def patch = [formatVersion: 1, uid: 'dev.keystone.loader', name: 'Keystone Loader', version: ver,
+                     requires: [[uid: 'net.minecraft', equals: mcVersion]],
+                     mainClass: 'dev.keystone.loader.launch.KeystoneLauncher', libraries: libs]
+        new File(stage, 'patches').mkdirs()
+        new File(stage, 'patches/dev.keystone.loader.json').text = JsonOutput.prettyPrint(JsonOutput.toJson(patch))
+        new File(stage, 'mmc-pack.json').text = JsonOutput.prettyPrint(JsonOutput.toJson([formatVersion: 1, components: [
+                [uid: 'net.minecraft', version: mcVersion, important: true],
+                [uid: 'dev.keystone.loader', version: ver, cachedName: 'Keystone Loader', cachedVersion: ver,
+                 cachedRequires: [[uid: 'net.minecraft', equals: mcVersion]]]]]))
+        new File(stage, 'instance.cfg').text = """[General]
+ConfigVersion=1.2
+InstanceType=OneSix
+name=Keystone ${mcVersion}
+iconKey=default
+notes=Keystone ${ver} test instance with the Glow Berries example mod. Needs Java ${javaVersion}. First launch downloads Mojang's mappings and remaps the game locally.
+OverrideJavaArgs=true
+JvmArgs=-Dkeystone.gameVersion=${mcVersion}
+"""
+        project.copy { from project(':examples:glowberries').tasks.jar; into new File(stage, 'minecraft/mods') }
+    }
+}
+tasks.register('prismInstance', Zip) {
+    group = 'keystone'
+    description = "Packages a Prism Launcher instance for Minecraft ${mcVersion} with Keystone and the example mod"
+    archiveFileName = "Keystone-${mcVersion}-prism.zip"
+    destinationDirectory = layout.buildDirectory.dir('distributions')
+    from(prismStage)
+}
