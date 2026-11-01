@@ -1,0 +1,7 @@
+pluginManagement {
+    repositories {
+        mavenLocal()          // Keystone is published here by `./gradlew publishToMavenLocal` in the Keystone repo
+        gradlePluginPortal()
+    }
+}
+rootProject.name = 'mymod'

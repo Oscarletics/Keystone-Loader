@@ -18,7 +18,8 @@ import java.util.concurrent.Callable;
 /**
  * {@code plugins { id 'dev.keystone.mod' }}: compiles against the Keystone API (Java 8 bytecode), adds
  * {@code keystoneCheck} to {@code check}, and {@code runClient} / {@code runServer} that start Minecraft with
- * Keystone and your mod from {@code run/}.
+ * Keystone and your mod from {@code run/}. Python sources in {@code src/main/python} are packed under
+ * {@code python/} in the jar.
  */
 public class KeystonePlugin implements Plugin<Project> {
     static String ownVersion() {
@@ -43,9 +44,12 @@ public class KeystonePlugin implements Plugin<Project> {
         Configuration loader = p.getConfigurations().create("keystoneLoader");
         Configuration adapter = p.getConfigurations().create("keystoneAdapter", c -> c.setTransitive(false));
         Configuration checker = p.getConfigurations().create("keystoneChecker");
+        // Python bridge: always on the run class path; Keystone only starts GraalPy if a mod has a py: entrypoint.
+        Configuration python = p.getConfigurations().create("keystonePython", c -> c.setTransitive(false));
         p.getDependencies().addProvider("compileOnly", ext.getVersion().map(v -> "dev.keystone:keystone-api:" + v));
         p.getDependencies().addProvider("keystoneLoader", ext.getVersion().map(v -> "dev.keystone:keystone-loader:" + v));
         p.getDependencies().addProvider("keystoneAdapter", ext.getVersion().map(v -> "dev.keystone:keystone-adapter-26x:" + v));
+        p.getDependencies().addProvider("keystonePython", ext.getVersion().map(v -> "dev.keystone:keystone-python:" + v));
         p.getDependencies().addProvider("keystoneChecker", ext.getVersion().map(v -> "dev.keystone:keystone-checker:" + v));
 
         File cache = new File(p.getGradle().getGradleUserHomeDir(), "caches/keystone/minecraft");
@@ -55,6 +59,8 @@ public class KeystonePlugin implements Plugin<Project> {
         org.gradle.api.provider.Provider<File> clientDir = ext.getMinecraft().map(v -> new File(cache, v + "/client"));
         JavaToolchainService tc = p.getExtensions().getByType(JavaToolchainService.class);
         Jar jar = (Jar) p.getTasks().getByName("jar");
+        // Python mods: src/main/python/** ships as python/** in the jar (see docs/PYTHON_MODS.md).
+        jar.from(p.file("src/main/python"), c -> { c.into("python"); c.exclude("**/__pycache__/**", "**/*.pyc"); });
 
         p.getTasks().register("keystoneCheck", JavaExec.class, t -> {
             t.setGroup("verification");
@@ -100,6 +106,7 @@ public class KeystonePlugin implements Plugin<Project> {
                 cp.add(new File(serverDir.get(), "game.jar"));
                 cp.addAll(jars(new File(serverDir.get(), "libraries")));
                 cp.addAll(adapter.getFiles());
+                cp.addAll(python.getFiles());
                 t.systemProperty("keystone.gameClasspath", join(cp));
                 t.systemProperty("keystone.mainClass", "net.minecraft.server.Main");
                 t.systemProperty("keystone.gameVersion", ext.getMinecraft().get());
@@ -118,6 +125,7 @@ public class KeystonePlugin implements Plugin<Project> {
                 List<File> cp = new ArrayList<>();
                 for (File f : loader.getFiles()) if (!f.getName().startsWith("gson") && !f.getName().startsWith("error_prone")) cp.add(f);
                 cp.addAll(adapter.getFiles());
+                cp.addAll(python.getFiles());
                 cp.add(new File(clientDir.get(), "client.jar"));
                 cp.addAll(jars(new File(clientDir.get(), "libraries")));
                 return cp;

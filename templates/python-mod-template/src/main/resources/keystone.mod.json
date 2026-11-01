@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "id": "mymod",
+  "version": "0.1.0",
+  "name": "My Mod",
+  "description": "My first Keystone mod, written in Python.",
+  "authors": [
+    "You"
+  ],
+  "license": "LGPL-3.0-only",
+  "api": ">=0.1 <1.0",
+  "modules": [
+    "core",
+    "items",
+    "commands",
+    "events",
+    "config"
+  ],
+  "entrypoints": {
+    "main": "py:mymod.main:init"
+  },
+  "side": "both",
+  "depends": {
+    "minecraft": ">=1.18"
+  }
+}
