@@ -77,3 +77,13 @@ tasks.register('runServer', JavaExec) {
         if (findProperty('keystone.smokeTest') == 'true') systemProperty 'keystone.stopAfterStart', 'true'
     }
 }
+
+dependencies {
+    testImplementation project(':keystone-loader')
+}
+tasks.named('compileTestJava') { options.release = 25 }
+tasks.named('test') {
+    dependsOn downloadMinecraft
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+    systemProperty 'keystone.gameJar', new File(mcDir, 'game.jar').absolutePath
+}

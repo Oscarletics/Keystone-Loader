@@ -3,39 +3,96 @@ package dev.keystone.adapter.v26;
 import dev.keystone.loader.transform.ClassTransformer;
 import org.objectweb.asm.*;
 
+import java.util.HashSet;
+import java.util.Set;
+
 /**
  * Injects calls into {@link Hooks}. Because 26.x is unobfuscated, targets use the real
  * Minecraft names with no remapping step. (Mixin will replace this hand-written ASM.)
  */
 public final class ServerTransformer implements ClassTransformer {
-    private static final String DEDICATED = "net/minecraft/server/dedicated/DedicatedServer";
-    private static final String SERVER = "net/minecraft/server/MinecraftServer";
+    static final String DEDICATED = "net/minecraft/server/dedicated/DedicatedServer";
+    static final String SERVER = "net/minecraft/server/MinecraftServer";
+    static final String REGISTRIES = "net/minecraft/core/registries/BuiltInRegistries";
+    static final String COMMANDS = "net/minecraft/commands/Commands";
+    static final String GAME_MODE = "net/minecraft/server/level/ServerPlayerGameMode";
     private static final String HOOKS = "dev/keystone/adapter/v26/Hooks";
 
-    @Override public boolean handles(String n) { return n.equals(DEDICATED) || n.equals(SERVER); }
+    @Override public boolean handles(String n) {
+        return n.equals(DEDICATED) || n.equals(SERVER) || n.equals(REGISTRIES) || n.equals(COMMANDS) || n.equals(GAME_MODE);
+    }
 
     @Override public byte[] transform(String name, byte[] bytes) {
         ClassReader cr = new ClassReader(bytes);
         ClassWriter cw = new ClassWriter(cr, 0);
-        final boolean[] done = {false};
+        Set<String> done = new HashSet<>();
         cr.accept(new ClassVisitor(Opcodes.ASM9, cw) {
             @Override public MethodVisitor visitMethod(int access, String m, String desc, String sig, String[] ex) {
                 MethodVisitor mv = super.visitMethod(access, m, desc, sig, ex);
-                final String hook = name.equals(DEDICATED) && m.equals("initServer") && desc.equals("()Z") ? "onServerInit"
-                        : name.equals(SERVER) && m.equals("tickServer") && desc.equals("(Ljava/util/function/BooleanSupplier;)V") ? "onServerTick" : null;
-                if (hook == null) return mv;
-                done[0] = true;
-                return new MethodVisitor(Opcodes.ASM9, mv) {
-                    @Override public void visitCode() {
-                        super.visitCode();
-                        super.visitVarInsn(Opcodes.ALOAD, 0);
-                        super.visitMethodInsn(Opcodes.INVOKESTATIC, HOOKS, hook, "(L" + SERVER + ";)V", false);
-                    }
-                    @Override public void visitMaxs(int stack, int locals) { super.visitMaxs(Math.max(stack, 1), locals); }
-                };
+                String target = name + "." + m + desc;
+                switch (target) {
+                    case DEDICATED + ".initServer()Z":
+                        done.add(target); return head(mv, Opcodes.ALOAD, 0, "onServerInit", "(L" + SERVER + ";)V");
+                    case SERVER + ".tickServer(Ljava/util/function/BooleanSupplier;)V":
+                        done.add(target); return head(mv, Opcodes.ALOAD, 0, "onServerTick", "(L" + SERVER + ";)V");
+                    case REGISTRIES + ".freeze()V":
+                        done.add(target); return head(mv, -1, 0, "beforeRegistryFreeze", "()V");
+                    case GAME_MODE + ".destroyBlock(Lnet/minecraft/core/BlockPos;)Z":
+                        done.add(target); return blockBreak(mv);
+                    default:
+                        if (name.equals(COMMANDS) && m.equals("<init>")) { done.add(COMMANDS); return beforeReturn(mv); }
+                        return mv;
+                }
             }
         }, 0);
-        if (!done[0]) throw new IllegalStateException("Keystone 26.x adapter: hook target not found in " + name + "; this game version is not supported");
+        if (done.isEmpty()) throw new IllegalStateException("Keystone 26.x adapter: hook target not found in " + name + "; this game version is not supported");
         return cw.toByteArray();
+    }
+
+    private static MethodVisitor head(MethodVisitor mv, int loadOp, int var, String hook, String hookDesc) {
+        return new MethodVisitor(Opcodes.ASM9, mv) {
+            @Override public void visitCode() {
+                super.visitCode();
+                if (loadOp >= 0) super.visitVarInsn(loadOp, var);
+                super.visitMethodInsn(Opcodes.INVOKESTATIC, HOOKS, hook, hookDesc, false);
+            }
+            @Override public void visitMaxs(int s, int l) { super.visitMaxs(Math.max(s, 1), l); }
+        };
+    }
+
+    private static MethodVisitor beforeReturn(MethodVisitor mv) {
+        return new MethodVisitor(Opcodes.ASM9, mv) {
+            @Override public void visitInsn(int op) {
+                if (op == Opcodes.RETURN) {
+                    super.visitVarInsn(Opcodes.ALOAD, 0);
+                    super.visitMethodInsn(Opcodes.INVOKESTATIC, HOOKS, "onCommands", "(L" + COMMANDS + ";)V", false);
+                }
+                super.visitInsn(op);
+            }
+            @Override public void visitMaxs(int s, int l) { super.visitMaxs(Math.max(s, 1), l); }
+        };
+    }
+
+    /** {@code if (Hooks.onBlockBreak(this.player, this.level, pos)) return false;} */
+    private static MethodVisitor blockBreak(MethodVisitor mv) {
+        return new MethodVisitor(Opcodes.ASM9, mv) {
+            @Override public void visitCode() {
+                super.visitCode();
+                Label go = new Label();
+                super.visitVarInsn(Opcodes.ALOAD, 0);
+                super.visitFieldInsn(Opcodes.GETFIELD, GAME_MODE, "player", "Lnet/minecraft/server/level/ServerPlayer;");
+                super.visitVarInsn(Opcodes.ALOAD, 0);
+                super.visitFieldInsn(Opcodes.GETFIELD, GAME_MODE, "level", "Lnet/minecraft/server/level/ServerLevel;");
+                super.visitVarInsn(Opcodes.ALOAD, 1);
+                super.visitMethodInsn(Opcodes.INVOKESTATIC, HOOKS, "onBlockBreak",
+                        "(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;)Z", false);
+                super.visitJumpInsn(Opcodes.IFEQ, go);
+                super.visitInsn(Opcodes.ICONST_0);
+                super.visitInsn(Opcodes.IRETURN);
+                super.visitLabel(go);
+                super.visitFrame(Opcodes.F_SAME, 0, null, 0, null);
+            }
+            @Override public void visitMaxs(int s, int l) { super.visitMaxs(Math.max(s, 3), l); }
+        };
     }
 }

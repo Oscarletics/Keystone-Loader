@@ -1,0 +1,78 @@
+package dev.keystone.adapter.v26;
+
+import com.mojang.authlib.GameProfile;
+import dev.keystone.loader.KeystoneLoader;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ClientInformation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+
+import java.util.UUID;
+
+/** In-game checks run by {@code -Pkeystone.smokeTest=true}; every line is prefixed SMOKE. */
+final class SmokeTest {
+    private SmokeTest() {}
+    static int failures;
+
+    static void check(String what, boolean ok) { if (!ok) failures++; KeystoneLoader.log("SMOKE " + (ok ? "PASS " : "FAIL ") + what); }
+
+    static void run(MinecraftServer server) {
+        try { run0(server); } catch (Throwable t) { failures++; KeystoneLoader.log("SMOKE FAIL exception " + t); t.printStackTrace(); }
+        KeystoneLoader.log("SMOKE result: " + (failures == 0 ? "ALL PASSED" : failures + " FAILURE(S)"));
+    }
+
+    private static void run0(MinecraftServer server) {
+        Identifier pie = Identifier.parse("glowberries:glow_pie"), lamp = Identifier.parse("glowberries:glow_lamp");
+        var pieItem = BuiltInRegistries.ITEM.getValue(pie);
+        check("BuiltInRegistries.ITEM.getValue(glowberries:glow_pie) = " + pieItem + " food=" + pieItem.components().get(net.minecraft.core.component.DataComponents.FOOD),
+                BuiltInRegistries.ITEM.containsKey(pie));
+        var lampBlock = BuiltInRegistries.BLOCK.getValue(lamp);
+        check("BuiltInRegistries.BLOCK.getValue(glowberries:glow_lamp) = " + lampBlock + " light=" + lampBlock.defaultBlockState().getLightEmission(),
+                BuiltInRegistries.BLOCK.containsKey(lamp) && lampBlock.defaultBlockState().getLightEmission() == 15);
+        check("block item glowberries:glow_lamp -> " + BuiltInRegistries.ITEM.getValue(lamp), BuiltInRegistries.ITEM.containsKey(lamp)
+                && net.minecraft.world.item.Item.BY_BLOCK.get(lampBlock) == BuiltInRegistries.ITEM.getValue(lamp));
+
+        CreativeModeTab food = BuiltInRegistries.CREATIVE_MODE_TAB.getValue(Identifier.parse("minecraft:food_and_drinks"));
+        food.buildContents(new CreativeModeTab.ItemDisplayParameters(server.getWorldData().enabledFeatures(), true, server.registryAccess()));
+        check("creative tab food_and_drinks contains glow_pie", food.getDisplayItems().stream().anyMatch(s -> s.is(pieItem)));
+
+        ServerLevel level = server.overworld();
+        BlockPos base = new BlockPos(0, 200, 0);
+        level.getChunk(0, 0);
+        level.setBlock(base, Blocks.AIR.defaultBlockState(), 3);
+        cmd(server, server.createCommandSourceStack(), "setblock 0 200 0 glowberries:glow_lamp");
+        check("setblock placed glow_lamp: state at 0,200,0 = " + level.getBlockState(base) + "", level.getBlockState(base).is(lampBlock));
+
+        cmd(server, server.createCommandSourceStack(), "glow");
+
+        ServerPlayer fake = new ServerPlayer(server, level, new GameProfile(UUID.nameUUIDFromBytes("keystone-smoke".getBytes()), "KeystoneSmoke"), ClientInformation.createDefault());
+        fake.setPos(0.5, 201, 0.5);
+        CommandSourceStack asPlayer = fake.createCommandSourceStack().withSource(server).withPermission(net.minecraft.server.permissions.PermissionSet.ALL_PERMISSIONS);
+        cmd(server, asPlayer, "glow");
+        check("/glow as player gave pies: inventory has " + fake.getInventory().countItem(pieItem), fake.getInventory().countItem(pieItem) >= 1);
+        int before = fake.getInventory().countItem(pieItem);
+        cmd(server, asPlayer, "give @s glowberries:glow_pie 3");
+        check("vanilla /give @s glowberries:glow_pie 3: inventory " + before + " -> " + fake.getInventory().countItem(pieItem), fake.getInventory().countItem(pieItem) == before + 3);
+
+        BlockPos bush = new BlockPos(2, 200, 0);
+        level.setBlock(bush.below(), Blocks.GRASS_BLOCK.defaultBlockState(), 3);
+        level.setBlock(bush, Blocks.SWEET_BERRY_BUSH.defaultBlockState(), 3);
+        fake.gameMode.destroyBlock(bush);
+        check("player broke sweet_berry_bush via ServerPlayerGameMode.destroyBlock (BLOCK_BREAK fired; see 'Berries!' above)", level.getBlockState(bush).isAir());
+
+        var stack = new Wrappers.StackW(new ItemStack(pieItem, 5));
+        check("ItemStack wrapper: " + stack + " item.id=" + stack.item().id() + " maxStack=" + stack.item().maxStackSize(), stack.count() == 5 && stack.item().id().toString().equals("glowberries:glow_pie"));
+    }
+
+    private static void cmd(MinecraftServer server, CommandSourceStack src, String c) {
+        KeystoneLoader.log("SMOKE console> /" + c);
+        server.getCommands().performPrefixedCommand(src, c);
+    }
+}

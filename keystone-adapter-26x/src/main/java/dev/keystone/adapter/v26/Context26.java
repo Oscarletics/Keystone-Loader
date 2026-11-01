@@ -11,8 +11,6 @@ import dev.keystone.manifest.ModManifest;
 import net.minecraft.SharedConstants;
 import org.slf4j.LoggerFactory;
 
-import java.util.HashMap;
-import java.util.Map;
 
 /** Per-mod context on 26.x. */
 final class Context26 implements ModContext {
@@ -37,16 +35,17 @@ final class Context26 implements ModContext {
     }
     @Override public EventBus events() { return Hooks.EVENTS; }
     @Override public Commands commands() {
-        return (name, ex) -> { Hooks.COMMANDS.put(name, ex); log.info("Command /{} recorded (Brigadier bridge pending)", name); };
+        return (name, ex) -> { Hooks.COMMANDS.put(name, ex); log.info("Command /{} will be registered with Brigadier", name); };
     }
     @Override public Networking network() { throw new UnsupportedOperationException("networking not implemented on 26.x yet"); }
     @Override public ModConfig config(ConfigSpec spec) {
-        Map<String, Object> values = new HashMap<>();
-        for (ConfigSpec.Key<?> k : spec.keys()) values.put(k.path(), k.defaultValue());
-        return new ModConfig() {
-            @SuppressWarnings("unchecked") public <T> T get(ConfigSpec.Key<T> k) { return (T) values.get(k.path()); }
-            public <T> void set(ConfigSpec.Key<T> k, T v) { values.put(k.path(), v); }
-        };
+        java.nio.file.Path f = java.nio.file.Paths.get(System.getProperty("keystone.configDir", "config"), m.id() + ".toml");
+        try {
+            dev.keystone.loader.config.ConfigFile c = dev.keystone.loader.config.ConfigFile.load(f, spec);
+            for (String w : c.warnings()) log.warn("{}: {}", f, w);
+            log.info("Config loaded from {}", f.toAbsolutePath());
+            return c;
+        } catch (java.io.IOException e) { throw new java.io.UncheckedIOException("Cannot load " + f, e); }
     }
     @Override public Side side() { return Side.SERVER; }
     @Override public Features features() {
