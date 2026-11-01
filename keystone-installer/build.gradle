@@ -1,18 +1,26 @@
 description = 'Keystone installer: Swing GUI + CLI for the official Minecraft Launcher and Prism Launcher'
 def mcVersion = project(':keystone-adapter-26x').ext.mcVersion
 evaluationDependsOn(':keystone-adapter-26x')
-// Embed the same Keystone libraries the Prism instance ships.
+evaluationDependsOn(':keystone-adapter-1211')
+evaluationDependsOn(':keystone-adapter-1201')
+// Minecraft versions -> Java they need. The loader picks the adapter matching the game, so every install ships all adapters.
+def targets = [(mcVersion): 25, '1.21.1': 21, '1.20.1': 17]
+def obfAdapters = [':keystone-adapter-1211', ':keystone-adapter-1201']
+// Embed the same Keystone libraries the Prism instance ships, plus the adapters for older versions.
 tasks.named('processResources') {
     dependsOn ':keystone-adapter-26x:prismStage'
+    obfAdapters.each { dependsOn "${it}:jar" }
     def stage = project(':keystone-adapter-26x').layout.buildDirectory.dir('prism-stage/libraries')
     inputs.dir(stage)
     from(stage) { into 'keystone-install/libraries' }
+    obfAdapters.each { a -> from(project(a).tasks.named('jar')) { into 'keystone-install/libraries' } }
     from(project(':examples:glowberries').tasks.named('jar')) { into 'keystone-install/example'; rename { 'glowberries.jar' } }
     def v = project.version.toString()
     doLast {
-        def names = stage.get().asFile.list().findAll { it.endsWith('.jar') }.sort()
+        def names = new File(destinationDir, 'keystone-install/libraries').list().findAll { it.endsWith('.jar') }.sort()
         new File(destinationDir, 'keystone-install/index.properties').text =
-                "version=${v}\nminecraft=${mcVersion}\nsupported=${mcVersion}\nlibraries=${names.join(',')}\n"
+                "version=${v}\nminecraft=${mcVersion}\nsupported=${targets.keySet().join(',')}\nlibraries=${names.join(',')}\n" +
+                targets.collect { k, j -> "java.${k}=${j}\n" }.join('')
     }
 }
 dependencies { implementation 'com.formdev:flatlaf:3.5.4' }

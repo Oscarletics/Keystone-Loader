@@ -1,6 +1,7 @@
 package main
 
 import (
+	"strings"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -10,7 +11,7 @@ import (
 func cli(args []string) int {
 	attachConsole()
 	env := SystemEnv()
-	target, dir := "official", ""
+	target, dir, mc := "official", "", ""
 	profile, ifMissing, example := true, false, false
 	for i := 0; i < len(args); i++ {
 		switch args[i] {
@@ -24,6 +25,13 @@ func cli(args []string) int {
 			}
 			i++
 			dir = args[i]
+		case "--minecraft", "--mc":
+			if i+1 >= len(args) {
+				fmt.Fprintln(os.Stderr, args[i]+" needs a version")
+				return 2
+			}
+			i++
+			mc = args[i]
 		case "--if-missing":
 			ifMissing = true
 		case "--no-profile":
@@ -45,7 +53,13 @@ func cli(args []string) int {
 		return 1
 	}
 	in.IncludeExample = example
-	fmt.Printf("Keystone installer %s (Minecraft %s)\n", in.Version, in.Minecraft)
+	if mc != "" {
+		if err := in.Select(mc); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return 2
+		}
+	}
+	fmt.Printf("Keystone installer %s for Minecraft %s (Java %d)\n", in.Version, in.Minecraft, in.Java())
 	or := func(def string) string {
 		if dir != "" {
 			return dir
@@ -72,7 +86,8 @@ func cli(args []string) int {
 
 func help(env Env) {
 	exe := filepath.Base(os.Args[0])
-	fmt.Printf("Usage: %s [--official | --prism | --prism-zip | --server] [--dir PATH] [--no-profile] [--example]\n"+
+	fmt.Printf("Usage: %s [--official | --prism | --prism-zip | --server] [--minecraft VERSION] [--dir PATH] [--no-profile] [--example]\n"+
+		"  --minecraft  Minecraft version: "+strings.Join(supported(), ", ")+" (default: the first)\n"+
 		"  --official   install into the Minecraft Launcher (default); --dir = .minecraft folder (default %s)\n"+
 		"  --prism      create a Prism Launcher instance; --dir = Prism data folder (default %s)\n"+
 		"  --prism-zip  write an importable Prism instance zip; --dir = zip file\n"+
@@ -80,4 +95,12 @@ func help(env Env) {
 		"  --no-profile don't add a profile to launcher_profiles.json\n"+
 		"  --example    also install the Glow Berries example mod\n"+
 		"Without options the installer window opens. Log: %s\n", exe, DefaultMinecraftDir(env), DefaultPrismDir(env), logPath())
+}
+
+func supported() []string {
+	in, err := NewInstaller(func(string) {})
+	if err != nil {
+		return nil
+	}
+	return in.Supported
 }

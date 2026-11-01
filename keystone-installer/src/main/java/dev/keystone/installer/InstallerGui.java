@@ -158,6 +158,7 @@ final class InstallerGui {
         top.add(new JLabel("Minecraft version"));
         top.add(version);
         version.setToolTipText("Minecraft versions this Keystone build supports");
+        version.addActionListener(e -> { info.select((String) version.getSelectedItem()); syncClient(); });
 
         JPanel center = new JPanel(new BorderLayout());
         center.setBorder(new EmptyBorder(0, 20, 0, 20));
@@ -257,16 +258,16 @@ final class InstallerGui {
     private void updateJava() {
         List<JavaFinder.Found> all = JavaFinder.find();
         JavaFinder.Found best = null;
-        for (JavaFinder.Found f : all) if (f.major >= 25) { best = f; break; }
+        for (JavaFinder.Found f : all) if (f.major >= info.java()) { best = f; break; }
         boolean officialClient = tabs.getSelectedIndex() == 0 && official.isSelected();
         if (best != null) {
             javaLabel.setText("✔ Java " + best.major + " found: " + best.home);
             javaLabel.setForeground(new Color(46, 160, 67));
         } else if (officialClient) {
-            javaLabel.setText("ℹ No Java 25 found. That's fine for the Minecraft Launcher, which brings its own Java.");
+            javaLabel.setText("ℹ No Java " + info.java() + " found. That's fine for the Minecraft Launcher, which brings its own Java.");
             javaLabel.setForeground(UIManager.getColor("Label.disabledForeground"));
         } else {
-            javaLabel.setText("<html>⚠ Java 25 not found. Minecraft " + info.minecraft + " needs Java 25: install it from adoptium.net"
+            javaLabel.setText("<html>⚠ Java " + info.java() + " not found. Minecraft " + info.minecraft + " needs Java " + info.java() + ": install it from adoptium.net"
                     + (tabs.getSelectedIndex() == 0 ? " (or let Prism download it)." : ".") + "</html>");
             javaLabel.setForeground(new Color(210, 140, 20));
         }
@@ -288,7 +289,7 @@ final class InstallerGui {
                         if (b == '\n') { publish(new String(line.toByteArray(), StandardCharsets.UTF_8)); line.reset(); } else line.write(b);
                     }
                 }, true, "UTF-8");
-                Installer i = new Installer(ps);
+                Installer i = new Installer(ps).select(info.minecraft);
                 if (isServer) { i.includeExample = serverExample.isSelected(); i.installServer(dir, false); doneFolder = dir; return "server"; }
                 i.includeExample = clientExample.isSelected();
                 if (official.isSelected()) { i.installOfficial(dir, profile.isSelected()); doneFolder = dir; return "official"; }
@@ -324,12 +325,12 @@ final class InstallerGui {
                 steps = "1. Open the Minecraft Launcher.\n2. Choose the \"Keystone " + mc + "\" installation and press Play.\n3. Put mods (.jar) in " + new File(dir, "mods")
                         + "\n4. Click \"Mods\" on the title screen to see what's loaded."; break;
             case "prism": doneTitle.setText("✔ Prism instance created");
-                steps = "1. Open Prism Launcher (or press F5 if it's already open).\n2. Launch the \"Keystone " + mc + "\" instance. Prism needs Java 25 for it.\n"
+                steps = "1. Open Prism Launcher (or press F5 if it's already open).\n2. Launch the \"Keystone " + mc + "\" instance. Prism needs Java " + info.java() + " for it.\n"
                         + "3. Put mods in the instance's mods folder (right-click > Folder).\n4. Click \"Mods\" on the title screen to see what's loaded."; break;
             case "zip": doneTitle.setText("✔ Instance zip saved");
                 steps = "1. In Prism Launcher, choose Add Instance > Import.\n2. Pick " + dir + "\n3. Launch the new \"Keystone " + mc + "\" instance."; break;
             default: doneTitle.setText("✔ Keystone server ready");
-                steps = "1. Start the server: " + new File(dir, "start.sh") + " (or start.bat on Windows). It needs Java 25.\n"
+                steps = "1. Start the server: " + new File(dir, "start.sh") + " (or start.bat on Windows). It needs Java " + info.java() + ".\n"
                         + "2. On first start, open eula.txt and set eula=true (https://aka.ms/MinecraftEULA), then start again.\n"
                         + "3. Put mods in " + new File(dir, "mods") + ". Players need Keystone with the same mods.";
         }

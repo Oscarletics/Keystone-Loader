@@ -1,6 +1,7 @@
 package main
 
 import (
+	"strconv"
 	"bytes"
 	"fmt"
 	"image/png"
@@ -92,7 +93,7 @@ func gui() error {
 			Composite{AssignTo: &u.form, StretchFactor: 1, Layout: VBox{MarginsZero: true}, Children: []Widget{
 				Composite{Layout: HBox{MarginsZero: true}, Children: []Widget{
 					Label{Text: "Minecraft version"},
-					ComboBox{AssignTo: &u.version, Model: u.in.Supported, CurrentIndex: 0, MinSize: Size{Width: 100}},
+					ComboBox{AssignTo: &u.version, Model: u.in.Supported, CurrentIndex: 0, MinSize: Size{Width: 100}, OnCurrentIndexChanged: u.versionChanged},
 					HSpacer{},
 				}},
 				TabWidget{AssignTo: &u.tabs, Pages: []TabPage{
@@ -223,7 +224,7 @@ func (u *ui) updateJava() {
 	}
 	var best *JavaFound
 	for i := range u.java {
-		if u.java[i].Major >= 25 {
+		if u.java[i].Major >= u.in.Java() {
 			best = &u.java[i]
 			break
 		}
@@ -232,11 +233,11 @@ func (u *ui) updateJava() {
 	case best != nil:
 		setText(u.javaLabel, okColor, fmt.Sprintf("Java %d found: %s", best.Major, best.Home))
 	case u.tabs.CurrentIndex() == 0 && u.official.Checked():
-		setText(u.javaLabel, noteColor, "No Java 25 found. That's fine for the Minecraft Launcher, which brings its own Java.")
+		setText(u.javaLabel, noteColor, "No Java "+strconv.Itoa(u.in.Java())+" found. That's fine for the Minecraft Launcher, which brings its own Java.")
 	case u.tabs.CurrentIndex() == 0:
-		setText(u.javaLabel, warnColor, "Warning: Java 25 not found. Minecraft " + u.in.Minecraft + " needs Java 25: install it from adoptium.net (or let Prism download it).")
+		setText(u.javaLabel, warnColor, "Warning: Java "+strconv.Itoa(u.in.Java())+" not found. Minecraft "+u.in.Minecraft+" needs Java "+strconv.Itoa(u.in.Java())+": install it from adoptium.net (or let Prism download it).")
 	default:
-		setText(u.javaLabel, warnColor, "Warning: Java 25 not found. Minecraft " + u.in.Minecraft + " needs Java 25 to run the server: install it from adoptium.net.")
+		setText(u.javaLabel, warnColor, "Warning: Java "+strconv.Itoa(u.in.Java())+" not found. Minecraft "+u.in.Minecraft+" needs Java "+strconv.Itoa(u.in.Java())+" to run the server: install it from adoptium.net.")
 	}
 }
 
@@ -339,14 +340,14 @@ func (u *ui) finished(target, folder string, err error) {
 			"\n4. Click \"Mods\" on the title screen to see what's loaded."
 	case "prism":
 		title = "Prism instance created"
-		steps = "1. Open Prism Launcher (or press F5 if it's already open).\n2. Launch the \"" + filepath.Base(folder) + "\" instance. Prism needs Java 25 for it.\n3. Put mods (.jar) in " +
+		steps = "1. Open Prism Launcher (or press F5 if it's already open).\n2. Launch the \"" + filepath.Base(folder) + "\" instance. Prism needs Java "+strconv.Itoa(u.in.Java())+" for it.\n3. Put mods (.jar) in " +
 			filepath.Join(folder, "minecraft", "mods")
 	case "zip":
 		title = "Prism instance zip saved"
-		steps = "1. In Prism Launcher: Add Instance > Import.\n2. Choose " + u.clientDir.Text() + "\n3. Launch the \"Keystone " + mc + "\" instance (needs Java 25)."
+		steps = "1. In Prism Launcher: Add Instance > Import.\n2. Choose " + u.clientDir.Text() + "\n3. Launch the \"Keystone " + mc + "\" instance (needs Java "+strconv.Itoa(u.in.Java())+")."
 	default:
 		title = "Server ready"
-		steps = "1. Open " + folder + "\n2. Run start.bat (Java 25 must be installed).\n3. Accept the EULA in eula.txt, then run start.bat again.\n4. Put mods (.jar) in " + filepath.Join(folder, "mods")
+		steps = "1. Open " + folder + "\n2. Run start.bat (Java "+strconv.Itoa(u.in.Java())+" must be installed).\n3. Accept the EULA in eula.txt, then run start.bat again.\n4. Put mods (.jar) in " + filepath.Join(folder, "mods")
 	}
 	u.doneFolder = folder
 	u.doneTitle.SetText(title)
@@ -367,3 +368,11 @@ func openFolder(dir string) {
 }
 
 var _ = unsafe.Pointer(nil)
+
+// versionChanged applies the chosen Minecraft version (paths, Java check).
+func (u *ui) versionChanged() {
+	if i := u.version.CurrentIndex(); i >= 0 && i < len(u.in.Supported) {
+		_ = u.in.Select(u.in.Supported[i])
+		u.targetChanged()
+	}
+}

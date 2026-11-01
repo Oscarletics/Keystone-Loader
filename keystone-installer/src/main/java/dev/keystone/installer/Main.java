@@ -13,6 +13,7 @@ public final class Main {
         if (!cli) { InstallerGui.open(); return; }
         Installer.Target target = Installer.Target.OFFICIAL;
         File dir = null;
+        String mc = null;
         boolean profile = true, ifMissing = false, example = false;
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
@@ -21,6 +22,7 @@ public final class Main {
                 case "--prism": target = Installer.Target.PRISM; break;
                 case "--prism-zip": target = Installer.Target.PRISM_ZIP; break;
                 case "--dir": dir = new File(args[++i]); break;
+                case "--minecraft": case "--mc": mc = args[++i]; break;
                 case "--server": target = Installer.Target.SERVER; break;
                 case "--if-missing": ifMissing = true; break;
                 case "--no-profile": profile = false; break;
@@ -31,7 +33,10 @@ public final class Main {
         }
         Installer in = new Installer(System.out);
         in.includeExample = example;
-        System.out.println("Keystone installer " + in.version + " (Minecraft " + in.minecraft + ")");
+        if (mc != null) {
+            try { in.select(mc); } catch (IllegalArgumentException e) { System.err.println(e.getMessage()); System.exit(2); }
+        }
+        System.out.println("Keystone installer " + in.version + " for Minecraft " + in.minecraft + " (Java " + in.java() + ")");
         try {
             switch (target) {
                 case OFFICIAL: in.installOfficial(dir != null ? dir : Installer.defaultMinecraftDir(), profile); break;
@@ -45,8 +50,13 @@ public final class Main {
         }
     }
 
+    private static String supported() {
+        try { return String.join(", ", new Installer(System.out).supported); } catch (java.io.IOException e) { return "?"; }
+    }
+
     private static void help() {
-        System.out.println("Usage: java -jar keystone-installer.jar [--cli] [--official | --prism | --prism-zip | --server] [--dir PATH] [--no-profile] [--example]\n"
+        System.out.println("Usage: java -jar keystone-installer.jar [--cli] [--official | --prism | --prism-zip | --server] [--minecraft VERSION] [--dir PATH] [--no-profile] [--example]\n"
+                + "  --minecraft  Minecraft version: " + supported() + " (default: the first)\n"
                 + "  --official   install into the Minecraft Launcher (default); --dir = .minecraft folder (default " + Installer.defaultMinecraftDir() + ")\n"
                 + "  --prism      create a Prism Launcher instance; --dir = Prism data folder (default " + Installer.defaultPrismDir() + ")\n"
                 + "  --prism-zip  write an importable Prism instance zip; --dir = zip file\n"

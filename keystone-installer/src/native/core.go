@@ -3,6 +3,7 @@
 package main
 
 import (
+	"strconv"
 	"archive/zip"
 	"bytes"
 	"crypto/sha1"
@@ -32,6 +33,8 @@ type Installer struct {
 	Version, Minecraft string
 	Libraries          []string
 	Supported          []string
+	// JavaFor maps a Minecraft version to the Java major version it needs.
+	JavaFor map[string]int
 	IncludeExample     bool
 	Log                func(string)
 	// MojangManifest is the version manifest URL (tests point it at a local server).
@@ -54,6 +57,14 @@ func NewInstaller(log func(string)) (*Installer, error) {
 	in := &Installer{Version: p["version"], Minecraft: p["minecraft"], Libraries: strings.Split(p["libraries"], ","), Log: log,
 		MojangManifest: "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json", now: time.Now}
 	in.Supported = []string{in.Minecraft}
+	in.JavaFor = map[string]int{}
+	for k, v := range p {
+		if mc, ok := strings.CutPrefix(k, "java."); ok {
+			if n, err := strconv.Atoi(v); err == nil {
+				in.JavaFor[mc] = n
+			}
+		}
+	}
 	if s := p["supported"]; s != "" {
 		in.Supported = strings.Split(s, ",")
 	}
@@ -81,8 +92,32 @@ func q(s string) string {
 	return `"` + strings.ReplaceAll(strings.ReplaceAll(s, `\`, `\\`), `"`, `\"`) + `"`
 }
 
+// Select chooses the Minecraft version to install for (one of Supported).
+func (in *Installer) Select(mc string) error {
+	for _, s := range in.Supported {
+		if s == mc {
+			in.Minecraft = mc
+			return nil
+		}
+	}
+	return fmt.Errorf("Keystone %s supports Minecraft %s, not %s", in.Version, strings.Join(in.Supported, ", "), mc)
+}
+
+// Java is the Java major version the selected Minecraft version needs.
+func (in *Installer) Java() int {
+	if n, ok := in.JavaFor[in.Minecraft]; ok {
+		return n
+	}
+	return 25
+}
+
+// jvmArgs: Java 25 (Minecraft 26.x) needs the native-access flags; Java 17/21 would refuse to start with them.
 func (in *Installer) jvmArgs() string {
-	return "-Dkeystone.gameVersion=" + in.Minecraft + " --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow"
+	a := "-Dkeystone.gameVersion=" + in.Minecraft
+	if in.Java() >= 25 {
+		a += " --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow"
+	}
+	return a
 }
 
 // VersionID is the official-launcher version id, e.g. keystone-0.1.0-26.3.
@@ -443,7 +478,7 @@ func (in *Installer) prismFiles(name string) (map[string][]byte, []string, error
 		"    {\"uid\": \"dev.keystone.loader\", \"version\": "+q(in.Version)+", \"cachedName\": \"Keystone Loader\", \"cachedVersion\": "+q(in.Version)+
 		", \"cachedRequires\": "+req+"}\n  ]\n}\n")
 	add("instance.cfg", "[General]\nConfigVersion=1.2\nInstanceType=OneSix\nname="+name+"\niconKey=default\nnotes=Keystone "+in.Version+
-		" for Minecraft "+in.Minecraft+". Needs Java 25.\nOverrideJavaArgs=true\nJvmArgs="+in.jvmArgs()+"\n")
+		" for Minecraft "+in.Minecraft+". Needs Java "+strconv.Itoa(in.Java())+".\nOverrideJavaArgs=true\nJvmArgs="+in.jvmArgs()+"\n")
 	return out, order, nil
 }
 

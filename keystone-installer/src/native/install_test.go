@@ -1,6 +1,7 @@
 package main
 
 import (
+	"strconv"
 	"archive/zip"
 	"bytes"
 	"crypto/sha1"
@@ -294,5 +295,36 @@ func TestWindowsPaths(t *testing.T) {
 	got := FindJava(e)
 	if len(got) != 2 || got[0].Major != 25 || got[1].Major != 8 {
 		t.Errorf("java: %+v", got)
+	}
+}
+
+// Every supported Minecraft version: the Prism zip matches the Java installer and uses that version's Java flags.
+func TestEveryVersionMatchesJava(t *testing.T) {
+	in := newIn(t, false)
+	if len(in.Supported) < 3 {
+		t.Fatalf("expected 26.x, 1.21.1 and 1.20.1, got %v", in.Supported)
+	}
+	for _, mc := range in.Supported {
+		t.Run(mc, func(t *testing.T) {
+			d := t.TempDir()
+			runJava(t, "--prism-zip", "--minecraft", mc, "--dir", filepath.Join(d, "j.zip"))
+			g := newIn(t, false)
+			if err := g.Select(mc); err != nil {
+				t.Fatal(err)
+			}
+			if err := g.ExportPrismZip(filepath.Join(d, "g.zip")); err != nil {
+				t.Fatal(err)
+			}
+			z := zipTree(t, filepath.Join(d, "g.zip"))
+			same(t, zipTree(t, filepath.Join(d, "j.zip")), z)
+			cfg := z["instance.cfg"]
+			native := strings.Contains(cfg, "--enable-native-access")
+			if want := g.Java() >= 25; native != want || !strings.Contains(cfg, "Needs Java "+strconv.Itoa(g.Java())) {
+				t.Errorf("instance.cfg for %s (Java %d):\n%s", mc, g.Java(), cfg)
+			}
+		})
+	}
+	if err := in.Select("1.8.9"); err == nil {
+		t.Error("Select accepted an unsupported version")
 	}
 }

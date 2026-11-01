@@ -13,7 +13,10 @@ public final class Installer {
     /** Install targets. */
     public enum Target { OFFICIAL, PRISM, PRISM_ZIP, SERVER }
 
-    public final String version, minecraft;
+    public final String version;
+    /** The Minecraft version to install for (one of {@link #supported}); see {@link #select}. */
+    public String minecraft;
+    private final Properties index;
     private final List<String> libraries;
     private final PrintStream log;
     /** Also put the Glow Berries example mod into mods/. */
@@ -30,7 +33,22 @@ public final class Installer {
         libraries = Arrays.asList(p.getProperty("libraries").split(","));
         supported = Arrays.asList(p.getProperty("supported", minecraft).split(","));
         this.log = log;
+        index = p;
     }
+
+    /**
+     * Chooses the Minecraft version to install for.
+     * @param mc one of {@link #supported}
+     * @return this
+     */
+    public Installer select(String mc) {
+        if (!supported.contains(mc)) throw new IllegalArgumentException("Keystone " + version + " supports Minecraft " + String.join(", ", supported) + ", not " + mc);
+        minecraft = mc;
+        return this;
+    }
+
+    /** @return the Java major version the selected Minecraft version needs */
+    public int java() { return Integer.parseInt(index.getProperty("java." + minecraft, "25")); }
 
     private static InputStream res(String name) throws IOException {
         InputStream in = Installer.class.getResourceAsStream("/keystone-install/" + name);
@@ -77,7 +95,8 @@ public final class Installer {
 
     private static String q(String s) { return "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"") + "\""; }
 
-    private String jvmArgs() { return "-Dkeystone.gameVersion=" + minecraft + " --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow"; }
+    /** Java 25 (Minecraft 26.x) needs the native-access flags; Java 17/21 would refuse to start with them. */
+    private String jvmArgs() { return "-Dkeystone.gameVersion=" + minecraft + (java() >= 25 ? " --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow" : ""); }
 
     /** @return the official-launcher version id, e.g. keystone-0.1.0-26.3 */
     public String versionId() { return "keystone-" + version + "-" + minecraft; }
@@ -266,7 +285,7 @@ public final class Installer {
                 + "    {\"uid\": \"dev.keystone.loader\", \"version\": " + q(version) + ", \"cachedName\": \"Keystone Loader\", \"cachedVersion\": " + q(version)
                 + ", \"cachedRequires\": " + req + "}\n  ]\n}\n"));
         out.put("instance.cfg", utf8("[General]\nConfigVersion=1.2\nInstanceType=OneSix\nname=" + name + "\niconKey=default\nnotes=Keystone " + version
-                + " for Minecraft " + minecraft + ". Needs Java 25.\nOverrideJavaArgs=true\nJvmArgs=" + jvmArgs() + "\n"));
+                + " for Minecraft " + minecraft + ". Needs Java " + java() + ".\nOverrideJavaArgs=true\nJvmArgs=" + jvmArgs() + "\n"));
         return out;
     }
 
