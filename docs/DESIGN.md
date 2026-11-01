@@ -28,12 +28,12 @@ Why not a custom language or IR?
 The Forge converter (see COMPAT.md) rewrites bytecode into calls on a compatibility layer built on this same API.
 
 ## Loader core
-- **Bootstrap:** a launcher profile starts `KnotLike` main. It builds a layered classloader (game, loader, per-mod), reads manifests, resolves dependencies with semantic versioning, and selects a version adapter.
-- **Mappings:** the vanilla jar is remapped locally at install time. We use Mojang's official mappings (1.14.4+) and community or MCP-derived mappings for 1.12.2–1.14.3. Mojang names are used at runtime where possible; production runs intermediary-style stable names so that names do not change between versions.
+- **Bootstrap:** a launcher profile starts `keystone.loader.launch.KeystoneLauncher` (the "Keystone Launch" bootstrap; `KeystoneServerLauncher` for dedicated servers). It builds a layered classloader (game, loader, per-mod), reads manifests, resolves dependencies with semantic versioning, and selects a version adapter.
+- **Mappings:** Mojang published official obfuscation maps for 1.14.4 (19w36a) through 1.21.11; from **26.1 the game ships unobfuscated**, so no mappings are needed there. For 1.14.4–1.21.11 the vanilla jar is remapped to Mojang names locally at install time. For 1.12.2–1.14.3 we use community/MCP-derived mappings (licence checked per source). API mods never see these names, since only adapters and direct-access modules do.
 - **Transformation:** we embed SpongePowered Mixin (MIT licence), plus a small ASM transformer API for loader-internal hooks. The game is not patched at the source level (unlike Forge); everything is done with runtime injection.
 - **Adapters:** one module per game version, for example `adapter-1.21.1`. Each adapter implements every API service interface with Mixins and glue code. Adapters are bundled in the loader, not in mods. A mod checks `api >= X`, and the adapter declares which API version and which optional features it supports.
 - **Feature flags:** some features don't exist on old versions (for example data components, or the 1.13 "flattening" block states). The API exposes `Features.has(...)`, and adapters degrade gracefully, e.g. by mapping item components onto NBT on versions before 1.20.5.
-- **Java versions:** 1.12.2 runs on Java 8, 1.17 on Java 16, 1.18–1.20.4 on Java 17 and 1.20.5+ on Java 21. Mod jars therefore compile to a **Java 8 bytecode target** (via the dev kit, with a lint for newer JDK APIs), and the API avoids newer JDK types.
+- **Java versions (verified, minecraft.wiki):** 1.12–1.16.5 need Java 8; 1.17–1.17.1 Java 16; 1.18–1.20.4 Java 17; 1.20.5–1.21.11 Java 21; 26.1+ Java 25. Mod jars therefore compile to a **Java 8 bytecode target** (`--release 8`, which also blocks newer JDK APIs), and the API uses only Java 8 types.
 - **Rendering:** versions up to 1.12.2 use LWJGL2 and fixed-function OpenGL; 1.13+ use LWJGL3; 1.17+ use core-profile shaders. The rendering API is high-level (models, render layers, simple immediate drawing) with a version-specific escape hatch.
 
 ## Player experience
@@ -49,4 +49,4 @@ The Forge converter (see COMPAT.md) rewrites bytecode into calls on a compatibil
 - Hot reload of Python mods and resources in development.
 
 ## Python runtime
-See API.md §Python. The proposal is **GraalPy** (Python 3.11-compatible, actively maintained, Java interop). It is downloaded as an optional runtime component so that Java-only installs stay small.
+See API.md §Python. The proposal is **GraalPy** (Python 3.13-compliant as of GraalPy 25.3/25.4, UPL licence for the Community build, polyglot Java embedding). Embedding needs a modern JDK (17+), so **Python mods are only available on game versions that run on Java 17+ (1.18+)**, unless the player runs an old version on a newer JVM. It is downloaded as an optional runtime component so that Java-only installs stay small.

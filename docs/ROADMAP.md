@@ -7,7 +7,7 @@
 | **3 — Second adapter: 1.20.1** | `adapter-1.20.1`, `runMatrix`, feature flags | **The same jar runs on 1.20.1 and 1.21.1** in CI |
 | **4 — Python** | GraalPy runtime component, bindings generator, type stubs, hot reload | Python sample mod at parity with the Java sample; performance numbers published |
 | **5 — Forge/NeoForge converter** | Remapper, compatibility layer for Forge 1.20.1 / NeoForge 1.21.1, cache, reports | Top-N simple content mods converted and passing smoke tests |
-| **6 — Older versions & Fabric** | Adapters for 1.19.x, 1.18.2, 1.16.5, 1.12.2 (LWJGL2, pre-flattening), Fabric shim | API mods run on 1.12.2–1.21.x; Fabric sample mods load |
+| **6 — Older versions & Fabric** | Adapters for 1.19.x, 1.18.2, 1.16.5, 1.12.2 (LWJGL2, pre-flattening) and the new 26.x line (Java 25, unobfuscated), Fabric shim | API mods run on 1.12.2–1.21.x; Fabric sample mods load |
 | ongoing | Fill out the API (gui, rendering, networking, worldgen, data, sounds, particles, entities) | Coverage tracker: "can a mod author do X?" |
 
 ## Risks
@@ -32,8 +32,8 @@
 
 ## Licensing and EULA notes
 - **Never distribute Minecraft code or remapped Minecraft jars.** The installer downloads the vanilla jar from Mojang and remaps it on the user's machine.
-- **Mojang's official mappings** are provided under a licence that permits use for development but has restrictions on redistribution, so we use them locally (as Fabric Loom and NeoForge do) and don't ship them.
+- **Mojang's official mappings** licence (header of every map file): "You may copy and use the mappings for development purposes, but you may not redistribute the mappings complete and unmodified", and use of Minecraft source is governed by the EULA. We download and apply them locally (as Loom and NeoForge do) and never ship them. 26.1+ needs no mappings because it is unobfuscated.
 - Follow the Minecraft EULA and the usage guidelines for mods (no claim of affiliation with Mojang/Microsoft; don't sell game content).
-- Dependencies: SpongePowered Mixin (MIT), ASM (BSD), GraalPy (UPL/GPL-ce options; check before bundling).
+- Dependencies: SpongePowered Mixin (MIT), ASM (BSD), GraalPy Community (UPL).
 - Do not copy Forge (LGPL) or NeoForge (LGPL) source into the compatibility layer without honouring the LGPL, or reimplement the API clean-room. Fabric is Apache 2.0. Sinytra Connector is MIT; check before reusing code.
 - **Proposed project licence:** LGPL-3.0 or MIT for the loader; mods choose their own.

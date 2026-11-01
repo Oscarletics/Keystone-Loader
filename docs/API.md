@@ -69,14 +69,16 @@ Python mods call the same Java API through generated, Pythonic bindings (snake_c
 ## Python runtime: GraalPy vs Jython
 | | GraalPy | Jython |
 |---|---|---|
-| Python version | 3.x (3.11-era) | **2.7 only** (Jython 3 not released) |
-| Speed | JIT on GraalVM; interpreter-only on a stock JVM, which is slow to warm up | moderate |
+| Python version | 3.13 (GraalPy 25.3+) | **2.7 only** (no Jython 3 release) |
+| Speed | ~4x faster than CPython with the Graal JIT; ~4x *slower* than CPython without it (stock OpenJDK) | moderate |
 | Java interop | good (polyglot API) | excellent |
-| Size | large (tens of MB) | ~ 40 MB |
+| Size | large (~100 MB standalone; embedding artifacts are tens of MB) | ~40 MB standalone jar |
 | Native C extensions | partial | none |
-| Maintenance | active (Oracle) | slow |
+| JVM needed | 17+ for embedding | 8+ |
+| Licence | UPL (Community) / GFTC (Oracle build) | PSF |
+| Maintenance | active (Oracle, releases every quarter) | minimal |
 
-**Choice: GraalPy.** Python 2.7 is a dealbreaker. Tradeoffs:
+**Choice: GraalPy Community (UPL).** Python 2.7 is a dealbreaker. Consequence: Python mods need a Java 17+ game (1.18+); see the open question in ROADMAP.md. Tradeoffs:
 - Python is much slower than Java, especially on a stock JVM without the Graal JIT. Python is fine for event handlers, commands, items, recipes and GUI logic, but per-tick work on many entities and rendering code should be written in Java.
 - We provide `@hot` warnings and a profiler overlay in development builds.
 - Startup costs about 1–3 seconds for the first Python context; one shared context is used for all Python mods.

@@ -22,7 +22,7 @@ Mods may use Minecraft classes and Mixins in `direct` modules, declared per vers
 **Converted mods stay tied to their original game version.** They call Minecraft internals directly, so a 1.20.1 Forge mod only runs on Keystone for 1.20.1.
 
 **Honest difficulty assessment**
-- Precedent: **Sinytra Connector** runs Fabric mods on (Neo)Forge, the easier direction, and took years of work to cover popular mods. Forge → anything is harder because Forge mods depend on a heavily patched game.
+- Precedent: **Sinytra Connector** (MIT, started May 2023) runs Fabric mods on NeoForge, the easier direction. After 3+ years it still uses a separate Forgified Fabric API port, and its automated checker reports ~349/400 popular Fabric mods compatible on 26.2 (Oct 2026), with in-game issues still possible. Its 1.20.1 line is now end-of-life. Forge → anything is harder because Forge mods depend on a heavily patched game.
 - Big mods (Create, Mekanism, etc.) depend on deep Forge internals and rendering hooks. Expect them to fail or need per-mod fixes for a long time.
 - Coremods and ASM transformers in old Forge (1.12.2) are mostly not convertible.
 - Each Forge version has a different API, so the layer is per Forge version: we start with 1.20.1 Forge and 1.21.1 NeoForge.
