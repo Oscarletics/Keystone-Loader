@@ -87,3 +87,53 @@ tasks.named('test') {
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
     systemProperty 'keystone.gameJar', new File(mcDir, 'game.jar').absolutePath
 }
+
+// Builds an importable Prism Launcher instance: build/distributions/Keystone-<mc>-prism.zip
+// (Prism: Add Instance > Import > choose the zip). Keystone jars ship as local libraries of a
+// "dev.keystone.loader" component that replaces the main class with KeystoneLauncher.
+def prismStage = tasks.register('prismStage') {
+    dependsOn tasks.named('jar'), ':keystone-loader:jar', ':examples:glowberries:jar'
+    def ver = rootProject.version.toString()
+    def loaderRt = project(':keystone-loader').configurations.runtimeClasspath
+    def libJars = { (loaderRt.files.findAll { !it.name.startsWith("gson") && !it.name.startsWith("error_prone") } + project(':keystone-loader').tasks.jar.archiveFile.get().asFile
+            + tasks.jar.archiveFile.get().asFile) }
+    def stage = layout.buildDirectory.dir('prism-stage').get().asFile
+    outputs.dir(stage)
+    outputs.upToDateWhen { false }
+    doLast {
+        project.delete(stage)
+        def libs = libJars().collect { f ->
+            // Prism local libraries: libraries/<artifact>-<version>.jar, referenced as group:artifact:version.
+            def m = (f.name =~ /^(.+?)-(\d+\.[\w.\-]*)\.jar$/)
+            def (art, v) = m ? [m[0][1], m[0][2]] : [f.name - '.jar', ver]
+            project.copy { from f; into new File(stage, 'libraries'); rename { "${art}-${v}.jar" } }
+            [name: "dev.keystone.local:${art}:${v}", 'MMC-hint': 'local']
+        }
+        def patch = [formatVersion: 1, uid: 'dev.keystone.loader', name: 'Keystone Loader', version: ver,
+                     requires: [[uid: 'net.minecraft', equals: mcVersion]],
+                     mainClass: 'dev.keystone.loader.launch.KeystoneLauncher', libraries: libs]
+        new File(stage, 'patches').mkdirs()
+        new File(stage, 'patches/dev.keystone.loader.json').text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(patch))
+        new File(stage, 'mmc-pack.json').text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([formatVersion: 1, components: [
+                [uid: 'net.minecraft', version: mcVersion, important: true],
+                [uid: 'dev.keystone.loader', version: ver, cachedName: 'Keystone Loader', cachedVersion: ver,
+                 cachedRequires: [[uid: 'net.minecraft', equals: mcVersion]]]]]))
+        new File(stage, 'instance.cfg').text = """[General]
+ConfigVersion=1.2
+InstanceType=OneSix
+name=Keystone ${mcVersion}
+iconKey=default
+notes=Keystone ${ver} test instance with the Glow Berries example mod. Needs Java 25.
+OverrideJavaArgs=true
+JvmArgs=-Dkeystone.gameVersion=${mcVersion}
+"""
+        project.copy { from project(':examples:glowberries').tasks.jar; into new File(stage, 'minecraft/mods') }
+    }
+}
+tasks.register('prismInstance', Zip) {
+    group = 'keystone'
+    description = "Packages a Prism Launcher instance for Minecraft ${mcVersion} with Keystone and the example mod"
+    archiveFileName = "Keystone-${mcVersion}-prism.zip"
+    destinationDirectory = layout.buildDirectory.dir('distributions')
+    from(prismStage)
+}

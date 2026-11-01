@@ -32,8 +32,10 @@ public final class KeystoneLauncher {
      * @throws Throwable anything the game throws
      */
     public static void main(String[] args) throws Throwable {
-        String cp = required("keystone.gameClasspath");
-        String mainClass = required("keystone.mainClass");
+        // Launchers such as Prism put the game on the JVM classpath and run us as the main class:
+        // reuse that classpath (Keystone/ASM packages stay parent-first) and default to the client main.
+        String cp = System.getProperty("keystone.gameClasspath", System.getProperty("java.class.path"));
+        String mainClass = System.getProperty("keystone.mainClass", "net.minecraft.client.main.Main");
         String gameVersion = required("keystone.gameVersion");
         File modsDir = new File(System.getProperty("keystone.modsDir", "mods"));
 

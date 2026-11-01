@@ -117,6 +117,7 @@ public final class Hooks {
     public static void onServerTick(MinecraftServer server) {
         if (!started) {
             started = true;
+            Runtime26.bindTabs(); // integrated (client) servers skip DedicatedServer.initServer
             EVENTS.post(LifecycleEvents.SERVER_STARTED, new LifecycleEvents.ServerStarted() {});
             KeystoneLoader.log("Server started on tick " + server.getTickCount() + " with " + KeystoneLoader.mods().size() + " Keystone mod(s)");
             if (Boolean.getBoolean("keystone.stopAfterStart")) {

@@ -95,3 +95,18 @@ headless 26.3 server, Java 25. The player-side checks use an offline in-process 
 
 Known limits: vanilla clients cannot join a server with Keystone content (no registry sync / client side yet);
 no textures, models, lang or loot tables are generated (the lamp drops nothing; the pie shows a missing texture).
+
+## Client bootstrap plan (started)
+
+Done: `KeystoneLauncher` falls back to `java.class.path` and `net.minecraft.client.main.Main` when launched by
+Prism; the Prism instance zip (`prismInstance` task) wires that up; registry/commands/break hooks are common code so they
+also apply to the integrated server; creative tabs bind on the first server tick.
+
+Next:
+1. Launch in Prism with a real account and capture `latest.log` (Oscar). Fix whatever the client classloader trips on
+   (LWJGL natives / Prism's `EntryPoint` → our main, Log4j config).
+2. `ClientModInitializer`: inject at `Minecraft.<init>` end; `Context.side()` must report CLIENT.
+3. Resources: register a Keystone resource pack source so mod jars' `assets/` and `data/` load (models, textures,
+   lang, loot tables, recipes); the Glow Lamp needs a loot table to drop itself.
+4. Dedicated server + modded client: handshake listing Keystone content; refuse vanilla clients with a clear message.
+5. Replace hand-written ASM with Mixin once hook count grows.

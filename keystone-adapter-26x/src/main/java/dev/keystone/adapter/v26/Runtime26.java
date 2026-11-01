@@ -137,7 +137,10 @@ public final class Runtime26 implements KeystoneRuntime {
     }
 
     /** Tab holders are only bound after the freeze, so this runs later (at server init). */
-    static void bindTabs() {
+    private static boolean tabsBound;
+    static synchronized void bindTabs() {
+        if (tabsBound) return;
+        tabsBound = true;
         for (Map.Entry<String, List<net.minecraft.world.item.Item>> e : TAB_ADDITIONS.entrySet()) addToTab(e.getKey(), e.getValue());
     }
 

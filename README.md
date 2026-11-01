@@ -65,3 +65,7 @@ See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Licence
 Keystone is licensed under the **GNU Lesser General Public License v3.0** ([LICENSE](LICENSE); the GPL-3.0 text it builds on is in [COPYING](COPYING)). Mods that only use the Keystone API can use any licence they like; changes to Keystone itself must be shared under the LGPL.
+
+## Trying it
+
+See [docs/TESTING.md](docs/TESTING.md): build `./gradlew :keystone-adapter-26x:prismInstance` and import the zip into Prism Launcher.

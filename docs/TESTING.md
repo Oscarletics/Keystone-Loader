@@ -1,0 +1,46 @@
+# Testing Keystone
+
+## In Prism Launcher (primary)
+
+1. Build the instance zip (needs JDK 17+ to run Gradle; Java 25 toolchain for the adapter):
+   `./gradlew :keystone-adapter-26x:prismInstance`
+   → `keystone-adapter-26x/build/distributions/Keystone-26.3-prism.zip`
+2. In Prism: **Add Instance → Import → Browse**, pick the zip, OK. It appears as **Keystone 26.3**.
+3. **Java 25 is required** for Minecraft 26.x. Prism normally picks/downloads the right Java from Mojang's metadata;
+   if it doesn't: *Edit → Settings → Java*, tick *Java installation*, choose a Java 25 runtime (Prism can auto-download one).
+4. Launch and sign in as normal. Prism downloads Minecraft 26.3 and LWJGL; the Keystone component swaps the main class
+   for `dev.keystone.loader.launch.KeystoneLauncher`, which loads the game through Keystone.
+5. Check *Edit → Version*: you should see **Minecraft 26.3** and **Keystone Loader 0.1.0-SNAPSHOT**.
+   *Edit → Mods* (or the `minecraft/mods` folder) holds `glowberries-*.jar`.
+
+### What's inside the zip
+| Path | Purpose |
+|---|---|
+| `instance.cfg` | Instance name, notes, `-Dkeystone.gameVersion=26.3` JVM arg |
+| `mmc-pack.json` | Components: `net.minecraft` 26.3 + `dev.keystone.loader` |
+| `patches/dev.keystone.loader.json` | Keystone component: `mainClass` override + local libraries |
+| `libraries/` | Keystone loader, API, manifest, 26.x adapter, ASM 9.8 (`MMC-hint: local`) |
+| `minecraft/mods/` | Glow Berries example mod |
+
+### What to try (single player)
+- Log shows `[Keystone] Bound into vanilla registries: items [glowberries:glow_lamp, glowberries:glow_pie] …`
+- `/glow` gives a Glow Pie; `/give @s glowberries:glow_pie 3`; `/setblock ~ ~ ~ glowberries:glow_lamp` (light 15).
+- Breaking a sweet berry bush prints **Berries!** in chat (toggle in `minecraft/config/glowberries.toml`).
+- Glow Pie in the Food & Drinks creative tab, Glow Lamp in Building Blocks.
+
+### Known limits (client)
+The client path is **not yet verified in a real Prism launch** (only the server path is proven, see below, and a
+Prism-style classpath launch of the packaged jars against the server). Expect missing textures/models/names
+(no resource generation yet), and joining a *vanilla* server is unaffected. See `docs/VERSIONS_26X.md` → client plan.
+Please send `logs/latest.log` from the instance if launch fails.
+
+## Official launcher (secondary)
+Not packaged yet. Manual route: copy the 26.3 version JSON into `versions/keystone-26.3/`, set `mainClass` to
+`dev.keystone.loader.launch.KeystoneLauncher`, add the Keystone jars as libraries, add `-Dkeystone.gameVersion=26.3`.
+
+## Headless server smoke test (CI-friendly)
+`./gradlew :keystone-adapter-26x:runServer -Pkeystone.acceptEula=true -Pkeystone.smokeTest=true`
+(passing `acceptEula` means you accept https://aka.ms/MinecraftEULA). Look for `SMOKE result: ALL PASSED`.
+
+## Unit tests
+`./gradlew build` runs API, manifest, checker, loader (config files) and adapter (bytecode hooks against the real jar) tests.
