@@ -9,7 +9,7 @@ class ManifestTest {
     static final String GOOD = """
         { "schema": 1, "id": "glowberries", "version": "1.0.0", "name": "Glow Berries",
           "api": ">=1.0 <2.0", "modules": ["core","items","blocks","events","commands"],
-          "entrypoints": { "main": "com.example.GlowBerries", "python": "glowberries:GlowBerries" },
+          "entrypoints": { "main": "com.example.GlowBerries", "client": "py:glowberries.client:init" },
           "depends": { "otherlib": ">=2.0" },
           "direct": [ { "versions": "1.21.1", "entry": "com.example.direct.v1211.Hooks", "required": false } ] }
         """;

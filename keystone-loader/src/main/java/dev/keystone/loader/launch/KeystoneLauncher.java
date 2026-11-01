@@ -47,6 +47,7 @@ public final class KeystoneLauncher {
             if (p.isEmpty()) continue;
             File f = new File(p);
             // Version adapters declare the game versions they support; only the matching one is used.
+            if (isPythonBridge(f)) { dev.keystone.loader.python.PythonSupport.setBridgeJar(f); hidden.add(f.toURI().toURL()); continue; }
             String supports = adapterVersions(f);
             if (supports != null) {
                 adapters.add(f.getName() + " (" + supports + ")");
@@ -92,6 +93,14 @@ public final class KeystoneLauncher {
         dev.keystone.loader.mixin.MixinSupport.init(loader, gameVersion, client, mods.mods());
         Method main = Class.forName(mainClass, true, loader).getMethod("main", String[].class);
         main.invoke(null, (Object) args);
+    }
+
+    static boolean isPythonBridge(File f) {
+        if (!f.isFile() || !f.getName().endsWith(".jar")) return false;
+        try (java.util.jar.JarFile j = new java.util.jar.JarFile(f)) {
+            java.util.jar.Manifest m = j.getManifest();
+            return m != null && "true".equals(m.getMainAttributes().getValue(dev.keystone.loader.python.PythonSupport.BRIDGE_ATTRIBUTE));
+        } catch (java.io.IOException e) { return false; }
     }
 
     /** @return the {@code Keystone-Adapter-For} manifest attribute of an adapter jar, else null */

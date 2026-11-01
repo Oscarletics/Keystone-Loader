@@ -1,2 +1,2 @@
 rootProject.name = 'keystone'
-include 'keystone-api', 'keystone-manifest', 'keystone-loader', 'keystone-checker', 'keystone-adapter-26x', 'keystone-adapter-1211', 'keystone-adapter-1201', 'examples:glowberries', 'keystone-gradle', 'keystone-installer'
+include 'keystone-api', 'keystone-manifest', 'keystone-loader', 'keystone-checker', 'keystone-adapter-26x', 'keystone-adapter-1211', 'keystone-adapter-1201', 'keystone-python', 'examples:glowberries', 'examples:pythonberries', 'keystone-gradle', 'keystone-installer'

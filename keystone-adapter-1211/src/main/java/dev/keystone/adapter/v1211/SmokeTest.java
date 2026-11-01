@@ -81,6 +81,39 @@ final class SmokeTest {
         } catch (ReflectiveOperationException e) { check("Mixin counter readable: " + e, false); }
         var stack = new Wrappers.StackW(new ItemStack(pieItem, 5));
         check("ItemStack wrapper: " + stack + " item.id=" + stack.item().id() + " maxStack=" + stack.item().maxStackSize(), stack.count() == 5 && stack.item().id().toString().equals("glowberries:glow_pie"));
+        if (hasMod("pythonberries")) pythonChecks(server, level, fake, asPlayer);
+    }
+
+    /** Checks for the pure-Python example mod (same jar on every version). */
+    private static void pythonChecks(MinecraftServer server, ServerLevel level, ServerPlayer fake, CommandSourceStack asPlayer) {
+        check("Python runtime started for pythonberries (" + dev.keystone.loader.python.PythonSupport.startupMillis() + " ms to start GraalPy)", dev.keystone.loader.python.PythonSupport.startupMillis() >= 0);
+        var ksPie = dev.keystone.api.registry.Registries.items().get(dev.keystone.api.Identifier.parse("pythonberries:python_pie"));
+        check("Python-registered item pythonberries:python_pie (Keystone registry): " + ksPie.map(i -> i.id().toString()).orElse("missing"), ksPie.isPresent());
+        var ksLamp = dev.keystone.api.registry.Registries.blocks().get(dev.keystone.api.Identifier.parse("pythonberries:snake_lamp"));
+        check("Python-registered block pythonberries:snake_lamp light=" + ksLamp.map(b -> b.definition().light()).orElse(-1), ksLamp.isPresent() && ksLamp.get().definition().light() == 12);
+        var pyPie = BuiltInRegistries.ITEM.get(ResourceLocation.parse("pythonberries:python_pie"));
+        var pyLamp = BuiltInRegistries.BLOCK.get(ResourceLocation.parse("pythonberries:snake_lamp"));
+        check("vanilla registry has pythonberries:python_pie = " + pyPie + " and snake_lamp = " + pyLamp, pyPie != net.minecraft.world.item.Items.AIR && pyLamp != Blocks.AIR);
+        BlockPos at = new BlockPos(0, 202, 0);
+        cmd(server, server.createCommandSourceStack(), "setblock 0 202 0 pythonberries:snake_lamp");
+        check("setblock placed snake_lamp: " + level.getBlockState(at) + " light=" + level.getBlockState(at).getLightEmission(), level.getBlockState(at).is(pyLamp) && level.getBlockState(at).getLightEmission() == 12);
+        int before = fake.getInventory().countItem(pyPie);
+        cmd(server, asPlayer, "pyberries");
+        check("Python command /pyberries gave 2 Python Pies: " + before + " -> " + fake.getInventory().countItem(pyPie), fake.getInventory().countItem(pyPie) == before + 2);
+        cmd(server, server.createCommandSourceStack(), "pyberries");
+        BlockPos bush = new BlockPos(4, 200, 0);
+        level.setBlock(bush.below(), Blocks.GRASS_BLOCK.defaultBlockState(), 3);
+        level.setBlock(bush, Blocks.SWEET_BERRY_BUSH.defaultBlockState(), 3);
+        before = fake.getInventory().countItem(pyPie);
+        fake.gameMode.destroyBlock(bush);
+        check("Python @mod.on(BLOCK_BREAK) handler gave a bonus pie for the berry bush: " + before + " -> " + fake.getInventory().countItem(pyPie), fake.getInventory().countItem(pyPie) == before + 1);
+        check("pack keystone/pythonberries enabled", server.getPackRepository().getSelectedIds().contains("keystone/pythonberries"));
+        cmd(server, asPlayer, "give @s pythonberries:snake_lamp 1");
+        check("vanilla /give of the Python mod's block item works", fake.getInventory().countItem(pyLamp.asItem()) == 1);
+    }
+
+    private static boolean hasMod(String id) {
+        return KeystoneLoader.mods().stream().anyMatch(c -> c.manifest().id().equals(id));
     }
 
     private static void cmd(MinecraftServer server, CommandSourceStack src, String c) {

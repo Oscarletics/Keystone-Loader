@@ -43,6 +43,13 @@ public final class JarChecker {
                     manifest = res.manifest();
                 }
             }
+            if (manifest != null) for (Map.Entry<String, String> ep : manifest.entrypoints().entrySet()) {
+                String v = ep.getValue();
+                if (!v.startsWith("py:") || v.indexOf(':', 3) < 0) continue;
+                String mod = "python/" + v.substring(3, v.indexOf(':', 3)).replace('.', '/');
+                if (zip.getEntry(mod + ".py") == null && zip.getEntry(mod + "/__init__.py") == null)
+                    out.add(new Problem(Problem.Severity.ERROR, "entrypoints." + ep.getKey(), "Python module for '" + v + "' not found: expected " + mod + ".py in the jar"));
+            }
             List<String> directPkgs = new ArrayList<String>();
             if (manifest != null) for (DirectModule d : manifest.direct()) if (d.entry() != null) {
                 int dot = d.entry().lastIndexOf('.');

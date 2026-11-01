@@ -21,8 +21,7 @@
   ],
   "entrypoints": {
     "main": "com.example.glowberries.GlowBerries",
-    "client": "com.example.glowberries.GlowBerriesClient",
-    "python": "glowberries:GlowBerriesPy"
+    "client": "com.example.glowberries.GlowBerriesClient"
   },
   "side": "both",
   "icon": "assets/glowberries/icon.png",

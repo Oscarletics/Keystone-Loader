@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "pythonberries:block/snake_lamp"
+    }
+  }
+}

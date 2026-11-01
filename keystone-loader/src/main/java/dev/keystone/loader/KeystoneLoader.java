@@ -50,8 +50,13 @@ public final class KeystoneLoader {
         for (ModDiscovery.Candidate c : mods()) {
             ModManifest m = c.manifest();
             String entry = m.entrypoints().get("main");
-            if (entry == null) { if (m.entrypoints().containsKey("python")) log(m.id() + ": Python entrypoints need the phase-4 runtime; skipped."); continue; }
+            if (entry == null) continue;
             try {
+                if (dev.keystone.loader.python.PythonSupport.isPython(entry)) {
+                    runPython(c, entry, contexts.apply(m));
+                    log("Initialized " + m.name() + " (" + m.id() + " " + m.version() + ", Python)");
+                    continue;
+                }
                 Object o = Class.forName(entry, true, gameLoader).getDeclaredConstructor().newInstance();
                 if (!(o instanceof ModInitializer)) throw new IllegalStateException(entry + " does not implement ModInitializer");
                 ((ModInitializer) o).init(contexts.apply(m));
@@ -60,6 +65,12 @@ public final class KeystoneLoader {
                 fail(m, "initialize", t);
             }
         }
+    }
+
+    private static void runPython(ModDiscovery.Candidate c, String entry, ModContext ctx) throws Exception {
+        long t0 = System.nanoTime();
+        dev.keystone.loader.python.PythonSupport.host(gameLoader).run(c.manifest().id(), c.jar(), entry.substring(3), ctx);
+        log(c.manifest().id() + ": " + entry + " ran in " + (System.nanoTime() - t0) / 1000000 + " ms");
     }
 
     private static boolean clientInitialized;
@@ -77,6 +88,11 @@ public final class KeystoneLoader {
             String entry = m.entrypoints().get("client");
             if (entry == null) continue;
             try {
+                if (dev.keystone.loader.python.PythonSupport.isPython(entry)) {
+                    runPython(c, entry, contexts.apply(m));
+                    log("Initialized client side of " + m.name() + " (" + m.id() + ", Python)");
+                    continue;
+                }
                 Object o = Class.forName(entry, true, gameLoader).getDeclaredConstructor().newInstance();
                 if (!(o instanceof dev.keystone.api.ClientModInitializer)) throw new IllegalStateException(entry + " does not implement ClientModInitializer");
                 ((dev.keystone.api.ClientModInitializer) o).initClient(contexts.apply(m));

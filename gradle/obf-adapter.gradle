@@ -89,7 +89,7 @@ tasks.named('compileJava') { dependsOn remapClient }
 // classpath, exactly as a real install: the loader remaps it at launch. Needs -Pkeystone.acceptEula=true.
 tasks.register('runServer', JavaExec) {
     group = 'keystone'
-    dependsOn tasks.named('jar'), ':examples:glowberries:jar', downloadMinecraft
+    dependsOn tasks.named('jar'), ':examples:glowberries:jar', ':examples:pythonberries:jar', ':keystone-python:jar', downloadMinecraft
     def runDir = rootProject.file("run/${mcVersion}")
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(javaVersion) }
     classpath = project(':keystone-loader').sourceSets.main.runtimeClasspath
@@ -103,8 +103,11 @@ tasks.register('runServer', JavaExec) {
         new File(runDir, 'eula.txt').text = 'eula=true\n'
         new File(runDir, 'server.properties').with { if (!exists()) text = 'online-mode=false\nspawn-protection=0\nserver-port=25599\n' }
         def mods = new File(runDir, 'mods'); mods.mkdirs()
-        project(':examples:glowberries').tasks.jar.outputs.files.each { f -> ant.copy(file: f, todir: mods, overwrite: true) }
-        def cp = [new File(mcDir, 'game.jar')] + fileTree(new File(mcDir, 'libraries')) { include '**/*.jar' }.files.sort() + tasks.jar.outputs.files.files
+        // -Pkeystone.mods=glowberries,pythonberries picks the example mods (default: both)
+        (findProperty('keystone.mods') ?: 'glowberries,pythonberries').split(',').each { m ->
+            project(":examples:${m.trim()}").tasks.jar.outputs.files.each { f -> ant.copy(file: f, todir: mods, overwrite: true) } }
+        ['glowberries', 'pythonberries'].each { m -> if (!(findProperty('keystone.mods') ?: 'glowberries,pythonberries').contains(m)) project.delete(fileTree(mods) { include "${m}-*.jar" }) }
+        def cp = [new File(mcDir, 'game.jar')] + fileTree(new File(mcDir, 'libraries')) { include '**/*.jar' }.files.sort() + tasks.jar.outputs.files.files + project(':keystone-python').tasks.jar.outputs.files.files
         systemProperty 'keystone.gameClasspath', cp.collect { it.absolutePath }.join(File.pathSeparator)
         systemProperty 'keystone.mainClass', 'net.minecraft.server.Main'
         systemProperty 'keystone.gameVersion', mcVersion
@@ -166,7 +169,7 @@ tasks.register('prismInstance', Zip) {
 // the client smoke test; -Pkeystone.clientWorld=true opens a singleplayer world (a copy of the runServer world).
 tasks.register('runClient', JavaExec) {
     group = 'keystone'
-    dependsOn tasks.named('jar'), ':examples:glowberries:jar', downloadMinecraft, ':keystone-adapter-26x:jar'
+    dependsOn tasks.named('jar'), ':examples:glowberries:jar', ':examples:pythonberries:jar', ':keystone-python:jar', downloadMinecraft, ':keystone-adapter-26x:jar'
     def runDir = rootProject.file("run/client-${mcVersion}")
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(javaVersion) }
     mainClass = 'dev.keystone.loader.launch.KeystoneLauncher'
@@ -175,7 +178,10 @@ tasks.register('runClient', JavaExec) {
     doFirst {
         runDir.mkdirs()
         def mods = new File(runDir, 'mods'); mods.mkdirs()
-        project(':examples:glowberries').tasks.jar.outputs.files.each { f -> ant.copy(file: f, todir: mods, overwrite: true) }
+        // -Pkeystone.mods=glowberries,pythonberries picks the example mods (default: both)
+        (findProperty('keystone.mods') ?: 'glowberries,pythonberries').split(',').each { m ->
+            project(":examples:${m.trim()}").tasks.jar.outputs.files.each { f -> ant.copy(file: f, todir: mods, overwrite: true) } }
+        ['glowberries', 'pythonberries'].each { m -> if (!(findProperty('keystone.mods') ?: 'glowberries,pythonberries').contains(m)) project.delete(fileTree(mods) { include "${m}-*.jar" }) }
         def world = new File(runDir, 'saves/world')
         def serverWorld = rootProject.file("run/${mcVersion}/world")
         if (findProperty('keystone.clientWorld') == 'true') {
@@ -184,7 +190,7 @@ tasks.register('runClient', JavaExec) {
             project.copy { from serverWorld; into world; exclude 'session.lock' }
         }
         classpath = project(':keystone-loader').sourceSets.main.runtimeClasspath + files(fileTree(new File(clientDir, 'libraries')) { include '**/*.jar' }.files.sort(),
-                new File(clientDir, 'client.jar'), tasks.jar.archiveFile, project(':keystone-adapter-26x').tasks.jar.archiveFile)
+                new File(clientDir, 'client.jar'), tasks.jar.archiveFile, project(':keystone-adapter-26x').tasks.jar.archiveFile, project(':keystone-python').tasks.jar.archiveFile)
         new File(runDir, 'options.txt').with { if (!exists()) text = 'onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\nsoundCategory_master:0.0\n' }
         // Sounds and other downloadable assets are not needed for the tests: use an empty asset index.
         def idx = rootProject.file('.cache/assets/indexes/keystone-empty.json'); idx.parentFile.mkdirs(); idx.text = '{"objects":{}}'

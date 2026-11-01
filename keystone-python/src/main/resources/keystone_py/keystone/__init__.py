@@ -1,0 +1,537 @@
+"""Keystone's Python modding API.
+
+A Pythonic layer over the same stable Java API that Java mods use, so a Python mod is a normal
+Keystone mod jar that runs on every supported Minecraft version (1.20.1, 1.21.1, 26.3).
+
+    import keystone as ks
+
+    def init(mod: ks.Mod):
+        pie = mod.items.register("python_pie", food=ks.Food(6, 0.6), tab=ks.tabs.FOOD)
+
+        @mod.on(ks.events.BLOCK_BREAK)
+        def broke(e):
+            e.player.send("You broke " + e.state.id)
+
+See docs/PYTHON_MODS.md for the whole API.
+"""
+import json as _json
+import traceback as _traceback
+
+import java as _java
+
+__all__ = ["Mod", "Food", "Text", "Color", "Bool", "Int", "Str", "events", "tabs", "materials",
+           "Player", "World", "BlockState", "ItemRef", "BlockRef", "CommandSource", "item", "block"]
+
+_J = _java.type
+_Identifier = _J("dev.keystone.api.Identifier")
+_Registries = _J("dev.keystone.api.registry.Registries")
+_ItemDefinition = _J("dev.keystone.api.item.ItemDefinition")
+_BlockDefinition = _J("dev.keystone.api.block.BlockDefinition")
+_Material = _J("dev.keystone.api.block.BlockDefinition$Material")
+_JFood = _J("dev.keystone.api.item.Food")
+_CreativeTabs = _J("dev.keystone.api.item.CreativeTabs")
+_JText = _J("dev.keystone.api.text.Text")
+_JColor = _J("dev.keystone.api.text.Color")
+_ConfigSpec = _J("dev.keystone.api.config.ConfigSpec")
+_PlayerEvents = _J("dev.keystone.api.event.PlayerEvents")
+_LifecycleEvents = _J("dev.keystone.api.event.LifecycleEvents")
+_Priority = _J("dev.keystone.api.event.Priority")
+_Direction = _J("dev.keystone.api.network.Networking$Direction")
+_BlockPos = _J("dev.keystone.api.world.BlockPos")
+_PyPackets = _J("dev.keystone.python.PyPackets")
+
+
+def _id(value, default_ns="minecraft"):
+    """'stone' -> minecraft:stone; accepts Identifier, ItemRef/BlockRef or 'ns:path'."""
+    if isinstance(value, (ItemRef, BlockRef)):
+        return value._ref.id()
+    if not isinstance(value, str):
+        return value
+    return _Identifier.parse(value if ":" in value else default_ns + ":" + value)
+
+
+# ---------------------------------------------------------------- text
+
+class Color:
+    """Chat colours: Color.GOLD or Color.rgb(0x33AAFF)."""
+    WHITE = 0xFFFFFF
+    GOLD = 0xFFAA00
+    RED = 0xFF5555
+    GREEN = 0x55FF55
+    AQUA = 0x55FFFF
+    YELLOW = 0xFFFF55
+    GRAY = 0xAAAAAA
+
+    @staticmethod
+    def rgb(value):
+        return int(value)
+
+
+def Text(text, color=None, bold=False, translate=False):
+    """Builds a Java Text. color: int 0xRRGGBB (see Color)."""
+    t = _JText.translatable(text) if translate else _JText.literal(str(text))
+    if color is not None:
+        t = t.color(_JColor.rgb(int(color)))
+    if bold:
+        t = t.bold()
+    return t
+
+
+def _text(msg, color=None):
+    if isinstance(msg, str) or color is not None:
+        return Text(msg, color)
+    return msg
+
+
+# ---------------------------------------------------------------- items & blocks
+
+def Food(nutrition, saturation, always_edible=False):
+    """Food values for items: Food(6, 0.6)."""
+    f = _JFood.of(int(nutrition), float(saturation))
+    return f.alwaysEdible() if always_edible else f
+
+
+class tabs:
+    """Creative tabs."""
+    BUILDING = _CreativeTabs.BUILDING
+    FOOD = _CreativeTabs.FOOD
+    TOOLS = _CreativeTabs.TOOLS
+    COMBAT = _CreativeTabs.COMBAT
+    MISC = _CreativeTabs.MISC
+
+
+class materials:
+    """Block materials (sound, tool, map colour)."""
+    STONE = "STONE"
+    WOOD = "WOOD"
+    GLASS = "GLASS"
+    METAL = "METAL"
+    PLANT = "PLANT"
+    SOIL = "SOIL"
+
+
+class ItemRef:
+    """A registered item. Usable once the game has bound registries (i.e. in handlers)."""
+
+    def __init__(self, ref):
+        self._ref = ref
+
+    @property
+    def id(self):
+        return str(self._ref.id())
+
+    @property
+    def java(self):
+        return self._ref.get()
+
+    def stack(self, count=1):
+        return self._ref.get().stack(int(count))
+
+    def __repr__(self):
+        return "ItemRef(%s)" % self.id
+
+
+class BlockRef(ItemRef):
+    """A registered block."""
+
+    def default_state(self):
+        return self._ref.get().defaultState()
+
+    def __repr__(self):
+        return "BlockRef(%s)" % self.id
+
+
+class _Items:
+    def register(self, path, *, food=None, tab=None, max_stack=None, durability=None):
+        """Registers <modid>:<path>. Returns an ItemRef."""
+        b = _ItemDefinition.builder()
+        if max_stack is not None:
+            b = b.maxStack(int(max_stack))
+        if food is not None:
+            b = b.food(food)
+            if tab is None:
+                tab = tabs.FOOD
+        if durability is not None:
+            b = b.durability(int(durability))
+        if tab is not None:
+            b = b.tab(_id(tab, "keystone"))
+        return ItemRef(_Registries.items().register(path, b.build()))
+
+    def get(self, item_id):
+        """Any item by id ('minecraft:apple'), or None."""
+        o = _Registries.items().get(_id(item_id))
+        return o.get() if o.isPresent() else None
+
+
+class _Blocks:
+    def register(self, path, *, material=materials.STONE, strength=None, light=0, item=True, requires_tool=False):
+        """Registers <modid>:<path> (and its block item unless item=False). Returns a BlockRef."""
+        b = _BlockDefinition.builder().material(_Material.valueOf(str(material).upper())).light(int(light))
+        if strength is not None:
+            b = b.strength(*[float(x) for x in strength]) if isinstance(strength, (tuple, list)) else b.strength(float(strength))
+        if item:
+            b = b.withItem()
+        if requires_tool:
+            b = b.requiresTool()
+        return BlockRef(_Registries.blocks().register(path, b.build()))
+
+    def get(self, block_id):
+        o = _Registries.blocks().get(_id(block_id))
+        return o.get() if o.isPresent() else None
+
+
+item = _Items()
+block = _Blocks()
+
+
+# ---------------------------------------------------------------- game objects
+
+class BlockState:
+    def __init__(self, j):
+        self.java = j
+
+    @property
+    def id(self):
+        return str(self.java.block().id())
+
+    @property
+    def is_air(self):
+        return bool(self.java.isAir())
+
+    def is_(self, block_id):
+        return bool(self.java.block().id().equals(_id(block_id)))
+
+    def __repr__(self):
+        return "BlockState(%s)" % self.id
+
+
+class World:
+    def __init__(self, j):
+        self.java = j
+
+    @property
+    def dimension(self):
+        return str(self.java.dimension())
+
+    @property
+    def is_client(self):
+        return bool(self.java.isClient())
+
+    @property
+    def time(self):
+        return int(self.java.time())
+
+    def block_at(self, x, y, z):
+        return BlockState(self.java.getBlock(_BlockPos(int(x), int(y), int(z))))
+
+    def set_block(self, x, y, z, block_id):
+        """Places a block's default state; block_id: 'minecraft:stone' or a BlockRef."""
+        st = block_id.default_state() if isinstance(block_id, BlockRef) else _Registries.blocks().get(_id(block_id)).get().defaultState()
+        return bool(self.java.setBlock(_BlockPos(int(x), int(y), int(z)), st))
+
+
+class Player:
+    def __init__(self, j):
+        self.java = j
+
+    name = property(lambda self: str(self.java.name()))
+    uuid = property(lambda self: str(self.java.uuid()))
+    x = property(lambda self: float(self.java.x()))
+    y = property(lambda self: float(self.java.y()))
+    z = property(lambda self: float(self.java.z()))
+    world = property(lambda self: World(self.java.world()))
+
+    @property
+    def pos(self):
+        return (self.x, self.y, self.z)
+
+    def send(self, message, color=None):
+        """Chat message: a str (optionally coloured) or a Text."""
+        self.java.sendMessage(_text(message, color))
+
+    def give(self, what, count=1):
+        """what: ItemRef, 'namespace:item' or a Java ItemStack."""
+        if isinstance(what, ItemRef):
+            stack = what.stack(count)
+        elif isinstance(what, str):
+            stack = item.get(what).stack(int(count))
+        else:
+            stack = what
+        self.java.give(stack)
+
+    def __eq__(self, other):
+        return isinstance(other, Player) and self.uuid == other.uuid
+
+    def __hash__(self):
+        return hash(self.uuid)
+
+    def __repr__(self):
+        return "Player(%s)" % self.name
+
+
+def _player(j):
+    return None if j is None else Player(j)
+
+
+class CommandSource:
+    def __init__(self, j):
+        self.java = j
+
+    @property
+    def player(self):
+        """The player who ran it, or None for the console."""
+        return _player(self.java.player())
+
+    def reply(self, message, color=None):
+        self.java.reply(_text(message, color))
+
+    def has_permission(self, level):
+        return bool(self.java.hasPermission(int(level)))
+
+
+# ---------------------------------------------------------------- events
+
+class _Event:
+    def __init__(self, j):
+        self.java = j
+
+
+class BlockBreakEvent(_Event):
+    player = property(lambda self: Player(self.java.player()))
+    world = property(lambda self: World(self.java.world()))
+    state = property(lambda self: BlockState(self.java.state()))
+
+    @property
+    def pos(self):
+        p = self.java.pos()
+        return (int(p.x()), int(p.y()), int(p.z()))
+
+    @property
+    def cancelled(self):
+        return bool(self.java.isCancelled())
+
+    def cancel(self):
+        self.java.setCancelled(True)
+
+
+class JoinEvent(_Event):
+    player = property(lambda self: Player(self.java.player()))
+
+
+class ServerTickEvent(_Event):
+    tick = property(lambda self: int(self.java.tick()))
+
+
+class ServerStartedEvent(_Event):
+    pass
+
+
+class _EventType:
+    def __init__(self, key, wrapper, name):
+        self.key, self.wrapper, self.name = key, wrapper, name
+
+    def __repr__(self):
+        return "events." + self.name
+
+
+class events:
+    """Event types for @mod.on(...)."""
+    BLOCK_BREAK = _EventType(_PlayerEvents.BLOCK_BREAK, BlockBreakEvent, "BLOCK_BREAK")
+    PLAYER_JOIN = _EventType(_PlayerEvents.JOIN, JoinEvent, "PLAYER_JOIN")
+    SERVER_TICK = _EventType(_LifecycleEvents.SERVER_TICK, ServerTickEvent, "SERVER_TICK")
+    SERVER_STARTED = _EventType(_LifecycleEvents.SERVER_STARTED, ServerStartedEvent, "SERVER_STARTED")
+
+
+# ---------------------------------------------------------------- config
+
+class _Key:
+    def __init__(self, default, comment):
+        self.default, self.comment = default, comment
+
+
+class Bool(_Key):
+    def __init__(self, default, comment=""):
+        super().__init__(bool(default), comment)
+
+
+class Int(_Key):
+    def __init__(self, default, min=-2147483648, max=2147483647, comment=""):
+        super().__init__(int(default), comment)
+        self.min, self.max = int(min), int(max)
+
+
+class Str(_Key):
+    def __init__(self, default, comment=""):
+        super().__init__(str(default), comment)
+
+
+class Config:
+    """config/<modid>.toml. Read values as attributes or items: cfg.pies, cfg['pies']."""
+
+    def __init__(self, jctx, keys):
+        spec = _ConfigSpec()
+        self._keys = {}
+        for name, k in keys.items():
+            if isinstance(k, Bool):
+                self._keys[name] = (spec.bool(name, k.default, k.comment), bool)
+            elif isinstance(k, Int):
+                self._keys[name] = (spec.integer(name, k.default, k.min, k.max, k.comment), int)
+            elif isinstance(k, Str):
+                self._keys[name] = (spec.string(name, k.default, k.comment), str)
+            else:
+                raise TypeError("config key %r must be keystone.Bool, Int or Str" % name)
+        object.__setattr__(self, "_java", jctx.config(spec))
+
+    def __getitem__(self, name):
+        key, conv = self._keys[name]
+        return conv(self._java.get(key))
+
+    def __setitem__(self, name, value):
+        key, conv = self._keys[name]
+        self._java.set(key, conv(value))
+
+    def __getattr__(self, name):
+        if name.startswith("_"):
+            raise AttributeError(name)
+        try:
+            return self[name]
+        except KeyError:
+            raise AttributeError(name) from None
+
+    def __setattr__(self, name, value):
+        if name.startswith("_"):
+            object.__setattr__(self, name, value)
+        else:
+            self[name] = value
+
+
+# ---------------------------------------------------------------- networking
+
+class Channel:
+    """A packet channel carrying JSON-compatible data (dicts, lists, str, numbers, bools).
+    Create it on both sides with mod.channel(); add the receiving side's handler with @channel.receiver."""
+
+    def __init__(self, mod, name, to):
+        if to not in ("client", "server"):
+            raise ValueError("to must be 'client' or 'server'")
+        self._mod, self.name, self.to = mod, name, to
+        self._type = _PyPackets.type(mod.id + ":" + name)
+        self._receiver = None
+        direction = _Direction.TO_CLIENT if to == "client" else _Direction.TO_SERVER
+        mod.java.network().register(name, self._type, direction, _PyPackets.codec(self._type),
+                                    mod._guard("packet handler for %s" % name, self._dispatch))
+
+    def _dispatch(self, pkt, player):
+        if self._receiver is not None:
+            self._receiver(_json.loads(str(pkt.json)), _player(player))
+
+    def receiver(self, fn):
+        """Decorator: fn(data, player) runs on the receiving side's game thread
+        (player = the sender on the server, the local player on the client)."""
+        self._receiver = fn
+        return fn
+
+    def _packet(self, data):
+        return _PyPackets.create(self._type, _json.dumps(data))
+
+    def send(self, player, data):
+        """Server -> one client (channels with to='client')."""
+        self._mod.java.network().sendTo(player.java if isinstance(player, Player) else player, self._packet(data))
+
+    def send_to_server(self, data):
+        """Client -> server (channels with to='server')."""
+        self._mod.java.network().sendToServer(self._packet(data))
+
+
+# ---------------------------------------------------------------- the mod
+
+class _Log:
+    def __init__(self, j):
+        self.java = j
+
+    def info(self, msg, *args):
+        self.java.info(str(msg) % args if args else str(msg))
+
+    def warn(self, msg, *args):
+        self.java.warn(str(msg) % args if args else str(msg))
+
+    def error(self, msg, *args):
+        self.java.error(str(msg) % args if args else str(msg))
+
+    def debug(self, msg, *args):
+        self.java.debug(str(msg) % args if args else str(msg))
+
+
+class Mod:
+    """Passed to your entrypoint function: everything scoped to your mod."""
+
+    items = item
+    blocks = block
+
+    def __init__(self, jctx, mod_id):
+        self.java = jctx
+        self.id = mod_id
+        self.log = _Log(jctx.logger())
+
+    name = property(lambda self: str(self.java.info().name()))
+    version = property(lambda self: str(self.java.info().version()))
+    game_version = property(lambda self: str(self.java.features().gameVersion()))
+
+    @property
+    def side(self):
+        """'client' (game client, may host a world) or 'server' (dedicated server)."""
+        return str(self.java.side()).lower()
+
+    @property
+    def is_client(self):
+        return self.side == "client"
+
+    def ident(self, path):
+        """'<modid>:<path>'"""
+        return self.id + ":" + path
+
+    def _guard(self, what, fn, on_error=None):
+        def call(*args):
+            try:
+                return fn(*args)
+            except Exception:
+                self.log.error("Python error in %s of mod %s:\n%s", what, self.id, _traceback.format_exc())
+                return on_error
+        call.__name__ = getattr(fn, "__name__", "handler")
+        return call
+
+    def on(self, event, priority="normal", receive_cancelled=False):
+        """Decorator: @mod.on(keystone.events.BLOCK_BREAK) def handler(event): ..."""
+        def deco(fn):
+            safe = self._guard("event handler %s for %s" % (fn.__name__, event), lambda j: fn(event.wrapper(j)))
+            self.java.events().on(event.key, _Priority.valueOf(priority.upper()), bool(receive_cancelled), safe)
+            return fn
+        return deco
+
+    def command(self, name):
+        """Decorator: @mod.command("hello") def hello(source, args): ... (return an int or None)."""
+        def deco(fn):
+            def run(jsource, jargs):
+                src = CommandSource(jsource)
+                try:
+                    r = fn(src, [str(a) for a in jargs])
+                    return 1 if r is None else int(r)
+                except Exception as e:
+                    self.log.error("Python error in /%s of mod %s:\n%s", name, self.id, _traceback.format_exc())
+                    src.reply("/%s failed: %s: %s" % (name, type(e).__name__, e), Color.RED)
+                    return 0
+            self.java.commands().register(name, run)
+            return fn
+        return deco
+
+    def config(self, **keys):
+        """cfg = mod.config(pies=keystone.Int(1, 1, 64, "Pies per /cmd"), chat=keystone.Bool(True))"""
+        return Config(self.java, keys)
+
+    def channel(self, name, to):
+        """Declares a packet channel (call it on both sides, e.g. in the main entrypoint);
+        to='client' or 'server'. Returns a Channel: .send(player, data), .send_to_server(data), @.receiver."""
+        return Channel(self, name, to)
+
+    def __repr__(self):
+        return "Mod(%s)" % self.id

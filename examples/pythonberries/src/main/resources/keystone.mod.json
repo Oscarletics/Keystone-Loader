@@ -1,0 +1,30 @@
+{
+  "$schema": "../../../../../docs/keystone.mod.schema.json",
+  "schema": 1,
+  "id": "pythonberries",
+  "version": "0.1.0",
+  "name": "Python Berries",
+  "description": "Example mod written only in Python: a pie, a lamp, a command, an event and a packet.",
+  "authors": [
+    "Oscar (Oscarletics)",
+    "Grok Bot"
+  ],
+  "license": "LGPL-3.0-only",
+  "api": ">=0.1 <1.0",
+  "depends": { "minecraft": ">=1.18" },
+  "modules": [
+    "core",
+    "blocks",
+    "items",
+    "events",
+    "commands",
+    "config",
+    "networking"
+  ],
+  "entrypoints": {
+    "main": "py:pythonberries.main:init",
+    "client": "py:pythonberries.client:init"
+  },
+  "side": "both",
+  "icon": "assets/pythonberries/icon.png"
+}

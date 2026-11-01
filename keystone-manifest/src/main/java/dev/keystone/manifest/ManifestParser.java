@@ -93,8 +93,9 @@ public final class ManifestParser {
         if (entry.isEmpty()) out.add(err("entrypoints", "At least one entrypoint (main, client or python) is required"));
         for (Map.Entry<String, String> en : entry.entrySet()) {
             String k = en.getKey(), v = en.getValue();
-            if (k.equals("python")) { if (!PY_ENTRY.matcher(v).matches()) out.add(err("entrypoints.python", "Python entrypoint must look like 'package.module:ClassName'")); }
-            else if (k.equals("main") || k.equals("client")) { if (!CLASS_NAME.matcher(v).matches()) out.add(err("entrypoints." + k, "'" + v + "' is not a Java class name")); }
+            if (k.equals("python")) out.add(err("entrypoints.python", "the 'python' entrypoint was replaced: use \"main\": \"py:package.module:function\""));
+            else if ((k.equals("main") || k.equals("client")) && v.startsWith("py:")) { if (!PY_ENTRY.matcher(v.substring(3)).matches()) out.add(err("entrypoints." + k, "Python entrypoint must look like 'py:package.module:function'")); }
+            else if (k.equals("main") || k.equals("client")) { if (!CLASS_NAME.matcher(v).matches()) out.add(err("entrypoints." + k, "'" + v + "' is not a Java class name (or 'py:module:function' for Python)")); }
             else out.add(warn("entrypoints." + k, "Unknown entrypoint kind '" + k + "'"));
         }
         Map<String, String> depends = strMap(o, "depends", out), optional = strMap(o, "optional", out);

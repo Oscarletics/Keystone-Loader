@@ -24,9 +24,8 @@
     "entrypoints": {
       "type": "object", "minProperties": 1,
       "properties": {
-        "main": { "$ref": "#/$defs/className" },
-        "client": { "$ref": "#/$defs/className" },
-        "python": { "type": "string", "pattern": "^[a-zA-Z_][a-zA-Z0-9_.]*:[A-Za-z_][A-Za-z0-9_]*$" }
+        "main": { "anyOf": [{ "$ref": "#/$defs/className" }, { "$ref": "#/$defs/pyEntry" }] },
+        "client": { "anyOf": [{ "$ref": "#/$defs/className" }, { "$ref": "#/$defs/pyEntry" }] }
       }
     },
     "depends": { "type": "object", "additionalProperties": { "$ref": "#/$defs/range" } },
@@ -50,6 +49,7 @@
     "mcVersion": { "type": "string", "description": "Pinned game version for converted mods" }
   },
   "$defs": {
+    "pyEntry": { "type": "string", "pattern": "^py:[a-zA-Z_][a-zA-Z0-9_.]*:[A-Za-z_][A-Za-z0-9_]*$", "description": "Python function, e.g. py:mymod.main:init (sources under python/ in the jar)" },
     "range": { "type": "string", "minLength": 1, "description": "'*', '1.21.1', '>=1.20.1 <1.21', alternatives joined by '||'" },
     "className": { "type": "string", "pattern": "^([A-Za-z_$][A-Za-z0-9_$]*\\.)*[A-Za-z_$][A-Za-z0-9_$]*$" }
   }
