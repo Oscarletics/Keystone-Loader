@@ -16,6 +16,13 @@ public interface PythonHost {
      */
     void run(String modId, File modJar, String entry, ModContext ctx) throws Exception;
 
+    /**
+     * Evaluates a Python expression in the shared context (tests and debugging).
+     * @param expression Python expression
+     * @return {@code str()} of the result
+     */
+    String eval(String expression);
+
     /** @return e.g. "GraalPy 24.2.2 (Python 3.11.7)" */
     String describe();
 }

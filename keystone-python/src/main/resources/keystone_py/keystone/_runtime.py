@@ -7,10 +7,11 @@ _mods = {}
 
 
 def _format(mod_id, src_dir, exc):
-    tb = "".join(traceback.format_exception(type(exc), exc, exc.__traceback__))
+    tb_obj = exc.__traceback__.tb_next or exc.__traceback__  # drop run_entry's own frame
+    tb = "".join(traceback.format_exception(type(exc), exc, tb_obj))
     tb = tb.replace(src_dir.rstrip("/\\") + "/", mod_id + ".jar!/python/").replace(src_dir.rstrip("/\\") + "\\", mod_id + ".jar!/python/")
     where = ""
-    for frame in reversed(traceback.extract_tb(exc.__traceback__)):
+    for frame in reversed(traceback.extract_tb(tb_obj)):
         if frame.filename.startswith(src_dir):
             where = " (at %s:%d)" % (frame.filename[len(src_dir):].lstrip("/\\").replace("\\", "/"), frame.lineno)
             break

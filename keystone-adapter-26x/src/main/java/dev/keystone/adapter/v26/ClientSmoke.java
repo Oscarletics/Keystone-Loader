@@ -65,10 +65,10 @@ final class ClientSmoke {
         worldTicks++;
         if (worldTicks == 60) {
             KeystoneLoader.log("CLIENT-SMOKE in world as " + mc.player.getName().getString());
-            for (String c : new String[]{"time set noon", "gamemode creative", "clear", "glow",
+            for (String c : withPython(new String[]{"time set noon", "gamemode creative", "clear", "glow",
                     "give @s glowberries:glow_lamp 16", "give @s minecraft:glow_berries 8",
                     "tp @s ~ ~ ~ -90 15", "setblock ~3 ~ ~ glowberries:glow_lamp", "setblock ~3 ~1 ~ glowberries:glow_lamp",
-                    "setblock ~3 ~ ~1 glowberries:glow_lamp"}) {
+                    "setblock ~3 ~ ~1 glowberries:glow_lamp"})) {
                 KeystoneLoader.log("CLIENT-SMOKE /" + c);
                 MinecraftServer srv = mc.getSingleplayerServer();
                 var id = mc.player.getUUID();
@@ -91,7 +91,8 @@ final class ClientSmoke {
             check("client brand is '" + net.minecraft.client.ClientBrandRetriever.getClientModName() + "'", "keystone".equals(net.minecraft.client.ClientBrandRetriever.getClientModName()));
             check("lang item.glowberries.glow_pie = '" + I18n.get("item.glowberries.glow_pie") + "'", I18n.get("item.glowberries.glow_pie").equals("Glow Pie"));
             check("lang block.glowberries.glow_lamp = '" + I18n.get("block.glowberries.glow_lamp") + "'", I18n.get("block.glowberries.glow_lamp").equals("Glow Lamp"));
-            for (String m : new String[]{"glowberries:glow_pie", "glowberries:glow_lamp"}) {
+            pythonClientChecks();
+            for (String m : itemIds()) {
                 Object model = mc.getModelManager().getItemModel(Identifier.parse(m));
                 check("item model " + m + " = " + model.getClass().getSimpleName(), !(model instanceof MissingItemModel));
             }
@@ -109,6 +110,34 @@ final class ClientSmoke {
             KeystoneLoader.log("CLIENT-SMOKE screenshot taken (world)");
         }
         if (worldTicks == 160) finish(mc);
+    }
+
+    private static boolean hasMod(String id) { return KeystoneLoader.mods().stream().anyMatch(c -> c.manifest().id().equals(id)); }
+
+    /** Adds the Python example's commands when it is installed. */
+    private static String[] withPython(String[] cmds) {
+        if (!hasMod("pythonberries")) return cmds;
+        java.util.List<String> l = new java.util.ArrayList<>(java.util.Arrays.asList(cmds));
+        l.addAll(java.util.List.of("pyberries", "give @s pythonberries:snake_lamp 4", "setblock ~3 ~2 ~ pythonberries:snake_lamp",
+                "setblock ~3 ~ ~-1 pythonberries:snake_lamp", "setblock ~3 ~1 ~-1 pythonberries:snake_lamp"));
+        return l.toArray(new String[0]);
+    }
+
+    private static String[] itemIds() {
+        return hasMod("pythonberries") ? new String[]{"glowberries:glow_pie", "glowberries:glow_lamp", "pythonberries:python_pie", "pythonberries:snake_lamp"}
+                : new String[]{"glowberries:glow_pie", "glowberries:glow_lamp"};
+    }
+
+    /** Client-side checks for the pure-Python example (its client entrypoint received a packet from /pyberries). */
+    private static void pythonClientChecks() {
+        if (!hasMod("pythonberries")) return;
+        check("lang item.pythonberries.python_pie = '" + I18n.get("item.pythonberries.python_pie") + "'", I18n.get("item.pythonberries.python_pie").equals("Python Pie"));
+        check("lang block.pythonberries.snake_lamp = '" + I18n.get("block.pythonberries.snake_lamp") + "'", I18n.get("block.pythonberries.snake_lamp").equals("Snake Lamp"));
+        String st;
+        try { st = dev.keystone.loader.python.PythonSupport.host(ClientSmoke.class.getClassLoader()).eval("repr(__import__('pythonberries.client').client.last_status)"); }
+        catch (Exception e) { st = e.toString(); }
+        check("Python client receiver got the server's packet: " + st, st.contains("'msg': 'hello from Python'"));
+        check("Python started in " + dev.keystone.loader.python.PythonSupport.startupMillis() + " ms", dev.keystone.loader.python.PythonSupport.startupMillis() >= 0);
     }
 
     private static void finish(Minecraft mc) {

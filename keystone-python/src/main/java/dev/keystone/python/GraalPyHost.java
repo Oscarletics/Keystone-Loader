@@ -46,6 +46,10 @@ public final class GraalPyHost implements PythonHost {
         runtime = context.eval("python", "import keystone._runtime\nkeystone._runtime");
     }
 
+    @Override public String eval(String expression) {
+        return context.eval("python", "str(" + expression + ")").asString();
+    }
+
     @Override public String describe() {
         String v = "?";
         try (JarFile j = new JarFile(jarOf(GraalPyHost.class))) { v = j.getManifest().getMainAttributes().getValue("Keystone-GraalPy-Version"); }
