@@ -28,7 +28,6 @@ import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.PreparableReloadListener;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -116,11 +115,8 @@ public final class GameHooks {
 
     /** @return non-null to cancel vanilla with that result */
     public static InteractionResult useItem(ServerPlayer p, Level w, ItemStack stack, InteractionHand h) {
-        InteractionResultHolder<ItemStack> r = UseItemCallback.EVENT.invoker().interact(p, w, h);
-        if (r.getResult() != InteractionResult.PASS) {
-            if (r.getObject() != stack && !r.getObject().isEmpty()) p.setItemInHand(h, r.getObject());
-            return r.getResult();
-        }
+        InteractionResult r = VersionHooks.useItemCallback(p, w, stack, h); // the callback's shape differs between versions
+        if (r != null) return r;
         return loader.useItem(p, w, h, stack) || bridge.useItem(p, w, h, stack) ? InteractionResult.FAIL : null;
     }
 

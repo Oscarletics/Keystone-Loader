@@ -9,7 +9,26 @@ def mcDir = rootProject.file(".cache/minecraft/${mcVersion}")
 ext.mcVersion = mcVersion
 
 java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }
-tasks.withType(JavaCompile).configureEach { options.release = 25; options.compilerArgs += ['-Xlint:-classfile'] }
+tasks.withType(JavaCompile).configureEach { options.release = 25; options.compilerArgs += ['-Xlint:-classfile,-processing', '-Xmaxerrs', '2000'] }
+// Fabric/NeoForge compatibility layer: the shared sources, translated to 26.x names at build time (see COMPAT.md),
+// plus the 26.x-only parts. Shared shims that need 1.20/1.21-only game code are left out (compat-shims/v26x/excluded.txt).
+def excluded26 = rootProject.file('compat-shims/v26x/excluded.txt')
+def shims26 = tasks.register('translateShims', Sync) {
+    description = 'Translates the shared compatibility shims to Minecraft 26.x names'
+    from(rootProject.file('compat-shims/common/java')) { exclude { e -> !e.directory && excluded26.exists() && excluded26.readLines().contains(e.relativePath.pathString) } }
+    // 1.21.1 parts whose game code 26.x still has (payload networking, HUD), listed in compat-shims/v26x/from-v1211.txt
+    def from1211 = rootProject.file('compat-shims/v26x/from-v1211.txt')
+    from(rootProject.file('compat-shims/v1211/java')) { include { e -> e.directory || from1211.readLines().contains(e.relativePath.pathString) } }
+    includeEmptyDirs = false
+    into layout.buildDirectory.dir('generated/shims26')
+    inputs.files(excluded26, from1211, buildFile)
+    // renames between 1.21.1 and 26.x that the shared sources use
+    filter { String line -> line.replace('ResourceLocation', 'Identifier').replaceAll(/\bGuiGraphics\b/, 'GuiGraphicsExtractor').replaceAll(/\.isClientSide\b(?!\()/, '.isClientSide()') }
+}
+sourceSets.main.java.srcDir(shims26)
+sourceSets.main.java.srcDir(rootProject.file('compat-shims/v26x/java'))
+sourceSets.main.resources.srcDirs += [rootProject.file('compat-shims/v26x/resources')] // own mixin list: only the shared mixins
+tasks.withType(Javadoc).configureEach { exclude 'net/**', 'dev/keystone/compat/**' }
 
 // Downloads the official server from Mojang's version manifest into .cache/ (never committed)
 // and unpacks the bundler: game jar + libraries.
@@ -74,8 +93,21 @@ def clientFiles = files({ new File(clientDir, 'client.jar') }, fileTree(new File
 
 def mcFiles = files({ new File(mcDir, 'game.jar') }, fileTree(new File(mcDir, 'libraries')) { include '**/*.jar' }).builtBy(downloadMinecraft)
 
+// Compile-time copy of the client with the access Fabric API's own access widener grants (Fabric API signatures need it).
+def widenedClient = new File(clientDir, 'client-widened.jar')
+def widenRules = rootProject.file('compat-shims/compile.accesswidener')
+def widenClient = tasks.register('widenClient', JavaExec) {
+    dependsOn downloadClient
+    inputs.files(widenRules)
+    outputs.file(widenedClient)
+    classpath = project(':keystone-loader').sourceSets.main.runtimeClasspath
+    mainClass = 'dev.keystone.loader.compat.AccessRules'
+    args new File(clientDir, 'client.jar').path, widenRules.path, widenedClient.path
+}
+tasks.named('compileJava') { dependsOn widenClient }
 dependencies {
     compileOnly project(':keystone-loader')
+    compileOnly files(widenedClient) { builtBy widenClient }
     compileOnly clientFiles
     compileOnly mcFiles
 }
@@ -102,6 +134,15 @@ tasks.register('runServer', JavaExec) {
         (findProperty('keystone.mods') ?: 'glowberries,pythonberries').split(',').each { m ->
             project(":examples:${m.trim()}").tasks.jar.outputs.files.each { f -> ant.copy(file: f, todir: mods, overwrite: true) } }
         ['glowberries', 'pythonberries'].each { m -> if (!(findProperty('keystone.mods') ?: 'glowberries,pythonberries').contains(m)) project.delete(fileTree(mods) { include "${m}-*.jar" }) }
+        // -Pkeystone.extraMods=<dir> also copies every jar from a folder (e.g. Fabric/NeoForge mods to test the compatibility layer)
+        def marker = new File(mods, '.extra-mods')
+        if (marker.exists()) marker.readLines().each { new File(mods, it).delete() }
+        marker.delete()
+        if (findProperty('keystone.extraMods')) {
+            def extra = file(findProperty('keystone.extraMods')).listFiles().findAll { it.name.endsWith('.jar') }
+            extra.each { ant.copy(file: it, todir: mods, overwrite: true) }
+            marker.text = extra.collect { it.name }.join('\n')
+        }
         def cp = [new File(mcDir, 'game.jar')] + fileTree(new File(mcDir, 'libraries')) { include '**/*.jar' }.files.sort() + tasks.jar.outputs.files.files + project(':keystone-python').tasks.jar.outputs.files.files
         systemProperty 'keystone.gameClasspath', cp.collect { it.absolutePath }.join(File.pathSeparator)
         systemProperty 'keystone.mainClass', 'net.minecraft.server.Main'
@@ -200,6 +241,15 @@ tasks.register('runClient', JavaExec) {
         (findProperty('keystone.mods') ?: 'glowberries,pythonberries').split(',').each { m ->
             project(":examples:${m.trim()}").tasks.jar.outputs.files.each { f -> ant.copy(file: f, todir: mods, overwrite: true) } }
         ['glowberries', 'pythonberries'].each { m -> if (!(findProperty('keystone.mods') ?: 'glowberries,pythonberries').contains(m)) project.delete(fileTree(mods) { include "${m}-*.jar" }) }
+        // -Pkeystone.extraMods=<dir> also copies every jar from a folder (e.g. Fabric/NeoForge mods to test the compatibility layer)
+        def marker = new File(mods, '.extra-mods')
+        if (marker.exists()) marker.readLines().each { new File(mods, it).delete() }
+        marker.delete()
+        if (findProperty('keystone.extraMods')) {
+            def extra = file(findProperty('keystone.extraMods')).listFiles().findAll { it.name.endsWith('.jar') }
+            extra.each { ant.copy(file: it, todir: mods, overwrite: true) }
+            marker.text = extra.collect { it.name }.join('\n')
+        }
         if (findProperty('keystone.clientWorld') == 'true') {
             def serverWorld = rootProject.file("run/${mcVersion}/world")
             if (!serverWorld.isDirectory()) throw new GradleException("Run runServer first: the client opens a copy of its world")

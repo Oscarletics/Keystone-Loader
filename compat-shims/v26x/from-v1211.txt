@@ -1,0 +1,10 @@
+net/fabricmc/fabric/api/client/rendering/v1/HudRenderCallback.java
+net/fabricmc/fabric/api/client/networking/v1/ClientPlayConnectionEvents.java
+net/fabricmc/fabric/api/client/networking/v1/ClientPlayNetworking.java
+net/fabricmc/fabric/api/networking/v1/PacketByteBufs.java
+net/fabricmc/fabric/api/networking/v1/PacketSender.java
+net/fabricmc/fabric/api/networking/v1/ServerPlayConnectionEvents.java
+net/fabricmc/fabric/api/networking/v1/ServerPlayNetworking.java
+dev/keystone/compat/ClientVersionHooks.java
+dev/keystone/compat/mixin/ServerVersionMixin.java
+dev/keystone/compat/mixin/ClientVersionMixin.java

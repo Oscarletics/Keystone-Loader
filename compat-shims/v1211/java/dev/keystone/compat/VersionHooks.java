@@ -53,4 +53,11 @@ public final class VersionHooks {
         server.execute(() -> h.receive(payload, ctx));
         return true;
     }
+    /** Fabric's UseItemCallback (InteractionResultHolder form); @return non-null to cancel vanilla with that result */
+    static net.minecraft.world.InteractionResult useItemCallback(ServerPlayer p, net.minecraft.world.level.Level w, net.minecraft.world.item.ItemStack stack, net.minecraft.world.InteractionHand h) {
+        net.minecraft.world.InteractionResultHolder<net.minecraft.world.item.ItemStack> r = net.fabricmc.fabric.api.event.player.UseItemCallback.EVENT.invoker().interact(p, w, h);
+        if (r.getResult() == net.minecraft.world.InteractionResult.PASS) return null;
+        if (r.getObject() != stack && !r.getObject().isEmpty()) p.setItemInHand(h, r.getObject());
+        return r.getResult();
+    }
 }

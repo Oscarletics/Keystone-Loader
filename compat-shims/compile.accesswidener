@@ -1,6 +1,7 @@
 accessWidener v2 named
 # What Fabric API widens and its public signatures expose
 accessible class net/minecraft/world/item/CreativeModeTab$TabVisibility
+accessible class net/minecraft/world/item/CreativeModeTab$Output
 # Vanilla members NeoForge's access transformer and Fabric's access widener open, which converted mods call directly
 accessible class net/minecraft/client/gui/screens/MenuScreens$ScreenConstructor
 accessible method net/minecraft/client/gui/screens/MenuScreens register (Lnet/minecraft/world/inventory/MenuType;Lnet/minecraft/client/gui/screens/MenuScreens$ScreenConstructor;)V
