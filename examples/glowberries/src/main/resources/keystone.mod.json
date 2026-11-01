@@ -6,7 +6,7 @@
   "name": "Glow Berries",
   "description": "Example mod: a glowing lamp, a pie, a command and an event listener.",
   "authors": ["Oscar"],
-  "license": "MIT",
+  "license": "LGPL-3.0-only",
   "api": ">=0.1 <1.0",
   "modules": ["core", "blocks", "items", "events", "commands", "config"],
   "entrypoints": {

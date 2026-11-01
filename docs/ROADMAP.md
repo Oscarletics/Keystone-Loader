@@ -3,11 +3,11 @@
 | Phase | Scope | Milestone / exit criteria |
 |---|---|---|
 | **1 — API design & format** ✅ done (Nov 2026) | Module list, core/events/registries/items/blocks API, manifest schema, design reviews | Javadoc'd API stubs; sample mods compile; manifest validator |
-| **2 — Core on 1.21.1 + dev kit** | Bootstrap, classloading, Mixin, remapping, 1.21.1 adapter (core, events, items, blocks, commands, config), installer, mod list, error screens, Gradle plugin, templates | Sample mod runs in client + dedicated server; installer creates a working profile |
+| **2 — Core on 26.x + 1.21.1, dev kit** | Bootstrap, classloading, Mixin, remapping, 26.x adapter (first, no remapping needed) and 1.21.1 adapter (core, events, items, blocks, commands, config), installer, mod list, error screens, Gradle plugin, templates | Sample mod runs in client + dedicated server; installer creates a working profile |
 | **3 — Second adapter: 1.20.1** | `adapter-1.20.1`, `runMatrix`, feature flags | **The same jar runs on 1.20.1 and 1.21.1** in CI |
 | **4 — Python** | GraalPy runtime component, bindings generator, type stubs, hot reload | Python sample mod at parity with the Java sample; performance numbers published |
 | **5 — Forge/NeoForge converter** | Remapper, compatibility layer for Forge 1.20.1 / NeoForge 1.21.1, cache, reports | Top-N simple content mods converted and passing smoke tests |
-| **6 — Older versions & Fabric** | Adapters for 1.19.x, 1.18.2, 1.16.5, 1.12.2 (LWJGL2, pre-flattening) and the new 26.x line (Java 25, unobfuscated), Fabric shim | API mods run on 1.12.2–1.21.x; Fabric sample mods load |
+| **6 — Older versions & Fabric** | Adapters for 1.19.x, 1.18.2, 1.16.5, 1.12.2 (LWJGL2, pre-flattening) Fabric shim | API mods run on 1.12.2–1.21.x; Fabric sample mods load |
 | ongoing | Fill out the API (gui, rendering, networking, worldgen, data, sounds, particles, entities) | Coverage tracker: "can a mod author do X?" |
 
 ## Risks
@@ -36,9 +36,9 @@
 - Follow the Minecraft EULA and the usage guidelines for mods (no claim of affiliation with Mojang/Microsoft; don't sell game content).
 - Dependencies: SpongePowered Mixin (MIT), ASM (BSD), GraalPy Community (UPL).
 - Do not copy Forge (LGPL) or NeoForge (LGPL) source into the compatibility layer without honouring the LGPL, or reimplement the API clean-room. Fabric is Apache 2.0. Sinytra Connector is MIT; check before reusing code.
-- **Proposed project licence:** LGPL-3.0 or MIT for the loader; mods choose their own.
+- **Project licence: LGPL-3.0** (decided Nov 2026). Mods choose their own licence.
 
-## Open questions for Oscar
-1. **Python on old versions:** GraalPy embedding needs Java 17+, so Python mods would only run on 1.18+ (or older versions launched on a newer JVM, which is possible but less stable). Is that acceptable?
-2. **Project licence:** MIT (simplest; anyone can reuse) or LGPL-3.0 (changes to the loader must be shared)?
-3. **Newest versions:** add the unobfuscated 26.x line (Java 25) early, alongside 1.21.1, or keep it for phase 6?
+## Decisions (Nov 2026)
+1. **Python mods: 1.18+ only for now** (GraalPy needs Java 17+). Older versions may come later.
+2. **Licence: LGPL-3.0** for Keystone itself.
+3. **26.x early:** the 26.x adapter (unobfuscated, Java 25) is built in phase 2 alongside 1.21.1. See [VERSIONS_26X.md](VERSIONS_26X.md).

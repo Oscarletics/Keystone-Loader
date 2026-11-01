@@ -59,3 +59,6 @@ See [docs/ROADMAP.md](docs/ROADMAP.md).
 - [MOD_FORMAT.md](docs/MOD_FORMAT.md): mod file layout and manifest
 - [COMPAT.md](docs/COMPAT.md): Forge/NeoForge/Fabric compatibility and direct-access mode
 - [ROADMAP.md](docs/ROADMAP.md): phases, milestones, risks, testing and licensing
+
+## Licence
+Keystone is licensed under the **GNU Lesser General Public License v3.0** ([LICENSE](LICENSE); the GPL-3.0 text it builds on is in [COPYING](COPYING)). Mods that only use the Keystone API can use any licence they like; changes to Keystone itself must be shared under the LGPL.

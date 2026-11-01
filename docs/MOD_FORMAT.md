@@ -20,7 +20,7 @@ glowberries-1.0.0.jar
   "version": "1.0.0",
   "name": "Glow Berries",
   "authors": ["Oscar"],
-  "license": "MIT",
+  "license": "LGPL-3.0-only",
   "api": ">=1.0 <2.0",
   "modules": ["core", "items", "blocks", "events", "commands"],
   "entrypoints": {
