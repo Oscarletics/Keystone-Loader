@@ -34,6 +34,10 @@ final class ClientSmoke {
             if (otherTicks == 60) finish(mc);
             return;
         }
+        if (mc.screen instanceof net.minecraft.client.gui.screens.DatapackLoadFailureScreen) { // the world's data cannot load: report instead of waiting forever
+            if (++otherTicks == 40) { check("world data packs load", false); finish(mc); }
+            return;
+        }
         if (otherTicks >= 70 && mc.screen instanceof ModsScreen) {
             if (++otherTicks == 110) { Compat.screenshot(mc); KeystoneLoader.log("CLIENT-SMOKE screenshot taken (mods screen, failed mod)"); }
             if (otherTicks == 130) finish(mc);
