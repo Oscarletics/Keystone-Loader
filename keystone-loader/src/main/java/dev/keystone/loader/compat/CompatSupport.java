@@ -33,6 +33,9 @@ public final class CompatSupport {
                 () -> { if (!srgDone[0]) { srg[0] = Mappings.srg(mc, side, cache); srgDone[0] = true; } return srg[0]; });
     }
 
+    /** @return every converted mod recorded this run, any status (for the compatibility report) */
+    public static synchronized List<ConvertedMod> all() { return new ArrayList<ConvertedMod>(all); }
+
     /** @param m a converted mod (any status), recorded for the report */
     public static synchronized void record(ConvertedMod m) {
         // nested mods (jar-in-jar) are real mods too: record them first so libraries initialise before their users
