@@ -34,7 +34,11 @@ public final class CompatSupport {
     }
 
     /** @param m a converted mod (any status), recorded for the report */
-    public static synchronized void record(ConvertedMod m) { all.add(m); }
+    public static synchronized void record(ConvertedMod m) {
+        // nested mods (jar-in-jar) are real mods too: record them first so libraries initialise before their users
+        for (ConvertedMod n : m.nested) if (!n.loader.equals("library")) record(n);
+        all.add(m);
+    }
 
     /** @return every jar the converter looked at, including blocked ones */
     public static synchronized List<ConvertedMod> converted() { return Collections.unmodifiableList(new ArrayList<ConvertedMod>(all)); }
