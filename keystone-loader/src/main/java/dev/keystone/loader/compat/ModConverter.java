@@ -29,7 +29,7 @@ import java.util.zip.ZipInputStream;
  */
 public final class ModConverter {
     /** Bump when the output format or rewrite rules change: invalidates the cache. */
-    public static final int FORMAT = 12;
+    public static final int FORMAT = 13;
     static final String[] SHIM_PREFIXES = {"net/fabricmc/", "net/neoforged/", "net/minecraftforge/"};
     /** Fabric API / loader mod ids that Keystone's compatibility layer stands in for. */
     static final Set<String> PROVIDED_IDS = new HashSet<String>(Arrays.asList("minecraft", "java", "fabricloader", "fabric", "fabric-api",
@@ -522,6 +522,7 @@ public final class ModConverter {
             for (Object o : (List<Object>) cfg.get(list)) {
                 String missing = o instanceof String ? missingTarget(out.get(pkg + ((String) o).replace('.', '/') + ".class"), own, names) : null;
                 String patched = missing == null && o instanceof String && !m.loader.equals("fabric") ? patchedTarget(out.get(pkg + ((String) o).replace('.', '/') + ".class"), own, names, refmap) : null;
+                if (patched != null && patched.startsWith("~")) { changed = true; m.warnings.add("Mixin " + o + " skipped: it hooks a lambda (" + patched.substring(1) + ") that is numbered differently in this game build"); continue; }
                 if (patched != null) m.patchedTargets.add(patched);
                 if (missing == null) keep.add(o);
                 else { changed = true; m.warnings.add("Mixin " + o + " skipped: its target " + missing.replace('/', '.') + " is not available under Keystone"); }
@@ -585,16 +586,20 @@ public final class ModConverter {
                     if ("require".equals(k) && Integer.valueOf(0).equals(v)) optional = true;
                 }
                 if (optional || methods.isEmpty()) continue;
-                boolean any = false;
+                boolean any = false, onlyLambdas = true;
                 for (String spec : methods) {
                     if (refs.get(spec) instanceof String) spec = (String) refs.get(spec);
                     String n = spec.startsWith("L") && spec.contains(";") ? spec.substring(spec.indexOf(';') + 1) : spec;
-                    if (n.matches("(method|field|comp)_\\d+.*")) { any = true; break; } // intermediary without a refmap entry: can't tell
+                    if (n.matches("(method|field|comp)_\\d+.*")) continue; // intermediary name (multi-loader jars): judged by the other names
+                    if (!n.startsWith("lambda$")) onlyLambdas = false;
                     n = n.replaceAll("[(:].*", "");
                     if (n.isEmpty() || n.contains("*") || n.startsWith("<") || n.contains("/")) { any = true; break; }
                     for (String t : targets) if (index.hasMethodNamed(t, n)) { any = true; break; }
                     if (any) break;
                 }
+                if (!any && onlyLambdas && methods.toString().contains("lambda$")) // lambda numbering differs between builds: drop just this mixin
+                    return "~" + targets.get(0).substring(targets.get(0).lastIndexOf('/') + 1) + "." + methods.get(0).replaceAll("[(:].*", "");
+                if (!any && onlyLambdas) continue;
                 if (!any) return targets.get(0).substring(targets.get(0).lastIndexOf('/') + 1) + "." + methods.get(0).replaceAll("[(:].*", "");
             }
         }

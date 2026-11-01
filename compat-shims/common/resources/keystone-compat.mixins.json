@@ -15,7 +15,8 @@
     "CreativeModeTabMixin",
     "ReloadableServerResourcesMixin",
     "ChatMixin",
-    "ServerVersionMixin"
+    "ServerVersionMixin",
+    "ItemStackExtMixin"
   ],
   "client": [
     "MinecraftClientMixin",
