@@ -1,5 +1,7 @@
 # Mod format
 
+The formal schema is [keystone.mod.schema.json](keystone.mod.schema.json) (JSON Schema 2020-12). `keystone-manifest` implements the same rules in Java and reports every problem at once, with player-readable messages.
+
 A Keystone mod is a normal `.jar` (zip):
 ```
 glowberries-1.0.0.jar
@@ -31,10 +33,11 @@ glowberries-1.0.0.jar
   "side": "both",
   "direct": [
     { "versions": "1.21.1", "entry": "com.example.direct.v1211.Hooks", "mixins": "glow.mixins.1211.json", "required": false },
-    { "versions": ">=1.20.1 <1.21", "entry": "com.example.direct.v1201.Hooks", "required": false }
+    { "versions": ">=1.20.1 <1.21 || 1.12.2", "entry": "com.example.direct.v1201.Hooks", "required": false }
   ]
 }
 ```
+- Version ranges: `*`, an exact version, space-separated comparators that must all hold (`>=1.20.1 <1.21`), and alternatives joined by `||`. Versions compare numerically, so `26.1` > `1.21.11`.
 - `api` and `modules` are what make a jar cross-version: the loader runs it on any game version whose adapter provides those modules at a compatible API version.
 - Each `direct` block is loaded only on matching game versions. With `required: false` the mod runs without it; with `true` the loader shows "Glow Berries is not supported on 1.12.2 (its direct-access code only targets 1.20.1–1.21.1)."
 
@@ -42,7 +45,7 @@ glowberries-1.0.0.jar
 1. Validate the manifest schema.
 2. Check API version and module availability for this adapter.
 3. Resolve dependencies and conflicts.
-4. Pick direct-access blocks. A bytecode scan verifies that the "API-only" code really names no `net.minecraft.*` classes; violations become warnings in development builds and errors in release.
+4. Pick direct-access blocks. A bytecode scan verifies that the "API-only" code really names no `net.minecraft.*`, `com.mojang.*`, Forge, NeoForge, Fabric or Mixin classes (classes in a direct module's package are exempt), and that all classes target Java 8 (class version 52). This is `keystone-check`, which the dev kit runs on every build; the loader runs the same check before loading.
 5. Show any problems on an error screen before the game loads.
 
 ## Converted mods (cache)

@@ -2,7 +2,7 @@
 
 | Phase | Scope | Milestone / exit criteria |
 |---|---|---|
-| **1 — API design & format** | Module list, core/events/registries/items/blocks API, manifest schema, design reviews | Javadoc'd API stubs; sample mods compile; manifest validator |
+| **1 — API design & format** ✅ done (Nov 2026) | Module list, core/events/registries/items/blocks API, manifest schema, design reviews | Javadoc'd API stubs; sample mods compile; manifest validator |
 | **2 — Core on 1.21.1 + dev kit** | Bootstrap, classloading, Mixin, remapping, 1.21.1 adapter (core, events, items, blocks, commands, config), installer, mod list, error screens, Gradle plugin, templates | Sample mod runs in client + dedicated server; installer creates a working profile |
 | **3 — Second adapter: 1.20.1** | `adapter-1.20.1`, `runMatrix`, feature flags | **The same jar runs on 1.20.1 and 1.21.1** in CI |
 | **4 — Python** | GraalPy runtime component, bindings generator, type stubs, hot reload | Python sample mod at parity with the Java sample; performance numbers published |
@@ -37,3 +37,8 @@
 - Dependencies: SpongePowered Mixin (MIT), ASM (BSD), GraalPy Community (UPL).
 - Do not copy Forge (LGPL) or NeoForge (LGPL) source into the compatibility layer without honouring the LGPL, or reimplement the API clean-room. Fabric is Apache 2.0. Sinytra Connector is MIT; check before reusing code.
 - **Proposed project licence:** LGPL-3.0 or MIT for the loader; mods choose their own.
+
+## Open questions for Oscar
+1. **Python on old versions:** GraalPy embedding needs Java 17+, so Python mods would only run on 1.18+ (or older versions launched on a newer JVM, which is possible but less stable). Is that acceptable?
+2. **Project licence:** MIT (simplest; anyone can reuse) or LGPL-3.0 (changes to the loader must be shared)?
+3. **Newest versions:** add the unobfuscated 26.x line (Java 25) early, alongside 1.21.1, or keep it for phase 6?

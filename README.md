@@ -2,7 +2,23 @@
 
 A new Minecraft mod loader, built from scratch. **One mod jar runs on every game version the loader supports** (target: 1.12.2 → 1.21.x), mods can be written in **Java or Python**, and existing **Forge/NeoForge mods** can run in a compatibility mode.
 
-> Status: planning. Nothing is implemented yet. These docs describe the design.
+> Status: **Phase 1 done**: the stable API (Java 8 source), the manifest schema, parser and validator, the `keystone-check` tool and an example mod. There is no loader or game adapter yet (phase 2).
+
+## Repository layout
+| Path | What |
+|---|---|
+| `keystone-api/` | The stable modding API (Java 8, javadoc'd): core, registries, blocks, items, events, world, entities, text, config, networking and commands skeletons |
+| `keystone-manifest/` | `keystone.mod.json` model, parser/validator, version ranges, load-time checks (with the player-facing messages) |
+| `keystone-checker/` | `keystone-check` CLI: validates a mod jar (manifest, API-only bytecode, Java 8 target) |
+| `examples/glowberries/` | Example mod in Java, plus a Python sketch; `check` runs `keystone-check` on its jar |
+| `docs/` | Design docs and `keystone.mod.schema.json` |
+
+## Build
+Requires JDK 17+ (the code is compiled with `--release 8`).
+```
+./gradlew build                                   # compile, javadoc, tests, check the example mod
+./gradlew :keystone-checker:run --args="path/to/mod.jar"
+```
 
 ## Name ideas
 | Name | Why |
@@ -28,7 +44,7 @@ A new Minecraft mod loader, built from scratch. **One mod jar runs on every game
 ## Roadmap (summary)
 | Phase | Deliverable |
 |---|---|
-| 1 | API design and mod format |
+| 1 ✅ | API design and mod format |
 | 2 | Loader core on 1.21.1, plus the dev kit |
 | 3 | 1.20.1 adapter: the **same jar runs on both** |
 | 4 | Python mods |

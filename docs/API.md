@@ -28,43 +28,55 @@
 | compat | interop hooks with other mods (optional APIs) |
 
 ## Java example
+Real, compiling code: [examples/glowberries](../examples/glowberries/src/main/java/com/example/glowberries/GlowBerries.java).
 ```java
 @Mod("glowberries")
 public final class GlowBerries implements ModInitializer {
-    public static final RegistryRef<Item> GLOW_PIE =
-        Registries.ITEMS.register("glow_pie",
-            () -> Item.builder().food(Food.of(8, 0.6f)).tab(CreativeTabs.FOOD).build());
-
-    public static final RegistryRef<Block> GLOW_LAMP =
-        Registries.BLOCKS.register("glow_lamp",
-            () -> Block.builder(Material.GLASS).light(15).strength(0.3f).withItem().build());
+    static RegistryRef<Item> glowPie;
 
     @Override public void init(ModContext ctx) {
-        ctx.events().on(PlayerEvents.BLOCK_BROKEN, e -> {
-            if (e.block().is(Blocks.SWEET_BERRY_BUSH))
+        glowPie = Registries.items().register("glow_pie",
+            ItemDefinition.builder().food(Food.of(8, 0.6f)).tab(CreativeTabs.FOOD).build());
+        Registries.blocks().register("glow_lamp",
+            BlockDefinition.builder().material(BlockDefinition.Material.GLASS).light(15).strength(0.3f).withItem().build());
+
+        ctx.events().on(PlayerEvents.BLOCK_BREAK, e -> {
+            if (e.state().is(Identifier.parse("minecraft:sweet_berry_bush")))
                 e.player().sendMessage(Text.literal("Berries!").color(Color.GOLD));
         });
-        ctx.commands().register(Command.literal("glow")
-            .executes(c -> { c.source().player().give(GLOW_PIE.stack(1)); return 1; }));
+        ctx.commands().register("glow", (source, args) -> {
+            source.player().give(glowPie.get().stack(1));
+            return 1;
+        });
     }
 }
 ```
+Registration takes a version-independent *definition* (`ItemDefinition`, `BlockDefinition`) and returns a `RegistryRef` to the live object, which the adapter builds in each game version's own registration phase.
 
-## Python example
+## Python example (sketch)
+See [examples/glowberries/src/main/python](../examples/glowberries/src/main/python/glowberries/__init__.py).
 ```python
-from keystone import mod, registries, events, Item, Block, Food, Text, Color
+from keystone import mod, Identifier
+from keystone.registry import registries
+from keystone.item import ItemDefinition, Food, CreativeTabs
+from keystone.event import PlayerEvents
+from keystone.text import Text, Color
 
-@mod("glowberries_py")
-class GlowBerries:
-    GLOW_PIE = registries.items.register("glow_pie", Item.builder().food(Food.of(8, 0.6)))
-
+@mod("glowberries")
+class GlowBerriesPy:
     def init(self, ctx):
-        @ctx.events.on("player.block_broken")
+        registries.items().register("berry_juice",
+            ItemDefinition.builder().food(Food.of(3, 0.2)).tab(CreativeTabs.FOOD).build())
+
+        @ctx.events.on(PlayerEvents.BLOCK_BREAK)
         def on_break(e):
-            if e.block.is_("minecraft:sweet_berry_bush"):
+            if e.state.is_(Identifier.parse("minecraft:sweet_berry_bush")):
                 e.player.send_message(Text.literal("Berries!").color(Color.GOLD))
 ```
 Python mods call the same Java API through generated, Pythonic bindings (snake_case names and type stubs for IDEs).
+
+## Phase 1 status
+Implemented in `keystone-api` (Java 8, javadoc'd): `core` (Identifier, Mod, ModInitializer, ClientModInitializer, ModContext, Features, Side), `log`, `registry` (Registry, RegistryRef, Registries, SPI `KeystoneRuntime`), `event` (EventBus, a reference `SimpleEventBus`, priorities, cancellation, Lifecycle/Player events), `world` (BlockPos, Direction, World), `block`, `item`, `entity` (Entity, Player basics), `text`, `config` (ConfigSpec, ModConfig), `network` (skeleton), `command` (skeleton). All other modules in the table are design-only.
 
 ## Python runtime: GraalPy vs Jython
 | | GraalPy | Jython |
@@ -86,6 +98,6 @@ Python mods call the same Java API through generated, Pythonic bindings (snake_c
 
 ## Versioning and features
 ```java
-if (Features.has(Feature.ITEM_COMPONENTS)) { ... } // 1.20.5+
-ctx.requireApi("1.3");                             // also declared in the manifest
+if (ctx.features().has(Features.Feature.ITEM_COMPONENTS)) { ... } // 1.20.5+
+// The required API range is declared in keystone.mod.json ("api": ">=0.1 <1.0")
 ```

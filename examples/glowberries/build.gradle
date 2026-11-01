@@ -1,0 +1,12 @@
+description = 'Example Keystone mod (Java + Python sketch)'
+dependencies { compileOnly project(':keystone-api') }
+// Ship the Python sources inside the jar under python/ (see docs/MOD_FORMAT.md).
+tasks.named('jar') { from('src/main/python') { into 'python' } }
+// Run keystone-check against the built jar as part of `check`.
+def checkJar = tasks.register('keystoneCheck', JavaExec) {
+    dependsOn tasks.named('jar')
+    classpath = project(':keystone-checker').sourceSets.main.runtimeClasspath
+    mainClass = 'dev.keystone.checker.Main'
+    args = [tasks.named('jar').get().archiveFile.get().asFile.path]
+}
+tasks.named('check') { dependsOn checkJar }

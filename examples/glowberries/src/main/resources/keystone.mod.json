@@ -1,0 +1,17 @@
+{
+  "$schema": "../../../../../docs/keystone.mod.schema.json",
+  "schema": 1,
+  "id": "glowberries",
+  "version": "0.1.0",
+  "name": "Glow Berries",
+  "description": "Example mod: a glowing lamp, a pie, a command and an event listener.",
+  "authors": ["Oscar"],
+  "license": "MIT",
+  "api": ">=0.1 <1.0",
+  "modules": ["core", "blocks", "items", "events", "commands", "config"],
+  "entrypoints": {
+    "main": "com.example.glowberries.GlowBerries",
+    "python": "glowberries:GlowBerriesPy"
+  },
+  "side": "both"
+}
