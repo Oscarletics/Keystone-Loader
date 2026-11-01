@@ -3,11 +3,12 @@ package dev.keystone.loader.compat;
 import java.util.*;
 
 /** A small JSON reader (objects to LinkedHashMap, arrays to ArrayList) for fabric.mod.json and refmaps; runs before the game's Gson is available. */
-final class MiniJson {
+public final class MiniJson {
     private final String s; private int i;
     private MiniJson(String s) { this.s = s; }
 
-    static Object parse(String text) {
+    /** @param text JSON (comments allowed) @return Map, List, String, Number, Boolean or null */
+    public static Object parse(String text) {
         MiniJson p = new MiniJson(text);
         p.ws();
         Object v = p.value();
@@ -76,7 +77,8 @@ final class MiniJson {
     }
 
     /** Writes a value back as JSON. */
-    static String write(Object v) {
+    /** @param v value @return JSON text */
+    public static String write(Object v) {
         StringBuilder b = new StringBuilder(); write(v, b); return b.toString();
     }
 

@@ -9,6 +9,11 @@ public final class ModManifest {
     final List<DirectModule> direct;
     String description, icon, mixins;
 
+    List<String> provides = java.util.Collections.emptyList();
+
+    /** @return other mod ids this mod also answers to as a dependency (e.g. a converted Fabric mod's {@code provides}) */
+    public List<String> provides() { return provides; }
+
     ModManifest(int schema, String id, String version, String name, String license, String api, String side,
                 String origin, String mcVersion, List<String> authors, List<String> modules,
                 Map<String, String> entrypoints, Map<String, String> depends, Map<String, String> optional, List<DirectModule> direct) {

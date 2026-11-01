@@ -31,6 +31,7 @@ public final class MixinSupport {
         List<String> configs = new ArrayList<String>();
         // The version adapter's own Mixins (networking, branding, screens), if it ships any.
         if (loader.getResource("keystone-adapter.mixins.json") != null) configs.add("keystone-adapter.mixins.json");
+        if (loader.getResource("keystone-compat.mixins.json") != null) configs.add("keystone-compat.mixins.json");
         for (ModDiscovery.Candidate c : mods) {
             ModManifest m = c.manifest();
             if (m.mixins() != null) configs.add(m.mixins());
@@ -60,6 +61,9 @@ public final class MixinSupport {
             }
             @Override public boolean isFinal() { return true; }
         });
+        // anonymous classes inside mixins become synthetic classes (Target$Anonymous$...) that only Mixin can produce
+        loader.setClassGenerator(n -> KeystoneMixinService.transformer == null ? null
+                : KeystoneMixinService.transformer.generateClass(MixinEnvironment.getCurrentEnvironment(), n.replace('/', '.')));
         KeystoneLoader.log("Mixin " + MixinBootstrap.VERSION + " ready" + (configs.isEmpty() ? "" : "; configs: " + configs));
         return configs;
     }

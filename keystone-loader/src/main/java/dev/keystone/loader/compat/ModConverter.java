@@ -29,7 +29,7 @@ import java.util.zip.ZipInputStream;
  */
 public final class ModConverter {
     /** Bump when the output format or rewrite rules change: invalidates the cache. */
-    public static final int FORMAT = 3;
+    public static final int FORMAT = 8;
     static final String[] SHIM_PREFIXES = {"net/fabricmc/", "net/neoforged/", "net/minecraftforge/"};
     /** Fabric API / loader mod ids that Keystone's compatibility layer stands in for. */
     static final Set<String> PROVIDED_IDS = new HashSet<String>(Arrays.asList("minecraft", "java", "fabricloader", "fabric", "fabric-api",
@@ -138,6 +138,11 @@ public final class ModConverter {
         else if (m.loader.equals("forge") || m.loader.equals("neoforge")) mcRange = readForge(m, files, nestedJars);
         else { m.originalId = source.getName().replace(".jar", ""); m.name = m.originalId; m.version = "library"; }
         m.id = sanitize(m.originalId);
+        if (PROVIDED_IDS.contains(m.originalId)) { // e.g. the Fabric API jar: Keystone's own implementation answers for it
+            m.status = ConvertedMod.Status.SKIPPED;
+            m.reason = "provided by Keystone's compatibility layer; this jar is not loaded (see COMPAT.md for what is covered)";
+            return m;
+        }
         if (mcRange != null) {
             m.builtFor = mcRange;
             if (!CompatVersions.matches(m.loader, mcRange, mc)) {
@@ -193,6 +198,7 @@ public final class ModConverter {
                 if (n.equals("META-INF/accesstransformer.cfg") && !m.accessFiles.contains(n)) m.accessFiles.add(n);
             } else out.put(n, b);
         }
+        for (String mx : m.mixins) pruneMixins(mx.split("@")[0], out, own, names, m);
         an.report(m, index);
         if (!m.warnings.isEmpty() && m.status == ConvertedMod.Status.CONVERTED) m.status = ConvertedMod.Status.WARNINGS;
 
@@ -221,6 +227,9 @@ public final class ModConverter {
         Map<String, Object> deps = new LinkedHashMap<String, Object>();
         for (String d : m.depends) deps.put(sanitize(d), "*");
         if (!deps.isEmpty()) km.put("depends", deps);
+        List<Object> provides = new ArrayList<Object>();
+        for (String pr : m.provides) provides.add(sanitize(pr));
+        if (!provides.isEmpty()) km.put("provides", provides);
         out.put("keystone.mod.json", MiniJson.write(km).getBytes(StandardCharsets.UTF_8));
         Properties p = m.toProperties();
         ByteArrayOutputStream pb = new ByteArrayOutputStream(); p.store(pb, "Keystone conversion");
@@ -271,6 +280,7 @@ public final class ModConverter {
         }
         if (j.get("accessWidener") instanceof String) m.accessFiles.add((String) j.get("accessWidener"));
         if (j.get("jars") instanceof List) for (Object o : (List<Object>) j.get("jars")) if (o instanceof Map) nestedJars.add(str(((Map<?, ?>) o).get("file"), ""));
+        if (j.get("provides") instanceof List) for (Object o : (List<Object>) j.get("provides")) if (o instanceof String) m.provides.add((String) o);
         String mcRange = null;
         if (j.get("depends") instanceof Map) for (Map.Entry<String, Object> e : ((Map<String, Object>) j.get("depends")).entrySet()) {
             String id = e.getKey(); Object v = e.getValue();
@@ -394,11 +404,31 @@ public final class ModConverter {
                 };
             }
         }, 0);
+        for (MethodNode mn : node.methods) { implicitTarget(mn, mn.invisibleAnnotations, names); implicitTarget(mn, mn.visibleAnnotations, names); }
         if (m.loader.equals("forge") || m.loader.equals("neoforge")) EventBusRewrite.apply(node);
         an.scan(node, names);
         ClassWriter cw = new ClassWriter(0);
         node.accept(cw);
         return cw.toByteArray();
+    }
+
+    /**
+     * An {@code @Accessor}/{@code @Invoker} without a value names its target through the method name
+     * ({@code getField_17086}); spell the mapped target out so it still resolves after remapping.
+     */
+    private static void implicitTarget(MethodNode mn, List<AnnotationNode> anns, NameMap names) {
+        if (anns == null) return;
+        for (AnnotationNode a : anns) {
+            boolean acc = a.desc.equals("Lorg/spongepowered/asm/mixin/gen/Accessor;"), inv = a.desc.equals("Lorg/spongepowered/asm/mixin/gen/Invoker;");
+            if (!acc && !inv || a.values != null && a.values.contains("value")) continue;
+            java.util.regex.Matcher mt = java.util.regex.Pattern.compile(acc ? "^(?:get|set|is)(.+)$" : "^(?:call|invoke|new|create)(.+)$").matcher(mn.name);
+            if (!mt.matches()) continue;
+            String target = Character.toLowerCase(mt.group(1).charAt(0)) + mt.group(1).substring(1);
+            String mapped = names.mapMember(target);
+            if (mapped.equals(target)) continue;
+            if (a.values == null) a.values = new ArrayList<Object>();
+            a.values.add("value"); a.values.add(mapped);
+        }
     }
 
     /** Collects references and reports those that neither the game nor the compatibility layer provides. */
@@ -464,6 +494,51 @@ public final class ModConverter {
     }
 
     // ---- io ---------------------------------------------------------------------------------------------------------
+
+    /** Drops mixins whose target classes exist nowhere (e.g. Fabric API internals), so the rest of the mod still loads. */
+    @SuppressWarnings("unchecked")
+    private void pruneMixins(String cfgName, Map<String, byte[]> out, Set<String> own, NameMap names, ConvertedMod m) {
+        byte[] b = out.get(cfgName);
+        if (b == null || index == null) return;
+        Object parsed = MiniJson.parse(new String(b, StandardCharsets.UTF_8));
+        if (!(parsed instanceof Map)) return;
+        Map<String, Object> cfg = (Map<String, Object>) parsed;
+        String pkg = cfg.get("package") instanceof String ? ((String) cfg.get("package")).replace('.', '/') + "/" : "";
+        boolean changed = false;
+        for (String list : new String[]{"mixins", "client", "server"}) {
+            if (!(cfg.get(list) instanceof List) || list.equals(side.equals("server") ? "client" : "server")) continue; // the other side's list never applies
+            List<Object> keep = new ArrayList<Object>();
+            for (Object o : (List<Object>) cfg.get(list)) {
+                String missing = o instanceof String ? missingTarget(out.get(pkg + ((String) o).replace('.', '/') + ".class"), own, names) : null;
+                if (missing == null) keep.add(o);
+                else { changed = true; m.warnings.add("Mixin " + o + " skipped: its target " + missing.replace('/', '.') + " is not available under Keystone"); }
+            }
+            cfg.put(list, keep);
+        }
+        if (changed) out.put(cfgName, MiniJson.write(cfg).getBytes(StandardCharsets.UTF_8));
+    }
+
+    private String missingTarget(byte[] cls, Set<String> own, NameMap names) {
+        if (cls == null) return null;
+        final List<String> targets = new ArrayList<String>();
+        new org.objectweb.asm.ClassReader(cls).accept(new org.objectweb.asm.ClassVisitor(org.objectweb.asm.Opcodes.ASM9) {
+            @Override public org.objectweb.asm.AnnotationVisitor visitAnnotation(String desc, boolean visible) {
+                if (!desc.equals("Lorg/spongepowered/asm/mixin/Mixin;")) return null;
+                return new org.objectweb.asm.AnnotationVisitor(org.objectweb.asm.Opcodes.ASM9) {
+                    @Override public org.objectweb.asm.AnnotationVisitor visitArray(String name) {
+                        return new org.objectweb.asm.AnnotationVisitor(org.objectweb.asm.Opcodes.ASM9) {
+                            @Override public void visit(String n, Object v) {
+                                if (v instanceof org.objectweb.asm.Type) targets.add(((org.objectweb.asm.Type) v).getInternalName());
+                                else if (v instanceof String) targets.add(names.mapClass(((String) v).replace('.', '/')));
+                            }
+                        };
+                    }
+                };
+            }
+        }, org.objectweb.asm.ClassReader.SKIP_CODE);
+        for (String t : targets) if (!own.contains(t) && !index.hasClass(t)) return t;
+        return null;
+    }
 
     static String sanitize(String id) {
         String s = id.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]", "_");

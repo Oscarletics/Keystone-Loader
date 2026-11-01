@@ -64,6 +64,11 @@ public final class KeystoneClassLoader extends URLClassLoader {
     /** @param t transformer to add */
     public void addTransformer(ClassTransformer t) { transformers.add(t); }
 
+    private volatile java.util.function.Function<String, byte[]> generator;
+
+    /** @param g makes classes that exist in no jar (Mixin's synthetic inner classes); gets internal names, returns null if unknown */
+    public void setClassGenerator(java.util.function.Function<String, byte[]> g) { generator = g; }
+
     /** @param url jar to add at runtime */
     @Override public void addURL(URL url) { super.addURL(url); }
 
@@ -112,7 +117,11 @@ public final class KeystoneClassLoader extends URLClassLoader {
     protected Class<?> findClass(String name) throws ClassNotFoundException {
         String internal = name.replace('.', '/');
         URL res = findResource(internal + ".class");
-        if (res == null) throw new ClassNotFoundException(name);
+        if (res == null) {
+            byte[] gen = generator == null ? null : generator.apply(internal);
+            if (gen == null) throw new ClassNotFoundException(name);
+            return defineClass(name, gen, 0, gen.length);
+        }
         byte[] bytes;
         CodeSource cs;
         try {

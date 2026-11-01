@@ -109,7 +109,7 @@ public final class ModDiscovery {
             }
         }
         Map<String, String> installed = new HashMap<String, String>();
-        for (ModManifest m : byId.values()) installed.put(m.id(), m.version());
+        for (ModManifest m : byId.values()) { for (String alias : m.provides()) installed.put(alias, m.version()); installed.put(m.id(), m.version()); }
         installed.put("minecraft", gameVersion);
         installed.put("keystone", apiVersion);
         for (ModManifest m : byId.values()) {

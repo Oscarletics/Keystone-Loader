@@ -47,7 +47,11 @@ public final class AccessRules implements ClassTransformer {
         }
     }
 
-    private static void merge(Map<String, Integer> m, String k, int f) { Integer o = m.get(k); m.put(k, o == null ? f : o | f); }
+    private void merge(Map<String, Integer> m, String k, int f) {
+        Integer o = m.get(k); m.put(k, o == null ? f : o | f);
+        // a nested class's access also lives in its outer class's InnerClasses table
+        if (m == classes && f != 0) for (int i = k.lastIndexOf('$'); i > 0; i = k.lastIndexOf('$', i - 1)) if (!classes.containsKey(k.substring(0, i))) classes.put(k.substring(0, i), 0);
+    }
 
     @Override public boolean handles(String n) { return classes.containsKey(n); }
 
@@ -73,6 +77,29 @@ public final class AccessRules implements ClassTransformer {
             }
         }, 0);
         return cw.toByteArray();
+    }
+
+    /**
+     * Build tool: writes a copy of a jar with an access widener applied (used to compile Fabric API signatures).
+     * @param args input jar, widener file, output jar
+     * @throws java.io.IOException on failure
+     */
+    public static void main(String[] args) throws java.io.IOException {
+        AccessRules r = new AccessRules();
+        r.add(new String(java.nio.file.Files.readAllBytes(new java.io.File(args[1]).toPath()), java.nio.charset.StandardCharsets.UTF_8), args[1]);
+        try (java.util.zip.ZipFile in = new java.util.zip.ZipFile(args[0]);
+             java.util.zip.ZipOutputStream out = new java.util.zip.ZipOutputStream(new java.io.FileOutputStream(args[2]))) {
+            for (java.util.zip.ZipEntry e : java.util.Collections.list(in.entries())) {
+                if (e.isDirectory()) continue;
+                byte[] b;
+                try (java.io.InputStream s = in.getInputStream(e)) { b = dev.keystone.loader.remap.JarRemapper.readAll(s); }
+                String n = e.getName();
+                if (n.endsWith(".class") && r.handles(n.substring(0, n.length() - 6))) b = r.transform(n.substring(0, n.length() - 6), b);
+                out.putNextEntry(new java.util.zip.ZipEntry(n));
+                out.write(b);
+                out.closeEntry();
+            }
+        }
     }
 
     private static int apply(int a, int f, boolean cls) {

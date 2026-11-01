@@ -24,7 +24,7 @@ public final class ManifestParser {
     private static final Pattern PY_ENTRY = Pattern.compile("[a-zA-Z_][a-zA-Z0-9_.]*:[A-Za-z_][A-Za-z0-9_]*");
     private static final Set<String> KNOWN_KEYS = new HashSet<String>(Arrays.asList("$schema", "schema", "id", "version", "name",
             "description", "authors", "license", "icon", "mixins", "contact", "api", "modules", "entrypoints", "depends", "optional",
-            "breaks", "side", "direct", "origin", "mcVersion"));
+            "breaks", "side", "direct", "origin", "mcVersion", "provides"));
 
     /** Result of parsing. */
     public static final class Result {
@@ -90,7 +90,8 @@ public final class ManifestParser {
             if (!KNOWN_MODULES.contains(modules.get(i))) out.add(err("modules[" + i + "]", "Unknown API module '" + modules.get(i) + "'"));
 
         Map<String, String> entry = strMap(o, "entrypoints", out);
-        if (entry.isEmpty()) out.add(err("entrypoints", "At least one entrypoint (main, client or python) is required"));
+        // converted mods are started by their own loader's entrypoints (the compatibility runtime), not Keystone's
+        if (entry.isEmpty() && "keystone".equals(origin)) out.add(err("entrypoints", "At least one entrypoint (main, client or python) is required"));
         for (Map.Entry<String, String> en : entry.entrySet()) {
             String k = en.getKey(), v = en.getValue();
             if (k.equals("python")) out.add(err("entrypoints.python", "the 'python' entrypoint was replaced: use \"main\": \"py:package.module:function\""));
@@ -128,7 +129,7 @@ public final class ManifestParser {
         for (Problem pr : out) if (pr.severity() == Problem.Severity.ERROR) fatal = true;
         ModManifest m = fatal ? null : new ModManifest(schema, id, version, name == null ? id : name, str(o, "license", false, out),
                 api, side, origin, mcVersion, authors, modules, entry, depends, optional, direct);
-        if (m != null) { m.description = str(o, "description", false, out); m.icon = str(o, "icon", false, out); m.mixins = str(o, "mixins", false, out); }
+        if (m != null) { m.description = str(o, "description", false, out); m.icon = str(o, "icon", false, out); m.mixins = str(o, "mixins", false, out); m.provides = strList(o, "provides", out); }
         return new Result(m, out);
     }
 
