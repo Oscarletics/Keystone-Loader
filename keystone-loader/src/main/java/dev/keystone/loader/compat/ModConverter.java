@@ -29,7 +29,7 @@ import java.util.zip.ZipInputStream;
  */
 public final class ModConverter {
     /** Bump when the output format or rewrite rules change: invalidates the cache. */
-    public static final int FORMAT = 13;
+    public static final int FORMAT = 15;
     static final String[] SHIM_PREFIXES = {"net/fabricmc/", "net/neoforged/", "net/minecraftforge/"};
     /** Fabric API / loader mod ids that Keystone's compatibility layer stands in for. */
     static final Set<String> PROVIDED_IDS = new HashSet<String>(Arrays.asList("minecraft", "java", "fabricloader", "fabric", "fabric-api",
@@ -206,6 +206,7 @@ public final class ModConverter {
             return m;
         }
         an.report(m, index);
+        if (m.status == ConvertedMod.Status.BLOCKED) return m;
         if (!m.warnings.isEmpty() && m.status == ConvertedMod.Status.CONVERTED) m.status = ConvertedMod.Status.WARNINGS;
 
         // Nested jars: Fabric API modules and MixinExtras are provided by Keystone; others are converted alongside.
@@ -467,12 +468,18 @@ public final class ModConverter {
             if (own.contains(owner) || !interesting(owner)) return;
             Set<String> s = members.get(owner); if (s == null) members.put(owner, s = new TreeSet<String>()); s.add(m);
         }
-        private static boolean interesting(String n) { if (n.startsWith("net/minecraft/") || n.startsWith("com/mojang/")) return true; for (String p : SHIM_PREFIXES) if (n.startsWith(p)) return true; return false; }
+        /** Libraries Forge/NeoForge put on the game classpath that Keystone does not ship. */
+        static final String[] LOADER_LIBS = {"com/electronwill/nightconfig/", "cpw/mods/", "net/minecraftforge/fml/loading/moddiscovery/", "org/spongepowered/configurate/"};
+        final Set<String> missingLibs = new TreeSet<String>();
+        private static boolean interesting(String n) { if (n.startsWith("net/minecraft/") || n.startsWith("com/mojang/")) return true; for (String p : LOADER_LIBS) if (n.startsWith(p)) return true; for (String p : SHIM_PREFIXES) if (n.startsWith(p)) return true; return false; }
 
         void report(ConvertedMod m, CompatIndex idx) {
             Set<String> missingApi = new TreeSet<String>();
             for (String c : classes) {
                 if (idx.hasClass(c)) continue;
+                boolean lib = false; for (String p : LOADER_LIBS) if (c.startsWith(p) && !c.startsWith("net/")) lib = true;
+                if (lib && ModConverter.class.getClassLoader().getResource(c + ".class") != null) continue;
+                if (lib) { missingLibs.add(c.replace('/', '.')); continue; }
                 boolean shim = false; for (String p : SHIM_PREFIXES) if (c.startsWith(p)) shim = true;
                 if (shim) missingApi.add(c.replace('/', '.'));
                 else m.unmappable.add("class " + c.replace('/', '.') + " (not in Minecraft " + idx.mcVersion + ")");
@@ -493,6 +500,10 @@ public final class ModConverter {
                 if (missingApi.size() > 6) b.append(", ... (").append(missingApi.size() - 6).append(" more)");
                 m.warnings.add("Uses " + missingApi.size() + " " + m.loader + " API element(s) Keystone doesn't provide yet: " + b);
                 for (String s : missingApi) m.unmappable.add("api " + s);
+            }
+            if (!missingLibs.isEmpty() && !m.loader.equals("fabric")) {
+                m.status = ConvertedMod.Status.BLOCKED;
+                m.reason = "it uses " + missingLibs.iterator().next() + (missingLibs.size() > 1 ? " and " + (missingLibs.size() - 1) + " more" : "") + " from a library " + (m.loader.equals("forge") ? "Forge" : "NeoForge") + " ships and Keystone does not";
             }
             int game = 0; for (String u : m.unmappable) if (!u.startsWith("api ")) game++;
             if (game > 0) m.warnings.add(game + " Minecraft reference(s) could not be resolved (see the compat report)");

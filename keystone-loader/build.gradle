@@ -3,6 +3,8 @@ dependencies {
     api project(':keystone-api')
     api project(':keystone-manifest')
     api 'org.ow2.asm:asm:9.8'
+    // Forge/NeoForge mods use NightConfig directly (both loaders ship it)
+    api 'com.electronwill.night-config:toml:3.6.7'
     api 'org.ow2.asm:asm-tree:9.8'
     api 'org.ow2.asm:asm-commons:9.8'
     // SpongePowered Mixin (MIT), Fabric's maintained build; uses the game's Guava/Gson at runtime
