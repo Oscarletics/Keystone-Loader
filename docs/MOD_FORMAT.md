@@ -7,7 +7,7 @@ A Keystone mod is a normal `.jar` (zip):
 glowberries-1.0.0.jar
 ├── keystone.mod.json        manifest
 ├── com/example/...class     Java code, Java 8 bytecode target, API calls only
-├── python/glowberries/...   optional Python sources
+├── python/<package>/...     Python sources (py: entrypoints)
 ├── assets/ data/            resources (resource/data pack layout)
 └── direct/1.21.1/...        optional version-specific direct-access modules
 ```
@@ -25,8 +25,7 @@ glowberries-1.0.0.jar
   "modules": ["core", "items", "blocks", "events", "commands"],
   "entrypoints": {
     "main":   "com.example.GlowBerries",
-    "client": "com.example.GlowBerriesClient",
-    "python": "glowberries:GlowBerries"
+    "client": "com.example.GlowBerriesClient"
   },
   "depends":  { "otherlib": ">=2.0" },
   "optional": { "jei_compat": "*" },
@@ -37,6 +36,7 @@ glowberries-1.0.0.jar
   ]
 }
 ```
+- An entrypoint is either a Java class name or `py:<package.module>:<function>` for a Python mod (for example `"main": "py:pythonberries.main:init"`). The module must exist as `python/<package>/<module>.py` (or `.../__init__.py`) in the jar. See [PYTHON_MODS.md](PYTHON_MODS.md).
 - Version ranges: `*`, an exact version, space-separated comparators that must all hold (`>=1.20.1 <1.21`), and alternatives joined by `||`. Versions compare numerically, so `26.1` > `1.21.11`.
 - `api` and `modules` are what make a jar cross-version: the loader runs it on any game version whose adapter provides those modules at a compatible API version.
 - Each `direct` block is loaded only on matching game versions. With `required: false` the mod runs without it; with `true` the loader shows "Glow Berries is not supported on 1.12.2 (its direct-access code only targets 1.20.1–1.21.1)."

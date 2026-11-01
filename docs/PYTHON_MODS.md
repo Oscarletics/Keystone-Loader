@@ -1,0 +1,111 @@
+# Python mods
+
+Keystone mods can be written in Python 3.11 with no Java. They run on **GraalPy 24.2.2 Community** (Oracle, UPL-1.0 licence) inside the game's JVM, on **Minecraft 1.20.1, 1.21.1 and 26.3** (all of them need Java 17+, which is what GraalPy needs too). A Python mod is a normal Keystone jar, and like a Java mod, **the same jar runs on every supported version**.
+
+![Python Berries on 26.3](img/python-berries-26.3.png)
+
+## Quick start
+
+```bash
+./gradlew publishToMavenLocal              # once, from the Keystone repo
+cp -r templates/python-mod-template ~/mymod && cd ~/mymod
+./gradlew build                            # packs src/main/python into the jar and runs keystone-check
+./gradlew runServer -Pkeystone.acceptEula=true   # or runClient (both run 26.3, need JDK 25)
+```
+
+Layout:
+```
+src/main/python/mymod/__init__.py
+src/main/python/mymod/main.py              def init(mod): ...
+src/main/resources/keystone.mod.json       "entrypoints": { "main": "py:mymod.main:init" }
+src/main/resources/assets/mymod/...        textures, models, lang (same as Java mods)
+```
+The Gradle plugin copies `src/main/python/` to `python/` in the jar (skipping `__pycache__` and `.pyc` files).
+
+## Entrypoints
+
+`"main"` and `"client"` accept `py:<package.module>:<function>`. The function gets a `keystone.Mod`. `main` runs on both sides, and `client` runs only in the game client after `main`. `keystone-check` and the loader report a missing module (`python/<package>/<module>.py`). The old `"python"` key is an error.
+
+A jar may mix Java and Python entrypoints (e.g. Java `main` and Python `client`).
+
+## API (`import keystone as ks`)
+
+```python
+import keystone as ks
+
+def init(mod: ks.Mod):
+    cfg = mod.config(bonus=ks.Bool(True, "comment"), count=ks.Int(2, 1, 64, "comment"), name=ks.Str("x", "comment"))
+    pie = mod.items.register("python_pie", food=ks.Food(6, 0.6), tab=ks.tabs.FOOD)     # also max_stack=, durability=
+    lamp = mod.blocks.register("snake_lamp", material=ks.materials.GLASS, light=12, strength=0.3)  # item=True, requires_tool=False
+
+    @mod.on(ks.events.BLOCK_BREAK)        # also PLAYER_JOIN, SERVER_TICK, SERVER_STARTED
+    def on_break(e):
+        if e.state.is_("minecraft:sweet_berry_bush") and cfg.bonus:
+            e.player.give(pie)
+            e.player.send("Sss!", ks.Color.AQUA)   # e.cancel() cancels the break
+
+    status = mod.channel("status", to="client")  # declare on both sides; payload is any JSON-able value
+
+    @mod.command("pyberries")
+    def cmd(source, args):
+        if source.player:
+            status.send(source.player, {"pies": 2})
+        source.reply(ks.Text("Done", ks.Color.GOLD))
+        return 1
+
+    mod.log.info("ready on %s (side=%s, client=%s)", mod.game_version, mod.side, mod.is_client)
+```
+and on the client (`client.py`):
+```python
+from . import main
+def init(mod):
+    @main.status.receiver
+    def got(data, player): player.send("server says %s" % data)
+```
+
+Wrappers: `Player` (`name`, `pos`, `world`, `send`, `give`), `World` (`dimension`, `is_client`, `time`, `block_at`, `set_block`), `BlockState` (`id`, `is_air`, `is_`), `CommandSource` (`player`, `reply`, `has_permission`). Each one has `.java` for the underlying Keystone API object, and Python code can call any Java API directly (`import java`).
+
+Errors in event handlers are logged with the mod id and a Python traceback and don't crash the game. A failing command replies in red.
+
+The full example is [examples/pythonberries](../examples/pythonberries): an item, a light-emitting block, a command, a config file, a block-break event and a server→client packet. Its assets and recipes use the same version overlays as Java mods.
+
+## Errors
+
+If `init` raises, the game still opens on the Keystone error screen. The screen shows the exception and where it was raised, with paths shown inside the jar:
+
+```
+pybroken failed to initialize: PythonError: NameError: name 'make_berries' is not defined (at pybroken/main.py:7)
+```
+
+The full Python traceback is in `logs/latest.log` and in `crash-reports/keystone-<date>.txt`.
+
+![Python error](img/python-error.png)
+
+## The GraalPy runtime: downloaded once, verified
+
+GraalPy is **about 198 MB (21 jars)**, roughly 60 times the size of Keystone itself, so installers and zips don't bundle it. When the first Python mod loads, Keystone downloads the jars pinned in `keystone-python`'s `graalpy.lock` from Maven Central into `~/.keystone/cache/graalpy-24.2.2/`. Each jar is checked against its **SHA-256** (a mismatch is an error, and the file is deleted). Verified jars get a stamp, so later starts skip both the download and the re-hash.
+
+- **No Python mods installed means no download and no cost**: the runtime is never touched.
+- **Offline or pre-provisioned installs:** `-Dkeystone.graalpyDir=/path/with/the/jars` (the hashes are still checked). `-Dkeystone.cacheDir=` moves the whole cache.
+- The small bridge jar `keystone-python` (about 21 KB) is in every Keystone install, and loads the runtime in its own class loader.
+- Maintainers: `./gradlew :keystone-python:updateGraalPyLock` regenerates the lock file. `verifyGraalPyLock` runs in `check`.
+
+## Startup cost (measured on the box, Nov 2026)
+
+| | Time |
+|---|---|
+| First start: download + verify 198 MB | about 5 s (fast link), plus context start |
+| GraalPy context start (every launch) | 2.7–3.3 s |
+| Python Berries `init` including context | about 3.1 s |
+| Python client init | about 30 ms |
+| 26.3 dedicated server, Loading → Starting | about 4 s with Java mods only, about 7 s with Python Berries added |
+
+GraalPy runs in **interpreter mode** on stock JDKs, because the Graal JIT needs GraalVM. That is fast enough for event handlers and commands. Put hot per-tick code in Java.
+
+## Trust model and limits
+
+- Python mods have **full access** (`allowAllAccess`), like Java mods. There is no sandbox, so only install mods you trust.
+- All Python mods share one GraalPy context. Each mod's sources are extracted to `~/.keystone/cache/python/mods/<id>-<hash>`.
+- Native extensions (numpy, etc.) and pip packages are not supported, only pure Python bundled in the jar.
+- Minecraft 1.18+ / Java 17+ only (all current Keystone targets qualify). The Gradle plugin's `runClient`/`runServer` target 26.3; use the adapters' run tasks in this repo for 1.21.1 and 1.20.1.
+- The API covers items, blocks, food, tabs, events, commands, config, packets and logging. Anything else is reachable through Java interop.

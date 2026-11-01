@@ -53,30 +53,8 @@ public final class GlowBerries implements ModInitializer {
 ```
 Registration takes a version-independent *definition* (`ItemDefinition`, `BlockDefinition`) and returns a `RegistryRef` to the live object, which the adapter builds in each game version's own registration phase.
 
-## Python example (sketch)
-See [examples/glowberries/src/main/python](../examples/glowberries/src/main/python/glowberries/__init__.py).
-```python
-from keystone import mod, Identifier
-from keystone.registry import registries
-from keystone.item import ItemDefinition, Food, CreativeTabs
-from keystone.event import PlayerEvents
-from keystone.text import Text, Color
-
-@mod("glowberries")
-class GlowBerriesPy:
-    def init(self, ctx):
-        registries.items().register("berry_juice",
-            ItemDefinition.builder().food(Food.of(3, 0.2)).tab(CreativeTabs.FOOD).build())
-
-        @ctx.events.on(PlayerEvents.BLOCK_BREAK)
-        def on_break(e):
-            if e.state.is_(Identifier.parse("minecraft:sweet_berry_bush")):
-                e.player.send_message(Text.literal("Berries!").color(Color.GOLD))
-```
-Python mods call the same Java API through generated, Pythonic bindings (snake_case names and type stubs for IDEs).
-
-## Phase 1 status
-Implemented in `keystone-api` (Java 8, javadoc'd): `core` (Identifier, Mod, ModInitializer, ClientModInitializer, ModContext, Features, Side), `log`, `registry` (Registry, RegistryRef, Registries, SPI `KeystoneRuntime`), `event` (EventBus, a reference `SimpleEventBus`, priorities, cancellation, Lifecycle/Player events), `world` (BlockPos, Direction, World), `block`, `item`, `entity` (Entity, Player basics), `text`, `config` (ConfigSpec, ModConfig), `network` (skeleton), `command` (skeleton). All other modules in the table are design-only.
+## Python mods
+Python mods are implemented (phase 4). They use a Pythonic `keystone` package (`mod.items.register`, `@mod.on(...)`, `@mod.command`, `mod.channel`, `mod.config`) rather than the Java API directly. See [PYTHON_MODS.md](PYTHON_MODS.md) and [examples/pythonberries](../examples/pythonberries).
 
 ## Python runtime: GraalPy vs Jython
 | | GraalPy | Jython |

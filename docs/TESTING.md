@@ -206,3 +206,26 @@ How it works:
 ![1.21.1 title](img/client-title-1.21.1.png) ![1.20.1 title](img/client-title-1.20.1.png)
 
 Not covered by the automated runs: sounds (the tests use an empty asset index) and a real Microsoft-account login.
+
+## Phase 4: Python mods (Nov 1 2026)
+
+`pythonberries-0.1.0-SNAPSHOT.jar` is a mod written only in Python. The same jar, alongside Glow Berries, passed on every version:
+
+| Minecraft | Java | Server smoke (Python item/block/command/config) | Client world (Python packet round trip, lang, models) |
+|---|---|---|---|
+| 26.3 | 25 | `SMOKE result: ALL PASSED` | `CLIENT-SMOKE result: ALL PASSED` |
+| 1.21.1 | 21 | `SMOKE result: ALL PASSED` | `CLIENT-SMOKE result: ALL PASSED` |
+| 1.20.1 | 17 | `SMOKE result: ALL PASSED` | `CLIENT-SMOKE result: ALL PASSED` |
+
+| 26.3 | 1.21.1 | 1.20.1 |
+|---|---|---|
+| ![26.3](img/python-berries-26.3.png) | ![1.21.1](img/python-berries-1.21.1.png) | ![1.20.1](img/python-berries-1.20.1.png) |
+
+Also checked:
+- **Installer:** `--server --minecraft 1.20.1 --python-example` made a server that started with Java 17 and logged `Python ready: GraalPy 24.2.2 Community ... in 2996 ms` and `pythonberries: py:pythonberries.main:init ran in 3077 ms`. The Go installer's tests compare its output with the Java installer's for `--example --python-example`.
+- **Template:** a copy of `templates/python-mod-template` builds, passes `keystoneCheck`, and its `runServer` initializes `mymod` (`My Python mod is ready on Minecraft 26.3`).
+- **Errors:** a mod raising `NameError` opens the error screen with `PythonError: NameError: name 'make_berries' is not defined (at pybroken/main.py:7)` (see [PYTHON_MODS.md](PYTHON_MODS.md)).
+- **No Python, no cost:** with `-Pkeystone.mods=glowberries` the runtime isn't downloaded or started.
+- Unit tests: `GraalPyHostTest` (tracebacks, paths) and the manifest/checker tests for `py:` entrypoints.
+
+Try it in Prism: import `Keystone-<mc>-prism-python.zip`. The first launch downloads GraalPy (about 198 MB). In a world, run `/pyberries` and break a sweet berry bush.

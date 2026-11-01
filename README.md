@@ -1,6 +1,6 @@
 # Keystone
 
-Keystone is a Minecraft mod loader written from scratch. The goal is that **one mod jar runs on every Minecraft version Keystone supports**, through a stable API with an adapter for each game version. Later on, mods can also be written in **Python**, and **Forge, NeoForge and Fabric mods** can be loaded in a compatibility mode.
+Keystone is a Minecraft mod loader written from scratch. The goal is that **one mod jar runs on every Minecraft version Keystone supports**, through a stable API with an adapter for each game version. Mods can also be written in **Python** (GraalPy), and later on **Forge, NeoForge and Fabric mods** can be loaded in a compatibility mode.
 
 **Status (November 2026): `0.1.0-SNAPSHOT`, development builds**
 
@@ -9,6 +9,7 @@ Keystone is a Minecraft mod loader written from scratch. The goal is that **one 
 | Phase 1: API design and mod format | ✅ done |
 | Phase 2: loader core and dev kit | ✅ done on **Minecraft 26.3**: client and dedicated server, Mixin, networking and join handshake, Mods screen, error screen, installer, Gradle plugin, mod template |
 | Phase 3: 1.21.1 and 1.20.1 adapters | ✅ done: **the same Glow Berries jar runs on 26.3, 1.21.1 and 1.20.1** (client and server) |
+| Phase 4: Python mods | ✅ done: **Python Berries, a mod written only in Python, runs on 26.3, 1.21.1 and 1.20.1** (client and server) via GraalPy |
 
 ![Title screen with Keystone](docs/img/client-title-26.3.png)
 
@@ -39,17 +40,23 @@ One jar, three game versions (the byte-identical `glowberries` jar, in a singlep
 - A manifest format, `keystone.mod.json`, with a [JSON schema](docs/keystone.mod.schema.json), version ranges and load-time checks with readable messages.
 - `keystone-check`: validates a mod jar's manifest, API-only bytecode (Mixin packages excepted) and Java 8 target.
 - The Gradle plugin `dev.keystone.mod`, with `runClient`, `runServer` and `keystoneCheck`, plus a mod template and the example mod Glow Berries.
+- **Python mods** ([docs/PYTHON_MODS.md](docs/PYTHON_MODS.md)): `"main": "py:mymod.main:init"`, a Pythonic `keystone` package (items, blocks, events, commands, config, packets), and Python tracebacks on the error screen and in the log. GraalPy (about 198 MB) is downloaded and SHA-256-checked the first time a Python mod loads, and nothing is downloaded otherwise. There's a Python mod template and the example Python Berries.
+
+| Python Berries on 1.20.1 | Python error screen |
+|---|---|
+| ![Python Berries](docs/img/python-berries-1.20.1.png) | ![Python error](docs/img/python-error.png) |
 
 ## Downloads
 
-Development builds are on the pre-release [**v0.1.0-dev2**](https://github.com/Oscarletics/Keystone-Loader/releases/tag/v0.1.0-dev2):
+Development builds are on the pre-release [**v0.1.0-dev3**](https://github.com/Oscarletics/Keystone-Loader/releases/tag/v0.1.0-dev3):
 
 | File | Use |
 |---|---|
 | `Keystone-Installer-0.1.0-SNAPSHOT.exe` | Windows installer: a native app that needs no Java to install |
 | `keystone-installer-0.1.0-SNAPSHOT.jar` | The same installer for macOS, Linux or Windows with Java 8+ |
 | `Keystone-<mc>-prism.zip` | A Prism Launcher instance (Add Instance > Import), for 26.3, 1.21.1 or 1.20.1 |
-| `Keystone-<mc>-server.zip` | A dedicated server folder with `start.sh` / `start.bat`, for 26.3, 1.21.1 or 1.20.1 |
+| `Keystone-<mc>-prism-python.zip` | The same, plus the Python Berries example (downloads GraalPy, about 198 MB, on first launch) |
+| `Keystone-<mc>-server.zip` | A dedicated server folder with `start.sh` / `start.bat` and both example mods, for 26.3, 1.21.1 or 1.20.1 |
 
 Oscar confirmed in his own game that the same Glow Berries jar from dev2 works on 26.3 and 1.21.1 (1.20.1 passes the automated server and client tests).
 
@@ -61,7 +68,7 @@ On 1.21.1 and 1.20.1, the first launch downloads Mojang's official mappings and 
 
 **Installer**
 1. Run the installer (exe or jar).
-2. Pick the Minecraft version, then **Client**, then Minecraft Launcher or Prism, or pick **Server**. Optionally tick the Glow Berries example mod, then click **Install**.
+2. Pick the Minecraft version, then **Client**, then Minecraft Launcher or Prism, or pick **Server**. Optionally tick the Glow Berries and/or Python Berries example mods, then click **Install**.
 3. In the Minecraft Launcher, choose the "Keystone <version>" installation and press Play. In Prism, press F5 and launch "Keystone <version>".
 4. Put mods (`.jar`) in the `mods` folder the installer shows.
 
@@ -69,7 +76,7 @@ On 1.21.1 and 1.20.1, the first launch downloads Mojang's official mappings and 
 - In Prism: **Add Instance > Import**, choose `Keystone-<mc>-prism.zip`, then launch it.
 
 **Command line**
-- `Keystone-Installer.exe` or `java -jar keystone-installer.jar` with `--official | --prism | --prism-zip | --server [--minecraft 26.3|1.21.1|1.20.1] [--dir PATH] [--example]`.
+- `Keystone-Installer.exe` or `java -jar keystone-installer.jar` with `--official | --prism | --prism-zip | --server [--minecraft 26.3|1.21.1|1.20.1] [--dir PATH] [--example] [--python-example]`.
 - `--help` lists everything.
 
 | Windows installer | Installer jar |
@@ -85,7 +92,7 @@ Keystone isn't on a public Maven repository yet, so you publish it locally once:
 ```bash
 git clone https://github.com/Oscarletics/Keystone-Loader && cd Keystone-Loader
 ./gradlew publishToMavenLocal          # dev.keystone:* and the dev.keystone.mod plugin into ~/.m2
-cp -r templates/mod-template ~/mymod && cd ~/mymod
+cp -r templates/mod-template ~/mymod && cd ~/mymod   # or templates/python-mod-template
 ./gradlew build                        # compiles and runs keystone-check
 ./gradlew runClient                    # or runServer (needs JDK 25)
 ```
@@ -105,8 +112,11 @@ The full walkthrough is in [docs/FIRST_MOD.md](docs/FIRST_MOD.md). For the API, 
 | `keystone-checker/` | The `keystone-check` CLI |
 | `keystone-gradle/` | The Gradle plugin `dev.keystone.mod` |
 | `keystone-installer/` | The installer jar (Swing/FlatLaf GUI + CLI), the native Windows installer (`src/native`, Go) and the server zip |
+| `keystone-python/` | The Python bridge: GraalPy host, the `keystone` Python package, the pinned runtime lock file |
 | `templates/mod-template/` | A starter mod project |
-| `examples/glowberries/` | The example mod: items, a block, a command, config, packets, a Mixin, resources (plus a Python sketch) |
+| `templates/python-mod-template/` | A starter Python mod project |
+| `examples/glowberries/` | The example mod: items, a block, a command, config, packets, a Mixin, resources |
+| `examples/pythonberries/` | The Python example mod: an item, a block, a command, config, an event and a packet |
 | `docs/` | Design docs, guides, the manifest schema and screenshots |
 
 ## Building from source
@@ -134,8 +144,8 @@ The first build downloads Minecraft and Mojang's mappings into `.cache/`. Neithe
 | 1 | API design and mod format | ✅ done |
 | 2 | Loader core on 26.x and dev kit: client + server, Mixin, networking, handshake, Mods and error screens, installer, Gradle plugin, template | ✅ done (26.3) |
 | 3 | Adapters for 1.21.1 and 1.20.1: **the same jar runs on 26.3, 1.21.1 and 1.20.1** | ✅ done |
-| 4 | Python mods (GraalPy) | ⏭ next |
-| 5 | Loading Forge, NeoForge and Fabric mods (compatibility layers, remapping, cache) | planned |
+| 4 | Python mods (GraalPy): `py:` entrypoints, Pythonic API, on-demand verified runtime | ✅ done |
+| 5 | Loading Forge, NeoForge and Fabric mods (compatibility layers, remapping, cache) | ⏭ next |
 | 6 | Older versions: 1.19.x, 1.18.2, 1.16.5, 1.12.2 | planned |
 | ongoing | More API: GUI, rendering, worldgen, sounds, particles, more entities | in progress |
 
@@ -146,7 +156,8 @@ Details and risks are in [docs/ROADMAP.md](docs/ROADMAP.md).
 - **Three Minecraft versions: 26.3, 1.21.1 and 1.20.1.** Older ones come in phase 6.
 - 1.21.1 and 1.20.1 need internet on the first launch to download Mojang's mappings (then cached).
 - The API isn't complete yet: there's no GUI, rendering or worldgen API, so use Mixins for those.
-- Python mods and Forge/NeoForge/Fabric loading aren't implemented yet (phases 4 and 5).
+- Forge/NeoForge/Fabric loading isn't implemented yet (phase 5).
+- Python mods: the first launch with a Python mod downloads about 198 MB (GraalPy), and every launch with one adds about 3 s. GraalPy runs interpreted on standard JDKs, and native packages (numpy) aren't supported.
 - Artifacts aren't on a public Maven repository; modders use `publishToMavenLocal`.
 - The Windows installer is **not code-signed**. It works on real Windows (tested by creating a Prism zip), but Norton flags it as an unsigned, little-known app, and SmartScreen may warn too.
 - Servers with Keystone content refuse vanilla clients (by design, with a clear message).
@@ -158,6 +169,7 @@ Details and risks are in [docs/ROADMAP.md](docs/ROADMAP.md).
 - [TESTING.md](docs/TESTING.md): how to try Keystone, what's been tested, the installer
 - [API.md](docs/API.md): API modules and examples
 - [MOD_FORMAT.md](docs/MOD_FORMAT.md): mod jar layout and `keystone.mod.json`
+- [PYTHON_MODS.md](docs/PYTHON_MODS.md): writing mods in Python
 - [DESIGN.md](docs/DESIGN.md): architecture
 - [VERSIONS_26X.md](docs/VERSIONS_26X.md): supporting Minecraft 26.x
 - [COMPAT.md](docs/COMPAT.md): Forge/NeoForge/Fabric compatibility and direct access
