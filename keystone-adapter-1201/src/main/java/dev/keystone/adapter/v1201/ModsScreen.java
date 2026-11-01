@@ -3,6 +3,8 @@ package dev.keystone.adapter.v1201;
 import dev.keystone.loader.KeystoneLoader;
 import dev.keystone.loader.discovery.ModDiscovery;
 import dev.keystone.manifest.ModManifest;
+import dev.keystone.loader.compat.CompatSupport;
+import dev.keystone.loader.compat.ConvertedMod;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -16,7 +18,7 @@ import java.util.List;
 
 /** The in-game mod list: Keystone, every loaded mod, and any that failed. */
 public final class ModsScreen extends Screen {
-    record Entry(String id, String name, String version, String description, List<String> authors, String license, ResourceLocation icon, String problem) {}
+    record Entry(String id, String name, String version, String description, List<String> authors, String license, ResourceLocation icon, String problem, String compat) {}
 
     private static final int LIST_W = 150, ROW = 22, TOP = 34;
     private final Screen parent;
@@ -30,20 +32,43 @@ public final class ModsScreen extends Screen {
         entries.add(new Entry("keystone", "Keystone", KeystoneLoader.VERSION,
                 "The Keystone mod loader. Minecraft " + SharedConstants.getCurrentVersion().getName() + ", Keystone API " + KeystoneLoader.API_VERSION
                         + ". Mods written against the Keystone API run on every supported game version.",
-                List.of("Oscar (Oscarletics)", "Grok Bot"), "LGPL-3.0", null, null));
+                List.of("Oscar (Oscarletics)", "Grok Bot"), "LGPL-3.0", null, null, compatSummary()));
         for (ModDiscovery.Candidate c : KeystoneLoader.mods()) {
             ModManifest m = c.manifest();
             String problem = null;
             for (KeystoneLoader.Failure f : KeystoneLoader.failures()) if (f.modId().equals(m.id())) problem = f.reason();
-            entries.add(new Entry(m.id(), m.name(), m.version(), m.description(), m.authors(), m.license(), icon(m), problem));
+            ConvertedMod cm = converted(m.id());
+            entries.add(new Entry(m.id(), m.name(), m.version(), m.description(), m.authors(), m.license(), icon(m), problem, cm == null ? null : compatLine(cm)));
         }
         for (KeystoneLoader.Failure f : KeystoneLoader.failures())
-            if (f.modId().isEmpty()) entries.add(new Entry("", "Not loaded", "", f.reason(), List.of(), null, null, f.reason()));
+            if (f.modId().isEmpty()) entries.add(new Entry("", "Not loaded", "", f.reason(), List.of(), null, null, f.reason(), null));
+        for (ConvertedMod cm : CompatSupport.all())
+            if (cm.status == ConvertedMod.Status.BLOCKED)
+                entries.add(new Entry(cm.id == null ? "" : cm.id, cm.name == null ? cm.source.getName() : cm.name, cm.version == null ? "" : cm.version, null, List.of(), null, null,
+                        "not loaded: " + cm.reason, compatLine(cm)));
         if (entries.size() > 1) selected = 1;
     }
 
     /** @param modId mod to show */
     public void select(String modId) { for (int i = 0; i < entries.size(); i++) if (entries.get(i).id().equals(modId)) selected = i; }
+
+    private static ConvertedMod converted(String id) {
+        for (ConvertedMod cm : CompatSupport.all()) if (id.equals(cm.id)) return cm;
+        return null;
+    }
+
+    private static String compatLine(ConvertedMod cm) {
+        String loader = cm.loader.equals("neoforge") ? "NeoForge" : cm.loader.equals("forge") ? "Forge" : cm.loader.equals("fabric") ? "Fabric" : cm.loader;
+        int w = cm.warnings.size() + cm.unmappable.size();
+        String st = switch (cm.status) { case CONVERTED -> "works (converted cleanly)"; case WARNINGS -> "partial (" + w + " warning(s), see logs/keystone-compat.txt)"; case SKIPPED -> "skipped on this side"; default -> "not supported"; };
+        return "Compatibility: " + loader + " mod" + (cm.builtFor.isEmpty() ? "" : " built for " + cm.builtFor) + ", " + st + (cm.library ? ", bundled in another jar" : "");
+    }
+
+    private static String compatSummary() {
+        int ok = 0, warn = 0, bad = 0;
+        for (ConvertedMod cm : CompatSupport.all()) switch (cm.status) { case CONVERTED -> ok++; case WARNINGS -> warn++; default -> bad++; }
+        return ok + warn + bad == 0 ? null : "Compatibility report: " + (ok + warn + bad) + " Fabric/NeoForge/Forge mod(s) converted - " + ok + " clean, " + warn + " with warnings, " + bad + " not loaded. Full details: logs/keystone-compat.txt";
+    }
 
     private static ResourceLocation icon(ModManifest m) {
         String prefix = "assets/" + m.id() + "/";
@@ -87,6 +112,7 @@ public final class ModsScreen extends Screen {
         y += 44;
         int w = width - x - 12;
         if (e.problem() != null) y += wrap(g, Component.literal("Problem: " + e.problem()), x, y, w, 0xFFFF5555) + 6;
+        if (e.compat() != null) y += wrap(g, Component.literal(e.compat()), x, y, w, e.problem() != null ? 0xFFFFAA55 : 0xFF77DD77) + 6;
         if (e.description() != null) y += wrap(g, Component.literal(e.description()), x, y, w, 0xFFE0E0E0) + 8;
         if (!e.authors().isEmpty()) { g.drawString(font, Component.literal("Authors: " + String.join(", ", e.authors())), x, y, 0xFFA0A0A0); y += 12; }
         if (e.license() != null) g.drawString(font, Component.literal("License: " + e.license()), x, y, 0xFFA0A0A0);

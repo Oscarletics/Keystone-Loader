@@ -52,6 +52,7 @@ final class PatchedMembers {
         for (String o : new String[] {"net/minecraft/world/entity/Entity", "net/minecraft/world/entity/LivingEntity", "net/minecraft/world/entity/player/Player", "net/minecraft/server/level/ServerPlayer"}) {
             VIRTUALS.put(o + ".getCapability(" + ec + "Ljava/lang/Object;)Ljava/lang/Object;", "dev/keystone/compat/neoforge/Patched.getCapability@net/minecraft/world/entity/Entity");
             VIRTUALS.put(o + ".getCapability(" + ec + ")Ljava/lang/Object;", "dev/keystone/compat/neoforge/Patched.getCapability@net/minecraft/world/entity/Entity");
+            VIRTUALS.put(o + ".isMultipartEntity()Z", "dev/keystone/compat/neoforge/Patched.isMultipartEntity@net/minecraft/world/entity/Entity");
         }
         String ic = "Lnet/neoforged/neoforge/capabilities/ItemCapability;";
         VIRTUALS.put("net/minecraft/world/item/ItemStack.getCapability(" + ic + "Ljava/lang/Object;)Ljava/lang/Object;", "dev/keystone/compat/neoforge/Patched.getCapability");

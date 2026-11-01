@@ -37,4 +37,5 @@ public final class Patched {
     public static Object getCapability(net.minecraft.world.entity.Entity e, net.neoforged.neoforge.capabilities.EntityCapability c) { return c.getCapability(e, null); }
     public static Object getCapability(net.minecraft.world.item.ItemStack s, net.neoforged.neoforge.capabilities.ItemCapability c, Object ctx) { return c.getCapability(s, ctx); }
     public static Object getCapability(net.minecraft.world.item.ItemStack s, net.neoforged.neoforge.capabilities.ItemCapability c) { return c.getCapability(s, null); }
+    public static boolean isMultipartEntity(net.minecraft.world.entity.Entity e) { return e instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon; }
 }
