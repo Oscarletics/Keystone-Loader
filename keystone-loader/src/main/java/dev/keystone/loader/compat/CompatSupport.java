@@ -53,12 +53,21 @@ public final class CompatSupport {
     public static void setup(KeystoneClassLoader l) {
         loader = l;
         AccessRules rules = new AccessRules();
+        if (!loaded().isEmpty()) try (InputStream in = CompatSupport.class.getResourceAsStream("/keystone/compat.accesswidener")) {
+            if (in != null) rules.add(new String(dev.keystone.loader.remap.JarRemapper.readAll(in), StandardCharsets.UTF_8), "keystone/compat.accesswidener");
+        } catch (IOException e) { KeystoneLoader.logError("Could not read Keystone's compat access rules: " + e); }
+        // the access transformer of the loader whose API the adapter reimplements (extracted at build time)
+        Set<String> loaders = new HashSet<String>(); for (ConvertedMod m : loaded()) loaders.add(m.loader);
+        for (String ld : loaders) try (InputStream in = l.getResourceAsStream("keystone/" + ld + "_at.cfg")) {
+            if (in != null) rules.add(new String(dev.keystone.loader.remap.JarRemapper.readAll(in), StandardCharsets.UTF_8), ld + " access transformer");
+        } catch (IOException e) { KeystoneLoader.logError("Could not read the " + ld + " access transformer: " + e); }
         for (ConvertedMod m : loaded()) for (String f : m.accessFiles) {
             try (ZipFile z = new ZipFile(m.jar)) {
                 if (z.getEntry(f) == null) continue;
                 try (InputStream in = z.getInputStream(z.getEntry(f))) { rules.add(new String(dev.keystone.loader.remap.JarRemapper.readAll(in), StandardCharsets.UTF_8), f); }
             } catch (IOException e) { KeystoneLoader.logError("Could not read " + f + " from " + m.jar + ": " + e); }
         }
+        if (!loaded().isEmpty() && l.getResource("net/minecraft/client/Minecraft.class") == null) l.addTransformer(new DistStripper());
         if (rules.size() > 0) { l.addTransformer(rules); KeystoneLoader.log("Access wideners/transformers: " + rules.size() + " rule(s)"); }
     }
 
@@ -98,7 +107,7 @@ public final class CompatSupport {
                 KeystoneLoader.compatFailure(m.id, m.name, m.version, phase.equals("main") ? "initialize" : "initialize (" + phase + ")", t);
             }
         }
-        for (CompatRuntime r : used) try { r.afterPhase(phase); } catch (Throwable t) { KeystoneLoader.logError("Compat " + r.loader() + " " + phase + ": " + t); }
+        for (CompatRuntime r : used) try { r.afterPhase(phase); } catch (Throwable t) { KeystoneLoader.logError("Compat " + r.loader() + " " + phase + ": " + t); t.printStackTrace(); }
     }
 
     /** @return the report text (also written to {@code logs/keystone-compat.txt}) */

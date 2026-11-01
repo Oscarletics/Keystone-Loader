@@ -29,7 +29,7 @@ import java.util.zip.ZipInputStream;
  */
 public final class ModConverter {
     /** Bump when the output format or rewrite rules change: invalidates the cache. */
-    public static final int FORMAT = 15;
+    public static final int FORMAT = 20;
     static final String[] SHIM_PREFIXES = {"net/fabricmc/", "net/neoforged/", "net/minecraftforge/"};
     /** Fabric API / loader mod ids that Keystone's compatibility layer stands in for. */
     static final Set<String> PROVIDED_IDS = new HashSet<String>(Arrays.asList("minecraft", "java", "fabricloader", "fabric", "fabric-api",
@@ -145,7 +145,9 @@ public final class ModConverter {
         }
         if (mcRange != null) {
             m.builtFor = mcRange;
-            if (!CompatVersions.matches(m.loader, mcRange, mc)) {
+            if (!CompatVersions.matches(m.loader, mcRange, mc) && sameMinor(mcRange, mc)) {
+                m.warnings.add("Declares Minecraft " + mcRange + " (excludes " + mc + "); loaded anyway because it is published for this version family");
+            } else if (!CompatVersions.matches(m.loader, mcRange, mc)) {
                 m.status = ConvertedMod.Status.BLOCKED;
                 m.reason = "built for Minecraft " + mcRange + ", but this is " + mc + ". Converted mods only run on the version they were made for.";
                 return m;
@@ -354,6 +356,13 @@ public final class ModConverter {
         return mcRange;
     }
 
+    /** @return whether the range's lower bound is a release of the same x.y family (e.g. [1.21,1.21.1) for 1.21.1) */
+    static boolean sameMinor(String range, String mc) {
+        java.util.regex.Matcher r = java.util.regex.Pattern.compile("(\\d+\\.\\d+)").matcher(range);
+        java.util.regex.Matcher v = java.util.regex.Pattern.compile("^(\\d+\\.\\d+)").matcher(mc);
+        return r.find() && v.find() && r.group(1).equals(v.group(1)) && range.trim().endsWith(mc + ")");
+    }
+
     private static String annValue(AnnotationNode a, String key, String def) {
         if (a.values != null) for (int i = 0; i + 1 < a.values.size(); i += 2) if (key.equals(a.values.get(i))) return String.valueOf(a.values.get(i + 1));
         return def;
@@ -385,6 +394,14 @@ public final class ModConverter {
     // ---- bytecode ---------------------------------------------------------------------------------------------------
 
     private byte[] rewriteClass(byte[] b, NameMap names, ConvertedMod m, Analysis an) {
+        if (m.loader.equals("neoforge")) {
+            ClassNode pre = new ClassNode();
+            new ClassReader(b).accept(pre, 0);
+            PatchedMembers.apply(pre);
+            ClassWriter pw = new ClassWriter(0);
+            pre.accept(pw);
+            b = pw.toByteArray();
+        }
         ClassReader cr = new ClassReader(b);
         ClassNode node = new ClassNode();
         Remapper r = new Remapper() {

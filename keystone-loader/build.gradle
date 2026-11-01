@@ -13,3 +13,6 @@ dependencies {
     api 'io.github.llamalad7:mixinextras-common:0.5.5'
     compileOnly 'com.google.guava:guava:33.3.1-jre'
 }
+
+// Vanilla access that NeoForge/Fabric open for their mods, applied at runtime whenever converted mods load
+processResources { from(rootProject.file('compat-shims/compile.accesswidener')) { into 'keystone'; rename { 'compat.accesswidener' } } }

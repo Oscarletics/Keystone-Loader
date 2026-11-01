@@ -251,3 +251,27 @@ tasks.register('runClient', JavaExec) {
         if (findProperty('keystone.clientWorld') == 'true') args '--quickPlaySingleplayer', 'world'
     }
 }
+
+// Signature-only stand-ins for the rest of NeoForge's / Forge's API (see ApiStubs). The reference jar is downloaded
+// at build time and only its class shapes are read; method bodies are never copied.
+if (project.ext.has('apiStubRef')) {
+    def ref = project.ext.apiStubRef as Map
+    repositories { maven { url = ref.repo } }
+    configurations { apiStubReference { transitive = false } }
+    dependencies { apiStubReference ref.coords }
+    def stubDir = layout.buildDirectory.dir('api-stubs')
+    def genStubs = tasks.register('generateApiStubs', JavaExec) {
+        dependsOn tasks.named('compileJava'), ':keystone-loader:classes'
+        inputs.files(configurations.apiStubReference, sourceSets.main.output.classesDirs)
+        outputs.dir(stubDir)
+        classpath = project(':keystone-loader').sourceSets.main.runtimeClasspath
+        mainClass = 'dev.keystone.loader.compat.ApiStubs'
+        doFirst { delete stubDir }
+        argumentProviders.add({ [configurations.apiStubReference.singleFile.path, sourceSets.main.java.destinationDirectory.get().asFile.path, stubDir.get().asFile.path, ref.loader] + ref.prefixes } as CommandLineArgumentProvider)
+    }
+    tasks.named('jar') {
+        dependsOn genStubs; from(stubDir)
+        // its access transformer (a list of vanilla members it opens), applied when its mods load
+        from({ zipTree(configurations.apiStubReference.singleFile).matching { include 'META-INF/accesstransformer.cfg' } }) { eachFile { path = "keystone/${ref.loader.toLowerCase()}_at.cfg" }; includeEmptyDirs = false }
+    }
+}
