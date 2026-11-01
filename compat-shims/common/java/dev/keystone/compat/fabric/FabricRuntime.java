@@ -14,12 +14,12 @@ public final class FabricRuntime implements CompatRuntime {
     @Override public void init(ConvertedMod mod, String phase) throws Throwable {
         FabricLoaderImpl l = FabricLoaderImpl.INSTANCE;
         if (phase.equals("main")) {
-            for (String e : mod.entry("preLaunch")) ((PreLaunchEntrypoint) l.create(e)).onPreLaunch();
-            for (String e : mod.entry("main")) ((ModInitializer) l.create(e)).onInitialize();
+            for (String e : mod.entry("preLaunch")) ((PreLaunchEntrypoint) l.create(e, PreLaunchEntrypoint.class)).onPreLaunch();
+            for (String e : mod.entry("main")) ((ModInitializer) l.create(e, ModInitializer.class)).onInitialize();
         } else if (phase.equals("client")) {
-            for (String e : mod.entry("client")) ((ClientModInitializer) l.create(e)).onInitializeClient();
+            for (String e : mod.entry("client")) ((ClientModInitializer) l.create(e, ClientModInitializer.class)).onInitializeClient();
         } else if (phase.equals("server")) {
-            for (String e : mod.entry("server")) ((DedicatedServerModInitializer) l.create(e)).onInitializeServer();
+            for (String e : mod.entry("server")) ((DedicatedServerModInitializer) l.create(e, DedicatedServerModInitializer.class)).onInitializeServer();
         }
     }
 

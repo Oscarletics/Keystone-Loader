@@ -94,7 +94,7 @@ public final class FabricLoaderImpl implements FabricLoader {
             for (Object e : (List<Object>) list) {
                 final String value = e instanceof Map ? String.valueOf(((Map<String, Object>) e).get("value")) : String.valueOf(e);
                 final T inst;
-                try { inst = type.cast(create(value)); }
+                try { inst = type.cast(create(value, type)); }
                 catch (Throwable t) { throw new RuntimeException("Could not create entrypoint " + value + " (" + key + ") of " + c.meta.getId(), t); }
                 final Container prov = c;
                 r.add(new EntrypointContainer<T>() {
@@ -107,9 +107,14 @@ public final class FabricLoaderImpl implements FabricLoader {
         return r;
     }
 
-    /** @param value "pkg.Class", "pkg.Class::staticField" @return the instance (one per class, shared between keys like Fabric) */
-    Object create(String value) throws Exception {
-        Object o = instances.get(value);
+    /**
+     * @param value "pkg.Class", "pkg.Class::staticField" or "pkg.Class::method" (static, or instance on a new object)
+     * @param type the entrypoint interface (a method reference becomes an implementation of it)
+     * @return the instance (one per class, shared between keys like Fabric)
+     */
+    Object create(String value, Class<?> type) throws Exception {
+        String key = value.contains("::") ? value + "@" + type.getName() : value;
+        Object o = instances.get(key);
         if (o != null) return o;
         ClassLoader l = FabricLoaderImpl.class.getClassLoader();
         int sep = value.indexOf("::");
@@ -120,12 +125,38 @@ public final class FabricLoaderImpl implements FabricLoader {
             o = k.newInstance();
         } else {
             Class<?> c = Class.forName(value.substring(0, sep), true, l);
-            java.lang.reflect.Field f = c.getDeclaredField(value.substring(sep + 2));
-            f.setAccessible(true);
-            o = f.get(null);
+            String member = value.substring(sep + 2);
+            java.lang.reflect.Field f = null;
+            try { f = c.getDeclaredField(member); } catch (NoSuchFieldException ignored) { }
+            if (f != null) { f.setAccessible(true); o = f.get(null); }
+            else o = methodProxy(c, member, type, l);
         }
-        instances.put(value, o);
+        instances.put(key, o);
         return o;
+    }
+
+    /** Fabric's "Class::method" entrypoints: the interface's single abstract method calls that method. */
+    private static Object methodProxy(Class<?> c, String name, Class<?> type, ClassLoader l) throws Exception {
+        java.lang.reflect.Method target = null;
+        for (java.lang.reflect.Method m : c.getDeclaredMethods()) if (m.getName().equals(name)) { if (target != null) throw new NoSuchMethodException("Ambiguous entrypoint method " + c.getName() + "::" + name); target = m; }
+        if (target == null) throw new NoSuchFieldException(c.getName() + "::" + name + " is neither a field nor a method");
+        target.setAccessible(true);
+        Object owner = null;
+        if (!java.lang.reflect.Modifier.isStatic(target.getModifiers())) {
+            java.lang.reflect.Constructor<?> k = c.getDeclaredConstructor(); k.setAccessible(true); owner = k.newInstance();
+        }
+        final java.lang.reflect.Method m = target; final Object self = owner;
+        return java.lang.reflect.Proxy.newProxyInstance(l, new Class<?>[]{type}, (proxy, method, args) -> {
+            if (method.getDeclaringClass() == Object.class) {
+                switch (method.getName()) {
+                    case "hashCode": return System.identityHashCode(proxy);
+                    case "equals": return proxy == args[0];
+                    default: return c.getName() + "::" + name;
+                }
+            }
+            if (method.isDefault()) return java.lang.reflect.InvocationHandler.invokeDefault(proxy, method, args);
+            try { return m.invoke(self, args); } catch (java.lang.reflect.InvocationTargetException e) { throw e.getCause(); }
+        });
     }
 
     // ---- the rest of the API ----
