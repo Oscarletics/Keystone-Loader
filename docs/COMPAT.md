@@ -45,24 +45,29 @@ Priority: **Fabric first-class, NeoForge content mods next, Forge 1.20.1 after t
 - Sodium (any loader): blocked, not supported yet. Sodium replaces the chunk renderer and relies on loader-specific rendering hooks; a specialist patch is planned but not started.
 Third-party mods are never redistributed; patches are applied to the user's own jar on their machine.
 
-## 7. Results (v0.1.0-dev4)
+## 7. Results (v0.1.0-dev5)
+All rows below come from the client smoke (world load, mods screen, screenshot) plus server smoke, run on 1 Nov 2026. Test mods are downloaded locally and never redistributed.
+
 | Mod | Loader | MC | Result | Notes |
 |---|---|---|---|---|
 | Chunky, Clumps, No Chat Reports, AppleSkin, Fast IP Ping, Packet Fixer | NeoForge | 1.21.1 | works | client world + dedicated server smoke |
-| Architectury, Cloth Config, Balm (+Kuma API), Searchables | NeoForge | 1.21.1 | works | libraries; Balm needed payload/creative-tab fixes |
-| Waystones, Gravestone, Iron Furnaces, Torchmaster, Nature's Compass, NetherPortalFix | NeoForge | 1.21.1 | works | client + server smoke; deeper gameplay not exhaustively tested |
-| Macaw's Bridges / Doors / Windows | NeoForge | 1.21.1 | works | content mods |
-| Lithium | NeoForge | 1.21.1 | works | loads; smoke only |
-| Jade | NeoForge | 1.21.1 | partial | loads; overlay theme is not loaded (NPE caught by Jade) |
-| JEI | NeoForge | 1.21.1 | fails cleanly | obfuscated KeyMapping construction with NeoForge key-conflict types |
-| Controlling | NeoForge | 1.21.1 | fails cleanly | mixin accessor targets NeoForge-patched `KeyBindsScreen` field |
-| Mouse Tweaks | NeoForge | 1.21.1 | fails cleanly | needs `Minecraft.getInstance()` during mod construction |
-| Comforts (+ SpectreLib) | NeoForge | 1.21.1 | fails | SpectreLib server configs not loaded; crashes on sleep/join. Parked |
-| Farmer's Delight | NeoForge | 1.21.1 | fails cleanly | NeoForge-patched `FenceGateBlock(Properties, SoundEvent, SoundEvent)` constructor |
-| FerriteCore | NeoForge | 1.21.1 | blocked (by design) | compat patch: use its Fabric build |
-| Sodium | any | any | blocked (by design) | compat patch: not supported yet |
+| Cloth Config, Balm (+Kuma API), Searchables | NeoForge | 1.21.1 | works | libraries |
+| Waystones, Gravestone, Iron Furnaces, Torchmaster, Nature's Compass, NetherPortalFix, Macaw's Bridges / Doors / Windows | NeoForge | 1.21.1 | works | smoke only; deeper gameplay not exhaustively tested |
+| Jade, JEI | NeoForge | 1.21.1 | works | load and render; JEI has 2 conversion warnings |
+| **Farmer's Delight** | NeoForge | 1.21.1 | **partial** (new) | blocks, items, food and most recipes load. Missing: ~140 recipes using NeoForge custom ingredient types, global loot modifiers, the `neoforge:can_item_perform_ability` loot condition, one cosmetic mixin (break-progress hiding) |
+| Mouse Tweaks | NeoForge | 1.21.1 | fails cleanly | init NPE (needs `Minecraft.getInstance()` during construction) |
+| Architectury | NeoForge | 1.21.1 | blocked | needs NeoForge's SecureJar module system |
+| Controlling | NeoForge | 1.21.1 | blocked | accessor targets a NeoForge-patched `KeyBindsScreen` field |
+| Comforts (+ SpectreLib) | NeoForge | 1.21.1 | fails | parked |
+| FerriteCore, Lithium | NeoForge | 1.21.1 / 26.3 | blocked (by design) | compat patch: use the Fabric build (both work there) |
+| **Sodium** 0.8.13 | Fabric | 1.21.1 | **partial** (new) | loads and renders the world; 2 warnings. NeoForge/Forge builds of Sodium are blocked: use the Fabric build |
+| Chunky, Clumps, No Chat Reports, AppleSkin, Fast IP Ping, FerriteCore, Krypton, Lithium, Packet Fixer, ThreadTweak | Fabric | 1.21.1 | works | Fabric API jar is skipped; Keystone provides it |
 | Chunky, Clumps, No Chat Reports, AppleSkin, Fast IP Ping, FerriteCore, Packet Fixer | Forge | 1.20.1 | works | client world + server smoke |
-| Chunky, Clumps, No Chat Reports, AppleSkin, Fast IP Ping, FerriteCore, Krypton, Lithium, Packet Fixer, ThreadTweak | Fabric | 1.21.1 | works | client world smoke (Fabric API jar is skipped; Keystone provides it) |
+| **Chunky, Clumps, No Chat Reports, Cloth Config, Fast IP Ping, FerriteCore, Lithium** | Fabric | **26.3** | **works** (new) | 26.x compat mode; Fabric API 0.165 jar is skipped, Keystone provides it |
+| AppleSkin, JEI (+MezzConfig) | Fabric | 26.3 | partial | load; AppleSkin misses 26.x-renamed `ServerTickEvents.END_LEVEL_TICK` and a debug-screen access widener; JEI's init runs too early for recipe serializers |
+| Any NeoForge mod | NeoForge | 26.3 | blocked | no NeoForge layer for 26.x yet; reported as "use the Fabric build" |
+
+**26.x compat mode** (dev5): 26.x mods use Mojang names, so no remapping. The shared Fabric shims are translated to 26.x names at build time (`ResourceLocation`→`Identifier`, `GuiGraphics`→`GuiGraphicsExtractor`, `isClientSide`→`isClientSide()`), with 26.x-specific files in `compat-shims/v26x`. The mods screen shows a compatibility report on 26.3, 1.21.1 and 1.20.1.
 
 ## 8. Mixing ecosystems
 Converted Forge mods and native mods share registries and the event bus through the compatibility layer. Cross-ecosystem interactions (for example a Forge mod's capability read by a native mod) go through `storage` attachments.

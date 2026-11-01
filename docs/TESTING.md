@@ -238,3 +238,22 @@ gradlew :keystone-adapter-1211:runServer -Pkeystone.acceptEula=true -Pkeystone.s
 gradlew :keystone-adapter-1211:runClient -Pkeystone.clientSmokeTest=true -Pkeystone.clientWorld=true -Pkeystone.extraMods=<dir>
 ```
 Delete `run/client-<version>/saves/world` first for a fresh world. The client smoke opens the Mods screen on any failed mod (compat report) and checks that the examples' join/leave listeners fire. Results are in [COMPAT.md](docs/COMPAT.md#7-results-v010-dev4).
+
+## Compatibility smoke tests (dev5, 1 Nov 2026)
+Put test mods (downloaded yourself, never committed) in a folder and run the client smoke with them:
+
+```
+./gradlew :keystone-adapter-1211:runClient -Pkeystone.clientSmoke=true -Pkeystone.extraMods=/path/to/mods   # 1.21.1
+./gradlew :keystone-adapter-1201:runClient -Pkeystone.clientSmoke=true -Pkeystone.extraMods=/path/to/mods   # 1.20.1
+./gradlew :keystone-adapter-26x:runClient  -Pkeystone.clientSmoke=true -Pkeystone.extraMods=/path/to/mods   # 26.3 (new in dev5)
+```
+
+| Set | MC | Mods converted | Result |
+|---|---|---|---|
+| Fabric (11 jars incl. Fabric API) | 1.21.1 | 15 loaded | ALL PASSED |
+| NeoForge (24 jars) | 1.21.1 | 25 loaded, 4 blocked | ALL PASSED |
+| Sodium 0.8.13 (Fabric) | 1.21.1 | 7 loaded | ALL PASSED (partial, 2 warnings) |
+| Farmer's Delight 1.3.4 (NeoForge) | 1.21.1 | 3 loaded | ALL PASSED (partial) |
+| Forge set (7 jars) | 1.20.1 | 9 loaded | ALL PASSED |
+| Fabric 26.3 set (10 jars incl. Fabric API 0.165) | 26.3 | 13 loaded | ALL PASSED (AppleSkin, JEI partial) |
+| NeoForge 26.3 set | 26.3 | NeoForge jars blocked with a message | ALL PASSED |
