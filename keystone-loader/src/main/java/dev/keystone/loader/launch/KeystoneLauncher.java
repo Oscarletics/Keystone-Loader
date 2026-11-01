@@ -68,6 +68,8 @@ public final class KeystoneLauncher {
 
         KeystoneClassLoader loader = new KeystoneClassLoader(urls.toArray(new URL[0]), KeystoneLauncher.class.getClassLoader());
         for (URL h : hidden) loader.hide(h);
+        // before anything logs: SLF4J < 2.0.9 (MC 1.20.1) finds its provider through the context class loader
+        Thread.currentThread().setContextClassLoader(loader);
         List<String> transformers = new ArrayList<String>();
         for (ClassTransformer t : ServiceLoader.load(ClassTransformer.class, loader)) {
             loader.addTransformer(t);
@@ -86,7 +88,6 @@ public final class KeystoneLauncher {
             }
             KeystoneLoader.log("Starting without the broken mods; the game will show what went wrong.");
         }
-        Thread.currentThread().setContextClassLoader(loader);
         if (!transformers.isEmpty()) KeystoneLoader.log("Transformers: " + transformers);
         dev.keystone.loader.mixin.MixinSupport.init(loader, gameVersion, client, mods.mods());
         Method main = Class.forName(mainClass, true, loader).getMethod("main", String[].class);

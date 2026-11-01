@@ -168,3 +168,40 @@ tasks.register('prismInstance', Zip) {
     from(prismStage)
 }
 tasks.named('jar') { manifest { attributes('Keystone-Adapter-For': '26.*') } }
+
+// Headless-friendly client run (same harness as the 1.21.1 / 1.20.1 adapters):
+// -Pkeystone.clientSmokeTest=true, plus -Pkeystone.clientWorld=true to open a copy of the runServer world.
+tasks.register('runClient', JavaExec) {
+    group = 'keystone'
+    dependsOn tasks.named('jar'), ':examples:glowberries:jar', downloadClient
+    def runDir = rootProject.file("run/client-${mcVersion}")
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
+    mainClass = 'dev.keystone.loader.launch.KeystoneLauncher'
+    workingDir = runDir
+    maxHeapSize = '3G'
+    jvmArgs '--enable-native-access=ALL-UNNAMED', '--sun-misc-unsafe-memory-access=allow'
+    doFirst {
+        runDir.mkdirs()
+        def mods = new File(runDir, 'mods'); mods.mkdirs()
+        project(':examples:glowberries').tasks.jar.outputs.files.each { f -> ant.copy(file: f, todir: mods, overwrite: true) }
+        if (findProperty('keystone.clientWorld') == 'true') {
+            def serverWorld = rootProject.file("run/${mcVersion}/world")
+            if (!serverWorld.isDirectory()) throw new GradleException("Run runServer first: the client opens a copy of its world")
+            def world = new File(runDir, 'saves/world')
+            project.delete(world)
+            project.copy { from serverWorld; into world; exclude 'session.lock' }
+        }
+        classpath = project(':keystone-loader').sourceSets.main.runtimeClasspath + files(fileTree(new File(clientDir, 'libraries')) { include '**/*.jar' }.files.sort(),
+                new File(clientDir, 'client.jar'), tasks.jar.archiveFile)
+        new File(runDir, 'options.txt').with { if (!exists()) text = 'onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\nsoundCategory_master:0.0\n' }
+        def idx = rootProject.file('.cache/assets/indexes/keystone-empty.json'); idx.parentFile.mkdirs(); idx.text = '{"objects":{}}'
+        systemProperty 'keystone.gameVersion', mcVersion
+        systemProperty 'keystone.modsDir', mods.absolutePath
+        systemProperty 'keystone.cacheDir', rootProject.file('.cache/keystone').absolutePath
+        if (findProperty('keystone.clientSmokeTest') == 'true') systemProperty 'keystone.clientSmokeTest', 'true'
+        if (findProperty('keystone.clientWorld') == 'true') systemProperty 'keystone.clientSmokeWorld', 'true'
+        args '--username', 'KeystoneDev', '--version', mcVersion, '--gameDir', runDir.absolutePath, '--assetsDir', rootProject.file('.cache/assets').absolutePath,
+                '--assetIndex', 'keystone-empty', '--accessToken', '0', '--uuid', '00000000000000000000000000000001', '--userType', 'legacy', '--width', '1100', '--height', '700'
+        if (findProperty('keystone.clientWorld') == 'true') args '--quickPlaySingleplayer', 'world'
+    }
+}
