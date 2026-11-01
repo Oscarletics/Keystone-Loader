@@ -47,3 +47,21 @@ Not packaged yet. Manual route: copy the 26.3 version JSON into `versions/keysto
 
 ## Unit tests
 `./gradlew build` runs API, manifest, checker, loader (config files) and adapter (bytecode hooks against the real jar) tests.
+
+## Update: textures, models, lang, loot and recipes (client)
+
+Mod jars are now added as built-in resource/data packs (`keystone/<modid>`, enabled and on top), so
+`assets/` and `data/` inside a mod jar work like vanilla's. The glowberries example ships item/block
+textures, models, blockstates, `en_us` names, a block loot table and two recipes
+(shapeless Glow Pie: 2 glow berries + sugar + egg; shaped Glow Lamp: glass ring around a glow berry → 2).
+Client entrypoints (`"client"` in `keystone.mod.json`, `ClientModInitializer`) run after the client
+starts; `ctx.side()` reports `CLIENT` in the game client and `SERVER` on a dedicated server.
+
+Verified headlessly on 26.3 (Xvfb + Mesa llvmpipe): title screen and a singleplayer world, all client
+checks passing (lang, item models, held item, loot table, recipes).
+
+![title](img/client-title-26.3.png)
+![world](img/client-world-26.3.png)
+
+What to check in Prism: the textured Glow Lamp / Glow Pie, names shown as "Glow Lamp"/"Glow Pie",
+breaking a lamp in survival drops it, and both recipes appear in the crafting table.

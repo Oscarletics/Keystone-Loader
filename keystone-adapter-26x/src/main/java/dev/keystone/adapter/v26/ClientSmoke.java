@@ -18,13 +18,14 @@ import net.minecraft.world.level.storage.loot.LootTable;
  */
 final class ClientSmoke {
     static final boolean ENABLED = Boolean.getBoolean("keystone.clientSmokeTest");
-    private static int titleTicks, worldTicks, failures;
+    private static int allTicks, titleTicks, worldTicks, failures;
 
     private ClientSmoke() {}
 
     private static void check(String what, boolean ok) { if (!ok) failures++; KeystoneLoader.log("CLIENT-SMOKE " + (ok ? "PASS " : "FAIL ") + what); }
 
     static void tick(Minecraft mc) {
+        if (++allTicks % 200 == 1) KeystoneLoader.log("CLIENT-SMOKE tick " + allTicks + " screen=" + (mc.gui.screen() == null ? "none" : mc.gui.screen().getClass().getSimpleName()));
         if (mc.player == null && mc.gui.screen() instanceof TitleScreen && !Boolean.getBoolean("keystone.clientSmokeWorld")) {
             if (++titleTicks == 100) {
                 check("title screen reached; lang item.glowberries.glow_pie = '" + I18n.get("item.glowberries.glow_pie") + "'",
@@ -41,10 +42,13 @@ final class ClientSmoke {
             KeystoneLoader.log("CLIENT-SMOKE in world as " + mc.player.getName().getString());
             for (String c : new String[]{"time set noon", "gamemode creative", "clear", "glow",
                     "give @s glowberries:glow_lamp 16", "give @s minecraft:glow_berries 8",
-                    "setblock ~2 ~ ~ glowberries:glow_lamp", "setblock ~2 ~1 ~ glowberries:glow_lamp",
-                    "tp @s ~ ~ ~ -90 20"}) {
+                    "tp @s ~ ~ ~ -90 15", "setblock ~3 ~ ~ glowberries:glow_lamp", "setblock ~3 ~1 ~ glowberries:glow_lamp",
+                    "setblock ~3 ~ ~1 glowberries:glow_lamp"}) {
                 KeystoneLoader.log("CLIENT-SMOKE /" + c);
-                mc.player.connection.sendCommand(c);
+                MinecraftServer srv = mc.getSingleplayerServer();
+                var id = mc.player.getUUID();
+                // run server-side as the player (sending many chat commands at once races the client command tree)
+                srv.execute(() -> srv.getCommands().performPrefixedCommand(srv.getPlayerList().getPlayer(id).createCommandSourceStack().withPermission(net.minecraft.server.permissions.PermissionSet.ALL_PERMISSIONS), c));
             }
         }
         if (worldTicks == 120) {
