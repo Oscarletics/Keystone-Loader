@@ -5,14 +5,31 @@
   "version": "0.1.0",
   "name": "Glow Berries",
   "description": "Example mod: a glowing lamp, a pie, a command and an event listener.",
-  "authors": ["Oscar"],
+  "authors": [
+    "Oscar"
+  ],
   "license": "LGPL-3.0-only",
   "api": ">=0.1 <1.0",
-  "modules": ["core", "blocks", "items", "events", "commands", "config"],
+  "modules": [
+    "core",
+    "blocks",
+    "items",
+    "events",
+    "commands",
+    "config"
+  ],
   "entrypoints": {
     "main": "com.example.glowberries.GlowBerries",
     "client": "com.example.glowberries.GlowBerriesClient",
     "python": "glowberries:GlowBerriesPy"
   },
-  "side": "both"
+  "side": "both",
+  "icon": "assets/glowberries/icon.png",
+  "direct": [
+    {
+      "versions": ">=26.1",
+      "mixins": "glowberries.mixins.json",
+      "required": false
+    }
+  ]
 }

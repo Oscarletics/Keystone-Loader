@@ -23,7 +23,7 @@ public final class ManifestParser {
     private static final Pattern CLASS_NAME = Pattern.compile("([A-Za-z_$][A-Za-z0-9_$]*\\.)*[A-Za-z_$][A-Za-z0-9_$]*");
     private static final Pattern PY_ENTRY = Pattern.compile("[a-zA-Z_][a-zA-Z0-9_.]*:[A-Za-z_][A-Za-z0-9_]*");
     private static final Set<String> KNOWN_KEYS = new HashSet<String>(Arrays.asList("$schema", "schema", "id", "version", "name",
-            "description", "authors", "license", "icon", "contact", "api", "modules", "entrypoints", "depends", "optional",
+            "description", "authors", "license", "icon", "mixins", "contact", "api", "modules", "entrypoints", "depends", "optional",
             "breaks", "side", "direct", "origin", "mcVersion"));
 
     /** Result of parsing. */
@@ -127,6 +127,7 @@ public final class ManifestParser {
         for (Problem pr : out) if (pr.severity() == Problem.Severity.ERROR) fatal = true;
         ModManifest m = fatal ? null : new ModManifest(schema, id, version, name == null ? id : name, str(o, "license", false, out),
                 api, side, origin, mcVersion, authors, modules, entry, depends, optional, direct);
+        if (m != null) { m.description = str(o, "description", false, out); m.icon = str(o, "icon", false, out); m.mixins = str(o, "mixins", false, out); }
         return new Result(m, out);
     }
 

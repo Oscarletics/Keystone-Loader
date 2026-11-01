@@ -75,6 +75,10 @@ final class SmokeTest {
         cmd(server, asPlayer, "setblock 0 200 0 air destroy");
         var drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(base).inflate(2));
         check("breaking glow_lamp drops it (loot table): " + drops.stream().map(e -> e.getItem().toString()).toList(), drops.stream().anyMatch(e -> e.getItem().is(BuiltInRegistries.ITEM.getValue(lamp))));
+        try {
+            Object ticks = Class.forName("com.example.glowberries.GlowStats", true, SmokeTest.class.getClassLoader()).getField("SERVER_TICKS").get(null);
+            check("Mixin from the example mod ran (server ticks seen: " + ticks + ")", ((java.util.concurrent.atomic.AtomicInteger) ticks).get() > 0);
+        } catch (ReflectiveOperationException e) { check("Mixin counter readable: " + e, false); }
         var stack = new Wrappers.StackW(new ItemStack(pieItem, 5));
         check("ItemStack wrapper: " + stack + " item.id=" + stack.item().id() + " maxStack=" + stack.item().maxStackSize(), stack.count() == 5 && stack.item().id().toString().equals("glowberries:glow_pie"));
     }

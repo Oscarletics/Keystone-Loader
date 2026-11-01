@@ -7,6 +7,7 @@ public final class ModManifest {
     final int schema; final String id, version, name, license, api, side, origin, mcVersion;
     final List<String> authors, modules; final Map<String, String> entrypoints, depends, optional;
     final List<DirectModule> direct;
+    String description, icon, mixins;
 
     ModManifest(int schema, String id, String version, String name, String license, String api, String side,
                 String origin, String mcVersion, List<String> authors, List<String> modules,
@@ -21,6 +22,9 @@ public final class ModManifest {
     /** @return mod id */ public String id() { return id; }
     /** @return mod version */ public String version() { return version; }
     /** @return display name (defaults to id) */ public String name() { return name; }
+    /** @return one-line description or null */ public String description() { return description; }
+    /** @return path of a square PNG icon inside the jar, or null */ public String icon() { return icon; }
+    /** @return Mixin config (jar resource) applied on every supported version, or null */ public String mixins() { return mixins; }
     /** @return licence or null */ public String license() { return license; }
     /** @return required API range */ public String api() { return api; }
     /** @return client, server or both */ public String side() { return side; }

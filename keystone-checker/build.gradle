@@ -2,6 +2,7 @@ plugins { id 'application' }
 description = 'keystone-check: validates a mod jar (manifest + API-only bytecode)'
 dependencies {
     implementation project(':keystone-manifest')
-    implementation 'org.ow2.asm:asm:9.7'
+    implementation 'org.ow2.asm:asm:9.8'
+    implementation 'com.google.code.gson:gson:2.11.0'
 }
 application { mainClass = 'dev.keystone.checker.Main'; applicationName = 'keystone-check' }

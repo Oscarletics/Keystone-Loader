@@ -14,6 +14,7 @@
     "authors": { "type": "array", "items": { "type": "string" } },
     "license": { "type": "string" },
     "icon": { "type": "string" },
+    "mixins": { "type": "string", "description": "Mixin config in the jar, applied on every game version (use direct[].mixins for per-version configs)" },
     "contact": { "type": "object", "additionalProperties": { "type": "string" } },
     "api": { "$ref": "#/$defs/range", "description": "Keystone API versions this mod works with" },
     "modules": {

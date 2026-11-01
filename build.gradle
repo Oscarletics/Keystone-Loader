@@ -1,7 +1,7 @@
 allprojects {
     group = 'dev.keystone'
     version = '0.1.0-SNAPSHOT'
-    repositories { mavenCentral() }
+    repositories { mavenCentral(); maven { url = 'https://maven.fabricmc.net/'; content { includeGroup 'net.fabricmc' } } }
 }
 subprojects {
     apply plugin: 'java-library'

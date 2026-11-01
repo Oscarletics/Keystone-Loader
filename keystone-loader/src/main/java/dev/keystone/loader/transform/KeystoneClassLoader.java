@@ -23,7 +23,7 @@ public final class KeystoneClassLoader extends URLClassLoader {
 
     private static final String[] PARENT_FIRST = {
             "java.", "javax.", "jdk.", "sun.", "com.sun.",
-            "dev.keystone.api.", "dev.keystone.manifest.", "dev.keystone.loader.", "org.objectweb.asm."
+            "dev.keystone.api.", "dev.keystone.manifest.", "dev.keystone.loader.", "org.objectweb.asm.", "org.spongepowered."
     };
     private final List<ClassTransformer> transformers = new CopyOnWriteArrayList<ClassTransformer>();
 
@@ -53,6 +53,29 @@ public final class KeystoneClassLoader extends URLClassLoader {
         }
     }
 
+    /**
+     * @param name binary class name
+     * @return true if this loader already defined the class
+     */
+    public boolean isLoaded(String name) { synchronized (getClassLoadingLock(name)) { return findLoadedClass(name) != null; } }
+
+    /**
+     * Class bytes as this loader would define them.
+     * @param name binary class name
+     * @param transform apply transformers (all except the final one, i.e. Mixin, which asks for its input this way)
+     * @return bytes, or null if there is no such class
+     * @throws IOException on read failure
+     */
+    public byte[] getClassBytes(String name, boolean transform) throws IOException {
+        String internal = name.replace('.', '/');
+        URL res = findResource(internal + ".class");
+        if (res == null) return null;
+        byte[] bytes;
+        try (InputStream in = res.openStream()) { bytes = readAll(in); }
+        if (transform) for (ClassTransformer t : transformers) if (!t.isFinal() && t.handles(internal)) bytes = t.transform(internal, bytes);
+        return bytes;
+    }
+
     @Override
     protected Class<?> findClass(String name) throws ClassNotFoundException {
         String internal = name.replace('.', '/');
@@ -68,7 +91,8 @@ public final class KeystoneClassLoader extends URLClassLoader {
         } catch (IOException e) {
             throw new ClassNotFoundException(name, e);
         }
-        for (ClassTransformer t : transformers) if (t.handles(internal)) bytes = t.transform(internal, bytes);
+        for (ClassTransformer t : transformers) if (!t.isFinal() && t.handles(internal)) bytes = t.transform(internal, bytes);
+        for (ClassTransformer t : transformers) if (t.isFinal() && t.handles(internal)) bytes = t.transform(internal, bytes);
         int dot = name.lastIndexOf('.');
         if (dot > 0) {
             String pkg = name.substring(0, dot);

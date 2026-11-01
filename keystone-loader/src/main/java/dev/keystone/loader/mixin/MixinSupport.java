@@ -1,0 +1,61 @@
+package dev.keystone.loader.mixin;
+
+import dev.keystone.loader.KeystoneLoader;
+import dev.keystone.loader.discovery.ModDiscovery;
+import dev.keystone.loader.transform.ClassTransformer;
+import dev.keystone.loader.transform.KeystoneClassLoader;
+import dev.keystone.manifest.DirectModule;
+import dev.keystone.manifest.ModManifest;
+import org.spongepowered.asm.launch.MixinBootstrap;
+import org.spongepowered.asm.mixin.MixinEnvironment;
+import org.spongepowered.asm.mixin.Mixins;
+
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Boots Mixin and registers every loaded mod's Mixin configs. */
+public final class MixinSupport {
+    private MixinSupport() {}
+
+    /**
+     * @param loader game class loader
+     * @param gameVersion running game version (selects {@code direct[].mixins})
+     * @param client true on the game client
+     * @param mods mods that will load
+     * @return the configs registered
+     */
+    public static List<String> init(KeystoneClassLoader loader, String gameVersion, boolean client, List<ModDiscovery.Candidate> mods) {
+        KeystoneMixinService.loader = loader;
+        KeystoneMixinService.side = client ? "CLIENT" : "SERVER";
+        List<String> configs = new ArrayList<String>();
+        for (ModDiscovery.Candidate c : mods) {
+            ModManifest m = c.manifest();
+            if (m.mixins() != null) configs.add(m.mixins());
+            for (DirectModule d : m.direct()) if (d.mixins() != null && d.appliesTo(gameVersion)) configs.add(d.mixins());
+        }
+        MixinBootstrap.init();
+        for (String cfg : configs) {
+            if (loader.getResource(cfg) == null) throw new IllegalStateException("Mixin config '" + cfg + "' is missing from the mod jar");
+            Mixins.addConfiguration(cfg);
+        }
+        try { // what launchers do once mods are known: move Mixin to the DEFAULT phase
+            Method goTo = MixinEnvironment.class.getDeclaredMethod("gotoPhase", MixinEnvironment.Phase.class);
+            goTo.setAccessible(true);
+            goTo.invoke(null, MixinEnvironment.Phase.INIT);
+            goTo.invoke(null, MixinEnvironment.Phase.DEFAULT);
+        } catch (Exception e) {
+            throw new IllegalStateException("Could not start Mixin", e);
+        }
+        loader.addTransformer(new ClassTransformer() {
+            @Override public boolean handles(String n) { return KeystoneMixinService.transformer != null && !n.startsWith("org/spongepowered/") && !n.startsWith("dev/keystone/"); }
+            @Override public byte[] transform(String n, byte[] b) {
+                String dotted = n.replace('/', '.');
+                return KeystoneMixinService.transformer.transformClassBytes(dotted, dotted, b);
+            }
+            @Override public boolean isFinal() { return true; }
+        });
+        KeystoneLoader.log("Mixin " + MixinBootstrap.VERSION + " ready" + (configs.isEmpty() ? "" : "; configs: " + configs));
+        return configs;
+    }
+}

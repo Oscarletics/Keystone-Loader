@@ -48,6 +48,23 @@ public final class JarChecker {
                 int dot = d.entry().lastIndexOf('.');
                 directPkgs.add(dot < 0 ? "" : d.entry().substring(0, dot + 1).replace('.', '/'));
             }
+            // Mixin packages count as direct-access code too.
+            List<String> mixinCfgs = new ArrayList<String>();
+            if (manifest != null) {
+                if (manifest.mixins() != null) mixinCfgs.add(manifest.mixins());
+                for (DirectModule d : manifest.direct()) if (d.mixins() != null) mixinCfgs.add(d.mixins());
+            }
+            for (String cfg : mixinCfgs) {
+                ZipEntry ce = zip.getEntry(cfg);
+                if (ce == null) { out.add(new Problem(Problem.Severity.ERROR, cfg, "Mixin config '" + cfg + "' named in the manifest is not in the jar")); continue; }
+                try (Reader r = new InputStreamReader(zip.getInputStream(ce), StandardCharsets.UTF_8)) {
+                    com.google.gson.JsonObject o = com.google.gson.JsonParser.parseReader(r).getAsJsonObject();
+                    if (o.has("package")) directPkgs.add(o.get("package").getAsString().replace('.', '/') + "/");
+                    else out.add(new Problem(Problem.Severity.ERROR, cfg, "Mixin config has no 'package'"));
+                } catch (RuntimeException ex) {
+                    out.add(new Problem(Problem.Severity.ERROR, cfg, "Mixin config is not valid JSON: " + ex.getMessage()));
+                }
+            }
             boolean converted = manifest != null && manifest.mcVersion() != null;
             Enumeration<? extends ZipEntry> en = zip.entries();
             while (en.hasMoreElements()) {

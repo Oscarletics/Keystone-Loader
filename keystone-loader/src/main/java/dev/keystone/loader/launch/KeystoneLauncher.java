@@ -58,6 +58,7 @@ public final class KeystoneLauncher {
             System.exit(1);
         }
         Thread.currentThread().setContextClassLoader(loader);
+        dev.keystone.loader.mixin.MixinSupport.init(loader, gameVersion, mainClass.contains(".client."), mods.mods());
         Method main = Class.forName(mainClass, true, loader).getMethod("main", String[].class);
         main.invoke(null, (Object) args);
     }
