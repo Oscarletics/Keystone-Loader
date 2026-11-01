@@ -35,14 +35,30 @@ final class ClientSmoke {
             if (otherTicks == 60) finish(mc);
             return;
         }
-        if (mc.player == null && mc.gui.screen() instanceof TitleScreen && !Boolean.getBoolean("keystone.clientSmokeWorld")) {
+        if (otherTicks >= 70 && mc.gui.screen() instanceof ModsScreen) {
+            if (++otherTicks == 110) { Screenshot.grab(mc, false); KeystoneLoader.log("CLIENT-SMOKE screenshot taken (mods screen, failed mod)"); }
+            if (otherTicks == 130) finish(mc);
+            return;
+        }
+        if (mc.gui.screen() instanceof KeystoneErrorScreen es) {
+            if (++otherTicks == 60) { Screenshot.grab(mc, false); KeystoneLoader.log("CLIENT-SMOKE screenshot taken (error screen): " + KeystoneLoader.failures().get(0).reason()); }
+            if (otherTicks == 70) { ModsScreen ms = new ModsScreen(es); for (KeystoneLoader.Failure f : KeystoneLoader.failures()) ms.select(f.modId()); mc.gui.setScreen(ms); }
+            return;
+        }
+        if (mc.player == null && !Boolean.getBoolean("keystone.clientSmokeWorld") && (titleTicks > 0 || mc.gui.screen() instanceof TitleScreen)) {
             if (++titleTicks == 100) {
                 check("title screen reached; lang item.glowberries.glow_pie = '" + I18n.get("item.glowberries.glow_pie") + "'",
                         I18n.get("item.glowberries.glow_pie").equals("Glow Pie"));
                 Screenshot.grab(mc, false);
                 KeystoneLoader.log("CLIENT-SMOKE screenshot taken (title)");
             }
-            if (titleTicks == 140) finish(mc);
+            if (titleTicks == 110) {
+                ModsScreen ms = new ModsScreen(mc.gui.screen());
+                ms.select(System.getProperty("keystone.clientSmokeMod", "glowberries"));
+                mc.gui.setScreen(ms);
+            }
+            if (titleTicks == 150) { Screenshot.grab(mc, false); KeystoneLoader.log("CLIENT-SMOKE screenshot taken (mods screen)"); }
+            if (titleTicks == 170) finish(mc);
             return;
         }
         if (mc.player == null || mc.level == null) return;

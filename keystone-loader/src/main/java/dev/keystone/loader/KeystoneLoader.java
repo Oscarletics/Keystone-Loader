@@ -57,7 +57,7 @@ public final class KeystoneLoader {
                 ((ModInitializer) o).init(contexts.apply(m));
                 log("Initialized " + m.name() + " (" + m.id() + " " + m.version() + ")");
             } catch (Throwable t) {
-                throw new RuntimeException("Mod " + m.name() + " (" + m.id() + ") failed to initialize: " + t, t);
+                fail(m, "initialize", t);
             }
         }
     }
@@ -82,11 +82,99 @@ public final class KeystoneLoader {
                 ((dev.keystone.api.ClientModInitializer) o).initClient(contexts.apply(m));
                 log("Initialized client side of " + m.name() + " (" + m.id() + ")");
             } catch (Throwable t) {
-                throw new RuntimeException("Mod " + m.name() + " (" + m.id() + ") failed to initialize its client side: " + t, t);
+                fail(m, "initialize its client side", t);
             }
         }
     }
 
     /** @param msg message for the console (before the game's logger exists) */
-    public static void log(String msg) { System.out.println("[Keystone] " + msg); }
+    /** A mod that failed to load or initialize. */
+    public static final class Failure {
+        private final String modId, modName, phase; private final Throwable error;
+        Failure(String id, String name, String phase, Throwable error) { this.modId = id; this.modName = name; this.phase = phase; this.error = error; }
+        /** @return mod id (or the jar name for discovery errors) */ public String modId() { return modId; }
+        /** @return display name */ public String modName() { return modName; }
+        /** @return what failed, e.g. "initialize" */ public String phase() { return phase; }
+        /** @return cause, or null for discovery problems */ public Throwable error() { return error; }
+        /** @return one-line reason for players */
+        public String reason() {
+            if (error == null) return phase;
+            Throwable root = error;
+            while (root.getCause() != null && root.getCause() != root) root = root.getCause();
+            String msg = root.getMessage();
+            return "failed to " + phase + ": " + root.getClass().getSimpleName() + (msg == null ? "" : ": " + msg);
+        }
+    }
+    private static final List<Failure> failures = new java.util.concurrent.CopyOnWriteArrayList<Failure>();
+    private static java.io.File lastReport;
+
+    /** @return mods that failed (discovery problems and init exceptions) */
+    public static List<Failure> failures() { return Collections.unmodifiableList(failures); }
+    /** @return the report written for the failures, or null */
+    public static java.io.File lastReport() { return lastReport; }
+
+    /**
+     * Records a discovery problem (bad manifest, missing dependency...).
+     * @param what player-facing message
+     */
+    public static void addDiscoveryProblem(String what) { failures.add(new Failure("", "Mod loading", what, null)); }
+
+    private static void fail(ModManifest m, String phase, Throwable t) {
+        Failure f = new Failure(m.id(), m.name(), phase, t);
+        failures.add(f);
+        logError(m.name() + " (" + m.id() + " " + m.version() + ") " + f.reason());
+        java.io.StringWriter sw = new java.io.StringWriter();
+        t.printStackTrace(new java.io.PrintWriter(sw));
+        logError(sw.toString());
+        writeReport();
+    }
+
+    /**
+     * Writes crash-reports/keystone-&lt;time&gt;.txt with every failure and stack trace.
+     * @return the file, or null if it could not be written
+     */
+    public static synchronized java.io.File writeReport() {
+        java.io.File dir = new java.io.File("crash-reports");
+        java.io.File f = new java.io.File(dir, "keystone-" + new java.text.SimpleDateFormat("yyyy-MM-dd_HH.mm.ss").format(new Date()) + ".txt");
+        StringBuilder b = new StringBuilder("---- Keystone mod loading report ----\n");
+        b.append("Keystone ").append(VERSION).append(", Minecraft ").append(gameVersion).append(", Java ").append(System.getProperty("java.version")).append("\n\n");
+        b.append("Mods found:\n");
+        for (ModDiscovery.Candidate c : mods()) b.append("  ").append(c.manifest().id()).append(' ').append(c.manifest().version()).append("  (").append(c.jar().getName()).append(")\n");
+        b.append("\nProblems:\n");
+        for (Failure x : failures) {
+            b.append("\n* ").append(x.modName()).append(x.modId().isEmpty() ? "" : " (" + x.modId() + ")").append(": ").append(x.reason()).append('\n');
+            if (x.error() != null) { java.io.StringWriter sw = new java.io.StringWriter(); x.error().printStackTrace(new java.io.PrintWriter(sw)); b.append(sw); }
+        }
+        try {
+            if (!dir.isDirectory() && !dir.mkdirs()) throw new java.io.IOException("cannot create " + dir);
+            java.nio.file.Files.write(f.toPath(), b.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            lastReport = f;
+            log("Wrote " + f.getPath());
+            return f;
+        } catch (java.io.IOException e) {
+            log("Could not write the report: " + e);
+            return null;
+        }
+    }
+
+    private static volatile Object slf4j;
+
+    /** @param msg message (goes to the game's log once the game class loader exists) */
+    public static void log(String msg) { emit("info", msg); }
+
+    /** @param msg error message */
+    public static void logError(String msg) { emit("error", msg); }
+
+    private static void emit(String level, String msg) {
+        Object l = slf4j;
+        if (l == null && gameLoader != null) {
+            try {
+                l = slf4j = Class.forName("org.slf4j.LoggerFactory", true, gameLoader).getMethod("getLogger", String.class).invoke(null, "Keystone");
+            } catch (Throwable ignored) { /* game has no slf4j: stdout */ }
+        }
+        if (l != null) {
+            try { l.getClass().getMethod(level, String.class).invoke(l, msg); return; } catch (Throwable ignored) { }
+        }
+        System.out.println("[Keystone] " + msg);
+    }
 }

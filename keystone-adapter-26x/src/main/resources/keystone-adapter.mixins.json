@@ -4,6 +4,6 @@
   "package": "dev.keystone.adapter.v26.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": ["DiscardedPayloadMixin", "ServerGamePacketListenerMixin", "PlayerListMixin", "ServerBrandMixin"],
-  "client": ["ClientBrandMixin", "ClientPacketListenerMixin"],
+  "client": ["ClientBrandMixin", "ClientPacketListenerMixin", "TitleScreenMixin"],
   "injectors": { "defaultRequire": 1 }
 }

@@ -42,23 +42,31 @@ public final class KeystoneLauncher {
         List<URL> urls = new ArrayList<URL>();
         for (String p : cp.split(File.pathSeparator)) if (!p.isEmpty()) urls.add(new File(p).toURI().toURL());
 
-        KeystoneLoader.log("Keystone " + KeystoneLoader.VERSION + " starting Minecraft " + gameVersion + " (Java " + System.getProperty("java.version") + ")");
         ModDiscovery.Result mods = ModDiscovery.scan(modsDir, gameVersion, KeystoneLoader.API_VERSION, KeystoneLoader.DEFAULT_MODULES);
         for (File jar : mods.jars()) urls.add(jar.toURI().toURL());
 
         KeystoneClassLoader loader = new KeystoneClassLoader(urls.toArray(new URL[0]), KeystoneLauncher.class.getClassLoader());
+        List<String> transformers = new ArrayList<String>();
         for (ClassTransformer t : ServiceLoader.load(ClassTransformer.class, loader)) {
             loader.addTransformer(t);
-            KeystoneLoader.log("Transformer: " + t.getClass().getName());
+            transformers.add(t.getClass().getSimpleName());
         }
         KeystoneLoader.setup(loader, gameVersion, mods);
+        KeystoneLoader.log("Keystone " + KeystoneLoader.VERSION + " starting Minecraft " + gameVersion + " (Java " + System.getProperty("java.version") + ")");
         mods.printReport();
+        boolean client = mainClass.contains(".client.");
         if (!mods.fatal().isEmpty()) {
-            KeystoneLoader.log("Refusing to start: fix the errors above.");
-            System.exit(1);
+            for (String e : mods.fatal()) KeystoneLoader.addDiscoveryProblem(e);
+            KeystoneLoader.writeReport();
+            if (!client) {
+                KeystoneLoader.logError("Refusing to start the server: fix the mod errors above.");
+                System.exit(1);
+            }
+            KeystoneLoader.log("Starting without the broken mods; the game will show what went wrong.");
         }
         Thread.currentThread().setContextClassLoader(loader);
-        dev.keystone.loader.mixin.MixinSupport.init(loader, gameVersion, mainClass.contains(".client."), mods.mods());
+        if (!transformers.isEmpty()) KeystoneLoader.log("Transformers: " + transformers);
+        dev.keystone.loader.mixin.MixinSupport.init(loader, gameVersion, client, mods.mods());
         Method main = Class.forName(mainClass, true, loader).getMethod("main", String[].class);
         main.invoke(null, (Object) args);
     }

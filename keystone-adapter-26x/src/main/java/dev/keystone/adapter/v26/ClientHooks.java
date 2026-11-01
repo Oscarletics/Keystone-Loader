@@ -6,6 +6,7 @@ import net.minecraft.client.Minecraft;
 /** Client-only entry points; this class is only loaded inside the game client. */
 public final class ClientHooks {
     private ClientHooks() {}
+    private static boolean errorsShown;
 
     /**
      * Injected before the {@code Minecraft} constructor returns.
@@ -22,6 +23,10 @@ public final class ClientHooks {
      * @param mc the client
      */
     public static void onClientTick(Minecraft mc) {
+        if (!errorsShown && !KeystoneLoader.failures().isEmpty() && mc.gui.screen() instanceof net.minecraft.client.gui.screens.TitleScreen t) {
+            errorsShown = true;
+            mc.gui.setScreen(new KeystoneErrorScreen(t));
+        }
         if (ClientSmoke.ENABLED) ClientSmoke.tick(mc);
     }
 }

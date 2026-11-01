@@ -36,6 +36,11 @@ public final class Hooks {
         KeystoneLoader.log("26.x adapter: registries about to freeze; initializing mods");
         KeystoneLoader.initMods(m -> { Runtime26.currentMod = m.id(); return new Context26(m); });
         Runtime26.currentMod = "minecraft";
+        if (Context26.SIDE == dev.keystone.api.Side.SERVER && !KeystoneLoader.failures().isEmpty()) {
+            KeystoneLoader.logError("Refusing to start the server: " + KeystoneLoader.failures().size() + " mod(s) failed to load (see above and "
+                    + KeystoneLoader.lastReport() + ")");
+            Runtime.getRuntime().halt(1);
+        }
         Runtime26.bindAll();
         KeystoneLoader.log("Bound into vanilla registries: items " + Runtime26.ITEMS.bound.keySet() + ", blocks " + Runtime26.BLOCKS.bound.keySet()
                 + "; creative tabs " + Runtime26.TAB_ADDITIONS.keySet() + "; commands " + COMMANDS.keySet());
