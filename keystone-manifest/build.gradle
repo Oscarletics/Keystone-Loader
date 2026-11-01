@@ -1,0 +1,2 @@
+description = 'keystone.mod.json model, parser and validator'
+dependencies { implementation 'com.google.code.gson:gson:2.11.0' }
