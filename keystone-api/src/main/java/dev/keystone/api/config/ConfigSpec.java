@@ -10,7 +10,10 @@ public final class ConfigSpec {
      */
     public static final class Key<T> {
         private final String path; private final T def; private final String comment; private final Class<T> type;
+        private int min = Integer.MIN_VALUE, max = Integer.MAX_VALUE;
         Key(String p, Class<T> t, T d, String c) { path = p; type = t; def = d; comment = c; }
+        /** @return lower bound for integer keys */ public int min() { return min; }
+        /** @return upper bound for integer keys */ public int max() { return max; }
         /**
          * @return dotted path
          */ public String path() { return path; }
@@ -43,7 +46,8 @@ public final class ConfigSpec {
      */
     public Key<Integer> integer(String path, int def, int min, int max, String comment) {
         if (def < min || def > max) throw new IllegalArgumentException(path + ": default out of range");
-        return add(new Key<Integer>(path, Integer.class, def, comment));
+        Key<Integer> k = new Key<Integer>(path, Integer.class, def, comment); k.min = min; k.max = max;
+        return add(k);
     }
     /**
      * @param path path
