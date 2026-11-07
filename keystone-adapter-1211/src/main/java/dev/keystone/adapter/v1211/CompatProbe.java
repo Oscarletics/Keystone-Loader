@@ -92,6 +92,36 @@ final class CompatProbe {
             if (t == 458) { check("T (key.chat) opens chat: screen " + (mc.screen == null ? "none" : mc.screen.getClass().getSimpleName()), mc.screen instanceof net.minecraft.client.gui.screens.ChatScreen); mc.setScreen(null); }
             if (t == 462) guard("/ opens chat", () -> pressKey(mc, org.lwjgl.glfw.GLFW.GLFW_KEY_SLASH));
             if (t == 465) guard("/ opens chat", () -> { String txt = mc.screen instanceof net.minecraft.client.gui.screens.ChatScreen cs ? chatInput(cs) : null; check("/ (key.command) opens chat with '/': " + (mc.screen == null ? "none" : mc.screen.getClass().getSimpleName()) + " '" + txt + "'", "/".equals(txt)); mc.setScreen(null); });
+            if (loaded("jei") && jeiShown && loaded("farmersdelight")) {
+                if (t == 478) guard("NeoForge API used by JEI", () -> {
+                    var file = net.neoforged.fml.ModList.get().getModContainerById("farmersdelight").orElseThrow().getModInfo().getOwningFile().getFile();
+                    var toml = file.findResource("META-INF", "neoforge.mods.toml");
+                    check("IModFile.findResource finds farmersdelight's META-INF/neoforge.mods.toml: " + java.nio.file.Files.exists(toml), java.nio.file.Files.exists(toml));
+                    String name = net.neoforged.neoforge.client.settings.KeyModifier.CONTROL.getCombinedName(com.mojang.blaze3d.platform.InputConstants.getKey("key.keyboard.r"), () -> net.minecraft.network.chat.Component.literal("R")).getString();
+                    check("KeyModifier.CONTROL.getCombinedName -> '" + name + "'", name.endsWith("R") && name.length() > 1);
+                    String tk = net.neoforged.neoforge.common.Tags.getTagTranslationKey(net.minecraft.tags.ItemTags.PLANKS);
+                    check("Tags.getTagTranslationKey(minecraft:planks) -> " + tk, tk.equals("tag.item.minecraft.planks"));
+                });
+                if (t == 480) guard("JEI recipe layouts", () -> jeiShowUses(mc, "farmersdelight:tomato"));
+                if (t > 480 && t <= 540 && (t - 480) % 4 == 0 && !jeiCatsDone) guard("JEI recipe layouts", () -> jeiNextCategory(mc));
+                if (t == 545) guard("JEI history", () -> jeiShowRecipes(mc, "farmersdelight:tomato_sauce"));
+                if (t == 550) guard("JEI history", () -> { jeiCatAfterR = jeiSelected(); pressMapping(mc, "key.jei.recipeBack"); });
+                if (t == 554) guard("JEI history", () -> { String now = jeiSelected(); check("JEI recipe-back key (" + boundKey(mc, "key.jei.recipeBack") + ") returns from " + jeiCatAfterR + " to the tomato uses (" + now + ")", mc.screen != null && mc.screen.getClass().getName().startsWith("mezz.jei") && !now.equals(jeiCatAfterR) && jeiVisited.contains(now)); });
+                if (t == 558) mc.setScreen(null);
+            }
+            // In-world right-click through vanilla's mouse handler (QA: aiming/right-click seemed unresponsive)
+            if (srv != null && loaded("farmersdelight")) {
+                if (t == 562) srv.execute(() -> guard("world click scene", () -> clickScene(srv.getPlayerList().getPlayer(id), "minecraft:crafting_table", ItemStack.EMPTY)));
+                if (t == 565) guard("world click", () -> aimAndClick(mc));
+                if (t == 570) { check("right-click on a crafting table through MouseHandler.onPress opens " + (mc.screen == null ? "nothing" : mc.screen.getClass().getSimpleName()), mc.screen instanceof net.minecraft.client.gui.screens.inventory.CraftingScreen); mc.setScreen(null); }
+                if (t == 574) srv.execute(() -> guard("cutting scene", () -> clickScene(srv.getPlayerList().getPlayer(id), "farmersdelight:cutting_board", new ItemStack(item("farmersdelight:cabbage")))));
+                if (t == 577) guard("cutting: place cabbage", () -> aimAndClick(mc));
+                if (t == 582) srv.execute(() -> guard("cutting: knife", () -> { var p = srv.getPlayerList().getPlayer(id); check("right-click put the cabbage on the cutting board: " + boardItem(p), boardItem(p).contains("cabbage")); p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(item("farmersdelight:iron_knife"))); }));
+                if (t == 585) guard("cutting: cut", () -> aimAndClick(mc));
+                if (t == 592) srv.execute(() -> guard("cutting: result", () -> { var p = srv.getPlayerList().getPlayer(id);
+                    var drops = p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(clickPos).inflate(3)).stream().map(e -> e.getItem().toString()).toList();
+                    check("right-click with a knife cut the cabbage: board '" + boardItem(p) + "', drops " + drops, boardItem(p).equals("0 minecraft:air") && drops.stream().anyMatch(d -> d.contains("cabbage_leaf"))); }));
+            }
         } catch (RuntimeException e) { check("probe tick " + t + ": " + e, false); }
     }
 
@@ -177,7 +207,7 @@ final class CompatProbe {
         var tomato = lvl.getBlockState(o);
         check("FD budding tomato grows by random ticks: age " + tomato0 + " -> " + age(tomato) + " (" + BuiltInRegistries.BLOCK.getKey(tomato.getBlock()) + ")", age(tomato) > tomato0 || !tomato.is(fdState("budding_tomatoes").getBlock()));
         var rice = lvl.getBlockState(o.offset(2, 0, 0));
-        check("FD rice grows by random ticks: age " + rice0 + " -> " + age(rice) + " (" + BuiltInRegistries.BLOCK.getKey(rice.getBlock()) + ")", age(rice) > rice0 || !rice.is(fdState("rice").getBlock()));
+        check("FD rice grows by random ticks: age " + rice0 + " -> " + age(rice) + " (" + BuiltInRegistries.BLOCK.getKey(rice.getBlock()) + ", light above " + lvl.getRawBrightness(o.offset(2, 1, 0), 0) + ", below " + lvl.getBlockState(o.offset(2, -1, 0)).getBlock() + ", " + rice + ")", age(rice) > rice0 || !rice.is(fdState("rice").getBlock()));
         var colony = lvl.getBlockState(o.offset(4, 0, 0));
         check("FD rich soil turns a brown mushroom into " + BuiltInRegistries.BLOCK.getKey(colony.getBlock()), BuiltInRegistries.BLOCK.getKey(colony.getBlock()).getPath().contains("colony"));
         check("FD rich soil farmland ticks without errors (" + BuiltInRegistries.BLOCK.getKey(lvl.getBlockState(o.offset(6, -1, 0)).getBlock()) + ")", true);
@@ -375,6 +405,76 @@ final class CompatProbe {
     private static String chatInput(net.minecraft.client.gui.screens.ChatScreen cs) throws Exception {
         java.lang.reflect.Field f = net.minecraft.client.gui.screens.ChatScreen.class.getDeclaredField("input"); f.setAccessible(true);
         return ((net.minecraft.client.gui.components.EditBox) f.get(cs)).getValue();
+    }
+    private static boolean jeiCatsDone; private static String jeiCatAfterR, jeiFirstCat;
+    private static final List<String> jeiVisited = new ArrayList<>();
+    private static Object jeiFocus(String item, String role) throws Exception {
+        Object factory = call(call(jeiRuntime(), "getJeiHelpers"), "getFocusFactory");
+        Object type = Class.forName("mezz.jei.api.constants.VanillaTypes").getField("ITEM_STACK").get(null);
+        @SuppressWarnings({"unchecked", "rawtypes"}) Object r = Enum.valueOf((Class) Class.forName("mezz.jei.api.recipe.RecipeIngredientRole"), role);
+        return call(factory, "createFocus", r, type, new ItemStack(item(item)));
+    }
+    private static Object jeiLogic() throws Exception { return field(call(jeiRuntime(), "getRecipesGui"), "logic"); }
+    private static String jeiSelected() throws Exception { return String.valueOf(call(call(call(jeiLogic(), "getSelectedRecipeCategory"), "getRecipeType"), "getUid")); }
+    /** Like pressing U on an item: every category that uses it, drawn by the real screen each frame. */
+    private static void jeiShowUses(Minecraft mc, String item) throws Exception {
+        call(call(jeiRuntime(), "getRecipesGui"), "show", List.of(jeiFocus(item, "INPUT")));
+        jeiVisited.clear(); jeiCatsDone = false; jeiFirstCat = null;
+    }
+    private static void jeiShowRecipes(Minecraft mc, String item) throws Exception { call(call(jeiRuntime(), "getRecipesGui"), "show", List.of(jeiFocus(item, "OUTPUT"))); }
+    /** Records the category drawn in the last frames, screenshots tag-info, then moves to the next category. */
+    private static void jeiNextCategory(Minecraft mc) throws Exception {
+        String cat = jeiSelected();
+        check("JEI recipe screen drew category " + cat + " (" + call(jeiLogic(), "getPageString") + ")", mc.screen != null && mc.screen.getClass().getName().startsWith("mezz.jei"));
+        if (jeiFirstCat != null && cat.equals(jeiFirstCat)) {
+            jeiCatsDone = true;
+            check("JEI categories for tomato uses include tag info and cooking: " + jeiVisited, jeiVisited.stream().anyMatch(c -> c.contains("tag_recipes")) && jeiVisited.contains("farmersdelight:cooking"));
+            return;
+        }
+        if (jeiFirstCat == null) jeiFirstCat = cat;
+        jeiVisited.add(cat);
+        if (cat.contains("tag_recipes")) {
+            if ((Boolean) call(jeiLogic(), "hasMultiplePages")) { call(jeiLogic(), "nextPage"); }
+            Compat.screenshot(mc); KeystoneLoader.log("CLIENT-SMOKE screenshot taken (JEI tag info " + cat + ")");
+        }
+        call(jeiLogic(), "nextRecipeCategory");
+    }
+    private static net.minecraft.client.KeyMapping mapping(Minecraft mc, String name) {
+        for (var k : mc.options.keyMappings) if (k.getName().equals(name)) return k;
+        throw new IllegalStateException("no key mapping " + name);
+    }
+    private static String boundKey(Minecraft mc, String name) { return mapping(mc, name).saveString(); }
+    /** Presses the key a mapping is bound to through vanilla's keyboard handler. */
+    private static void pressMapping(Minecraft mc, String name) { pressKey(mc, com.mojang.blaze3d.platform.InputConstants.getKey(boundKey(mc, name)).getValue()); }
+    private static BlockPos clickPos;
+    /** Puts a block two blocks south of the player at foot level on stone, and the item in the main hand. */
+    private static void clickScene(ServerPlayer p, String block, ItemStack hand) {
+        ServerLevel lvl = p.serverLevel();
+        clickPos = p.blockPosition().offset(0, 0, 2);
+        lvl.setBlockAndUpdate(clickPos.below(), Blocks.STONE.defaultBlockState());
+        for (BlockPos q : new BlockPos[] {clickPos.above(), clickPos.north(), clickPos.north().above(), clickPos.north().north().above()}) lvl.setBlockAndUpdate(q, Blocks.AIR.defaultBlockState());
+        lvl.setBlockAndUpdate(clickPos, BuiltInRegistries.BLOCK.get(ResourceLocation.parse(block)).defaultBlockState());
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, hand);
+    }
+    private static String boardItem(ServerPlayer p) {
+        var be = p.serverLevel().getBlockEntity(clickPos);
+        try { return String.valueOf(call(be, "getStoredItem")); } catch (RuntimeException e) { return "?" + e; }
+    }
+    /** Turns the camera to the block and right-clicks through MouseHandler.onPress (press, then release). */
+    private static void aimAndClick(Minecraft mc) throws Exception {
+        var eye = mc.player.getEyePosition();
+        double dx = clickPos.getX() + 0.5 - eye.x, dy = clickPos.getY() + Math.max(0.02, mc.level.getBlockState(clickPos).getShape(mc.level, clickPos).max(net.minecraft.core.Direction.Axis.Y) / 2) - eye.y, dz = clickPos.getZ() + 0.5 - eye.z;
+        mc.player.setYRot((float) Math.toDegrees(Math.atan2(-dx, dz)));
+        mc.player.setXRot((float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz))));
+        mc.gameRenderer.pick(1.0f);
+        check("crosshair is on the block at " + clickPos.toShortString() + ": " + (mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult b0 ? b0.getBlockPos().toShortString() + " " + mc.level.getBlockState(b0.getBlockPos()) : mc.hitResult.getType()) + " player " + mc.player.blockPosition().toShortString(), mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult b && b.getBlockPos().equals(clickPos));
+        java.lang.reflect.Method press = net.minecraft.client.MouseHandler.class.getDeclaredMethod("onPress", long.class, int.class, int.class, int.class);
+        press.setAccessible(true);
+        long win = mc.getWindow().getWindow();
+        press.invoke(mc.mouseHandler, win, org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_RIGHT, org.lwjgl.glfw.GLFW.GLFW_PRESS, 0);
+        java.lang.reflect.Field cc = net.minecraft.client.KeyMapping.class.getDeclaredField("clickCount"); cc.setAccessible(true);
+        KeystoneLoader.log("CLIENT-SMOKE [probe] after right press: keyUse down=" + mc.options.keyUse.isDown() + " clicks=" + cc.get(mc.options.keyUse) + " bound=" + mc.options.keyUse.saveString() + " grabbed=" + mc.mouseHandler.isMouseGrabbed() + " screen=" + mc.screen);
+        mc.execute(() -> { try { press.invoke(mc.mouseHandler, win, org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_RIGHT, org.lwjgl.glfw.GLFW.GLFW_RELEASE, 0); } catch (ReflectiveOperationException e) { throw new RuntimeException(e); } });
     }
     /** Clicks JEI's search box and types through vanilla's keyboard path (KeyboardHandler.charTyped). */
     private static void jeiTyping(Minecraft mc) throws Exception {

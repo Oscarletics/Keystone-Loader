@@ -52,7 +52,7 @@ public final class NeoForgeRuntime implements CompatRuntime {
         if (!phase.equals("main")) return;
         String id = mod.originalId;
         ModInfo info = new ModInfo(id, mod.name, mod.version, mod.description);
-        new ModFileInfo(info);
+        new ModFileInfo(info, mod.jar);
         Container c = new Container(info);
         CONTAINERS.put(id, c);
         ModLoadingContext.keystone$setActive(c);

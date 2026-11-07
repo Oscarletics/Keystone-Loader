@@ -42,6 +42,7 @@
     "ClientInputEventsMixin",
     "KeyboardEventsMixin",
     "TooltipComponentsMixin",
+    "KeyMappingLookupMixin",
     "ScreenLifecycleMixin",
     "RecipesUpdatedMixin",
     "KeyMappingExtMixin",

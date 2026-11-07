@@ -345,6 +345,42 @@ no key is dropped. Probe: opens the real `KeyBindsScreen`, checks every key's ca
 screenshots it. Then it presses T and / through `KeyboardHandler.keyPress` with no screen open: T opens chat and / opens
 chat with "/". QA's report that T and / did nothing was not reproduced through this path; its cause is unproven.
 
+### JEI tag info and in-world clicks (QA retest of 7fef55f)
+
+- JEI's Item Tags page crashed (`Tags.getTagTranslationKey` missing). Implemented with NeoForge's key format
+  (`tag.item.c.crops.tomato`; non-minecraft registries get their namespace first).
+- Audit of every NeoForge member the converted JEI and FD jars reference, against Keystone's classes. Fixed:
+  `Tags.getTagTranslationKey`, `KeyModifier.getCombinedName` ("Ctrl + R"), `IModFileInfo.getFile()` /
+  `IModFile.findResource` (JEI mod icons; it returned a String before). Still missing or stubbed, not fixed:
+  `RenderTooltipEvent.Pre` getters (event never posted); FD's `EnumProxy` (NeoForge enum extension; reached by FD's
+  skillet arm pose and recipe-book categories, so those can throw); FD datagen-only members and `Tags.Items`
+  DYES_*/DRINKS*/FOODS_DOUGH (referenced by FD datagen classes only); brewing/villager/tooltip events as listed above.
+- In-world right-click and left-click did nothing: vanilla maps each key to ONE mapping, and JEI's GUI mouse mappings
+  (bound to the mouse buttons) replaced attack/use. Every mapping bound to a key is now pressed, as NeoForge does.
+- Probes (programmatic, not manual): U on tomato opens the recipe screen and every category is drawn by the real screen
+  (crafting, Item Tags with a screenshot, cooking, information); R on tomato sauce then the bound JEI back key
+  (Backspace, through `KeyboardHandler.keyPress`) returns to the uses; camera aimed at a crafting table and right-click
+  via `MouseHandler.onPress` opens it; the same on a cutting board places a cabbage, then with an iron knife cuts it
+  into cabbage leaves.
+
+Tester scene (new creative world, cheats on, not opened to LAN). Stand on flat ground facing south and run:
+```
+/time set day
+/gamerule doDaylightCycle false
+/fill ~-3 ~-1 ~1 ~3 ~-1 ~5 minecraft:stone
+/fill ~-3 ~ ~1 ~3 ~3 ~5 minecraft:air
+/setblock ~ ~ ~2 minecraft:crafting_table
+/setblock ~2 ~ ~2 farmersdelight:cutting_board
+/setblock ~-2 ~ ~2 minecraft:campfire
+/setblock ~-2 ~1 ~2 farmersdelight:cooking_pot
+/give @s farmersdelight:cabbage 8
+/give @s farmersdelight:iron_knife
+/give @s farmersdelight:tomato 8
+/give @s minecraft:oak_planks 16
+```
+Coordinates are relative to where you stand: crafting table 2 blocks south, cutting board 2 east of it, cooking pot on
+a lit campfire 2 west of it.
+
 ### Sodium and chat probes (same flag)
 
 - Sodium (when present): `SodiumWorldRenderer` is active and has visible chunks; toggling an option, saving and reloading
