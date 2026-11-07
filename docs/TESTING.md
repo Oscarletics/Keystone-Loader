@@ -441,6 +441,26 @@ Tests (programmatic, not manual):
   built with op commands over the connection and the client runs the same enum/skillet/pot/recipe-book/steam probes,
   joined twice (the second join loads the saved player data).
 
+### Filled cooking pot broken in Survival (QA retest of e84c402)
+
+QA: breaking a filled pot with an iron pickaxe in Survival crashed the server tick:
+`NoSuchMethodError DataComponentMap$Builder.set(Supplier, Object)` from FD's `collectImplicitComponents` (block loot ->
+`CopyComponentsFunction`). NeoForge adds that overload (`IDataComponentMapBuilderExtensions`); Keystone only mapped the
+`Supplier` overloads on `ItemStack`. Now mapped generically: `DataComponentMap.Builder.set`, the
+`DataComponentHolder` interface (`get`/`getOrDefault`/`has`/`addToTooltip`), `ItemStack.addToTooltip(Supplier, ...)`,
+`BlockEntity.DataComponentInput.get(Supplier)`. Super calls (`invokespecial`) to NeoForge-added methods are redirected
+like virtual calls (FD's `removeFromBlockToItemMap` override called `super`). Also `Minecraft.getItemColors()` (JEI).
+Audit: every `net/minecraft` method the converted FD and JEI jars reference was resolved against the 1.21.1 classes,
+Keystone's classes and mixin-added interfaces; what is left is datagen-only (`DataGenerator`, tag providers with
+`ExistingFileHelper`, `RecipeOutput.withConditions`) and `List.getFirst` (Java 21 runtime).
+
+Probe (integrated and dedicated, programmatic): set a pot over a campfire with 2 tomatoes, 3 beef stew (meal slot) and
+2 bowls; `/gamemode survival`, iron pickaxe; aim and mine with `MultiPlayerGameMode.startDestroyBlock` /
+`continueDestroyBlock` each tick (the left-click path, normal block loot on the server). Checks: the pot breaks, the
+pot item carries `farmersdelight:meal` = 3 beef stew, tomatoes and bowls drop (FD drops every slot but the meal),
+pickup into the inventory, tooltip image + vanilla tooltip render, right-click on the campfire places it back, and
+reopening it over the network shows the meal. Every step must report completion.
+
 ### Sodium and chat probes (same flag)
 
 - Sodium (when present): `SodiumWorldRenderer` is active and has visible chunks; toggling an option, saving and reloading

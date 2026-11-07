@@ -126,7 +126,7 @@ final class ClientSmoke {
             KeystoneLoader.log("CLIENT-SMOKE screenshot taken (world)");
         }
         CompatProbe.tick(mc, worldTicks);
-        if (worldTicks == (CompatProbe.ENABLED ? 640 : 160)) finish(mc);
+        if (worldTicks == (CompatProbe.ENABLED ? 760 : 160)) finish(mc);
     }
 
     private static boolean hasMod(String id) { return KeystoneLoader.mods().stream().anyMatch(c -> c.manifest().id().equals(id)); }

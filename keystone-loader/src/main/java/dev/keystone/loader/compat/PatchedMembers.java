@@ -76,6 +76,14 @@ final class PatchedMembers {
         VIRTUALS.put("net/minecraft/world/item/ItemStack.getCapability(" + ic + "Ljava/lang/Object;)Ljava/lang/Object;", "dev/keystone/compat/neoforge/Patched.getCapability");
         VIRTUALS.put("net/minecraft/world/item/ItemStack.getCapability(" + ic + ")Ljava/lang/Object;", "dev/keystone/compat/neoforge/Patched.getCapability");
         VIRTUALS.put(b + ".withBackgroundLocation(Lnet/minecraft/resources/ResourceLocation;)" + bd, "dev/keystone/compat/neoforge/Patched.withBackgroundLocation");
+        VIRTUALS.put("net/minecraft/core/component/DataComponentMap$Builder.set(Ljava/util/function/Supplier;Ljava/lang/Object;)Lnet/minecraft/core/component/DataComponentMap$Builder;", "dev/keystone/compat/neoforge/Patched.builderSet");
+        VIRTUALS.put("net/minecraft/core/component/DataComponentHolder.get(Ljava/util/function/Supplier;)Ljava/lang/Object;", "dev/keystone/compat/neoforge/Patched.holderGet");
+        VIRTUALS.put("net/minecraft/core/component/DataComponentHolder.getOrDefault(Ljava/util/function/Supplier;Ljava/lang/Object;)Ljava/lang/Object;", "dev/keystone/compat/neoforge/Patched.holderGetOrDefault");
+        VIRTUALS.put("net/minecraft/core/component/DataComponentHolder.has(Ljava/util/function/Supplier;)Z", "dev/keystone/compat/neoforge/Patched.holderHas");
+        VIRTUALS.put("net/minecraft/core/component/DataComponentHolder.addToTooltip(Ljava/util/function/Supplier;Lnet/minecraft/world/item/Item$TooltipContext;Ljava/util/function/Consumer;Lnet/minecraft/world/item/TooltipFlag;)V", "dev/keystone/compat/neoforge/Patched.holderAddToTooltip");
+        VIRTUALS.put("net/minecraft/world/item/ItemStack.addToTooltip(Ljava/util/function/Supplier;Lnet/minecraft/world/item/Item$TooltipContext;Ljava/util/function/Consumer;Lnet/minecraft/world/item/TooltipFlag;)V", "dev/keystone/compat/neoforge/Patched.holderAddToTooltip@net/minecraft/core/component/DataComponentHolder");
+        VIRTUALS.put("net/minecraft/world/level/block/entity/BlockEntity$DataComponentInput.get(Ljava/util/function/Supplier;)Ljava/lang/Object;", "dev/keystone/compat/neoforge/Patched.inputGet@java/lang/Object");
+        VIRTUALS.put("net/minecraft/client/Minecraft.getItemColors()Lnet/minecraft/client/color/item/ItemColors;", "dev/keystone/compat/neoforge/ClientPatched.itemColors");
         // NeoForge (I)DataComponentHolderExtension: component access by registry Supplier (DeferredHolder)
         VIRTUALS.put("net/minecraft/world/item/ItemStack.get(Ljava/util/function/Supplier;)Ljava/lang/Object;", "dev/keystone/compat/neoforge/Patched.dcGet");
         VIRTUALS.put("net/minecraft/world/item/ItemStack.getOrDefault(Ljava/util/function/Supplier;Ljava/lang/Object;)Ljava/lang/Object;", "dev/keystone/compat/neoforge/Patched.dcGetOrDefault");
@@ -127,7 +135,8 @@ final class PatchedMembers {
                     if (to != null) { int dot = to.indexOf('.'); mi.owner = to.substring(0, dot); mi.name = to.substring(dot + 1); mi.itf = false; }
                     continue;
                 }
-                if (i instanceof MethodInsnNode && (i.getOpcode() == org.objectweb.asm.Opcodes.INVOKEVIRTUAL || i.getOpcode() == org.objectweb.asm.Opcodes.INVOKEINTERFACE)) {
+                if (i instanceof MethodInsnNode && (i.getOpcode() == org.objectweb.asm.Opcodes.INVOKEVIRTUAL || i.getOpcode() == org.objectweb.asm.Opcodes.INVOKEINTERFACE
+                        || (i.getOpcode() == org.objectweb.asm.Opcodes.INVOKESPECIAL && !((MethodInsnNode) i).name.equals("<init>")))) { // super.x() to a NeoForge-added method: same static body
                     MethodInsnNode mi = (MethodInsnNode) i;
                     String to = VIRTUALS.get(mi.owner + "." + mi.name + mi.desc);
                     if (to != null) {

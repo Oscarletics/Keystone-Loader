@@ -178,6 +178,27 @@ public final class Patched {
     /** NeoForge PotionBrewing.getRecipes: custom IBrewingRecipes. Keystone has no brewing-recipe registry yet, so none. */
     public static java.util.List<Object> brewingRecipes(net.minecraft.world.item.alchemy.PotionBrewing b) { return java.util.List.of(); }
     @SuppressWarnings("unchecked") private static <T> net.minecraft.core.component.DataComponentType<T> dc(java.util.function.Supplier<?> s) { return (net.minecraft.core.component.DataComponentType<T>) s.get(); }
+    // NeoForge IDataComponentMapBuilderExtensions: DataComponentMap.Builder.set(Supplier<DataComponentType>, value)
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static net.minecraft.core.component.DataComponentMap.Builder builderSet(net.minecraft.core.component.DataComponentMap.Builder b, java.util.function.Supplier<?> t, Object v) { return b.set((net.minecraft.core.component.DataComponentType) dc(t), v); }
+    // NeoForge IDataComponentHolderExtension on the DataComponentHolder interface (any implementor, not only ItemStack)
+    public static Object holderGet(net.minecraft.core.component.DataComponentHolder h, java.util.function.Supplier<?> t) { return h.get(dc(t)); }
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static Object holderGetOrDefault(net.minecraft.core.component.DataComponentHolder h, java.util.function.Supplier<?> t, Object d) { return h.getOrDefault((net.minecraft.core.component.DataComponentType) dc(t), d); }
+    public static boolean holderHas(net.minecraft.core.component.DataComponentHolder h, java.util.function.Supplier<?> t) { return h.has(dc(t)); }
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void holderAddToTooltip(net.minecraft.core.component.DataComponentHolder h, java.util.function.Supplier<?> t, net.minecraft.world.item.Item.TooltipContext ctx, java.util.function.Consumer<net.minecraft.network.chat.Component> adder, net.minecraft.world.item.TooltipFlag flag) {
+        Object v = h.get(dc(t));
+        if (v instanceof net.minecraft.world.item.component.TooltipProvider p) p.addToTooltip(ctx, adder, flag);
+    }
+    // NeoForge BlockEntity.DataComponentInput.get(Supplier) (getOrDefault is inputGetOrDefault)
+    public static Object inputGet(Object in, java.util.function.Supplier<?> t) {
+        try {
+            java.lang.reflect.Method m = Class.forName("net.minecraft.world.level.block.entity.BlockEntity$DataComponentInput").getMethod("get", net.minecraft.core.component.DataComponentType.class);
+            m.setAccessible(true);
+            return m.invoke(in, t.get());
+        } catch (ReflectiveOperationException e) { throw new RuntimeException(e); }
+    }
     public static Object dcGet(net.minecraft.world.item.ItemStack st, java.util.function.Supplier<?> t) { return st.get(dc(t)); }
     public static Object dcGetOrDefault(net.minecraft.world.item.ItemStack st, java.util.function.Supplier<?> t, Object d) { return st.getOrDefault(dc(t), d); }
     public static boolean dcHas(net.minecraft.world.item.ItemStack st, java.util.function.Supplier<?> t) { return st.has(dc(t)); }

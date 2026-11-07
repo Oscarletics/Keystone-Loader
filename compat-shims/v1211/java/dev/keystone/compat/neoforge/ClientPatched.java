@@ -8,6 +8,9 @@ import net.minecraft.world.item.Item;
 
 /** Client-side members NeoForge patches into vanilla classes (see {@link Patched}). */
 public final class ClientPatched {
+    /** NeoForge Minecraft.getItemColors() (JEI's ingredient colour lookup). */
+    public static net.minecraft.client.color.item.ItemColors itemColors(net.minecraft.client.Minecraft mc) { return mc.itemColors; }
+
     private ClientPatched() {}
     /** NeoForge's {@code ItemProperties.register(Item, ResourceLocation, ItemPropertyFunction)} overload. */
     public static void registerItemProperty(Item item, ResourceLocation id, ItemPropertyFunction f) {

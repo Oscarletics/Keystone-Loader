@@ -82,6 +82,7 @@ final class CompatProbe {
         if (t >= 200 && t <= 240 && t % 2 == 0) guard("cooking pot steam sample", () -> steamSeen = Math.max(steamSeen, countParticles(mc, "Steam")));
         if (t == 241) guard("cooking pot steam", () -> check("heated cooking pot spawns Farmer's Delight steam particles (max " + steamSeen + " alive)", steamSeen > 0));
         if (t == 244) mc.setScreen(null);
+        if (t >= 260) potBreakTick(mc, t, 260);
         if (t == 250) check("still connected to the dedicated server after the cooking pot GUI: " + (mc.getConnection() != null && mc.getConnection().getConnection().isConnected()), mc.getConnection() != null && mc.getConnection().getConnection().isConnected());
     }
 
@@ -192,6 +193,7 @@ final class CompatProbe {
                 if (t == 610) guard("cooking pot recipe book", () -> potRecipeBook(mc, false));
                 if (t == 616) guard("cooking pot recipe book shown", () -> potRecipeBook(mc, true));
                 if (t == 620) mc.setScreen(null);
+                if (t >= 625) potBreakTick(mc, t, 625);
                 if (t == 592) srv.execute(() -> guard("cutting: result", () -> { var p = srv.getPlayerList().getPlayer(id);
                     var drops = p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(clickPos).inflate(3)).stream().map(e -> e.getItem().toString()).toList();
                     check("right-click with a knife cut the cabbage: board '" + boardItem(p) + "', drops " + drops, boardItem(p).equals("0 minecraft:air") && drops.stream().anyMatch(d -> d.contains("cabbage_leaf"))); }));
@@ -213,8 +215,8 @@ final class CompatProbe {
         List<String> required = new ArrayList<>();
         if (loaded("farmersdelight")) {
             required.addAll(List.of("FD enum extensions", "FD skillet arm pose"));
-            if (REMOTE) required.addAll(List.of("open-menu payload codec", "cooking pot open click", "cooking pot open", "cooking pot recipe book", "cooking pot recipe book shown", "cooking pot steam"));
-            else if (mc.getSingleplayerServer() != null) required.addAll(List.of("world click scene", "cutting scene", "cutting: result", "open-menu payload codec", "cooking pot scene", "cooking pot open", "cooking pot recipe book", "cooking pot recipe book shown", "cooking pot steam"));
+            if (REMOTE) required.addAll(List.of("open-menu payload codec", "cooking pot open click", "cooking pot open", "cooking pot recipe book", "cooking pot recipe book shown", "cooking pot steam", "filled pot setup", "filled pot break", "filled pot drops", "filled pot pickup", "filled pot select", "filled pot place", "filled pot placed", "filled pot reopen", "filled pot contents"));
+            else if (mc.getSingleplayerServer() != null) required.addAll(List.of("world click scene", "cutting scene", "cutting: result", "open-menu payload codec", "cooking pot scene", "cooking pot open", "cooking pot recipe book", "cooking pot recipe book shown", "cooking pot steam", "filled pot setup", "filled pot break", "filled pot drops", "filled pot pickup", "filled pot select", "filled pot place", "filled pot placed", "filled pot reopen", "filled pot contents"));
         }
         for (String r : required) check("probe step '" + r + "' ran to completion", DONE.contains(r));
     }
@@ -314,6 +316,100 @@ final class CompatProbe {
         int n = 0;
         for (Object q : byType.values()) for (Object p : (Collection<?>) q) if (p.getClass().getSimpleName().contains(simpleNamePart)) n++;
         return n;
+    }
+
+    // ---- Survival break of a filled cooking pot (normal loot path), pickup, tooltip, place, contents kept -------------
+    private static int potBreakT0 = -1;
+    private static boolean potBroken;
+
+    private static void cmd(Minecraft mc, String c) {
+        MinecraftServer srv = mc.getSingleplayerServer();
+        KeystoneLoader.log("CLIENT-SMOKE /" + c + (srv == null ? " (dedicated server)" : ""));
+        if (srv == null) { mc.player.connection.sendCommand(c); return; }
+        UUID id = mc.player.getUUID();
+        srv.execute(() -> srv.getCommands().performPrefixedCommand(srv.getPlayerList().getPlayer(id).createCommandSourceStack().withPermission(4), c));
+    }
+
+    private static void select(Minecraft mc, String itemId) {
+        var inv = mc.player.getInventory();
+        for (int i = 0; i < 9; i++) if (BuiltInRegistries.ITEM.getKey(inv.getItem(i).getItem()).toString().equals(itemId)) {
+            inv.selected = i;
+            mc.player.connection.send(new net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket(i));
+            return;
+        }
+        throw new IllegalStateException(itemId + " not in the hotbar: " + inv.items.subList(0, 9));
+    }
+
+    private static Object meal(ItemStack st) {
+        var type = BuiltInRegistries.DATA_COMPONENT_TYPE.get(ResourceLocation.parse("farmersdelight:meal"));
+        Object w = st.get(type);
+        return w == null ? null : call(w, "getStack");
+    }
+
+    /** t0 = first tick; every step is required (see finish). */
+    private static void potBreakTick(Minecraft mc, int t, int t0) {
+        int d = t - t0;
+        if (d < 0) return;
+        BlockPos pot = clickPos;
+        String inv = "{Inventory:{Items:[{Slot:0,id:\"farmersdelight:tomato\",count:2},{Slot:6,id:\"farmersdelight:beef_stew\",count:3},{Slot:7,id:\"minecraft:bowl\",count:2}],Size:9}}";
+        String[] setup = {"setblock " + xyz(pot) + " minecraft:air", "setblock " + xyz(pot.below()) + " minecraft:campfire", "setblock " + xyz(pot) + " farmersdelight:cooking_pot" + inv,
+                "setblock " + xyz(pot.south()) + " minecraft:stone", "setblock " + xyz(pot.south().above()) + " minecraft:air", "kill @e[type=minecraft:item]", "clear @s", "give @s minecraft:iron_pickaxe", "gamemode survival"};
+        if (d < setup.length * 2 && d % 2 == 0) cmd(mc, setup[d / 2]);
+        if (d == 22) guard("filled pot setup", () -> {
+            select(mc, "minecraft:iron_pickaxe");
+            check("survival mode with an iron pickaxe in hand; filled cooking pot at " + pot.toShortString() + ": " + mc.level.getBlockState(pot).getBlock(), mc.gameMode.getPlayerMode() == net.minecraft.world.level.GameType.SURVIVAL && mc.level.getBlockState(pot).toString().contains("cooking_pot"));
+        });
+        if (d >= 24 && d <= 70 && !potBroken) guard("filled pot break", () -> {
+            var eye = mc.player.getEyePosition();
+            double dx = pot.getX() + 0.5 - eye.x, dy = pot.getY() + 0.3 - eye.y, dz = pot.getZ() + 0.5 - eye.z;
+            mc.player.setYRot((float) Math.toDegrees(Math.atan2(-dx, dz)));
+            mc.player.setXRot((float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz))));
+            mc.gameRenderer.pick(1.0f);
+            if (mc.level.getBlockState(pot).isAir()) { potBroken = true; check("survival mining (MultiPlayerGameMode start/continueDestroyBlock, as holding left-click) broke the filled pot in " + (d - 24) + " ticks", true); return; }
+            if (!(mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult b) || !b.getBlockPos().equals(pot)) throw new IllegalStateException("crosshair not on the pot: " + mc.hitResult);
+            if (d == 24) mc.gameMode.startDestroyBlock(pot, b.getDirection()); else mc.gameMode.continueDestroyBlock(pot, b.getDirection());
+            mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+        });
+        if (d == 71 && !potBroken) check("filled pot broken within 50 ticks of survival mining", false);
+        if (d == 74) guard("filled pot drops", () -> {
+            List<String> drops = new ArrayList<>();
+            ItemStack potItem = ItemStack.EMPTY;
+            for (var e : mc.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(pot).inflate(4))) {
+                drops.add(e.getItem().toString());
+                if (e.getItem().getItem() == item("farmersdelight:cooking_pot")) potItem = e.getItem();
+            }
+            String where = "dropped";
+            if (potItem.isEmpty()) for (ItemStack st : mc.player.getInventory().items) if (st.getItem() == item("farmersdelight:cooking_pot")) { potItem = st; where = "already picked up"; }
+            Object m = potItem.isEmpty() ? null : meal(potItem);
+            // FD: the meal (and the serving container type) stay in the pot item; ingredients and the bowl slot drop as items
+            check("block loot gave the pot (" + where + ") with its meal kept as a data component (farmersdelight:meal = " + m + "); ingredient/bowl drops " + drops, m != null && m.toString().equals("3 farmersdelight:beef_stew") && drops.stream().anyMatch(x -> x.contains("tomato")) && drops.stream().anyMatch(x -> x.contains("bowl")));
+        });
+        if (d == 76) cmd(mc, "tp @e[type=minecraft:item,distance=..8] @s");
+        if (d == 86) guard("filled pot pickup", () -> {
+            ItemStack st = ItemStack.EMPTY;
+            for (ItemStack s : mc.player.getInventory().items) if (s.getItem() == item("farmersdelight:cooking_pot")) st = s;
+            Object m = st.isEmpty() ? null : meal(st);
+            check("picked up the pot; inventory copy keeps the meal: " + m, m != null && m.toString().equals("3 farmersdelight:beef_stew"));
+            var image = st.getTooltipImage();
+            var lines = st.getTooltipLines(net.minecraft.world.item.Item.TooltipContext.of(mc.level), mc.player, net.minecraft.world.item.TooltipFlag.Default.NORMAL);
+            check("picked-up pot tooltip: image " + image.map(i -> i.getClass().getSimpleName()).orElse("none") + ", lines " + lines.stream().map(net.minecraft.network.chat.Component::getString).toList(), image.isPresent());
+            var g = new net.minecraft.client.gui.GuiGraphics(mc, mc.renderBuffers().bufferSource());
+            g.renderTooltip(mc.font, st, 20, 20);
+            g.flush();
+            check("vanilla tooltip render of the picked-up pot", true);
+        });
+        if (d == 88) guard("filled pot select", () -> select(mc, "farmersdelight:cooking_pot"));
+        if (d == 90) guard("filled pot place", () -> { BlockPos keep = clickPos; clickPos = pot.south(); try { aimAndClick(mc); } finally { clickPos = keep; } });
+        if (d == 98) guard("filled pot placed", () -> check("right-click on the north face of the block behind placed the pot back over the campfire: " + mc.level.getBlockState(pot).getBlock(), mc.level.getBlockState(pot).toString().contains("cooking_pot")));
+        if (d == 100) guard("filled pot reopen", () -> aimAndClick(mc));
+        if (d == 108) guard("filled pot contents", () -> {
+            var menu = mc.player.containerMenu;
+            String scr = mc.screen == null ? "none" : mc.screen.getClass().getSimpleName();
+            String s6 = menu.slots.size() > 7 ? menu.getSlot(6).getItem().toString() : "?", s7 = menu.slots.size() > 7 ? menu.getSlot(7).getItem().toString() : "?";
+            check("placed pot kept its meal (opened " + scr + " over the network): meal slot " + s6 + ", container slot " + s7 + " (bowls dropped on break, as in FD)", scr.equals("CookingPotScreen") && s6.equals("3 farmersdelight:beef_stew"));
+        });
+        if (d == 112) mc.setScreen(null);
+        if (d == 114) cmd(mc, "gamemode creative");
     }
 
     // ---- Farmer's Delight -------------------------------------------------------------------------------------------
