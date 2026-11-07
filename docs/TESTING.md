@@ -294,3 +294,11 @@ Honest limits:
 - 26.3 could not be validated on this box: both `main` and this branch fail to create an OpenGL (or Vulkan) window on Xvfb
   ("Couldn't find matching GLX visual"), so this is an environment problem, not a regression. The known JEI-on-26.3
   "unbound recipe_serializer" error shows on both. NeoForge on 26.x remains deferred.
+
+### Sodium and chat probes (same flag)
+
+- Sodium (when present): `SodiumWorldRenderer` is active and has visible chunks; toggling an option, saving and reloading
+  keeps the change; Sodium's video settings screen opens (screenshot). Passed: Fabric Sodium alone, and Fabric Sodium + JEI + FD
+  (NeoForge). Not measured: frame rate/performance (software GL). NeoForge Sodium is blocked by design (see COMPAT.md).
+- Chat (when No Chat Reports/Restrictions are present): a chat message sent by the player is shown in the chat HUD; chat
+  status allows chat. This does not test reporting/signing behaviour.

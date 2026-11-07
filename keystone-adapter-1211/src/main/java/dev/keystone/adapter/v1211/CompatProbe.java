@@ -49,6 +49,16 @@ final class CompatProbe {
         try {
             if (t == 130 && srv != null && loaded("farmersdelight")) srv.execute(() -> guard("Farmer's Delight server", () -> farmersDelight(srv, srv.getPlayerList().getPlayer(id))));
             if (t == 420 && srv != null && potPos != null) srv.execute(() -> guard("cooking pot", () -> cookingPotResult(srv.getPlayerList().getPlayer(id).serverLevel())));
+            if (present("net.caffeinemc.mods.sodium.client.SodiumClientMod")) {
+                if (t == 190) guard("Sodium", CompatProbe::sodium);
+                if (t == 370) mc.setScreen((net.minecraft.client.gui.screens.Screen) callStatic("net.caffeinemc.mods.sodium.client.gui.VideoSettingsScreen", "createScreen", (Object) null));
+                if (t == 385) { check("Sodium video settings screen open: " + (mc.screen == null ? "none" : mc.screen.getClass().getName()), mc.screen != null && mc.screen.getClass().getName().contains("sodium")); Compat.screenshot(mc); KeystoneLoader.log("CLIENT-SMOKE screenshot taken (Sodium video settings)"); }
+                if (t == 395) mc.setScreen(null);
+            }
+            if (loaded("nochatreports") || loaded("nochatrestrictions") || present("com.aizistral.nochatreports.common.NCRCore")) {
+                if (t == 150) { mc.player.connection.sendChat("keystone probe chat 42"); }
+                if (t == 175) guard("chat", () -> chat(mc));
+            }
             if (loaded("jei")) {
                 if (t == 200) guard("JEI", CompatProbe::jei);
                 if (t == 235 && jeiShown) check("JEI recipe screen open: " + (mc.screen == null ? "none" : mc.screen.getClass().getName()), mc.screen != null && mc.screen.getClass().getName().startsWith("mezz.jei"));
@@ -161,6 +171,45 @@ final class CompatProbe {
         jeiFocus = out;
         call(call(runtime, "getRecipesGui"), "show", out);
         jeiShown = true;
+    }
+
+    private static boolean present(String cls) { try { Class.forName(cls, false, CompatProbe.class.getClassLoader()); return true; } catch (Throwable e) { return false; } }
+    private static Object callStatic(String cls, String name, Object... args) {
+        try {
+            for (Method m : Class.forName(cls).getMethods()) if (m.getName().equals(name) && m.getParameterCount() == args.length && java.lang.reflect.Modifier.isStatic(m.getModifiers())) return m.invoke(null, args);
+        } catch (ReflectiveOperationException e) { throw new RuntimeException(e); }
+        throw new RuntimeException("no " + cls + "." + name);
+    }
+
+    /** Sodium's renderer is the active world renderer, draws chunks, and its options save and load. */
+    private static void sodium() throws Exception {
+        Object r = callStatic("net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer", "instanceNullable");
+        check("Sodium world renderer active", r != null);
+        if (r == null) return;
+        int visible = (Integer) call(r, "getVisibleChunkCount");
+        check("Sodium renders chunks: " + visible + " visible; " + call(r, "getChunksDebugString"), visible > 0);
+        Object opts = callStatic("net.caffeinemc.mods.sodium.client.SodiumClientMod", "options");
+        Object perf = field(opts, "performance");
+        java.lang.reflect.Field f = perf.getClass().getField("useEntityCulling");
+        boolean before = f.getBoolean(perf);
+        f.setBoolean(perf, !before);
+        callStatic("net.caffeinemc.mods.sodium.client.gui.SodiumOptions", "writeToDisk", opts);
+        Object reread = callStatic("net.caffeinemc.mods.sodium.client.gui.SodiumOptions", "loadFromDisk");
+        boolean saved = perf.getClass().getField("useEntityCulling").getBoolean(field(reread, "performance"));
+        f.setBoolean(perf, before);
+        callStatic("net.caffeinemc.mods.sodium.client.gui.SodiumOptions", "writeToDisk", opts);
+        check("Sodium option change saved and reloaded (entity culling " + before + " -> " + saved + ")", saved == !before);
+    }
+
+    /** A chat message typed by the player reaches the chat HUD (round trip through the integrated server). */
+    private static void chat(Minecraft mc) throws Exception {
+        java.lang.reflect.Field f = net.minecraft.client.gui.components.ChatComponent.class.getDeclaredField("allMessages");
+        f.setAccessible(true);
+        boolean seen = false;
+        for (Object m : (List<?>) f.get(mc.gui.getChat()))
+            if (String.valueOf(call(m, "content")).contains("keystone probe chat 42")) seen = true;
+        check("chat message round trip (sent and shown in chat)", seen);
+        check("client chat status " + mc.getChatStatus() + " allows chat", mc.getChatStatus().isChatAllowed(false));
     }
 
     private static boolean jeiShown;
