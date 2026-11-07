@@ -49,7 +49,7 @@ final class CompatProbe {
         try {
             if (t == 130 && srv != null && loaded("farmersdelight")) srv.execute(() -> guard("Farmer's Delight server", () -> farmersDelight(srv, srv.getPlayerList().getPlayer(id))));
             if (t == 130 && srv != null && loaded("farmersdelight")) srv.execute(() -> guard("Farmer's Delight farm plot", () -> fdPlot(srv.getPlayerList().getPlayer(id))));
-            if (t == 145 && srv != null && loaded("farmersdelight")) srv.execute(() -> guard("Farmer's Delight farming", () -> fdFarming(srv.getPlayerList().getPlayer(id))));
+            if (t == 170 && srv != null && loaded("farmersdelight")) srv.execute(() -> guard("Farmer's Delight farming", () -> fdFarming(srv.getPlayerList().getPlayer(id))));
             if (t == 420 && srv != null && potPos != null) srv.execute(() -> guard("cooking pot", () -> cookingPotResult(srv.getPlayerList().getPlayer(id).serverLevel())));
             if (present("net.caffeinemc.mods.sodium.client.SodiumClientMod")) {
                 if (t == 190) guard("Sodium", CompatProbe::sodium);
@@ -118,6 +118,22 @@ final class CompatProbe {
                 if (t == 577) guard("cutting: place cabbage", () -> aimAndClick(mc));
                 if (t == 582) srv.execute(() -> guard("cutting: knife", () -> { var p = srv.getPlayerList().getPlayer(id); check("right-click put the cabbage on the cutting board: " + boardItem(p), boardItem(p).contains("cabbage")); p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(item("farmersdelight:iron_knife"))); }));
                 if (t == 585) guard("cutting: cut", () -> aimAndClick(mc));
+                if (t == 600) srv.execute(() -> guard("cooking pot scene", () -> { var p = srv.getPlayerList().getPlayer(id); clickScene(p, "farmersdelight:cooking_pot", ItemStack.EMPTY); p.serverLevel().setBlockAndUpdate(clickPos.below(), Blocks.CAMPFIRE.defaultBlockState()); }));
+                if (t == 603) guard("cooking pot open", () -> aimAndClick(mc));
+                if (t == 610) guard("cooking pot open", () -> {
+                    String scr = mc.screen == null ? "none" : mc.screen.getClass().getName();
+                    Object be = mc.player.containerMenu == null ? null : field(mc.player.containerMenu, "blockEntity");
+                    String pos = be instanceof net.minecraft.world.level.block.entity.BlockEntity b ? b.getBlockPos().toShortString() : String.valueOf(be);
+                    check("right-click on a heated cooking pot opens its screen through the server's open-menu payload: " + scr + ", menu block entity at " + pos + " (pot at " + clickPos.toShortString() + ")", scr.endsWith("CookingPotScreen") && pos.equals(clickPos.toShortString()));
+                    // the payload as a dedicated server sends it: encode and decode through its codec
+                    var buf = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), mc.player.registryAccess());
+                    var sent = new dev.keystone.compat.neoforge.MenuData.OpenMenu(7, mc.player.containerMenu.getType(), net.minecraft.network.chat.Component.literal("Pot"), new byte[] {1, 2, 3});
+                    dev.keystone.compat.neoforge.MenuData.OpenMenu.CODEC.encode(buf, sent);
+                    var got = dev.keystone.compat.neoforge.MenuData.OpenMenu.CODEC.decode(buf);
+                    check("open-menu payload survives encode/decode: " + got.windowId() + " " + BuiltInRegistries.MENU.getKey(got.menuType()) + " '" + got.title().getString() + "' " + Arrays.toString(got.data()), got.windowId() == 7 && got.menuType() == sent.menuType() && got.title().getString().equals("Pot") && Arrays.equals(got.data(), sent.data()) && buf.readableBytes() == 0);
+                    Compat.screenshot(mc); KeystoneLoader.log("CLIENT-SMOKE screenshot taken (cooking pot screen)");
+                });
+                if (t == 615) mc.setScreen(null);
                 if (t == 592) srv.execute(() -> guard("cutting: result", () -> { var p = srv.getPlayerList().getPlayer(id);
                     var drops = p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(clickPos).inflate(3)).stream().map(e -> e.getItem().toString()).toList();
                     check("right-click with a knife cut the cabbage: board '" + boardItem(p) + "', drops " + drops, boardItem(p).equals("0 minecraft:air") && drops.stream().anyMatch(d -> d.contains("cabbage_leaf"))); }));
@@ -180,7 +196,7 @@ final class CompatProbe {
     }
     /** Grows FD crops by random ticks (CommonHooks crop hooks), turns rich soil + mushroom into a colony, ticks rich soil farmland, drinks hot cocoa and a milk bottle (EventHooks.onEffectRemoved). */
     private static BlockPos plot;
-    /** Plants the plot; growth is ticked 15 ticks later, once the light engine has lit it. */
+    /** Plants the plot; growth is ticked 40 ticks later, once the light engine has lit it. */
     private static void fdPlot(ServerPlayer p) throws Exception {
         ServerLevel lvl = p.serverLevel();
         BlockPos o = plot = p.blockPosition().offset(-4, 0, 3);

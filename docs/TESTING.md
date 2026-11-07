@@ -381,6 +381,21 @@ Tester scene (new creative world, cheats on, not opened to LAN). Stand on flat g
 Coordinates are relative to where you stand: crafting table 2 blocks south, cutting board 2 east of it, cooking pot on
 a lit campfire 2 west of it.
 
+### Cooking pot open: menu extra data (QA retest of 01b1d3f)
+
+QA: right-clicking a cooking pot disconnected (Network Protocol Error; `CookingPotMenu` got null extra data). Two
+causes: the extra data went in a separate payload, and Keystone re-queued every client payload to a later task, so it
+ran after the open-screen packet that followed it. Now, as in NeoForge, `openMenu(provider, extraData)` replaces
+vanilla's open-screen packet with ONE `keystone:open_menu` payload (window id, menu type, title, data); the client
+builds the menu while handling it, and the data is visible to `IContainerFactory` only during that call. Nothing is
+shared between server and client in memory, so a dedicated server sends the same bytes (the probe also round-trips the
+payload through its codec). Client payloads now run immediately when already on the client thread (packet order kept).
+
+Probe: a pot on a campfire, aimed at and right-clicked through `MouseHandler.onPress`. The menu now gets its data and
+its block entity, but `CookingPotScreen` then throws `No enum constant RecipeBookType.FARMERSDELIGHT_COOKING` and the
+client disconnects: FD adds enum constants through NeoForge enum extensions, which Keystone does not implement yet.
+The probe fails until then. Not tested: a separate dedicated server with a real client.
+
 ### Sodium and chat probes (same flag)
 
 - Sodium (when present): `SodiumWorldRenderer` is active and has visible chunks; toggling an option, saving and reloading

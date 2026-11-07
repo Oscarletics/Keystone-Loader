@@ -19,6 +19,7 @@
     "ItemStackExtMixin",
     "DefaultAttributesMixin",
     "PlayerMenuExtMixin",
+    "ServerPlayerOpenMenuMixin",
     "EntityAttachMixin",
     "BlockEntityAttachMixin",
     "LevelAttachMixin",

@@ -38,6 +38,7 @@ final class ClientSmoke {
                 KeystoneLoader.log("CLIENT-SMOKE disconnect screen: " + ds.getTitle().getString() + " / " + mc.screen.getNarrationMessage().getString().replace('\n', ' '));
                 Compat.screenshot(mc);
                 KeystoneLoader.log("CLIENT-SMOKE screenshot taken (disconnect)");
+                if (worldTicks > 0) check("stayed connected to the world (disconnected at world tick " + worldTicks + ")", false);
             }
             if (otherTicks == 60) finish(mc);
             return;
