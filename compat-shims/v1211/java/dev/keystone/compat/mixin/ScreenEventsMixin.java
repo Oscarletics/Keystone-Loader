@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** NeoForge ScreenEvent.Init / Render / BackgroundRendered / CharacterTyped / KeyReleased on every screen. */
+/** NeoForge ScreenEvent.Init / Render / BackgroundRendered on every screen. */
 @Mixin(Screen.class)
 abstract class ScreenEventsMixin {
     @Shadow @Final private List<GuiEventListener> children;
@@ -51,20 +51,4 @@ abstract class ScreenEventsMixin {
     @Inject(method = "renderBackground", at = @At("TAIL"))
     private void keystone$bg(GuiGraphics g, int x, int y, float pt, CallbackInfo ci) { ScreenHooks.background(ks$self(), g); }
 
-    /** Screen has no charTyped/keyReleased of its own (interface defaults); these mirror the defaults plus events. */
-    public boolean charTyped(char c, int m) {
-        Screen s = ks$self();
-        if (ScreenHooks.charPre(s, c, m)) return true;
-        GuiEventListener f = ks$self().getFocused();
-        boolean r = f != null && f.charTyped(c, m);
-        if (!r) ScreenHooks.charPost(s, c, m);
-        return r;
-    }
-    public boolean keyReleased(int k, int sc, int m) {
-        Screen s = ks$self();
-        if (ScreenHooks.keyReleasedPre(s, k, sc, m)) return true;
-        GuiEventListener f = ks$self().getFocused();
-        boolean r = f != null && f.keyReleased(k, sc, m);
-        return r || ScreenHooks.keyReleasedPost(s, k, sc, m);
-    }
 }

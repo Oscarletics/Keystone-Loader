@@ -36,7 +36,17 @@ public final class Patched {
     public static net.minecraft.world.food.FoodProperties getFoodProperties(net.minecraft.world.item.Item i, net.minecraft.world.item.ItemStack s, net.minecraft.world.entity.LivingEntity e) { return s.get(net.minecraft.core.component.DataComponents.FOOD); }
     public static net.minecraft.world.food.FoodProperties getFoodProperties(net.minecraft.world.item.ItemStack s, net.minecraft.world.entity.LivingEntity e) { return s.get(net.minecraft.core.component.DataComponents.FOOD); }
     /** NeoForge's effect cures (milk, totem, ...); Keystone has none, so nothing cures a modded effect specially. */
-    public static java.util.Set<Object> getCures(net.minecraft.world.effect.MobEffectInstance i) { return new java.util.HashSet<>(); }
+    private static final java.util.Map<net.minecraft.world.effect.MobEffectInstance, java.util.Set<Object>> CURES = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    /** NeoForge's default cures (milk and totem for every effect, honey for poison), kept per instance so mods can edit them. */
+    public static java.util.Set<Object> getCures(net.minecraft.world.effect.MobEffectInstance i) {
+        return CURES.computeIfAbsent(i, k -> {
+            java.util.Set<Object> s = new java.util.HashSet<>();
+            s.add(net.neoforged.neoforge.common.EffectCures.MILK);
+            s.add(net.neoforged.neoforge.common.EffectCures.PROTECTED_BY_TOTEM);
+            if (k.getEffect().is(net.minecraft.world.effect.MobEffects.POISON)) s.add(net.neoforged.neoforge.common.EffectCures.HONEY);
+            return s;
+        });
+    }
     public static boolean isAreaLoaded(net.minecraft.server.level.ServerLevel l, net.minecraft.core.BlockPos c, int r) { return l.hasChunksAt(c.offset(-r, -r, -r), c.offset(r, r, r)); }
     /** A mod item's own {@code canPerformAction(ItemStack, ItemAbility)} override (NeoForge's IItemExtension method), if any. */
     private static final ClassValue<java.lang.reflect.Method> OWN_ABILITY = new ClassValue<>() {
@@ -167,4 +177,10 @@ public final class Patched {
     }
     /** NeoForge PotionBrewing.getRecipes: custom IBrewingRecipes. Keystone has no brewing-recipe registry yet, so none. */
     public static java.util.List<Object> brewingRecipes(net.minecraft.world.item.alchemy.PotionBrewing b) { return java.util.List.of(); }
+    @SuppressWarnings("unchecked") private static <T> net.minecraft.core.component.DataComponentType<T> dc(java.util.function.Supplier<?> s) { return (net.minecraft.core.component.DataComponentType<T>) s.get(); }
+    public static Object dcGet(net.minecraft.world.item.ItemStack st, java.util.function.Supplier<?> t) { return st.get(dc(t)); }
+    public static Object dcGetOrDefault(net.minecraft.world.item.ItemStack st, java.util.function.Supplier<?> t, Object d) { return st.getOrDefault(dc(t), d); }
+    public static boolean dcHas(net.minecraft.world.item.ItemStack st, java.util.function.Supplier<?> t) { return st.has(dc(t)); }
+    public static Object dcSet(net.minecraft.world.item.ItemStack st, java.util.function.Supplier<?> t, Object v) { return st.set(dc(t), v); }
+    public static Object dcRemove(net.minecraft.world.item.ItemStack st, java.util.function.Supplier<?> t) { return st.remove(dc(t)); }
 }

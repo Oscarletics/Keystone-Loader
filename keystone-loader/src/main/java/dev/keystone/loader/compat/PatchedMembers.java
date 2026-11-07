@@ -41,6 +41,7 @@ final class PatchedMembers {
         VIRTUALS.put("net/minecraft/client/resources/model/BakedModel.getQuads(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/Direction;Lnet/minecraft/util/RandomSource;Lnet/neoforged/neoforge/client/model/data/ModelData;Lnet/minecraft/client/renderer/RenderType;)Ljava/util/List;", "dev/keystone/compat/neoforge/ClientPatched.getQuads");
         VIRTUALS.put("net/minecraft/client/resources/model/BakedModel.getRenderPasses(Lnet/minecraft/world/item/ItemStack;Z)Ljava/util/List;", "dev/keystone/compat/neoforge/ClientPatched.getRenderPasses");
         VIRTUALS.put("net/minecraft/client/resources/model/BakedModel.getParticleIcon(Lnet/neoforged/neoforge/client/model/data/ModelData;)Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;", "dev/keystone/compat/neoforge/ClientPatched.getParticleIcon");
+        VIRTUALS.put("net/minecraft/client/gui/GuiGraphics.renderComponentTooltipFromElements(Lnet/minecraft/client/gui/Font;Ljava/util/List;IILnet/minecraft/world/item/ItemStack;)V", "dev/keystone/compat/neoforge/ClientPatched.renderComponentTooltipFromElements");
         VIRTUALS.put("net/minecraft/client/resources/model/BakedModel.applyTransform(Lnet/minecraft/world/item/ItemDisplayContext;Lcom/mojang/blaze3d/vertex/PoseStack;Z)Lnet/minecraft/client/resources/model/BakedModel;", "dev/keystone/compat/neoforge/ClientPatched.applyTransform");
         VIRTUALS.put("net/minecraft/world/item/DyeColor.getTag()Lnet/minecraft/tags/TagKey;", "dev/keystone/compat/neoforge/Patched.dyeTag");
         VIRTUALS.put("net/minecraft/world/item/DyeColor.getDyedTag()Lnet/minecraft/tags/TagKey;", "dev/keystone/compat/neoforge/Patched.dyedTag");
@@ -75,6 +76,12 @@ final class PatchedMembers {
         VIRTUALS.put("net/minecraft/world/item/ItemStack.getCapability(" + ic + "Ljava/lang/Object;)Ljava/lang/Object;", "dev/keystone/compat/neoforge/Patched.getCapability");
         VIRTUALS.put("net/minecraft/world/item/ItemStack.getCapability(" + ic + ")Ljava/lang/Object;", "dev/keystone/compat/neoforge/Patched.getCapability");
         VIRTUALS.put(b + ".withBackgroundLocation(Lnet/minecraft/resources/ResourceLocation;)" + bd, "dev/keystone/compat/neoforge/Patched.withBackgroundLocation");
+        // NeoForge (I)DataComponentHolderExtension: component access by registry Supplier (DeferredHolder)
+        VIRTUALS.put("net/minecraft/world/item/ItemStack.get(Ljava/util/function/Supplier;)Ljava/lang/Object;", "dev/keystone/compat/neoforge/Patched.dcGet");
+        VIRTUALS.put("net/minecraft/world/item/ItemStack.getOrDefault(Ljava/util/function/Supplier;Ljava/lang/Object;)Ljava/lang/Object;", "dev/keystone/compat/neoforge/Patched.dcGetOrDefault");
+        VIRTUALS.put("net/minecraft/world/item/ItemStack.has(Ljava/util/function/Supplier;)Z", "dev/keystone/compat/neoforge/Patched.dcHas");
+        VIRTUALS.put("net/minecraft/world/item/ItemStack.set(Ljava/util/function/Supplier;Ljava/lang/Object;)Ljava/lang/Object;", "dev/keystone/compat/neoforge/Patched.dcSet");
+        VIRTUALS.put("net/minecraft/world/item/ItemStack.remove(Ljava/util/function/Supplier;)Ljava/lang/Object;", "dev/keystone/compat/neoforge/Patched.dcRemove");
         VIRTUALS.put("net/minecraft/world/item/ItemStack.getCraftingRemainingItem()Lnet/minecraft/world/item/ItemStack;", "dev/keystone/compat/neoforge/Patched.getCraftingRemainingItem");
         VIRTUALS.put("net/minecraft/world/item/ItemStack.hasCraftingRemainingItem()Z", "dev/keystone/compat/neoforge/Patched.hasCraftingRemainingItem");
         VIRTUALS.put("net/minecraft/world/food/FoodProperties$Builder.effect(Ljava/util/function/Supplier;F)Lnet/minecraft/world/food/FoodProperties$Builder;", "dev/keystone/compat/neoforge/Patched.foodEffect");

@@ -40,6 +40,8 @@
     "ScreenEventsMixin",
     "ContainerScreenEventsMixin",
     "ClientInputEventsMixin",
+    "KeyboardEventsMixin",
+    "TooltipComponentsMixin",
     "ScreenLifecycleMixin",
     "RecipesUpdatedMixin",
     "KeyMappingExtMixin",

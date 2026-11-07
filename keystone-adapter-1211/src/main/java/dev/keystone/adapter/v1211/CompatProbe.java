@@ -48,12 +48,13 @@ final class CompatProbe {
         UUID id = mc.player.getUUID();
         try {
             if (t == 130 && srv != null && loaded("farmersdelight")) srv.execute(() -> guard("Farmer's Delight server", () -> farmersDelight(srv, srv.getPlayerList().getPlayer(id))));
+            if (t == 140 && srv != null && loaded("farmersdelight")) srv.execute(() -> guard("Farmer's Delight farming", () -> fdFarming(srv.getPlayerList().getPlayer(id))));
             if (t == 420 && srv != null && potPos != null) srv.execute(() -> guard("cooking pot", () -> cookingPotResult(srv.getPlayerList().getPlayer(id).serverLevel())));
             if (present("net.caffeinemc.mods.sodium.client.SodiumClientMod")) {
                 if (t == 190) guard("Sodium", CompatProbe::sodium);
-                if (t == 370) mc.setScreen((net.minecraft.client.gui.screens.Screen) callStatic("net.caffeinemc.mods.sodium.client.gui.VideoSettingsScreen", "createScreen", (Object) null));
-                if (t == 385) { check("Sodium video settings screen open: " + (mc.screen == null ? "none" : mc.screen.getClass().getName()), mc.screen != null && mc.screen.getClass().getName().contains("sodium")); Compat.screenshot(mc); KeystoneLoader.log("CLIENT-SMOKE screenshot taken (Sodium video settings)"); }
-                if (t == 395) mc.setScreen(null);
+                if (t == 400) mc.setScreen((net.minecraft.client.gui.screens.Screen) callStatic("net.caffeinemc.mods.sodium.client.gui.VideoSettingsScreen", "createScreen", (Object) null));
+                if (t == 415) { check("Sodium video settings screen open: " + (mc.screen == null ? "none" : mc.screen.getClass().getName()), mc.screen != null && mc.screen.getClass().getName().contains("sodium")); Compat.screenshot(mc); KeystoneLoader.log("CLIENT-SMOKE screenshot taken (Sodium video settings)"); }
+                if (t == 425) mc.setScreen(null);
             }
             if (loaded("nochatreports") || loaded("nochatrestrictions") || present("com.aizistral.nochatreports.common.NCRCore")) {
                 if (t == 150) { mc.player.connection.sendChat("keystone probe chat 42"); }
@@ -67,7 +68,11 @@ final class CompatProbe {
                 if (t == 260) mc.setScreen(null);
                 if (t == 280) mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
                 if (t == 330) { Compat.screenshot(mc); KeystoneLoader.log("CLIENT-SMOKE screenshot taken (inventory with JEI overlay)"); }
-                if (t == 350) mc.setScreen(null);
+                if (t == 302 && jeiShown) guard("JEI tooltips", () -> jeiAllTooltips(mc));
+                if (t >= 304 && t <= 345 && jeiShown && hoverAt < 0) guard("JEI hover scan", () -> hoverScan(mc, t));
+                if (hoverAt > 0 && t == hoverAt + 20) { check("real cursor hover over JEI ingredient " + hovered + ": tooltip frames rendered without error", true); Compat.screenshot(mc); KeystoneLoader.log("CLIENT-SMOKE screenshot taken (JEI hover tooltip)"); }
+                if (t == 370 && jeiShown) guard("JEI search typing", () -> jeiTyping(mc));
+                if (t == 390) mc.setScreen(null);
             }
         } catch (RuntimeException e) { check("probe tick " + t + ": " + e, false); }
     }
@@ -118,6 +123,46 @@ final class CompatProbe {
         call(handler, "setStackInSlot", 0, new ItemStack(item("farmersdelight:tomato")));
         call(handler, "setStackInSlot", 1, new ItemStack(item("farmersdelight:tomato")));
         KeystoneLoader.log("CLIENT-SMOKE [probe] cooking pot filled with 2 tomatoes over a campfire at " + potPos.toShortString());
+    }
+
+    private static net.minecraft.world.level.block.state.BlockState fdState(String id) { return BuiltInRegistries.BLOCK.get(ResourceLocation.parse("farmersdelight:" + id)).defaultBlockState(); }
+    private static int age(net.minecraft.world.level.block.state.BlockState s) {
+        for (var prop : s.getProperties()) if (prop.getName().equals("age") && prop instanceof net.minecraft.world.level.block.state.properties.IntegerProperty ip) return s.getValue(ip);
+        return -1;
+    }
+    /** Grows FD crops by random ticks (CommonHooks crop hooks), turns rich soil + mushroom into a colony, ticks rich soil farmland, drinks hot cocoa and a milk bottle (EventHooks.onEffectRemoved). */
+    private static void fdFarming(ServerPlayer p) throws Exception {
+        ServerLevel lvl = p.serverLevel();
+        BlockPos o = p.blockPosition().offset(-4, 0, 3);
+        lvl.setBlockAndUpdate(o.offset(0, -1, 0), Blocks.FARMLAND.defaultBlockState());
+        lvl.setBlockAndUpdate(o, fdState("budding_tomatoes"));
+        lvl.setBlockAndUpdate(o.offset(2, -1, 0), Blocks.MUD.defaultBlockState());
+        lvl.setBlockAndUpdate(o.offset(2, 0, 0), Blocks.WATER.defaultBlockState());
+        lvl.setBlockAndUpdate(o.offset(2, 0, 0), fdState("rice"));
+        lvl.setBlockAndUpdate(o.offset(4, -1, 0), fdState("rich_soil"));
+        lvl.setBlockAndUpdate(o.offset(4, 0, 0), Blocks.BROWN_MUSHROOM.defaultBlockState());
+        lvl.setBlockAndUpdate(o.offset(6, -1, 0), fdState("rich_soil_farmland"));
+        lvl.setBlockAndUpdate(o.offset(6, 0, 0), Blocks.WHEAT.defaultBlockState());
+        int tomato0 = age(lvl.getBlockState(o)), rice0 = age(lvl.getBlockState(o.offset(2, 0, 0)));
+        for (int i = 0; i < 400; i++) for (BlockPos q : new BlockPos[] {o, o.offset(2, 0, 0), o.offset(4, -1, 0), o.offset(6, -1, 0), o.offset(6, 0, 0)}) {
+            var st = lvl.getBlockState(q);
+            if (st.isRandomlyTicking()) st.randomTick(lvl, q, lvl.random);
+        }
+        var tomato = lvl.getBlockState(o);
+        check("FD budding tomato grows by random ticks: age " + tomato0 + " -> " + age(tomato) + " (" + BuiltInRegistries.BLOCK.getKey(tomato.getBlock()) + ")", age(tomato) > tomato0 || !tomato.is(fdState("budding_tomatoes").getBlock()));
+        var rice = lvl.getBlockState(o.offset(2, 0, 0));
+        check("FD rice grows by random ticks: age " + rice0 + " -> " + age(rice) + " (" + BuiltInRegistries.BLOCK.getKey(rice.getBlock()) + ")", age(rice) > rice0 || !rice.is(fdState("rice").getBlock()));
+        var colony = lvl.getBlockState(o.offset(4, 0, 0));
+        check("FD rich soil turns a brown mushroom into " + BuiltInRegistries.BLOCK.getKey(colony.getBlock()), BuiltInRegistries.BLOCK.getKey(colony.getBlock()).getPath().contains("colony"));
+        check("FD rich soil farmland ticks without errors (" + BuiltInRegistries.BLOCK.getKey(lvl.getBlockState(o.offset(6, -1, 0)).getBlock()) + ")", true);
+
+        for (String drink : new String[] {"hot_cocoa", "milk_bottle"}) {
+            p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.POISON, 600));
+            ItemStack cup = new ItemStack(item("farmersdelight:" + drink));
+            cup.getItem().finishUsingItem(cup, lvl, p);
+            check("FD " + drink + " removes poison", !p.hasEffect(net.minecraft.world.effect.MobEffects.POISON));
+            p.removeAllEffects();
+        }
     }
 
     private static int straw(ServerLevel lvl, ServerPlayer p, LootTable t, ItemStack tool, net.minecraft.world.level.block.state.BlockState st) {
@@ -210,6 +255,61 @@ final class CompatProbe {
             if (String.valueOf(call(m, "content")).contains("keystone probe chat 42")) seen = true;
         check("chat message round trip (sent and shown in chat)", seen);
         check("client chat status " + mc.getChatStatus() + " allows chat", mc.getChatStatus().isChatAllowed(false));
+    }
+
+    private static int hoverAt = -1, scanIdx;
+    private static String hovered;
+    private static List<int[]> scan;
+    private static Object jeiRuntime() throws Exception { return ((java.util.Optional<?>) Class.forName("mezz.jei.common.Internal").getMethod("getOptionalJeiRuntime").invoke(null)).orElseThrow(); }
+    /** Puts the real cursor at GUI coordinates (GLFW + MouseHandler, which JEI reads). */
+    private static void cursor(Minecraft mc, double gx, double gy) throws Exception {
+        double sc = mc.getWindow().getGuiScale();
+        org.lwjgl.glfw.GLFW.glfwSetCursorPos(mc.getWindow().getWindow(), gx * sc, gy * sc);
+        for (String n : new String[] {"xpos", "ypos"}) { java.lang.reflect.Field f = net.minecraft.client.MouseHandler.class.getDeclaredField(n); f.setAccessible(true); f.setDouble(mc.mouseHandler, (n.equals("xpos") ? gx : gy) * sc); }
+    }
+    /** Every ingredient's tooltip, built with NeoForge's ClientTooltipFlag as JEI does. */
+    private static void jeiAllTooltips(Minecraft mc) throws Exception {
+        Object filter = call(jeiRuntime(), "getIngredientFilter");
+        List<?> stacks = (List<?>) call(filter, "getFilteredIngredients", Class.forName("mezz.jei.api.constants.VanillaTypes").getField("ITEM_STACK").get(null));
+        net.minecraft.world.item.TooltipFlag flag = net.neoforged.neoforge.client.ClientTooltipFlag.of(net.minecraft.world.item.TooltipFlag.NORMAL);
+        int bad = 0; String first = null;
+        for (Object o : stacks) {
+            ItemStack st = (ItemStack) o;
+            try { st.getTooltipLines(Item.TooltipContext.of(mc.level), mc.player, flag); }
+            catch (Throwable e) { if (bad++ == 0) first = BuiltInRegistries.ITEM.getKey(st.getItem()) + ": " + e; }
+        }
+        check("tooltips of all " + stacks.size() + " JEI item stacks build" + (bad > 0 ? " (" + bad + " failed, first " + first + ")" : ""), bad == 0 && stacks.size() > 100);
+    }
+    /** Moves the real cursor over JEI's ingredient list until JEI reports an ingredient under it; the tooltip then renders every frame. */
+    private static void hoverScan(Minecraft mc, int t) throws Exception {
+        Object overlay = call(jeiRuntime(), "getIngredientListOverlay");
+        java.util.Optional<?> under = (java.util.Optional<?>) call(overlay, "getIngredientUnderMouse");
+        if (under.isPresent()) { hoverAt = t; hovered = String.valueOf(call(under.get(), "getIngredient")); KeystoneLoader.log("CLIENT-SMOKE [probe] cursor is over JEI ingredient " + hovered); return; }
+        if (scan == null) {
+            scan = new ArrayList<>();
+            int w = mc.getWindow().getGuiScaledWidth(), h = mc.getWindow().getGuiScaledHeight();
+            for (int y = 24; y < h - 30; y += 18) for (int x = w - 12; x > w * 2 / 3; x -= 18) scan.add(new int[] {x, y});
+        }
+        if (scanIdx < scan.size()) { int[] c = scan.get(scanIdx++); cursor(mc, c[0], c[1]); }
+        if (t == 345) check("found a JEI ingredient under the cursor", false);
+    }
+    /** Clicks JEI's search box and types through vanilla's keyboard path (KeyboardHandler.charTyped). */
+    private static void jeiTyping(Minecraft mc) throws Exception {
+        Object overlay = call(jeiRuntime(), "getIngredientListOverlay");
+        net.minecraft.client.gui.components.EditBox box = (net.minecraft.client.gui.components.EditBox) field(overlay, "searchField");
+        cursor(mc, box.getX() + box.getWidth() / 2.0, box.getY() + box.getHeight() / 2.0);
+        java.lang.reflect.Method press = net.minecraft.client.MouseHandler.class.getDeclaredMethod("onPress", long.class, int.class, int.class, int.class);
+        press.setAccessible(true);
+        long win = mc.getWindow().getWindow();
+        press.invoke(mc.mouseHandler, win, 0, org.lwjgl.glfw.GLFW.GLFW_PRESS, 0);
+        press.invoke(mc.mouseHandler, win, 0, org.lwjgl.glfw.GLFW.GLFW_RELEASE, 0);
+        java.lang.reflect.Method ch = net.minecraft.client.KeyboardHandler.class.getDeclaredMethod("charTyped", long.class, int.class, int.class);
+        ch.setAccessible(true);
+        for (char c : "cake".toCharArray()) ch.invoke(mc.keyboardHandler, win, (int) c, 0);
+        Object filter = call(jeiRuntime(), "getIngredientFilter");
+        String text = String.valueOf(call(filter, "getFilterText"));
+        check("clicked JEI search box (focused " + box.isFocused() + ") and typed 'cake' -> filter '" + text + "'", text.equals("cake"));
+        call(filter, "setFilterText", "");
     }
 
     private static boolean jeiShown;

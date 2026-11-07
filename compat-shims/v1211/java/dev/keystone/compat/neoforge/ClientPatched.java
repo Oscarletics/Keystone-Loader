@@ -79,4 +79,9 @@ public final class ClientPatched {
         if (o != null) return (net.minecraft.client.renderer.texture.TextureAtlasSprite) invoke(o, m, data);
         return m.getParticleIcon();
     }
+    /** NeoForge GuiGraphics.renderComponentTooltipFromElements: gather (see ClientHooks) and draw at the mouse. */
+    public static void renderComponentTooltipFromElements(net.minecraft.client.gui.GuiGraphics g, net.minecraft.client.gui.Font font, java.util.List<com.mojang.datafixers.util.Either<net.minecraft.network.chat.FormattedText, net.minecraft.world.inventory.tooltip.TooltipComponent>> elements, int x, int y, net.minecraft.world.item.ItemStack stack) {
+        var comps = net.neoforged.neoforge.client.ClientHooks.gatherTooltipComponentsFromElements(stack, elements, x, g.guiWidth(), g.guiHeight(), font);
+        g.renderTooltipInternal(font, comps, x, y, net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner.INSTANCE);
+    }
 }

@@ -295,6 +295,26 @@ Honest limits:
   ("Couldn't find matching GLX visual"), so this is an environment problem, not a regression. The known JEI-on-26.3
   "unbound recipe_serializer" error shows on both. NeoForge on 26.x remains deferred.
 
+### Tooltip, input and farming probes (QA retest of d5dfa65 hover crash)
+
+QA found that hovering any JEI ingredient crashed (`ClientTooltipFlag.of` was a stub). Fixed, and the probe now covers the
+real path: it moves the real cursor (GLFW) over the JEI overlay until JEI reports an ingredient under the mouse, renders
+tooltip frames for 20 ticks and screenshots it; it builds the tooltip of every JEI stack; clicks the JEI search box and
+types "cake" through `KeyboardHandler.charTyped`; grows FD crops by random ticks; drinks hot cocoa and a milk bottle.
+
+Results (t-jeifd 29 probes, t-neo3, t-sodium-mix 33, Fabric 1.21.1, Forge 1.20.1): ALL PASSED.
+
+Emulated, not full event support (no NeoForge event is posted, vanilla behaviour is kept):
+- `CommonHooks.canCropGrow` returns vanilla's answer; no `CropGrowEvent.Pre/Post`.
+- `EventHooks.canEntityGrief` reads the `mobGriefing` gamerule; no `EntityMobGriefingEvent`.
+- `EventHooks.onEffectRemoved` never cancels; no `MobEffectEvent.Remove`. Effect cures are NeoForge's defaults (milk and
+  totem for every effect, honey for poison); mod effects that override `fillEffectCures` are not consulted.
+- `FarmlandWaterManager.hasBlockWaterTicket` is always false (no water tickets).
+- Tooltips: `ClientHooks.gatherTooltipComponents*` converts lines and mod tooltip components (factories from
+  `RegisterClientTooltipComponentFactoriesEvent` are now used, also by vanilla tooltips), but does not post
+  `RenderTooltipEvent.GatherComponents` and does not wrap long lines to the screen width.
+- `BasicItemListing` exists, but `VillagerTradesEvent`/`WandererTradesEvent` are not posted, so FD villager trades are absent.
+
 ### Sodium and chat probes (same flag)
 
 - Sodium (when present): `SodiumWorldRenderer` is active and has visible chunks; toggling an option, saving and reloading
