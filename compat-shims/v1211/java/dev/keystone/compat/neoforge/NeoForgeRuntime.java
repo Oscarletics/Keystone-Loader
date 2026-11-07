@@ -148,6 +148,11 @@ public final class NeoForgeRuntime implements CompatRuntime {
     static final class NeoClientSetup {
         static void run() {
             postMod(c -> new net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent());
+            { // NeoForge posts this from ClientHooks.initClientHooks via RecipeBookManager.init (one event, every mod in order).
+                net.neoforged.neoforge.client.RecipeBookManager.Pending books = net.neoforged.neoforge.client.RecipeBookManager.begin();
+                postMod(c -> books.event());
+                books.finish();
+            }
             postMod(c -> new net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent());
             postMod(c -> new net.neoforged.neoforge.client.event.RegisterGuiLayersEvent());
             postMod(c -> new net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent());

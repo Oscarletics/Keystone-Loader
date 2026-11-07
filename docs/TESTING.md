@@ -352,8 +352,8 @@ chat with "/". QA's report that T and / did nothing was not reproduced through t
 - Audit of every NeoForge member the converted JEI and FD jars reference, against Keystone's classes. Fixed:
   `Tags.getTagTranslationKey`, `KeyModifier.getCombinedName` ("Ctrl + R"), `IModFileInfo.getFile()` /
   `IModFile.findResource` (JEI mod icons; it returned a String before). Still missing or stubbed, not fixed:
-  `RenderTooltipEvent.Pre` getters (event never posted); FD's `EnumProxy` (NeoForge enum extension; reached by FD's
-  skillet arm pose and recipe-book categories, so those can throw); FD datagen-only members and `Tags.Items`
+  `RenderTooltipEvent.Pre` getters (event never posted); FD's `EnumProxy` (implemented later, see "NeoForge enum
+  extensions"); FD datagen-only members and `Tags.Items`
   DYES_*/DRINKS*/FOODS_DOUGH (referenced by FD datagen classes only); brewing/villager/tooltip events as listed above.
 - In-world right-click and left-click did nothing: vanilla maps each key to ONE mapping, and JEI's GUI mouse mappings
   (bound to the mouse buttons) replaced attack/use. Every mapping bound to a key is now pressed, as NeoForge does.
@@ -394,7 +394,52 @@ payload through its codec). Client payloads now run immediately when already on 
 Probe: a pot on a campfire, aimed at and right-clicked through `MouseHandler.onPress`. The menu now gets its data and
 its block entity, but `CookingPotScreen` then throws `No enum constant RecipeBookType.FARMERSDELIGHT_COOKING` and the
 client disconnects: FD adds enum constants through NeoForge enum extensions, which Keystone does not implement yet.
-The probe fails until then. Not tested: a separate dedicated server with a real client.
+The probe failed until enum extensions existed (next section).
+
+### NeoForge enum extensions (cooking pot screen, recipe book, skillet)
+
+FD adds `RecipeBookType.FARMERSDELIGHT_COOKING`, four `RecipeBookCategories` and `HumanoidModel.ArmPose.FARMERSDELIGHT_SKILLET_FLIP`
+through `META-INF/enumextensions.json` + `EnumProxy`. `EnumExtender` (a class transformer, modelled on FML 1.21.1's
+`RuntimeEnumExtender`, read from the FML/NeoForge 1.21.1 sources) adds the constants while the enum class is defined:
+new `public static final` fields created in `<clinit>` before `$values()`, `$values()` grown, then `EnumProxy.setValue`.
+No reflection on finished enums. Entries come from each mod's `neoforge.mods.toml` `enumExtensions` file and are
+sorted by (mod id, field name), so identical mod sets give identical ordinals on client and server (`RecipeBookType`
+is written per `values()` in the recipe-book packet). Parameters: constant lists, `EnumProxy` fields and
+`(int, Class)` method references, unboxed as FML does.
+
+Targets: enums implementing `IExtensibleEnum`, plus the three NeoForge-patched vanilla enums FD needs
+(`RecipeBookType`, `RecipeBookCategories` with NeoForge's `(Supplier<List<ItemStack>>)` constructor, `ArmPose` with
+`(boolean, IArmPoseTransformer)`; vanilla constructors reserved as in NeoForge). Other vanilla enums NeoForge marks
+extensible are NOT supported yet. Unsupported entries (unknown/non-extensible enum, non-javac enum shape without
+`$values`, `@IndexedEnum`/`@NamedEnum`, missing or reserved constructor, wrong parameter count/type, duplicate or
+un-prefixed name) are rejected one by one with a log line and a compat failure for the mod; the enum is otherwise left
+as is (the mod's own lookup then fails, not class loading).
+
+NeoForge patches mirrored (mixins): `RecipeBookCategories.getCategories` default branch (vanilla's switch throws
+`MatchException` on new types) and supplied icons; `ClientRecipeBook` category finders and aggregate search tabs;
+`RecipeBookManager` + `RegisterRecipeBookCategoriesEvent` (posted on the mod bus in client setup);
+`RecipeBookSettings` NBT keys for modded types (`isFarmersdelightCookingGuiOpen`; without it a player with saved data
+could not rejoin a dedicated server: "Invalid player data", found by the dedicated test); `PlayerRenderer.getArmPose`
+asks `IClientItemExtensions`; `HumanoidModel` arm-pose default branch runs the `IArmPoseTransformer`. Switches over
+these enums use ordinal/`$SwitchMap` tables, so new constants take the default branch, which is where the hooks sit.
+
+Not done: NeoForge's filtering of modded `RecipeBookType`s for vanilla servers (`getFilteredRecipeBookTypeValues`) —
+client and server must have the same mods (Keystone handshake); the recipe "group defaults to id" patch.
+
+Tests (programmatic, not manual):
+- `./gradlew :keystone-adapter-1211:test` — `EnumExtenderTest`: javac enums transformed and loaded in a fresh class
+  loader; all parameter kinds, ordinals, `$values`, `valueOf`, switch default branch, `EnumProxy.getValue`, the same
+  order from shuffled input, and seven rejection cases leaving the enum usable.
+- Probe (`-Pkeystone.compatProbe=true`, t-jeifd, t-sodium-mix): enum ordinals, `getCategories`, icons, aggregates,
+  finder-sorted recipe collections, `RecipeBookSettings` network + NBT round trips and `replaceFrom`, skillet pose via
+  `PlayerRenderer.getArmPose` and `HumanoidModel.setupAnim` (arm moves), then the open-menu payload codec round trip
+  (before anything opens), right-click on a heated pot through `MouseHandler.onPress`, `CookingPotScreen` with the
+  recipe book toggled open and its four FD tabs, steam particles. A disconnect after joining fails the run, and every
+  required probe step must report completion (a missing one fails).
+- Dedicated server: `runServer -Pkeystone.serverRunDir=<dir>` (online-mode=false, player op) and
+  `runClient -Pkeystone.clientServer=localhost:<port> -Pkeystone.compatProbe=true` with the same mods; the scene is
+  built with op commands over the connection and the client runs the same enum/skillet/pot/recipe-book/steam probes,
+  joined twice (the second join loads the saved player data).
 
 ### Sodium and chat probes (same flag)
 

@@ -17,6 +17,7 @@ import net.minecraft.world.level.storage.loot.LootTable;
  */
 final class ClientSmoke {
     static final boolean ENABLED = Boolean.getBoolean("keystone.clientSmokeTest");
+    private static final java.util.List<String> REMOTE_COMMANDS = new java.util.ArrayList<>();
     private static int otherTicks, allTicks, titleTicks, worldTicks, failures;
 
     private static int onboardingTicks; private static boolean onboardingSeen;
@@ -84,10 +85,12 @@ final class ClientSmoke {
                 KeystoneLoader.log("CLIENT-SMOKE /" + c);
                 MinecraftServer srv = mc.getSingleplayerServer();
                 var id = mc.player.getUUID();
+                if (srv == null) { REMOTE_COMMANDS.add(c); continue; } // dedicated server: sent as the (op) player, one per tick
                 // run server-side as the player (sending many chat commands at once races the client command tree)
                 srv.execute(() -> srv.getCommands().performPrefixedCommand(srv.getPlayerList().getPlayer(id).createCommandSourceStack().withPermission(4), c));
             }
         }
+        if (worldTicks > 60 && worldTicks % 2 == 0 && !REMOTE_COMMANDS.isEmpty()) mc.player.connection.sendCommand(REMOTE_COMMANDS.remove(0));
         if (worldTicks == 70) {
             try {
                 Class.forName("com.example.glowberries.GlowBerriesClient", true, ClientSmoke.class.getClassLoader()).getMethod("ping", String.class).invoke(null, "hello from the client");
@@ -95,7 +98,8 @@ final class ClientSmoke {
             } catch (ReflectiveOperationException e) { check("ping sent: " + e, false); }
         }
         if (worldTicks == 120) {
-            check("Keystone handshake passed (integrated server)", Net1211.HANDSHAKES_PASSED.get() > 0);
+            if (mc.getSingleplayerServer() == null) check("answered the dedicated server's Keystone handshake and stayed connected", ClientNet1211.ANSWERED.get() > 0 && mc.getConnection() != null && mc.getConnection().getConnection().isConnected());
+            else check("Keystone handshake passed (integrated server)", Net1211.HANDSHAKES_PASSED.get() > 0);
             String st = null;
             try { st = (String) Class.forName("com.example.glowberries.GlowBerriesClient", true, ClientSmoke.class.getClassLoader()).getField("lastStatus").get(null); }
             catch (ReflectiveOperationException e) { st = e.toString(); }
@@ -154,6 +158,7 @@ final class ClientSmoke {
     }
 
     private static void finish(Minecraft mc) {
+        CompatProbe.finish(mc);
         KeystoneLoader.log("CLIENT-SMOKE result: " + (failures == 0 ? "ALL PASSED" : failures + " FAILURE(S)"));
         mc.stop();
     }

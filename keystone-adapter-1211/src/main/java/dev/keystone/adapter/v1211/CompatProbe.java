@@ -19,6 +19,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.block.Blocks;
@@ -36,16 +37,62 @@ final class CompatProbe {
     static final boolean ENABLED = Boolean.getBoolean("keystone.compatProbe");
     private CompatProbe() {}
     private static BlockPos potPos;
+    private static int steamSeen;
     private static Object jeiFocus;
 
     private static void check(String what, boolean ok) { ClientSmoke.check("[probe] " + what, ok); }
     private static boolean loaded(String id) { return dev.keystone.compat.neoforge.NeoForgeRuntime.isLoaded(id); }
     private static Item item(String id) { return BuiltInRegistries.ITEM.get(ResourceLocation.parse(id)); }
 
+    /** -Pkeystone.clientServer=host:port: the client joined a separate dedicated-server process (no integrated server). */
+    static final boolean REMOTE = System.getProperty("keystone.clientSmokeServer") != null;
+
+    /** Dedicated-server run: the scene is built with player commands (op), everything else goes over the real connection. */
+    private static void remoteTick(Minecraft mc, int t) {
+        if (!loaded("farmersdelight")) return;
+        if (t == 125) {
+            clickPos = mc.player.blockPosition().offset(0, 0, 2);
+            potPos = clickPos;
+            remoteCommand(mc, "fill " + xyz(clickPos.north().north().above()) + " " + xyz(clickPos.above()) + " minecraft:air");
+        }
+        if (t == 128) remoteCommand(mc, "setblock " + xyz(clickPos.below()) + " minecraft:campfire");
+        if (t == 131) remoteCommand(mc, "setblock " + xyz(clickPos) + " farmersdelight:cooking_pot");
+        if (t == 134) remoteCommand(mc, "item replace entity @s weapon.mainhand with minecraft:air");
+        if (t == 150) guard("FD enum extensions", () -> fdEnums(mc));
+        if (t == 152) guard("FD skillet arm pose", () -> fdSkillet(mc));
+        if (t == 154) mc.player.getInventory().setItem(mc.player.getInventory().selected, ItemStack.EMPTY);
+        if (t == 200) guard("open-menu payload codec", () -> {
+            MenuType<?> potMenu = BuiltInRegistries.MENU.get(ResourceLocation.parse("farmersdelight:cooking_pot"));
+            var buf = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), mc.player.registryAccess());
+            var sent = new dev.keystone.compat.neoforge.MenuData.OpenMenu(7, potMenu, net.minecraft.network.chat.Component.literal("Pot"), new byte[] {1, 2, 3});
+            dev.keystone.compat.neoforge.MenuData.OpenMenu.CODEC.encode(buf, sent);
+            var got = dev.keystone.compat.neoforge.MenuData.OpenMenu.CODEC.decode(buf);
+            check("open-menu payload survives encode/decode: " + got.windowId() + " " + BuiltInRegistries.MENU.getKey(got.menuType()), potMenu != null && got.menuType() == potMenu && Arrays.equals(got.data(), sent.data()) && buf.readableBytes() == 0);
+        });
+        if (t == 202) check("dedicated server: cooking pot placed over a campfire at " + clickPos.toShortString() + ": " + mc.level.getBlockState(clickPos) + " / " + mc.level.getBlockState(clickPos.below()), mc.level.getBlockState(clickPos).toString().contains("cooking_pot") && mc.level.getBlockState(clickPos.below()).is(Blocks.CAMPFIRE));
+        if (t == 204) guard("cooking pot open click", () -> aimAndClick(mc));
+        if (t == 212) guard("cooking pot open", () -> {
+            String scr = mc.screen == null ? "none" : mc.screen.getClass().getName();
+            Object be = mc.player.containerMenu == null ? null : field(mc.player.containerMenu, "blockEntity");
+            String pos = be instanceof net.minecraft.world.level.block.entity.BlockEntity b ? b.getBlockPos().toShortString() : String.valueOf(be);
+            check("dedicated server: right-click on a heated cooking pot opens its screen through the open-menu payload sent over the network: " + scr + ", menu block entity at " + pos, scr.endsWith("CookingPotScreen") && pos.equals(clickPos.toShortString()));
+        });
+        if (t == 214) guard("cooking pot recipe book", () -> potRecipeBook(mc, false));
+        if (t == 220) guard("cooking pot recipe book shown", () -> potRecipeBook(mc, true));
+        if (t >= 200 && t <= 240 && t % 2 == 0) guard("cooking pot steam sample", () -> steamSeen = Math.max(steamSeen, countParticles(mc, "Steam")));
+        if (t == 241) guard("cooking pot steam", () -> check("heated cooking pot spawns Farmer's Delight steam particles (max " + steamSeen + " alive)", steamSeen > 0));
+        if (t == 244) mc.setScreen(null);
+        if (t == 250) check("still connected to the dedicated server after the cooking pot GUI: " + (mc.getConnection() != null && mc.getConnection().getConnection().isConnected()), mc.getConnection() != null && mc.getConnection().getConnection().isConnected());
+    }
+
+    private static String xyz(BlockPos p) { return p.getX() + " " + p.getY() + " " + p.getZ(); }
+    private static void remoteCommand(Minecraft mc, String c) { KeystoneLoader.log("CLIENT-SMOKE /" + c + " (dedicated server)"); mc.player.connection.sendCommand(c); }
+
     static void tick(Minecraft mc, int t) {
         if (!ENABLED) return;
         MinecraftServer srv = mc.getSingleplayerServer();
         UUID id = mc.player.getUUID();
+        if (REMOTE) { remoteTick(mc, t); return; }
         try {
             if (t == 130 && srv != null && loaded("farmersdelight")) srv.execute(() -> guard("Farmer's Delight server", () -> farmersDelight(srv, srv.getPlayerList().getPlayer(id))));
             if (t == 130 && srv != null && loaded("farmersdelight")) srv.execute(() -> guard("Farmer's Delight farm plot", () -> fdPlot(srv.getPlayerList().getPlayer(id))));
@@ -85,6 +132,13 @@ final class CompatProbe {
                 if (t == 399) mc.setScreen(null);
             }
             // Controls > Key Binds with mod keys, then chat keys through vanilla's keyboard path (QA: T and / did nothing)
+            if (loaded("farmersdelight")) {
+                if (t == 470) guard("FD enum extensions", () -> fdEnums(mc));
+                if (t == 472) guard("FD skillet arm pose", () -> fdSkillet(mc));
+                if (t == 474) mc.player.getInventory().setItem(mc.player.getInventory().selected, ItemStack.EMPTY);
+                if (potPos != null && t >= 600 && t <= 632 && t % 2 == 0) guard("cooking pot steam sample", () -> steamSeen = Math.max(steamSeen, countParticles(mc, "Steam")));
+                if (potPos != null && t == 633) guard("cooking pot steam", () -> check("heated cooking pots spawn Farmer's Delight steam particles (max " + steamSeen + " alive)", steamSeen > 0));
+            }
             if (t == 440) guard("Key Binds screen", () -> mc.setScreen(new net.minecraft.client.gui.screens.options.controls.KeyBindsScreen(null, mc.options)));
             if (t == 445) guard("Key Binds screen", () -> keyBinds(mc));
             if (t == 450) mc.setScreen(null);
@@ -120,20 +174,24 @@ final class CompatProbe {
                 if (t == 585) guard("cutting: cut", () -> aimAndClick(mc));
                 if (t == 600) srv.execute(() -> guard("cooking pot scene", () -> { var p = srv.getPlayerList().getPlayer(id); clickScene(p, "farmersdelight:cooking_pot", ItemStack.EMPTY); p.serverLevel().setBlockAndUpdate(clickPos.below(), Blocks.CAMPFIRE.defaultBlockState()); }));
                 if (t == 603) guard("cooking pot open", () -> aimAndClick(mc));
-                if (t == 610) guard("cooking pot open", () -> {
+                if (t == 601) guard("open-menu payload codec", () -> {
+                    // the payload as a dedicated server sends it, encoded and decoded before anything is opened
+                    MenuType<?> potMenu = BuiltInRegistries.MENU.get(ResourceLocation.parse("farmersdelight:cooking_pot"));
+                    var buf = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), mc.player.registryAccess());
+                    var sent = new dev.keystone.compat.neoforge.MenuData.OpenMenu(7, potMenu, net.minecraft.network.chat.Component.literal("Pot"), new byte[] {1, 2, 3});
+                    dev.keystone.compat.neoforge.MenuData.OpenMenu.CODEC.encode(buf, sent);
+                    var got = dev.keystone.compat.neoforge.MenuData.OpenMenu.CODEC.decode(buf);
+                    check("open-menu payload survives encode/decode: " + got.windowId() + " " + BuiltInRegistries.MENU.getKey(got.menuType()) + " '" + got.title().getString() + "' " + Arrays.toString(got.data()), potMenu != null && BuiltInRegistries.MENU.getKey(potMenu).getPath().equals("cooking_pot") && got.windowId() == 7 && got.menuType() == sent.menuType() && got.title().getString().equals("Pot") && Arrays.equals(got.data(), sent.data()) && buf.readableBytes() == 0);
+                });
+                if (t == 608) guard("cooking pot open", () -> {
                     String scr = mc.screen == null ? "none" : mc.screen.getClass().getName();
                     Object be = mc.player.containerMenu == null ? null : field(mc.player.containerMenu, "blockEntity");
                     String pos = be instanceof net.minecraft.world.level.block.entity.BlockEntity b ? b.getBlockPos().toShortString() : String.valueOf(be);
                     check("right-click on a heated cooking pot opens its screen through the server's open-menu payload: " + scr + ", menu block entity at " + pos + " (pot at " + clickPos.toShortString() + ")", scr.endsWith("CookingPotScreen") && pos.equals(clickPos.toShortString()));
-                    // the payload as a dedicated server sends it: encode and decode through its codec
-                    var buf = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), mc.player.registryAccess());
-                    var sent = new dev.keystone.compat.neoforge.MenuData.OpenMenu(7, mc.player.containerMenu.getType(), net.minecraft.network.chat.Component.literal("Pot"), new byte[] {1, 2, 3});
-                    dev.keystone.compat.neoforge.MenuData.OpenMenu.CODEC.encode(buf, sent);
-                    var got = dev.keystone.compat.neoforge.MenuData.OpenMenu.CODEC.decode(buf);
-                    check("open-menu payload survives encode/decode: " + got.windowId() + " " + BuiltInRegistries.MENU.getKey(got.menuType()) + " '" + got.title().getString() + "' " + Arrays.toString(got.data()), got.windowId() == 7 && got.menuType() == sent.menuType() && got.title().getString().equals("Pot") && Arrays.equals(got.data(), sent.data()) && buf.readableBytes() == 0);
-                    Compat.screenshot(mc); KeystoneLoader.log("CLIENT-SMOKE screenshot taken (cooking pot screen)");
                 });
-                if (t == 615) mc.setScreen(null);
+                if (t == 610) guard("cooking pot recipe book", () -> potRecipeBook(mc, false));
+                if (t == 616) guard("cooking pot recipe book shown", () -> potRecipeBook(mc, true));
+                if (t == 620) mc.setScreen(null);
                 if (t == 592) srv.execute(() -> guard("cutting: result", () -> { var p = srv.getPlayerList().getPlayer(id);
                     var drops = p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(clickPos).inflate(3)).stream().map(e -> e.getItem().toString()).toList();
                     check("right-click with a knife cut the cabbage: board '" + boardItem(p) + "', drops " + drops, boardItem(p).equals("0 minecraft:air") && drops.stream().anyMatch(d -> d.contains("cabbage_leaf"))); }));
@@ -143,7 +201,119 @@ final class CompatProbe {
 
     private interface Body { void run() throws Exception; }
     private static void guard(String what, Body b) {
-        try { b.run(); } catch (Throwable e) { check(what + " probe threw " + e, false); e.printStackTrace(); }
+        try { b.run(); DONE.add(what); } catch (Throwable e) { check(what + " probe threw " + e, false); e.printStackTrace(); }
+    }
+
+    /** Probe steps that completed without throwing; {@link #finish} fails every required step that never completed. */
+    private static final Set<String> DONE = Collections.synchronizedSet(new HashSet<>());
+
+    /** Called by ClientSmoke before the verdict: a step that never ran (disconnect, queued server task lost, ...) fails. */
+    static void finish(Minecraft mc) {
+        if (!ENABLED) return;
+        List<String> required = new ArrayList<>();
+        if (loaded("farmersdelight")) {
+            required.addAll(List.of("FD enum extensions", "FD skillet arm pose"));
+            if (REMOTE) required.addAll(List.of("open-menu payload codec", "cooking pot open click", "cooking pot open", "cooking pot recipe book", "cooking pot recipe book shown", "cooking pot steam"));
+            else if (mc.getSingleplayerServer() != null) required.addAll(List.of("world click scene", "cutting scene", "cutting: result", "open-menu payload codec", "cooking pot scene", "cooking pot open", "cooking pot recipe book", "cooking pot recipe book shown", "cooking pot steam"));
+        }
+        for (String r : required) check("probe step '" + r + "' ran to completion", DONE.contains(r));
+    }
+
+    // ---- NeoForge enum extensions (Farmer's Delight enumextensions.json) --------------------------------------------
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void fdEnums(Minecraft mc) throws Exception {
+        var type = net.minecraft.world.inventory.RecipeBookType.valueOf("FARMERSDELIGHT_COOKING");
+        var types = net.minecraft.world.inventory.RecipeBookType.values();
+        check("RecipeBookType.FARMERSDELIGHT_COOKING added at class load: ordinal " + type.ordinal() + " of " + types.length + " " + Arrays.toString(types), type.ordinal() == 4 && types.length == 5 && types[4] == type);
+        check("enum extender applied without rejections: " + dev.keystone.compat.neoforge.EnumExtender.APPLIED + " rejected " + dev.keystone.compat.neoforge.EnumExtender.REJECTED,
+                dev.keystone.compat.neoforge.EnumExtender.REJECTED.isEmpty() && dev.keystone.compat.neoforge.EnumExtender.APPLIED.keySet().containsAll(List.of("net.minecraft.world.inventory.RecipeBookType", "net.minecraft.client.RecipeBookCategories", "net.minecraft.client.model.HumanoidModel$ArmPose")));
+        boolean unknown = false;
+        try { net.minecraft.world.inventory.RecipeBookType.valueOf("FARMERSDELIGHT_NOPE"); } catch (IllegalArgumentException e) { unknown = true; }
+        check("RecipeBookType.valueOf still rejects unknown names", unknown);
+        Class<?> params = Class.forName("vectorwing.farmersdelight.common.EnumParameters", true, CompatProbe.class.getClassLoader());
+        var cats = net.minecraft.client.RecipeBookCategories.getCategories(type);
+        check("RecipeBookCategories.getCategories(FARMERSDELIGHT_COOKING) -> " + cats, cats.size() == 4 && cats.stream().allMatch(c -> c.name().startsWith("FARMERSDELIGHT_COOKING_")));
+        var crafting = net.minecraft.client.RecipeBookCategories.getCategories(net.minecraft.world.inventory.RecipeBookType.CRAFTING);
+        check("vanilla getCategories(CRAFTING) unchanged: " + crafting, crafting.size() == 5 && crafting.get(0) == net.minecraft.client.RecipeBookCategories.CRAFTING_SEARCH);
+        var meals = net.minecraft.client.RecipeBookCategories.valueOf("FARMERSDELIGHT_COOKING_MEALS");
+        var proxy = (net.neoforged.fml.common.asm.enumextension.EnumProxy) params.getField("PROXY_COOKING_MEALS").get(null);
+        check("EnumProxy.getValue() is the constant created from it: " + proxy.getValue(), proxy.getValue() == meals);
+        var icons = meals.getIconItems();
+        check("FARMERSDELIGHT_COOKING_MEALS icons from its Supplier constructor argument: " + icons, !icons.isEmpty() && !icons.get(0).isEmpty());
+        var agg = net.neoforged.neoforge.client.RecipeBookManager.getAggregateCategories().get(net.minecraft.client.RecipeBookCategories.valueOf("FARMERSDELIGHT_COOKING_SEARCH"));
+        check("search tab aggregates the registered categories: " + agg, agg != null && agg.size() == 3 && agg.contains(meals));
+        var coll = mc.player.getRecipeBook().getCollection(meals);
+        check("client recipe book sorted Farmer's Delight cooking recipes into FARMERSDELIGHT_COOKING_MEALS via the registered finder: " + coll.size() + " collections", !coll.isEmpty());
+        // RecipeBookSettings goes over the network per RecipeBookType.values(): both sides must agree on the set
+        var settings = new net.minecraft.stats.RecipeBookSettings();
+        settings.setOpen(type, true); settings.setFiltering(type, true);
+        var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        settings.write(buf);
+        int bytes = buf.readableBytes();
+        var back = net.minecraft.stats.RecipeBookSettings.read(buf);
+        check("RecipeBookSettings network round trip includes the extended type (" + bytes + " bytes for " + types.length + " types)", bytes == types.length * 2 && back.isOpen(type) && back.isFiltering(type) && !back.isOpen(net.minecraft.world.inventory.RecipeBookType.CRAFTING) && buf.readableBytes() == 0);
+        var nbt = new net.minecraft.nbt.CompoundTag();
+        settings.write(nbt);
+        var fromNbt = net.minecraft.stats.RecipeBookSettings.read(nbt);
+        check("RecipeBookSettings NBT keeps the extended type under NeoForge's key isFarmersdelightCookingGuiOpen: " + nbt.getBoolean("isFarmersdelightCookingGuiOpen"), nbt.getBoolean("isFarmersdelightCookingGuiOpen") && fromNbt.isOpen(type) && fromNbt.isFiltering(type));
+        net.minecraft.stats.RecipeBookSettings copy = new net.minecraft.stats.RecipeBookSettings();
+        copy.replaceFrom(fromNbt);
+        check("RecipeBookSettings.replaceFrom handles the extended type (player data load path)", copy.isOpen(type));
+    }
+
+    private static void fdSkillet(Minecraft mc) throws Exception {
+        var pose = net.minecraft.client.model.HumanoidModel.ArmPose.valueOf("FARMERSDELIGHT_SKILLET_FLIP");
+        Class<?> params = Class.forName("vectorwing.farmersdelight.common.EnumParameters", true, CompatProbe.class.getClassLoader());
+        var proxy = (net.neoforged.fml.common.asm.enumextension.EnumProxy<?>) params.getField("PROXY_SKILLET_FLIP").get(null);
+        check("ArmPose.FARMERSDELIGHT_SKILLET_FLIP added (ordinal " + pose.ordinal() + ", twoHanded " + pose.isTwoHanded() + ") with its IArmPoseTransformer", (Object) proxy.getValue() == pose && dev.keystone.compat.neoforge.EnumHooks.armPoseTransformer(pose) != null);
+        ItemStack skillet = new ItemStack(item("farmersdelight:skillet"));
+        var stamp = BuiltInRegistries.DATA_COMPONENT_TYPE.get(ResourceLocation.parse("farmersdelight:skillet_flip_timestamp"));
+        set(skillet, stamp, mc.level.getGameTime());
+        mc.player.getInventory().setItem(mc.player.getInventory().selected, skillet);
+        Method m = net.minecraft.client.renderer.entity.player.PlayerRenderer.class.getDeclaredMethod("getArmPose", net.minecraft.client.player.AbstractClientPlayer.class, net.minecraft.world.InteractionHand.class);
+        m.setAccessible(true);
+        Object got = m.invoke(null, mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
+        check("PlayerRenderer.getArmPose asks IClientItemExtensions for a flipping skillet: " + got, got == pose);
+        // HumanoidModel's default branch runs the transformer; FD's moves the arms while the skillet is in use
+        mc.player.startUsingItem(net.minecraft.world.InteractionHand.MAIN_HAND);
+        boolean using = mc.player.isUsingItem();
+        var model = new net.minecraft.client.model.PlayerModel<net.minecraft.client.player.AbstractClientPlayer>(mc.getEntityModels().bakeLayer(net.minecraft.client.model.geom.ModelLayers.PLAYER), false);
+        model.rightArmPose = net.minecraft.client.model.HumanoidModel.ArmPose.ITEM;
+        model.setupAnim(mc.player, 0, 0, 10, 0, 0);
+        float item = model.rightArm.xRot;
+        model.rightArmPose = pose;
+        model.setupAnim(mc.player, 0, 0, 10, 0, 0);
+        float flip = model.rightArm.xRot;
+        mc.player.stopUsingItem();
+        if (using) check("HumanoidModel applies the skillet IArmPoseTransformer: right arm xRot " + item + " (ITEM) -> " + flip + " (SKILLET_FLIP)", flip != item);
+        else check("HumanoidModel ran the SKILLET_FLIP pose without error (skillet not in use client-side, so FD's transformer leaves the arm: " + item + " -> " + flip + ")", true);
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void set(ItemStack st, Object type, Object v) { st.set((net.minecraft.core.component.DataComponentType) type, v); }
+
+    private static void potRecipeBook(Minecraft mc, boolean shown) throws Exception {
+        if (!(mc.screen instanceof net.minecraft.client.gui.screens.recipebook.RecipeUpdateListener l) || !mc.screen.getClass().getSimpleName().equals("CookingPotScreen")) {
+            check("cooking pot screen still open for the recipe book (" + (mc.screen == null ? "none" : mc.screen.getClass().getSimpleName()) + ")", false);
+            return;
+        }
+        var book = l.getRecipeBookComponent();
+        if (!shown) {
+            if (!book.isVisible()) book.toggleVisibility();
+            return;
+        }
+        List<?> tabs = (List<?>) field(book, "tabButtons");
+        List<String> cats = new ArrayList<>();
+        for (Object tab : tabs) cats.add(String.valueOf(((net.minecraft.client.gui.screens.recipebook.RecipeBookTabButton) tab).getCategory()));
+        check("cooking pot recipe book is open with Farmer's Delight tabs: " + cats, book.isVisible() && cats.size() == 4 && cats.stream().allMatch(c -> c.startsWith("FARMERSDELIGHT_COOKING_")));
+        Compat.screenshot(mc); KeystoneLoader.log("CLIENT-SMOKE screenshot taken (cooking pot screen with recipe book)");
+    }
+
+    private static int countParticles(Minecraft mc, String simpleNamePart) throws Exception {
+        Map<?, ?> byType = (Map<?, ?>) field(mc.particleEngine, "particles");
+        int n = 0;
+        for (Object q : byType.values()) for (Object p : (Collection<?>) q) if (p.getClass().getSimpleName().contains(simpleNamePart)) n++;
+        return n;
     }
 
     // ---- Farmer's Delight -------------------------------------------------------------------------------------------

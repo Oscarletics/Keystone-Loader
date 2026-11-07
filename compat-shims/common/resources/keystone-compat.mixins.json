@@ -31,7 +31,8 @@
     "JsonConditionsMixin",
     "LootTableMixin",
     "ItemExtMixin",
-    "FurnaceFuelMixin"
+    "FurnaceFuelMixin",
+    "RecipeBookSettingsMixin"
   ],
   "client": [
     "MinecraftClientMixin",
@@ -47,7 +48,11 @@
     "ScreenLifecycleMixin",
     "RecipesUpdatedMixin",
     "KeyMappingExtMixin",
-    "CustomItemRendererMixin"
+    "CustomItemRendererMixin",
+    "RecipeBookCategoriesMixin",
+    "ClientRecipeBookMixin",
+    "ArmPoseTransformMixin",
+    "PlayerArmPoseMixin"
   ],
   "injectors": {
     "defaultRequire": 1
