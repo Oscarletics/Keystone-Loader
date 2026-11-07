@@ -1,5 +1,11 @@
 # Testing Keystone
 
+This file is a **log of test runs**, kept as recorded at the time (oldest first). Older sections describe the state
+of that build, not the current one. For the current status see [COMPAT.md](COMPAT.md) and
+[PLAYERS.md](PLAYERS.md#known-caveats-dev7); for how to run the tests see [DEVELOPING.md](DEVELOPING.md#tests).
+"Probe" means an automated, scripted check (programmatic input in a throwaway world); "QA" or "real input" means a
+person (Oscar or the Project Tester) playing.
+
 ## In Prism Launcher (primary)
 
 1. Build the instance zip (needs JDK 17+ to run Gradle; Java 25 toolchain for the adapter):
@@ -237,7 +243,7 @@ Put third-party test jars in a folder outside the repo (they are never committed
 gradlew :keystone-adapter-1211:runServer -Pkeystone.acceptEula=true -Pkeystone.smokeTest=true -Pkeystone.extraMods=<dir>
 gradlew :keystone-adapter-1211:runClient -Pkeystone.clientSmokeTest=true -Pkeystone.clientWorld=true -Pkeystone.extraMods=<dir>
 ```
-Delete `run/client-<version>/saves/world` first for a fresh world. The client smoke opens the Mods screen on any failed mod (compat report) and checks that the examples' join/leave listeners fire. Results are in [COMPAT.md](docs/COMPAT.md#7-results-v010-dev4).
+Delete `run/client-<version>/saves/world` first for a fresh world. The client smoke opens the Mods screen on any failed mod (compat report) and checks that the examples' join/leave listeners fire. Results are in [COMPAT.md](COMPAT.md#7-results-dev5-baseline-jei--farmers-delight--sodium-rows-updated-for-dev7).
 
 ## Compatibility smoke tests (dev5, 1 Nov 2026)
 Put test mods (downloaded yourself, never committed) in a folder and run the client smoke with them:

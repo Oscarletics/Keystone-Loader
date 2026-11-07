@@ -1,0 +1,104 @@
+# Player guide
+
+For Keystone **v0.1.0-dev7** ([release](https://github.com/Oscarletics/Keystone-Loader/releases/tag/v0.1.0-dev7)). This is a development pre-release: back up worlds before using it.
+
+- [Requirements](#requirements)
+- [Installing](#installing)
+- [Upgrading](#upgrading)
+- [Using Fabric, NeoForge and Forge mods](#using-fabric-neoforge-and-forge-mods)
+- [The conversion cache](#the-conversion-cache)
+- [Troubleshooting and crash reports](#troubleshooting-and-crash-reports)
+- [Known caveats (dev7)](#known-caveats-dev7)
+- [What was tested, and how](#what-was-tested-and-how)
+
+## Requirements
+| Minecraft | Java | Compatibility mode |
+|---|---|---|
+| 26.3 | 25 | Fabric 26.3 mods |
+| 1.21.1 | 21 | Fabric and NeoForge 1.21.1 mods |
+| 1.20.1 | 17 | Fabric and Forge 1.20.1 mods (basic) |
+
+The Minecraft Launcher brings its own Java; Prism can download it. A dedicated server needs that Java installed. On
+1.21.1 and 1.20.1 the first launch downloads Mojang's mappings and remaps the game locally (a few seconds, cached in
+`~/.keystone/cache`).
+
+## Installing
+### Installer (Minecraft Launcher or Prism)
+1. Download `Keystone-Installer-0.1.0-SNAPSHOT.exe` (Windows) or `keystone-installer-0.1.0-SNAPSHOT.jar` (any OS, Java 8+, run `java -jar keystone-installer-0.1.0-SNAPSHOT.jar`).
+2. Pick the Minecraft version, then **Client** and Minecraft Launcher or Prism, or **Server**. Optionally tick the example mods. Click **Install**.
+3. Minecraft Launcher: choose the "Keystone <version>" installation and press Play. Prism: press F5 and launch "Keystone <version>".
+4. Put mod jars in the `mods` folder the installer shows.
+
+The Windows exe isn't code-signed; SmartScreen or antivirus tools may warn. The installer logs to `%LOCALAPPDATA%\Keystone\installer.log` on Windows.
+
+Command line: `java -jar keystone-installer-0.1.0-SNAPSHOT.jar --official | --prism | --prism-zip | --server [--minecraft 26.3|1.21.1|1.20.1] [--dir PATH] [--example] [--python-example]`; `--help` lists everything.
+
+### Prism zip
+In Prism Launcher: **Add Instance > Import**, choose `Keystone-<mc>-prism.zip` (or `-prism-python.zip`), launch it, and add mods to the instance's `mods` folder.
+
+### Dedicated server
+Unzip `Keystone-<mc>-server.zip`, run `start.sh` (macOS/Linux) or `start.bat` (Windows) with the right Java, and on first start
+set `eula=true` in `eula.txt` (Mojang's EULA). Put the **same mods** in the server's and every client's `mods` folder (see
+below). A Keystone server with Keystone content refuses vanilla clients and clients with different Keystone mods.
+
+## Upgrading
+Upgrading from an older dev build has **not been tested**. The safe route:
+1. Back up the world (`saves/` or the server's `world/`) and your `mods` folder.
+2. Install dev7 as a new installation / new Prism instance / new server folder.
+3. Copy the `mods` folder and the world into it.
+
+Converted mods are rebuilt automatically when the converter changes (see the next section); nothing needs deleting.
+
+## Using Fabric, NeoForge and Forge mods
+Drop the jar into `mods`. On first launch Keystone detects the loader, checks the Minecraft range, converts it, and
+writes a report to `logs/keystone-compat.txt`. Each mod runs only on the game version it was built for.
+
+- **Mixing loaders works:** e.g. Fabric Sodium together with NeoForge Farmer's Delight and JEI on 1.21.1 in the same game.
+  Install the Fabric API jar if a Fabric mod needs it, as usual. See [COMPAT.md](COMPAT.md#9-mixing-ecosystems).
+- **Sodium:** use the **Fabric** build. The NeoForge/Forge Sodium builds are blocked with a message. FerriteCore: also use the Fabric build.
+- **Same mods on both sides:** for NeoForge mods that add enum constants (Farmer's Delight's cooking-pot recipe book
+  does) the client and server must have exactly the same mods, or ordinals can disagree.
+- Mods that fail checks are listed on the error screen with the reason; Keystone does not half-load them.
+
+Per-mod status: [COMPAT.md](COMPAT.md#7-results-dev5-baseline-jei--farmers-delight--sodium-rows-updated-for-dev7).
+
+## The conversion cache
+Converted jars are cached in `~/.keystone/cache/converted`, keyed by the original jar's SHA-256, the game version and
+the converter format version. So:
+- replacing or updating a mod jar converts it again (new hash);
+- a Keystone update that changes conversion bumps the format version and reconverts everything;
+- deleting `~/.keystone/cache` is always safe (it only costs a slower next launch, and on 1.21.1 / 1.20.1 a mappings re-download).
+
+## Troubleshooting and crash reports
+1. Read `logs/keystone-compat.txt` (what converted, what was blocked or reported missing) and `logs/latest.log`.
+2. If the game crashes, Keystone writes a crash report into `crash-reports/`.
+3. Remove compatibility-mode mods one at a time to find the cause; for rendering problems remove Sodium first.
+4. Check [COMPAT.md](COMPAT.md) for known gaps before reporting. Reports go to the repository's issues; attach both log files and the crash report.
+
+## Known caveats (dev7)
+**Farmer's Delight (NeoForge 1.21.1)**
+- Villager trades are missing (the event that adds them is not posted).
+- Crop growth, mob griefing and effect-cure events are **emulated** (vanilla behaviour imitated), not full NeoForge event support.
+- Soup tooltip lines added via `ItemTooltipEvent`, tooltip wrapping, and `RenderTooltipEvent` getters don't work yet.
+- The block-break-progress mixin and NeoForge fluid types aren't supported; datagen-only APIs are not provided.
+- **Accepted drop risk:** in automated tests, 2 of about 8 cooking-pot breaks had a drop missing or displaced; one was
+  vanilla auto-pickup, the other is unexplained. No item destruction was proven, and human QA kept the meal. Oscar
+  accepted this risk for dev7. Avoid breaking a pot holding something valuable in a world you care about.
+
+**General**
+- NeoForge on 26.x is not supported yet; Forge 1.20.1 supports basic mods only.
+- Only `IExtensibleEnum` enums plus `RecipeBookType`, `RecipeBookCategories` and `ArmPose` can be extended.
+- Nothing about chat or messaging mods implies any security or privacy guarantee.
+
+## What was tested, and how
+| Area | Status | Evidence |
+|---|---|---|
+| Native Keystone mods on all three versions | tested | example mods: automated client + server smoke, and Oscar's own game |
+| JEI 1.21.1 | mostly works | probes + real-input QA (lookups, search, tooltips, key binds) |
+| Farmer's Delight 1.21.1 | mostly works, caveats above | probes on integrated and dedicated server; real-input QA of cooking pot, recipe book, cutting board, break/pickup/place |
+| Sodium (Fabric build), alone and mixed | works (experimental) | client smoke tests |
+| Sodium (NeoForge build) | blocked | — |
+| Other listed mods | partial | mostly smoke tests only; see COMPAT.md |
+
+Dev7 evidence is split into **probes** (scripted, programmatic input) and **real input** (a person playing). The dated
+details are in [TESTING.md](TESTING.md).

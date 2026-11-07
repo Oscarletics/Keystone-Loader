@@ -42,11 +42,12 @@ Priority: **Fabric first-class, NeoForge content mods next, Forge 1.20.1 after t
 ## 6. Compat patches
 `CompatPatches` is a table keyed on **loader + mod id + version prefix**, applied after conversion. A patch either **blocks** a mod with a readable message or **warns**. Current entries:
 - FerriteCore (NeoForge): blocked. It rewrites NeoForge-patched internals; its Fabric build works on Keystone.
-- Sodium (any loader): blocked, not supported yet. Sodium replaces the chunk renderer and relies on loader-specific rendering hooks; a specialist patch is planned but not started.
+- Sodium (Fabric): warns, experimental specialist support (works since dev5).
+- Sodium (NeoForge / Forge builds): blocked; they rely on loader-patched rendering hooks. Use the Fabric build.
 Third-party mods are never redistributed; patches are applied to the user's own jar on their machine.
 
-## 7. Results (v0.1.0-dev5)
-All rows below come from the client smoke (world load, mods screen, screenshot) plus server smoke, run on 1 Nov 2026. Test mods are downloaded locally and never redistributed.
+## 7. Results (dev5 baseline, JEI / Farmer's Delight / Sodium rows updated for dev7)
+Rows come from the client smoke (world load, mods screen, screenshot) plus server smoke, run on 1 Nov 2026; the JEI, Farmer's Delight and Sodium rows were updated with the dev7 probes and QA (7 Nov 2026), see [TESTING.md](TESTING.md#feature-probes-jei-and-farmers-delight-on-neoforge-1211-7-nov-2026-branch-batchjei-fd). Test mods are downloaded locally and never redistributed.
 
 | Mod | Loader | MC | Result | Notes |
 |---|---|---|---|---|
@@ -54,8 +55,8 @@ All rows below come from the client smoke (world load, mods screen, screenshot) 
 | Cloth Config, Balm (+Kuma API), Searchables | NeoForge | 1.21.1 | works | libraries |
 | Waystones, Gravestone, Iron Furnaces, Torchmaster, Nature's Compass, NetherPortalFix, Macaw's Bridges / Doors / Windows | NeoForge | 1.21.1 | works | smoke only; deeper gameplay not exhaustively tested |
 | Jade | NeoForge | 1.21.1 | works | load and render |
-| **JEI** | NeoForge | 1.21.1 | **mostly works** (feature-probed) | runtime starts; 19 categories; recipe and uses lookups; recipes screen opens; ingredient overlay shows on inventory screens; search filters. Not yet: NeoForge brewing recipes (empty list), modifier-key remapping UI, item arm poses / hand transforms; mouse/keyboard input exercised only via JEI APIs, not real clicks |
-| **Farmer's Delight** | NeoForge | 1.21.1 | **mostly works** (feature-probed) | 0 recipe errors (cutting 105, cooking 28; Create/IE integration recipes skipped by their conditions); custom ingredients; global loot modifiers (straw from grass with a knife); cutting board and cooking pot produce results; JEI categories; cooking pot screen with its recipe book and skillet arm pose via NeoForge enum extensions (probed, integrated + dedicated server; manual QA pending). Not yet: break-progress hiding mixin, villager trades, fluid types |
+| **JEI** | NeoForge | 1.21.1 | **mostly works** (probes + real-input QA, dev7) | 19 categories; recipe/uses lookups (U/R), history (back key), tag pages, search typing, hover tooltips, overlay on inventory screens, Key Binds screen. Not yet: NeoForge brewing recipes (empty list), `RenderTooltipEvent` getters |
+| **Farmer's Delight** | NeoForge | 1.21.1 | **mostly works** (feature-probed) | 0 recipe errors (cutting 105, cooking 28; Create/IE integration recipes skipped by their conditions); custom ingredients; global loot modifiers (straw from grass with a knife); cutting board and cooking pot produce results; JEI categories; cooking pot screen, recipe book tabs, cooking, serving, steam; skillet arm pose; Survival break / pickup / place keeps the meal (probes on integrated + dedicated server, and real-input QA). Not yet: villager trades (event not posted), soup tooltip lines from `ItemTooltipEvent`, tooltip wrapping, break-progress hiding mixin, fluid types; crop/griefing/effect-cure events are emulated, not full NeoForge semantics. Accepted risk: occasional unexplained missing/displaced drop after breaking a filled pot (see [PLAYERS.md](PLAYERS.md#known-caveats-dev7)) |
 | Mouse Tweaks | NeoForge | 1.21.1 | fails cleanly | init NPE (needs `Minecraft.getInstance()` during construction) |
 | Architectury | NeoForge | 1.21.1 | blocked | needs NeoForge's SecureJar module system |
 | Controlling | NeoForge | 1.21.1 | blocked | accessor targets a NeoForge-patched `KeyBindsScreen` field |
@@ -70,11 +71,18 @@ All rows below come from the client smoke (world load, mods screen, screenshot) 
 
 **26.x compat mode** (dev5): 26.x mods use Mojang names, so no remapping. The shared Fabric shims are translated to 26.x names at build time (`ResourceLocation`→`Identifier`, `GuiGraphics`→`GuiGraphicsExtractor`, `isClientSide`→`isClientSide()`), with 26.x-specific files in `compat-shims/v26x`. 26.x Fabric access wideners are `.classtweaker` files (`classTweaker v1` header); Keystone reads both formats and also applies Fabric API's transitive wideners, since its jar is skipped (dev6 fix for No Chat Reports crashing on first boot). The mods screen shows a compatibility report on 26.3, 1.21.1 and 1.20.1.
 
-## 8. Mixing ecosystems
+## 8. NeoForge enum extensions (dev7)
+NeoForge mods can add enum constants through `enumextensions.json` + `EnumProxy`. Keystone's `EnumExtender` (`compat-shims/v1211/java/dev/keystone/compat/neoforge/EnumExtender.java`) does this while the enum class is defined, modelled on FML 1.21.1 `RuntimeEnumExtender`; it never changes an enum after it is loaded.
+- Supported targets: enums implementing `IExtensibleEnum`, plus `RecipeBookType`, `RecipeBookCategories` and `HumanoidModel.ArmPose` (with NeoForge's added constructors). Other vanilla enums NeoForge marks extensible are **not** supported yet.
+- Entries are sorted by (mod id, field name), so **client and server must have the same mods** to get the same ordinals (`RecipeBookType` goes over the network).
+- Unsupported entries are rejected one by one with a log line and a compat failure for that mod; the enum stays usable.
+- Details and tests: [TESTING.md](TESTING.md#neoforge-enum-extensions-cooking-pot-screen-recipe-book-skillet), [DEVELOPING.md](DEVELOPING.md#compatibility-internals).
+
+## 9. Mixing ecosystems
 Converted Forge mods and native mods share registries and the event bus through the compatibility layer. Cross-ecosystem interactions (for example a Forge mod's capability read by a native mod) go through `storage` attachments.
 
 
-### Chat mods (7 Nov 2026)
+## 10. Chat mods (7 Nov 2026)
 
 | Mod | Loader | Game | Status | Evidence |
 |---|---|---|---|---|
