@@ -61,7 +61,11 @@ public final class NeoForgeRuntime implements CompatRuntime {
                 String[] p = e.split("\\|", -1);
                 if (!matches(p.length > 2 ? p[2] : "")) continue;
                 Class<?> cls = Class.forName(p[0], true, getClass().getClassLoader());
-                (p[1].equals("MOD") ? c.bus : NeoForge.EVENT_BUS).register(cls);
+                // As NeoForge does: each listener goes to the bus its event belongs to (IModBusEvent -> mod bus), whatever
+                // bus the annotation names (FD's client subscriber omits bus= yet listens to mod-bus registration events).
+                java.util.function.Predicate<Class<?>> onModBus = IModBusEvent.class::isAssignableFrom;
+                ((Bus) c.bus).register(cls, onModBus);
+                if (NeoForge.EVENT_BUS instanceof Bus g) g.register(cls, onModBus.negate()); else NeoForge.EVENT_BUS.register(cls);
             }
             for (String e : mod.entry("mod")) {
                 String cls = e.substring(0, e.indexOf('=')); String rest = e.substring(e.indexOf('=') + 1);
@@ -191,7 +195,7 @@ public final class NeoForgeRuntime implements CompatRuntime {
             if (key == null) return;
             for (Container c : CONTAINERS.values()) c.bus.post(new net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent(tab, key, entries));
         }
-        public void clientTick(boolean start) { B.post(start ? new net.neoforged.neoforge.client.event.ClientTickEvent.Pre() : new net.neoforged.neoforge.client.event.ClientTickEvent.Post()); }
+        public void clientTick(boolean start) { if (start) ClientPatched.bindPendingParticleSprites(); B.post(start ? new net.neoforged.neoforge.client.event.ClientTickEvent.Pre() : new net.neoforged.neoforge.client.event.ClientTickEvent.Post()); }
         public void clientLogin() { B.post(new net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn()); }
         public void clientLogout() { B.post(new net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut()); }
     }

@@ -48,7 +48,8 @@ final class CompatProbe {
         UUID id = mc.player.getUUID();
         try {
             if (t == 130 && srv != null && loaded("farmersdelight")) srv.execute(() -> guard("Farmer's Delight server", () -> farmersDelight(srv, srv.getPlayerList().getPlayer(id))));
-            if (t == 140 && srv != null && loaded("farmersdelight")) srv.execute(() -> guard("Farmer's Delight farming", () -> fdFarming(srv.getPlayerList().getPlayer(id))));
+            if (t == 130 && srv != null && loaded("farmersdelight")) srv.execute(() -> guard("Farmer's Delight farm plot", () -> fdPlot(srv.getPlayerList().getPlayer(id))));
+            if (t == 145 && srv != null && loaded("farmersdelight")) srv.execute(() -> guard("Farmer's Delight farming", () -> fdFarming(srv.getPlayerList().getPlayer(id))));
             if (t == 420 && srv != null && potPos != null) srv.execute(() -> guard("cooking pot", () -> cookingPotResult(srv.getPlayerList().getPlayer(id).serverLevel())));
             if (present("net.caffeinemc.mods.sodium.client.SodiumClientMod")) {
                 if (t == 190) guard("Sodium", CompatProbe::sodium);
@@ -70,9 +71,18 @@ final class CompatProbe {
                 if (t == 330) { Compat.screenshot(mc); KeystoneLoader.log("CLIENT-SMOKE screenshot taken (inventory with JEI overlay)"); }
                 if (t == 302 && jeiShown) guard("JEI tooltips", () -> jeiAllTooltips(mc));
                 if (t >= 304 && t <= 345 && jeiShown && hoverAt < 0) guard("JEI hover scan", () -> hoverScan(mc, t));
-                if (hoverAt > 0 && t == hoverAt + 20) { check("real cursor hover over JEI ingredient " + hovered + ": tooltip frames rendered without error", true); Compat.screenshot(mc); KeystoneLoader.log("CLIENT-SMOKE screenshot taken (JEI hover tooltip)"); }
+                if (hoverAt > 0 && hoverAt < 377 && t == hoverAt + 20) { check("real cursor hover over JEI ingredient " + hovered + ": tooltip frames rendered without error", true); Compat.screenshot(mc); KeystoneLoader.log("CLIENT-SMOKE screenshot taken (JEI hover tooltip)"); }
                 if (t == 370 && jeiShown) guard("JEI search typing", () -> jeiTyping(mc));
-                if (t == 390) mc.setScreen(null);
+                if (loaded("farmersdelight")) {
+                    if (t == 374 && jeiShown) guard("FD cooking pot tooltip image (vanilla + JEI render paths)", () -> fdTooltipImages(mc));
+                    if (t == 375 && jeiShown) guard("JEI filter cooking pot", () -> { call(call(jeiRuntime(), "getIngredientFilter"), "setFilterText", "cooking pot"); hoverAt = -1; scanIdx = 0;
+                        // few results sit at the left of the first rows: scan those left to right
+                        scan = new ArrayList<>(); int w = mc.getWindow().getGuiScaledWidth();
+                        for (int y = 26; y <= 44; y += 9) for (int x = w * 2 / 3 + 6; x < w * 2 / 3 + 60; x += 9) scan.add(new int[] {x, y}); });
+                    if (t >= 378 && t <= 397 && jeiShown && hoverAt < 0) guard("JEI cooking pot hover scan", () -> { hoverScan(mc, t); if (t == 397 && hoverAt < 0) check("found the cooking pot under the cursor", false); });
+                    if (hoverAt >= 377 && t == hoverAt + 10) { check("real cursor hover over JEI " + hovered + ": custom tooltip image rendered for 10 ticks", hovered.contains("cooking_pot")); Compat.screenshot(mc); KeystoneLoader.log("CLIENT-SMOKE screenshot taken (JEI cooking pot tooltip)"); }
+                }
+                if (t == 399) mc.setScreen(null);
             }
         } catch (RuntimeException e) { check("probe tick " + t + ": " + e, false); }
     }
@@ -131,9 +141,11 @@ final class CompatProbe {
         return -1;
     }
     /** Grows FD crops by random ticks (CommonHooks crop hooks), turns rich soil + mushroom into a colony, ticks rich soil farmland, drinks hot cocoa and a milk bottle (EventHooks.onEffectRemoved). */
-    private static void fdFarming(ServerPlayer p) throws Exception {
+    private static BlockPos plot;
+    /** Plants the plot; growth is ticked 15 ticks later, once the light engine has lit it. */
+    private static void fdPlot(ServerPlayer p) throws Exception {
         ServerLevel lvl = p.serverLevel();
-        BlockPos o = p.blockPosition().offset(-4, 0, 3);
+        BlockPos o = plot = p.blockPosition().offset(-4, 0, 3);
         lvl.setBlockAndUpdate(o.offset(0, -1, 0), Blocks.FARMLAND.defaultBlockState());
         lvl.setBlockAndUpdate(o, fdState("budding_tomatoes"));
         lvl.setBlockAndUpdate(o.offset(2, -1, 0), Blocks.MUD.defaultBlockState());
@@ -143,6 +155,12 @@ final class CompatProbe {
         lvl.setBlockAndUpdate(o.offset(4, 0, 0), Blocks.BROWN_MUSHROOM.defaultBlockState());
         lvl.setBlockAndUpdate(o.offset(6, -1, 0), fdState("rich_soil_farmland"));
         lvl.setBlockAndUpdate(o.offset(6, 0, 0), Blocks.WHEAT.defaultBlockState());
+        // crops need light 9+: the world, time and trees vary per run, so light them with glowstone
+        for (int dx = 0; dx <= 6; dx += 2) lvl.setBlockAndUpdate(o.offset(dx, 0, 1), Blocks.GLOWSTONE.defaultBlockState());
+    }
+    private static void fdFarming(ServerPlayer p) throws Exception {
+        ServerLevel lvl = p.serverLevel();
+        BlockPos o = plot;
         int tomato0 = age(lvl.getBlockState(o)), rice0 = age(lvl.getBlockState(o.offset(2, 0, 0)));
         for (int i = 0; i < 400; i++) for (BlockPos q : new BlockPos[] {o, o.offset(2, 0, 0), o.offset(4, -1, 0), o.offset(6, -1, 0), o.offset(6, 0, 0)}) {
             var st = lvl.getBlockState(q);
@@ -292,6 +310,35 @@ final class CompatProbe {
         }
         if (scanIdx < scan.size()) { int[] c = scan.get(scanIdx++); cursor(mc, c[0], c[1]); }
         if (t == 345) check("found a JEI ingredient under the cursor", false);
+    }
+    /** Renders FD's cooking pot tooltip image (empty and with a meal) through vanilla's and JEI's tooltip paths. */
+    private static void fdTooltipImages(Minecraft mc) throws Exception {
+        ItemStack empty = new ItemStack(item("farmersdelight:cooking_pot"));
+        ItemStack full = empty.copy();
+        var meal = BuiltInRegistries.DATA_COMPONENT_TYPE.get(ResourceLocation.parse("farmersdelight:meal"));
+        Object wrapper = Class.forName("vectorwing.farmersdelight.common.item.component.ItemStackWrapper").getConstructor(ItemStack.class).newInstance(new ItemStack(item("farmersdelight:beef_stew"), 3));
+        @SuppressWarnings("unchecked") var mt = (net.minecraft.core.component.DataComponentType<Object>) meal;
+        full.set(mt, wrapper);
+        var font = mc.font;
+        var g = new net.minecraft.client.gui.GuiGraphics(mc, mc.renderBuffers().bufferSource());
+        Object jeiHelper = Class.forName("mezz.jei.neoforge.platform.RenderHelper").getConstructor().newInstance();
+        java.lang.reflect.Method jeiRender = jeiHelper.getClass().getMethod("renderTooltip", net.minecraft.client.gui.GuiGraphics.class, java.util.List.class, int.class, int.class, net.minecraft.client.gui.Font.class, ItemStack.class);
+        for (ItemStack st : new ItemStack[] {empty, full}) {
+            String what = st == empty ? "empty" : "with 3 beef stew";
+            var image = st.getTooltipImage();
+            check("cooking pot (" + what + ") has a tooltip image: " + image.map(i -> i.getClass().getName()).orElse("none"), image.isPresent());
+            var client = dev.keystone.compat.neoforge.TooltipFactories.create(image.get());
+            check("cooking pot (" + what + ") tooltip image -> " + client.getClass().getName() + " " + client.getWidth(font) + "x" + client.getHeight(), client.getClass().getName().endsWith("CookingPotTooltip"));
+            g.renderTooltip(font, st, 40, 40);
+            g.flush();
+            check("vanilla GuiGraphics.renderTooltip drew the cooking pot (" + what + ") tooltip", true);
+            java.util.List<com.mojang.datafixers.util.Either<net.minecraft.network.chat.FormattedText, net.minecraft.world.inventory.tooltip.TooltipComponent>> els = new ArrayList<>();
+            for (var line : net.minecraft.client.gui.screens.Screen.getTooltipFromItem(mc, st)) els.add(com.mojang.datafixers.util.Either.left(line));
+            els.add(1, com.mojang.datafixers.util.Either.right(image.get()));
+            jeiRender.invoke(jeiHelper, g, els, 40, 40, font, st);
+            g.flush();
+            check("JEI RenderHelper.renderTooltip drew the cooking pot (" + what + ") tooltip", true);
+        }
     }
     /** Clicks JEI's search box and types through vanilla's keyboard path (KeyboardHandler.charTyped). */
     private static void jeiTyping(Minecraft mc) throws Exception {

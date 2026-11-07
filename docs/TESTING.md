@@ -315,6 +315,27 @@ Emulated, not full event support (no NeoForge event is posted, vanilla behaviour
   `RenderTooltipEvent.GatherComponents` and does not wrap long lines to the screen width.
 - `BasicItemListing` exists, but `VillagerTradesEvent`/`WandererTradesEvent` are not posted, so FD villager trades are absent.
 
+### Cooking pot tooltip crash (QA retest of b0dc30f)
+
+QA: searching "cooking pot" in JEI and hovering it crashed with `Unknown TooltipComponent`. Root cause: Keystone put every
+`@EventBusSubscriber` class on the bus its annotation names (default GAME), so listeners for mod-bus events in classes
+without `bus = MOD` never ran. Farmer's Delight names no bus on any subscriber, so its tooltip factory, particle,
+menu-screen, renderer, GUI-layer, recipe-book and other mod-bus listeners were all dead. Keystone now does what NeoForge
+does: each `@SubscribeEvent` method goes to the bus of its event type (`IModBusEvent` -> mod bus, else game bus).
+Factory lookup failures still throw; nothing is dropped.
+
+This enabled FD's particle registration, which exposed a second problem: Keystone posts `RegisterParticleProvidersEvent`
+after the particle engine's first load, so sprite sets stayed empty (crash when a cooking pot steams). Late sprite sets
+are now bound from `particles/<id>.json` and the particle atlas.
+
+FD's custom tooltip types (audited): one, `CookingPotTooltip$CookingPotTooltipComponent` -> `CookingPotTooltip`, shown for
+every cooking pot item (empty or with a meal). Probes render an empty and a filled (3 beef stew) pot through vanilla
+`GuiGraphics.renderTooltip` and JEI's `RenderHelper.renderTooltip`, then filter JEI to "cooking pot" and hover it with the
+real cursor (screenshot shows the "Empty" image line). FD's `TooltipEvents` (game bus) now registers, but Keystone does
+not post `ItemTooltipEvent`, so its extra lines on vanilla soups are absent.
+
+The farming probe now plants first and ticks growth 15 ticks later beside glowstone (it had been flaky on dark runs).
+
 ### Sodium and chat probes (same flag)
 
 - Sodium (when present): `SodiumWorldRenderer` is active and has visible chunks; toggling an option, saving and reloading

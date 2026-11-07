@@ -84,4 +84,40 @@ public final class ClientPatched {
         var comps = net.neoforged.neoforge.client.ClientHooks.gatherTooltipComponentsFromElements(stack, elements, x, g.guiWidth(), g.guiHeight(), font);
         g.renderTooltipInternal(font, comps, x, y, net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner.INSTANCE);
     }
+    /**
+     * Keystone posts RegisterParticleProvidersEvent after the particle engine's first load, so a sprite set registered then
+     * would stay empty: bind it now from its particles/<id>.json and the already stitched particle atlas. (While the first
+     * load is still running, this retries after it.)
+     */
+    private static final java.util.Set<net.minecraft.resources.ResourceLocation> LATE_PARTICLES = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /** Called every client tick. */
+    public static void bindPendingParticleSprites() {
+        if (LATE_PARTICLES.isEmpty() || net.minecraft.client.Minecraft.getInstance().getOverlay() != null) return;
+        var ids = new java.util.ArrayList<>(LATE_PARTICLES); LATE_PARTICLES.clear();
+        ids.forEach(ClientPatched::bindLateParticleSprites);
+    }
+    public static void bindLateParticleSprites(net.minecraft.resources.ResourceLocation id) {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        try {
+            java.lang.reflect.Field f = net.minecraft.client.particle.ParticleEngine.class.getDeclaredField("spriteSets");
+            f.setAccessible(true);
+            Object set = ((java.util.Map<?, ?>) f.get(mc.particleEngine)).get(id);
+            if (set == null) return;
+            if (mc.getOverlay() != null) { LATE_PARTICLES.add(id); return; } // first load still running: bind on the first tick after it
+            var res = mc.getResourceManager().getResource(id.withPath(p -> "particles/" + p + ".json"));
+            if (res.isEmpty()) return;
+            com.google.gson.JsonObject json;
+            try (var r = res.get().openAsReader()) { json = com.google.gson.JsonParser.parseReader(r).getAsJsonObject(); }
+            java.lang.reflect.Field af = net.minecraft.client.particle.ParticleEngine.class.getDeclaredField("textureAtlas");
+            af.setAccessible(true);
+            var atlas = (net.minecraft.client.renderer.texture.TextureAtlas) af.get(mc.particleEngine);
+            java.util.List<net.minecraft.client.renderer.texture.TextureAtlasSprite> sprites = new java.util.ArrayList<>();
+            for (var e : json.getAsJsonArray("textures")) sprites.add(atlas.getSprite(net.minecraft.resources.ResourceLocation.parse(e.getAsString())));
+            java.lang.reflect.Method rebind = set.getClass().getDeclaredMethod("rebind", java.util.List.class);
+            rebind.setAccessible(true);
+            rebind.invoke(set, sprites);
+        } catch (ReflectiveOperationException | java.io.IOException e) {
+            throw new IllegalStateException("Keystone could not bind particle sprites for " + id, e);
+        }
+    }
 }
