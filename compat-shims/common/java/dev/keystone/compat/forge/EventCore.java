@@ -55,6 +55,11 @@ public final class EventCore {
 
     /** Registers the {@code @SubscribeEvent} methods: static ones for a Class, instance ones for an object. */
     public void register(Object target) {
+        if (register(target, t -> true) == 0) dev.keystone.loader.KeystoneLoader.log("Compat: " + (target instanceof Class<?> k ? k : target.getClass()).getName() + " was registered on " + name + " but has no @SubscribeEvent methods");
+    }
+
+    /** Registers only the {@code @SubscribeEvent} methods whose event type {@code accept} admits; returns how many. */
+    public int register(Object target, java.util.function.Predicate<Class<?>> accept) {
         boolean statics = target instanceof Class;
         Class<?> c = statics ? (Class<?>) target : target.getClass();
         int found = 0;
@@ -62,7 +67,7 @@ public final class EventCore {
             for (Method m : k.getDeclaredMethods()) {
                 Annotation sub = null;
                 for (Annotation a : m.getDeclaredAnnotations()) if (a.annotationType().getSimpleName().equals("SubscribeEvent")) sub = a;
-                if (sub == null || Modifier.isStatic(m.getModifiers()) != statics || m.getParameterCount() != 1) continue;
+                if (sub == null || Modifier.isStatic(m.getModifiers()) != statics || m.getParameterCount() != 1 || !accept.test(m.getParameterTypes()[0])) continue;
                 int prio = 2; boolean rc = false;
                 try { prio = ((Enum<?>) sub.annotationType().getMethod("priority").invoke(sub)).ordinal(); } catch (Exception ignored) {}
                 try { rc = (Boolean) sub.annotationType().getMethod("receiveCanceled").invoke(sub); } catch (Exception ignored) {}
@@ -77,7 +82,7 @@ public final class EventCore {
             }
             if (statics) break;
         }
-        if (found == 0) dev.keystone.loader.KeystoneLoader.log("Compat: " + c.getName() + " was registered on " + name + " but has no @SubscribeEvent methods");
+        return found;
     }
 
     public void unregister(Object target) { listeners.removeIf(l -> l.owner == target); }

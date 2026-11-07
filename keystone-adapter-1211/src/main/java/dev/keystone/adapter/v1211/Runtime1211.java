@@ -109,7 +109,7 @@ public final class Runtime1211 implements KeystoneRuntime {
             if (d.material() == BlockDefinition.Material.GLASS) p.noOcclusion();
             net.minecraft.world.level.block.Block b = net.minecraft.core.Registry.register(BuiltInRegistries.BLOCK, key, new net.minecraft.world.level.block.Block(p));
             for (net.minecraft.world.level.block.state.BlockState s : b.getStateDefinition().getPossibleStates()) {
-                net.minecraft.world.level.block.Block.BLOCK_STATE_REGISTRY.add(s);
+                if (net.minecraft.world.level.block.Block.BLOCK_STATE_REGISTRY.getId(s) == -1) net.minecraft.world.level.block.Block.BLOCK_STATE_REGISTRY.add(s);
                 s.initCache();
             }
             Wrappers.DEFS.put(b, d);

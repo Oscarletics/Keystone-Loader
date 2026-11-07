@@ -15,6 +15,9 @@ import java.util.UUID;
 
 /** Client half of {@link Net1211}. Only loaded on the game client. */
 public final class ClientNet1211 {
+    /** Handshakes this client answered (a dedicated server only reports success on its side). */
+    static final java.util.concurrent.atomic.AtomicInteger ANSWERED = new java.util.concurrent.atomic.AtomicInteger();
+
     private ClientNet1211() {}
 
     static void send(KeystonePayload p) {
@@ -39,6 +42,7 @@ public final class ClientNet1211 {
 
     private static void onServerHello(Minecraft mc, byte[] data) {
         Map<String, String> server = Net1211.readModList(data);
+        ANSWERED.incrementAndGet();
         Net1211.LOG.info("Server runs Keystone with {} mod(s); answering handshake", server.size());
         send(new KeystonePayload(Net1211.HELLO, Net1211.writeModList())); // the server decides and explains any mismatch
     }

@@ -53,14 +53,15 @@ All rows below come from the client smoke (world load, mods screen, screenshot) 
 | Chunky, Clumps, No Chat Reports, AppleSkin, Fast IP Ping, Packet Fixer | NeoForge | 1.21.1 | works | client world + dedicated server smoke |
 | Cloth Config, Balm (+Kuma API), Searchables | NeoForge | 1.21.1 | works | libraries |
 | Waystones, Gravestone, Iron Furnaces, Torchmaster, Nature's Compass, NetherPortalFix, Macaw's Bridges / Doors / Windows | NeoForge | 1.21.1 | works | smoke only; deeper gameplay not exhaustively tested |
-| Jade, JEI | NeoForge | 1.21.1 | works | load and render; JEI has 2 conversion warnings |
-| **Farmer's Delight** | NeoForge | 1.21.1 | **partial** (new) | blocks, items, food and most recipes load. Missing: ~140 recipes using NeoForge custom ingredient types, global loot modifiers, the `neoforge:can_item_perform_ability` loot condition, one cosmetic mixin (break-progress hiding) |
+| Jade | NeoForge | 1.21.1 | works | load and render |
+| **JEI** | NeoForge | 1.21.1 | **mostly works** (feature-probed) | runtime starts; 19 categories; recipe and uses lookups; recipes screen opens; ingredient overlay shows on inventory screens; search filters. Not yet: NeoForge brewing recipes (empty list), modifier-key remapping UI, item arm poses / hand transforms; mouse/keyboard input exercised only via JEI APIs, not real clicks |
+| **Farmer's Delight** | NeoForge | 1.21.1 | **mostly works** (feature-probed) | 0 recipe errors (cutting 105, cooking 28; Create/IE integration recipes skipped by their conditions); custom ingredients; global loot modifiers (straw from grass with a knife); cutting board and cooking pot produce results; JEI categories; cooking pot screen with its recipe book and skillet arm pose via NeoForge enum extensions (probed, integrated + dedicated server; manual QA pending). Not yet: break-progress hiding mixin, villager trades, fluid types |
 | Mouse Tweaks | NeoForge | 1.21.1 | fails cleanly | init NPE (needs `Minecraft.getInstance()` during construction) |
 | Architectury | NeoForge | 1.21.1 | blocked | needs NeoForge's SecureJar module system |
 | Controlling | NeoForge | 1.21.1 | blocked | accessor targets a NeoForge-patched `KeyBindsScreen` field |
 | Comforts (+ SpectreLib) | NeoForge | 1.21.1 | fails | parked |
 | FerriteCore, Lithium | NeoForge | 1.21.1 / 26.3 | blocked (by design) | compat patch: use the Fabric build (both work there) |
-| **Sodium** 0.8.13 | Fabric | 1.21.1 | **partial** (new) | loads and renders the world; 2 warnings. NeoForge/Forge builds of Sodium are blocked: use the Fabric build |
+| **Sodium** 0.8.13 | Fabric | 1.21.1 | **works** (feature-probed) | Sodium renderer active and drawing chunks, option change saved and reloaded, video settings screen opens; also works next to NeoForge mods (JEI + FD) in one install. No performance measurement yet (software GL on the test box). The **NeoForge build of Sodium stays blocked**: it is a service jar whose real mod needs NeoForge-patched rendering (ChunkRenderTypeSet, BlockRenderTypes, AddSectionGeometryEvent, AuxiliaryLightManager, FML loading internals); use the Fabric build. Sodium has no Forge 1.20.1 build |
 | Chunky, Clumps, No Chat Reports, AppleSkin, Fast IP Ping, FerriteCore, Krypton, Lithium, Packet Fixer, ThreadTweak | Fabric | 1.21.1 | works | Fabric API jar is skipped; Keystone provides it |
 | Chunky, Clumps, No Chat Reports, AppleSkin, Fast IP Ping, FerriteCore, Packet Fixer | Forge | 1.20.1 | works | client world + server smoke |
 | **Chunky, Clumps, No Chat Reports, AppleSkin, Cloth Config, Fast IP Ping, FerriteCore, Lithium** | Fabric | **26.3** | **works** (new) | 26.x compat mode; Fabric API 0.165 jar is skipped, Keystone provides it |
@@ -71,3 +72,13 @@ All rows below come from the client smoke (world load, mods screen, screenshot) 
 
 ## 8. Mixing ecosystems
 Converted Forge mods and native mods share registries and the event bus through the compatibility layer. Cross-ecosystem interactions (for example a Forge mod's capability read by a native mod) go through `storage` attachments.
+
+
+### Chat mods (7 Nov 2026)
+
+| Mod | Loader | Game | Status | Evidence |
+|---|---|---|---|---|
+| No Chat Reports 2.9.1 + No Chat Restrictions 1.0.3 | NeoForge | 1.21.1 | loads; chat works | both initialise, NCR writes its configs, a typed chat message round-trips through the integrated server to the chat HUD, chat status ENABLED. One NCR mixin skipped (title-screen Realms button, NeoForge-patched code) |
+| No Chat Reports 2.2.3 + No Chat Restrictions 1.0.0 | Forge | 1.20.1 | loads | both load and NCR reads its configs; client world smoke passes. No chat feature probe on 1.20.1 yet |
+
+These checks show the mods load and chat still works. They do **not** verify NCR's message-signing/reporting behaviour or any privacy guarantee; that needs a test against a real online-mode server.

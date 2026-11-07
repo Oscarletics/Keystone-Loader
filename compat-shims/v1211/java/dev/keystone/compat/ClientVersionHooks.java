@@ -52,14 +52,17 @@ public final class ClientVersionHooks {
         ClientPlayNetworking.PlayPayloadHandler h = ClientPlayNetworking.RECEIVERS.get(payload.type().id());
         if (h == null) return false;
         Minecraft mc = Minecraft.getInstance();
-        mc.execute(() -> {
+        Runnable run = () -> {
             LocalPlayer p = mc.player;
             h.receive(payload, new ClientPlayNetworking.Context() {
                 public Minecraft client() { return mc; }
                 public LocalPlayer player() { return p; }
                 public PacketSender responseSender() { return sender(); }
             });
-        });
+        };
+        // Vanilla already moved the packet to the client thread: run now, in packet order (as Fabric API does).
+        // Re-queuing made payloads run after packets that followed them (menu data arrived after its open-screen).
+        if (mc.isSameThread()) run.run(); else mc.execute(run);
         return true;
     }
 }

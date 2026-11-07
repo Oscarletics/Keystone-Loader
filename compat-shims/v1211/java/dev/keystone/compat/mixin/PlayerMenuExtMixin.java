@@ -13,8 +13,8 @@ import org.spongepowered.asm.mixin.Mixin;
 abstract class PlayerMenuExtMixin {
     public OptionalInt openMenu(MenuProvider provider, Consumer<RegistryFriendlyByteBuf> writer) {
         Player self = (Player) (Object) this;
-        if (self instanceof ServerPlayer sp) dev.keystone.compat.neoforge.MenuData.send(sp, writer);
-        return self.openMenu(provider);
+        if (self instanceof ServerPlayer sp) return dev.keystone.compat.neoforge.MenuData.open(sp, provider, writer);
+        return OptionalInt.empty(); // client side: NeoForge does nothing there either
     }
     public OptionalInt openMenu(MenuProvider provider, BlockPos pos) { return openMenu(provider, b -> b.writeBlockPos(pos)); }
 }

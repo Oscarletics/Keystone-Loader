@@ -265,3 +265,212 @@ Put test mods (downloaded yourself, never committed) in a folder and run the cli
 ./gradlew :keystone-adapter-26x:runClient  -Pkeystone.clientSmokeTest=true -Pkeystone.onboarding=true -Pkeystone.extraMods=/path/to/mods
 ./gradlew :keystone-adapter-1211:runClient -Pkeystone.clientSmokeTest=true -Pkeystone.onboarding=true -Pkeystone.extraMods=/path/to/mods
 ```
+
+## Feature probes: JEI and Farmer's Delight on NeoForge 1.21.1 (7 Nov 2026, branch batch/jei-fd)
+
+Run the 1.21.1 client smoke test with `-Pkeystone.compatProbe=true` (and `-Pkeystone.extraMods=<dir>`). It runs
+`CompatProbe` in a fresh world and checks features, not only startup:
+
+- FD (server side): recipe counts (cutting ≥105, cooking ≥28); custom ingredients `knife_dig`/`axe_strip` match the right
+  tools and re-encode; a global loot modifier (grass drops straw with a knife and never with a stick, 200 rolls each); the
+  `neoforge:can_item_perform_ability` loot table loads; cutting board (beef + knife → minced beef); cooking pot over a
+  campfire turns 2 tomatoes into tomato sauce.
+- JEI (client side, through JEI's runtime API): runtime available, categories, recipe and uses lookups, recipes screen opens,
+  ingredient list overlay is shown on the inventory screen, search filter returns hits. Screenshots are taken of the recipes
+  screen and of the inventory with the overlay.
+
+Results: JEI + FD all pass; JEI with the 25-mod NeoForge pack (t-neo3) all pass. Regressions passed: Fabric 1.21.1, Sodium
+1.21.1, FD alone, Forge 1.20.1.
+
+Honest limits:
+- Mouse and keyboard input to JEI is wired (ScreenEvent mouse/key/char events) but was **not** exercised with real input in
+  the probe; it calls JEI's API. A manual click/type/hotkey check (R/U on a hovered item, bookmarks, search box) is still
+  needed.
+- `PotionBrewing.getRecipes()` returns an **empty list**: NeoForge custom brewing recipes are not supported, so JEI shows only
+  vanilla brewing.
+- Not done: FD break-progress hiding mixin, skillet arm pose (EnumProxy), FD recipe-book category, fluid types, item arm
+  poses/hand transforms, key-modifier rebinding UI.
+- Mouse Tweaks (in t-neo3) still fails to initialise (`Main.mc` is null); the pack otherwise passes.
+- 26.3 could not be validated on this box: both `main` and this branch fail to create an OpenGL (or Vulkan) window on Xvfb
+  ("Couldn't find matching GLX visual"), so this is an environment problem, not a regression. The known JEI-on-26.3
+  "unbound recipe_serializer" error shows on both. NeoForge on 26.x remains deferred.
+
+### Tooltip, input and farming probes (QA retest of d5dfa65 hover crash)
+
+QA found that hovering any JEI ingredient crashed (`ClientTooltipFlag.of` was a stub). Fixed, and the probe now covers the
+real path: it moves the real cursor (GLFW) over the JEI overlay until JEI reports an ingredient under the mouse, renders
+tooltip frames for 20 ticks and screenshots it; it builds the tooltip of every JEI stack; clicks the JEI search box and
+types "cake" through `KeyboardHandler.charTyped`; grows FD crops by random ticks; drinks hot cocoa and a milk bottle.
+
+Results (t-jeifd 29 probes, t-neo3, t-sodium-mix 33, Fabric 1.21.1, Forge 1.20.1): ALL PASSED.
+
+Emulated, not full event support (no NeoForge event is posted, vanilla behaviour is kept):
+- `CommonHooks.canCropGrow` returns vanilla's answer; no `CropGrowEvent.Pre/Post`.
+- `EventHooks.canEntityGrief` reads the `mobGriefing` gamerule; no `EntityMobGriefingEvent`.
+- `EventHooks.onEffectRemoved` never cancels; no `MobEffectEvent.Remove`. Effect cures are NeoForge's defaults (milk and
+  totem for every effect, honey for poison); mod effects that override `fillEffectCures` are not consulted.
+- `FarmlandWaterManager.hasBlockWaterTicket` is always false (no water tickets).
+- Tooltips: `ClientHooks.gatherTooltipComponents*` converts lines and mod tooltip components (factories from
+  `RegisterClientTooltipComponentFactoriesEvent` are now used, also by vanilla tooltips), but does not post
+  `RenderTooltipEvent.GatherComponents` and does not wrap long lines to the screen width.
+- `BasicItemListing` exists, but `VillagerTradesEvent`/`WandererTradesEvent` are not posted, so FD villager trades are absent.
+
+### Cooking pot tooltip crash (QA retest of b0dc30f)
+
+QA: searching "cooking pot" in JEI and hovering it crashed with `Unknown TooltipComponent`. Root cause: Keystone put every
+`@EventBusSubscriber` class on the bus its annotation names (default GAME), so listeners for mod-bus events in classes
+without `bus = MOD` never ran. Farmer's Delight names no bus on any subscriber, so its tooltip factory, particle,
+menu-screen, renderer, GUI-layer, recipe-book and other mod-bus listeners were all dead. Keystone now does what NeoForge
+does: each `@SubscribeEvent` method goes to the bus of its event type (`IModBusEvent` -> mod bus, else game bus).
+Factory lookup failures still throw; nothing is dropped.
+
+This enabled FD's particle registration, which exposed a second problem: Keystone posts `RegisterParticleProvidersEvent`
+after the particle engine's first load, so sprite sets stayed empty (crash when a cooking pot steams). Late sprite sets
+are now bound from `particles/<id>.json` and the particle atlas.
+
+FD's custom tooltip types (audited): one, `CookingPotTooltip$CookingPotTooltipComponent` -> `CookingPotTooltip`, shown for
+every cooking pot item (empty or with a meal). Probes render an empty and a filled (3 beef stew) pot through vanilla
+`GuiGraphics.renderTooltip` and JEI's `RenderHelper.renderTooltip`, then filter JEI to "cooking pot" and hover it with the
+real cursor (screenshot shows the "Empty" image line). FD's `TooltipEvents` (game bus) now registers, but Keystone does
+not post `ItemTooltipEvent`, so its extra lines on vanilla soups are absent.
+
+The farming probe now plants first and ticks growth 15 ticks later beside glowstone (it had been flaky on dark runs).
+
+### Key Binds crash (QA retest of a64d41d)
+
+QA: Options > Controls > Key Binds crashed (NPE in `KeyMapping.compareTo`). Vanilla sorts key mappings by
+`KeyMapping.CATEGORY_SORT_ORDER` and has no entry for mod categories (JEI's eight, Jade's...). Keystone now adds each new
+mod category after the known ones, in registration order, when the key is registered (as NeoForge and Fabric API do);
+no key is dropped. Probe: opens the real `KeyBindsScreen`, checks every key's category is ordered and the list sorts,
+screenshots it. Then it presses T and / through `KeyboardHandler.keyPress` with no screen open: T opens chat and / opens
+chat with "/". QA's report that T and / did nothing was not reproduced through this path; its cause is unproven.
+
+### JEI tag info and in-world clicks (QA retest of 7fef55f)
+
+- JEI's Item Tags page crashed (`Tags.getTagTranslationKey` missing). Implemented with NeoForge's key format
+  (`tag.item.c.crops.tomato`; non-minecraft registries get their namespace first).
+- Audit of every NeoForge member the converted JEI and FD jars reference, against Keystone's classes. Fixed:
+  `Tags.getTagTranslationKey`, `KeyModifier.getCombinedName` ("Ctrl + R"), `IModFileInfo.getFile()` /
+  `IModFile.findResource` (JEI mod icons; it returned a String before). Still missing or stubbed, not fixed:
+  `RenderTooltipEvent.Pre` getters (event never posted); FD's `EnumProxy` (implemented later, see "NeoForge enum
+  extensions"); FD datagen-only members and `Tags.Items`
+  DYES_*/DRINKS*/FOODS_DOUGH (referenced by FD datagen classes only); brewing/villager/tooltip events as listed above.
+- In-world right-click and left-click did nothing: vanilla maps each key to ONE mapping, and JEI's GUI mouse mappings
+  (bound to the mouse buttons) replaced attack/use. Every mapping bound to a key is now pressed, as NeoForge does.
+- Probes (programmatic, not manual): U on tomato opens the recipe screen and every category is drawn by the real screen
+  (crafting, Item Tags with a screenshot, cooking, information); R on tomato sauce then the bound JEI back key
+  (Backspace, through `KeyboardHandler.keyPress`) returns to the uses; camera aimed at a crafting table and right-click
+  via `MouseHandler.onPress` opens it; the same on a cutting board places a cabbage, then with an iron knife cuts it
+  into cabbage leaves.
+
+Tester scene (new creative world, cheats on, not opened to LAN). Stand on flat ground facing south and run:
+```
+/time set day
+/gamerule doDaylightCycle false
+/fill ~-3 ~-1 ~1 ~3 ~-1 ~5 minecraft:stone
+/fill ~-3 ~ ~1 ~3 ~3 ~5 minecraft:air
+/setblock ~ ~ ~2 minecraft:crafting_table
+/setblock ~2 ~ ~2 farmersdelight:cutting_board
+/setblock ~-2 ~ ~2 minecraft:campfire
+/setblock ~-2 ~1 ~2 farmersdelight:cooking_pot
+/give @s farmersdelight:cabbage 8
+/give @s farmersdelight:iron_knife
+/give @s farmersdelight:tomato 8
+/give @s minecraft:oak_planks 16
+```
+Coordinates are relative to where you stand: crafting table 2 blocks south, cutting board 2 east of it, cooking pot on
+a lit campfire 2 west of it.
+
+### Cooking pot open: menu extra data (QA retest of 01b1d3f)
+
+QA: right-clicking a cooking pot disconnected (Network Protocol Error; `CookingPotMenu` got null extra data). Two
+causes: the extra data went in a separate payload, and Keystone re-queued every client payload to a later task, so it
+ran after the open-screen packet that followed it. Now, as in NeoForge, `openMenu(provider, extraData)` replaces
+vanilla's open-screen packet with ONE `keystone:open_menu` payload (window id, menu type, title, data); the client
+builds the menu while handling it, and the data is visible to `IContainerFactory` only during that call. Nothing is
+shared between server and client in memory, so a dedicated server sends the same bytes (the probe also round-trips the
+payload through its codec). Client payloads now run immediately when already on the client thread (packet order kept).
+
+Probe: a pot on a campfire, aimed at and right-clicked through `MouseHandler.onPress`. The menu now gets its data and
+its block entity, but `CookingPotScreen` then throws `No enum constant RecipeBookType.FARMERSDELIGHT_COOKING` and the
+client disconnects: FD adds enum constants through NeoForge enum extensions, which Keystone does not implement yet.
+The probe failed until enum extensions existed (next section).
+
+### NeoForge enum extensions (cooking pot screen, recipe book, skillet)
+
+FD adds `RecipeBookType.FARMERSDELIGHT_COOKING`, four `RecipeBookCategories` and `HumanoidModel.ArmPose.FARMERSDELIGHT_SKILLET_FLIP`
+through `META-INF/enumextensions.json` + `EnumProxy`. `EnumExtender` (a class transformer, modelled on FML 1.21.1's
+`RuntimeEnumExtender`, read from the FML/NeoForge 1.21.1 sources) adds the constants while the enum class is defined:
+new `public static final` fields created in `<clinit>` before `$values()`, `$values()` grown, then `EnumProxy.setValue`.
+No reflection on finished enums. Entries come from each mod's `neoforge.mods.toml` `enumExtensions` file and are
+sorted by (mod id, field name), so identical mod sets give identical ordinals on client and server (`RecipeBookType`
+is written per `values()` in the recipe-book packet). Parameters: constant lists, `EnumProxy` fields and
+`(int, Class)` method references, unboxed as FML does.
+
+Targets: enums implementing `IExtensibleEnum`, plus the three NeoForge-patched vanilla enums FD needs
+(`RecipeBookType`, `RecipeBookCategories` with NeoForge's `(Supplier<List<ItemStack>>)` constructor, `ArmPose` with
+`(boolean, IArmPoseTransformer)`; vanilla constructors reserved as in NeoForge). Other vanilla enums NeoForge marks
+extensible are NOT supported yet. Unsupported entries (unknown/non-extensible enum, non-javac enum shape without
+`$values`, `@IndexedEnum`/`@NamedEnum`, missing or reserved constructor, wrong parameter count/type, duplicate or
+un-prefixed name) are rejected one by one with a log line and a compat failure for the mod; the enum is otherwise left
+as is (the mod's own lookup then fails, not class loading).
+
+NeoForge patches mirrored (mixins): `RecipeBookCategories.getCategories` default branch (vanilla's switch throws
+`MatchException` on new types) and supplied icons; `ClientRecipeBook` category finders and aggregate search tabs;
+`RecipeBookManager` + `RegisterRecipeBookCategoriesEvent` (posted on the mod bus in client setup);
+`RecipeBookSettings` NBT keys for modded types (`isFarmersdelightCookingGuiOpen`; without it a player with saved data
+could not rejoin a dedicated server: "Invalid player data", found by the dedicated test); `PlayerRenderer.getArmPose`
+asks `IClientItemExtensions`; `HumanoidModel` arm-pose default branch runs the `IArmPoseTransformer`. Switches over
+these enums use ordinal/`$SwitchMap` tables, so new constants take the default branch, which is where the hooks sit.
+
+Not done: NeoForge's filtering of modded `RecipeBookType`s for vanilla servers (`getFilteredRecipeBookTypeValues`) —
+client and server must have the same mods (Keystone handshake); the recipe "group defaults to id" patch.
+
+Tests (programmatic, not manual):
+- `./gradlew :keystone-adapter-1211:test` — `EnumExtenderTest`: javac enums transformed and loaded in a fresh class
+  loader; all parameter kinds, ordinals, `$values`, `valueOf`, switch default branch, `EnumProxy.getValue`, the same
+  order from shuffled input, and seven rejection cases leaving the enum usable.
+- Probe (`-Pkeystone.compatProbe=true`, t-jeifd, t-sodium-mix): enum ordinals, `getCategories`, icons, aggregates,
+  finder-sorted recipe collections, `RecipeBookSettings` network + NBT round trips and `replaceFrom`, skillet pose via
+  `PlayerRenderer.getArmPose` and `HumanoidModel.setupAnim` (arm moves), then the open-menu payload codec round trip
+  (before anything opens), right-click on a heated pot through `MouseHandler.onPress`, `CookingPotScreen` with the
+  recipe book toggled open and its four FD tabs, steam particles. A disconnect after joining fails the run, and every
+  required probe step must report completion (a missing one fails).
+- Dedicated server: `runServer -Pkeystone.serverRunDir=<dir>` (online-mode=false, player op) and
+  `runClient -Pkeystone.clientServer=localhost:<port> -Pkeystone.compatProbe=true` with the same mods; the scene is
+  built with op commands over the connection and the client runs the same enum/skillet/pot/recipe-book/steam probes,
+  joined twice (the second join loads the saved player data).
+
+### Filled cooking pot broken in Survival (QA retest of e84c402)
+
+QA: breaking a filled pot with an iron pickaxe in Survival crashed the server tick:
+`NoSuchMethodError DataComponentMap$Builder.set(Supplier, Object)` from FD's `collectImplicitComponents` (block loot ->
+`CopyComponentsFunction`). NeoForge adds that overload (`IDataComponentMapBuilderExtensions`); Keystone only mapped the
+`Supplier` overloads on `ItemStack`. Now mapped generically: `DataComponentMap.Builder.set`, the
+`DataComponentHolder` interface (`get`/`getOrDefault`/`has`/`addToTooltip`), `ItemStack.addToTooltip(Supplier, ...)`,
+`BlockEntity.DataComponentInput.get(Supplier)`. Super calls (`invokespecial`) to NeoForge-added methods are redirected
+like virtual calls (FD's `removeFromBlockToItemMap` override called `super`). Also `Minecraft.getItemColors()` (JEI).
+Audit: every `net/minecraft` method the converted FD and JEI jars reference was resolved against the 1.21.1 classes,
+Keystone's classes and mixin-added interfaces; what is left is datagen-only (`DataGenerator`, tag providers with
+`ExistingFileHelper`, `RecipeOutput.withConditions`) and `List.getFirst` (Java 21 runtime).
+
+Probe (integrated and dedicated, programmatic): set a pot over a campfire with 2 tomatoes, 3 beef stew (meal slot) and
+2 bowls; `/gamemode survival`, iron pickaxe; aim and mine with `MultiPlayerGameMode.startDestroyBlock` /
+`continueDestroyBlock` each tick (the left-click path, normal block loot on the server). Checks: the pot breaks, the
+pot item carries `farmersdelight:meal` = 3 beef stew, tomatoes and bowls drop (FD drops every slot but the meal),
+pickup into the inventory, tooltip image + vanilla tooltip render, right-click on the campfire places it back, and
+reopening it over the network shows the meal. Every step must report completion.
+
+Accepted risk (Oscar, 7 Nov 2026): in 2 of ~8 automated breaks a dropped item (tomatoes once; pot and tomatoes once)
+was not where the probe looked. Logged runs showed every drop spawned on the server and was never destroyed (one
+failure was vanilla auto-pickup, now counted); the other cases were not fully traced, so an occasional missing or
+displaced drop is unexplained. No destruction was proven. Manual QA (real input, Survival) of break / pickup /
+tooltip / place / reopen kept the meal.
+
+### Sodium and chat probes (same flag)
+
+- Sodium (when present): `SodiumWorldRenderer` is active and has visible chunks; toggling an option, saving and reloading
+  keeps the change; Sodium's video settings screen opens (screenshot). Passed: Fabric Sodium alone, and Fabric Sodium + JEI + FD
+  (NeoForge). Not measured: frame rate/performance (software GL). NeoForge Sodium is blocked by design (see COMPAT.md).
+- Chat (when No Chat Reports/Restrictions are present): a chat message sent by the player is shown in the chat HUD; chat
+  status allows chat. This does not test reporting/signing behaviour.

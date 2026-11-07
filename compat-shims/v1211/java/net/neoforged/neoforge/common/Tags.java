@@ -5,6 +5,15 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 /** NeoForge's common tag keys (names generated from NeoForge 21.1). */
 public final class Tags {
+    /** NeoForge's translation key for a tag: "tag.[registry namespace.]registry path.tag namespace.tag path", '/' -> '.'. */
+    public static String getTagTranslationKey(TagKey<?> tagKey) {
+        StringBuilder b = new StringBuilder("tag.");
+        ResourceLocation registry = tagKey.registry().location(), tag = tagKey.location();
+        if (!registry.getNamespace().equals("minecraft")) b.append(registry.getNamespace()).append('.');
+        b.append(registry.getPath().replace("/", ".")).append('.').append(tag.getNamespace()).append('.').append(tag.getPath().replace("/", ".").replace(":", "."));
+        return b.toString();
+    }
+
     private Tags() {}
     public static final class Blocks {
         private Blocks() {}

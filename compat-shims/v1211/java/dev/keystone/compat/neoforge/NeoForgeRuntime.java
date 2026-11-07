@@ -48,11 +48,11 @@ public final class NeoForgeRuntime implements CompatRuntime {
     private static Dist dist() { return FMLLoader.getDist(); }
 
     @Override public void init(ConvertedMod mod, String phase) throws Throwable {
-        if (!hooked) { hooked = true; GameHooks.loader = new Events(); }
+        if (!hooked) { hooked = true; GameHooks.loader = new Events(); CustomIngredients.registerBuiltins(); Conditions.registerBuiltins(); GlobalLoot.registerBuiltins(); }
         if (!phase.equals("main")) return;
         String id = mod.originalId;
         ModInfo info = new ModInfo(id, mod.name, mod.version, mod.description);
-        new ModFileInfo(info);
+        new ModFileInfo(info, mod.jar);
         Container c = new Container(info);
         CONTAINERS.put(id, c);
         ModLoadingContext.keystone$setActive(c);
@@ -61,7 +61,11 @@ public final class NeoForgeRuntime implements CompatRuntime {
                 String[] p = e.split("\\|", -1);
                 if (!matches(p.length > 2 ? p[2] : "")) continue;
                 Class<?> cls = Class.forName(p[0], true, getClass().getClassLoader());
-                (p[1].equals("MOD") ? c.bus : NeoForge.EVENT_BUS).register(cls);
+                // As NeoForge does: each listener goes to the bus its event belongs to (IModBusEvent -> mod bus), whatever
+                // bus the annotation names (FD's client subscriber omits bus= yet listens to mod-bus registration events).
+                java.util.function.Predicate<Class<?>> onModBus = IModBusEvent.class::isAssignableFrom;
+                ((Bus) c.bus).register(cls, onModBus);
+                if (NeoForge.EVENT_BUS instanceof Bus g) g.register(cls, onModBus.negate()); else NeoForge.EVENT_BUS.register(cls);
             }
             for (String e : mod.entry("mod")) {
                 String cls = e.substring(0, e.indexOf('=')); String rest = e.substring(e.indexOf('=') + 1);
@@ -143,6 +147,12 @@ public final class NeoForgeRuntime implements CompatRuntime {
     /** Client setup, kept in its own class so the server never loads client types. */
     static final class NeoClientSetup {
         static void run() {
+            postMod(c -> new net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent());
+            { // NeoForge posts this from ClientHooks.initClientHooks via RecipeBookManager.init (one event, every mod in order).
+                net.neoforged.neoforge.client.RecipeBookManager.Pending books = net.neoforged.neoforge.client.RecipeBookManager.begin();
+                postMod(c -> books.event());
+                books.finish();
+            }
             postMod(c -> new net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent());
             postMod(c -> new net.neoforged.neoforge.client.event.RegisterGuiLayersEvent());
             postMod(c -> new net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent());
@@ -153,8 +163,11 @@ public final class NeoForgeRuntime implements CompatRuntime {
             net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
             if (mc.getBlockColors() != null) postMod(c -> new net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Block(mc.getBlockColors()));
             if (mc.itemColors != null) postMod(c -> new net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item(mc.itemColors, mc.getBlockColors()));
+            if (mc.getResourceManager() instanceof net.minecraft.server.packs.resources.ReloadableResourceManager rrm)
+                postMod(c -> new net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent(rrm));
             postMod(FMLClientSetupEvent::new);
             NeoClientHooks.install();
+            dev.keystone.compat.ScreenHooks.neo = true;
         }
     }
 
@@ -182,12 +195,12 @@ public final class NeoForgeRuntime implements CompatRuntime {
         public boolean damage(net.minecraft.world.entity.LivingEntity e, net.minecraft.world.damagesource.DamageSource s, float a) { return B.post(new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(e, s, a)).isCanceled(); }
         public void death(net.minecraft.world.entity.LivingEntity e, net.minecraft.world.damagesource.DamageSource s) { B.post(new net.neoforged.neoforge.event.entity.living.LivingDeathEvent(e, s)); }
         public boolean chat(net.minecraft.server.level.ServerPlayer p, String m) { return B.post(new net.neoforged.neoforge.event.ServerChatEvent(p, m, net.minecraft.network.chat.Component.literal(m))).isCanceled(); }
-        public void reloadListeners(List<net.minecraft.server.packs.resources.PreparableReloadListener> out) { out.addAll(B.post(new net.neoforged.neoforge.event.AddReloadListenerEvent()).getListeners()); }
+        public void reloadListeners(List<net.minecraft.server.packs.resources.PreparableReloadListener> out) { out.add(GlobalLoot.LISTENER); out.addAll(B.post(new net.neoforged.neoforge.event.AddReloadListenerEvent()).getListeners()); }
         public void tabContents(net.minecraft.world.item.CreativeModeTab tab, net.minecraft.resources.ResourceKey<net.minecraft.world.item.CreativeModeTab> key, net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroupEntries entries) {
             if (key == null) return;
             for (Container c : CONTAINERS.values()) c.bus.post(new net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent(tab, key, entries));
         }
-        public void clientTick(boolean start) { B.post(start ? new net.neoforged.neoforge.client.event.ClientTickEvent.Pre() : new net.neoforged.neoforge.client.event.ClientTickEvent.Post()); }
+        public void clientTick(boolean start) { if (start) ClientPatched.bindPendingParticleSprites(); B.post(start ? new net.neoforged.neoforge.client.event.ClientTickEvent.Pre() : new net.neoforged.neoforge.client.event.ClientTickEvent.Post()); }
         public void clientLogin() { B.post(new net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn()); }
         public void clientLogout() { B.post(new net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut()); }
     }

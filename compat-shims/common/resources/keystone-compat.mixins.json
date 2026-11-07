@@ -19,19 +19,40 @@
     "ItemStackExtMixin",
     "DefaultAttributesMixin",
     "PlayerMenuExtMixin",
+    "ServerPlayerOpenMenuMixin",
     "EntityAttachMixin",
     "BlockEntityAttachMixin",
     "LevelAttachMixin",
     "ChunkAccessAttachMixin",
     "RegistryBindMixin",
     "CreativeModeTabsMixin",
-    "WorldLifecycleMixin"
+    "WorldLifecycleMixin",
+    "IngredientMixin",
+    "JsonConditionsMixin",
+    "LootTableMixin",
+    "ItemExtMixin",
+    "FurnaceFuelMixin",
+    "RecipeBookSettingsMixin"
   ],
   "client": [
     "MinecraftClientMixin",
     "ClientVersionMixin",
     "GuiMixin",
-    "LayerDefinitionsMixin"
+    "LayerDefinitionsMixin",
+    "ScreenEventsMixin",
+    "ContainerScreenEventsMixin",
+    "ClientInputEventsMixin",
+    "KeyboardEventsMixin",
+    "TooltipComponentsMixin",
+    "KeyMappingLookupMixin",
+    "ScreenLifecycleMixin",
+    "RecipesUpdatedMixin",
+    "KeyMappingExtMixin",
+    "CustomItemRendererMixin",
+    "RecipeBookCategoriesMixin",
+    "ClientRecipeBookMixin",
+    "ArmPoseTransformMixin",
+    "PlayerArmPoseMixin"
   ],
   "injectors": {
     "defaultRequire": 1
