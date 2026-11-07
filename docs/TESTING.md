@@ -265,3 +265,32 @@ Put test mods (downloaded yourself, never committed) in a folder and run the cli
 ./gradlew :keystone-adapter-26x:runClient  -Pkeystone.clientSmokeTest=true -Pkeystone.onboarding=true -Pkeystone.extraMods=/path/to/mods
 ./gradlew :keystone-adapter-1211:runClient -Pkeystone.clientSmokeTest=true -Pkeystone.onboarding=true -Pkeystone.extraMods=/path/to/mods
 ```
+
+## Feature probes: JEI and Farmer's Delight on NeoForge 1.21.1 (7 Nov 2026, branch batch/jei-fd)
+
+Run the 1.21.1 client smoke test with `-Pkeystone.compatProbe=true` (and `-Pkeystone.extraMods=<dir>`). It runs
+`CompatProbe` in a fresh world and checks features, not only startup:
+
+- FD (server side): recipe counts (cutting ≥105, cooking ≥28); custom ingredients `knife_dig`/`axe_strip` match the right
+  tools and re-encode; a global loot modifier (grass drops straw with a knife and never with a stick, 200 rolls each); the
+  `neoforge:can_item_perform_ability` loot table loads; cutting board (beef + knife → minced beef); cooking pot over a
+  campfire turns 2 tomatoes into tomato sauce.
+- JEI (client side, through JEI's runtime API): runtime available, categories, recipe and uses lookups, recipes screen opens,
+  ingredient list overlay is shown on the inventory screen, search filter returns hits. Screenshots are taken of the recipes
+  screen and of the inventory with the overlay.
+
+Results: JEI + FD all pass; JEI with the 25-mod NeoForge pack (t-neo3) all pass. Regressions passed: Fabric 1.21.1, Sodium
+1.21.1, FD alone, Forge 1.20.1.
+
+Honest limits:
+- Mouse and keyboard input to JEI is wired (ScreenEvent mouse/key/char events) but was **not** exercised with real input in
+  the probe; it calls JEI's API. A manual click/type/hotkey check (R/U on a hovered item, bookmarks, search box) is still
+  needed.
+- `PotionBrewing.getRecipes()` returns an **empty list**: NeoForge custom brewing recipes are not supported, so JEI shows only
+  vanilla brewing.
+- Not done: FD break-progress hiding mixin, skillet arm pose (EnumProxy), FD recipe-book category, fluid types, item arm
+  poses/hand transforms, key-modifier rebinding UI.
+- Mouse Tweaks (in t-neo3) still fails to initialise (`Main.mc` is null); the pack otherwise passes.
+- 26.3 could not be validated on this box: both `main` and this branch fail to create an OpenGL (or Vulkan) window on Xvfb
+  ("Couldn't find matching GLX visual"), so this is an environment problem, not a regression. The known JEI-on-26.3
+  "unbound recipe_serializer" error shows on both. NeoForge on 26.x remains deferred.
