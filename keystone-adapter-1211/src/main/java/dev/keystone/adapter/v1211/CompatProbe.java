@@ -378,6 +378,8 @@ final class CompatProbe {
                 drops.add(e.getItem().toString());
                 if (e.getItem().getItem() == item("farmersdelight:cooking_pot")) potItem = e.getItem();
             }
+            // vanilla auto-pickup can take drops before this tick (seen in a logged run: tomatoes picked up at tick +40), so count the inventory too
+            for (ItemStack st : mc.player.getInventory().items) if (!st.isEmpty() && !st.is(Items.IRON_PICKAXE)) drops.add(st + " (picked up)");
             String where = "dropped";
             if (potItem.isEmpty()) for (ItemStack st : mc.player.getInventory().items) if (st.getItem() == item("farmersdelight:cooking_pot")) { potItem = st; where = "already picked up"; }
             Object m = potItem.isEmpty() ? null : meal(potItem);
