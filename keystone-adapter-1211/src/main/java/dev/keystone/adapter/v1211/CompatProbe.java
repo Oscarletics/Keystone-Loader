@@ -1,0 +1,209 @@
+package dev.keystone.adapter.v1211;
+
+import dev.keystone.loader.KeystoneLoader;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.*;
+import java.util.stream.Stream;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.RegistryOps;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.phys.AABB;
+
+/**
+ * Feature probes for popular converted mods (-Pkeystone.compatProbe=true): exercises recipes, custom ingredients, loot
+ * modifiers, block entities and recipe-viewer lookups in a real world, not just startup. Results are CLIENT-SMOKE PASS/FAIL lines.
+ */
+final class CompatProbe {
+    static final boolean ENABLED = Boolean.getBoolean("keystone.compatProbe");
+    private CompatProbe() {}
+    private static BlockPos potPos;
+    private static Object jeiFocus;
+
+    private static void check(String what, boolean ok) { ClientSmoke.check("[probe] " + what, ok); }
+    private static boolean loaded(String id) { return dev.keystone.compat.neoforge.NeoForgeRuntime.isLoaded(id); }
+    private static Item item(String id) { return BuiltInRegistries.ITEM.get(ResourceLocation.parse(id)); }
+
+    static void tick(Minecraft mc, int t) {
+        if (!ENABLED) return;
+        MinecraftServer srv = mc.getSingleplayerServer();
+        UUID id = mc.player.getUUID();
+        try {
+            if (t == 130 && srv != null && loaded("farmersdelight")) srv.execute(() -> guard("Farmer's Delight server", () -> farmersDelight(srv, srv.getPlayerList().getPlayer(id))));
+            if (t == 420 && srv != null && potPos != null) srv.execute(() -> guard("cooking pot", () -> cookingPotResult(srv.getPlayerList().getPlayer(id).serverLevel())));
+            if (loaded("jei")) {
+                if (t == 200) guard("JEI", CompatProbe::jei);
+                if (t == 235 && jeiShown) check("JEI recipe screen open: " + (mc.screen == null ? "none" : mc.screen.getClass().getName()), mc.screen != null && mc.screen.getClass().getName().startsWith("mezz.jei"));
+                if (t == 300 && jeiShown) guard("JEI overlay", CompatProbe::jeiOverlay);
+                if (t == 240) { Compat.screenshot(mc); KeystoneLoader.log("CLIENT-SMOKE screenshot taken (JEI recipes)"); }
+                if (t == 260) mc.setScreen(null);
+                if (t == 280) mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+                if (t == 330) { Compat.screenshot(mc); KeystoneLoader.log("CLIENT-SMOKE screenshot taken (inventory with JEI overlay)"); }
+                if (t == 350) mc.setScreen(null);
+            }
+        } catch (RuntimeException e) { check("probe tick " + t + ": " + e, false); }
+    }
+
+    private interface Body { void run() throws Exception; }
+    private static void guard(String what, Body b) {
+        try { b.run(); } catch (Throwable e) { check(what + " probe threw " + e, false); e.printStackTrace(); }
+    }
+
+    // ---- Farmer's Delight -------------------------------------------------------------------------------------------
+    private static void farmersDelight(MinecraftServer srv, ServerPlayer p) throws Exception {
+        var rm = srv.getRecipeManager();
+        Map<String, Integer> counts = new TreeMap<>();
+        for (RecipeHolder<?> h : rm.getRecipes()) if (h.id().getNamespace().equals("farmersdelight"))
+            counts.merge(String.valueOf(BuiltInRegistries.RECIPE_TYPE.getKey(h.value().getType())), 1, Integer::sum);
+        check("FD recipes by type " + counts, counts.getOrDefault("farmersdelight:cutting", 0) >= 105 && counts.getOrDefault("farmersdelight:cooking", 0) >= 28);
+
+        ItemStack knife = new ItemStack(item("farmersdelight:iron_knife")), axe = new ItemStack(Items.IRON_AXE), stick = new ItemStack(Items.STICK);
+        Ingredient beefTool = (Ingredient) call(rm.byKey(ResourceLocation.parse("farmersdelight:cutting/beef")).orElseThrow().value(), "getTool");
+        check("custom ingredient knife_dig: iron knife matches, stick does not", beefTool.test(knife) && !beefTool.test(stick));
+        Ingredient logTool = (Ingredient) call(rm.byKey(ResourceLocation.parse("farmersdelight:cutting/acacia_log")).orElseThrow().value(), "getTool");
+        check("custom ingredient axe_strip: iron axe matches, knife does not", logTool.test(axe) && !logTool.test(knife));
+        check("custom ingredient lists items for viewers (" + beefTool.getItems().length + ")", Arrays.stream(beefTool.getItems()).anyMatch(s -> s.is(knife.getItem())));
+        String json = Ingredient.CODEC.encodeStart(RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, srv.registryAccess()), beefTool).result().map(Object::toString).orElse("<failed>");
+        check("custom ingredient re-encodes: " + json, json.contains("farmersdelight:item_ability"));
+
+        ServerLevel lvl = p.serverLevel();
+        LootTable grass = srv.reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.parse("minecraft:blocks/short_grass")));
+        int strawKnife = straw(lvl, p, grass, knife, Blocks.SHORT_GRASS.defaultBlockState()), strawStick = straw(lvl, p, grass, stick, Blocks.SHORT_GRASS.defaultBlockState());
+        check("global loot modifier: straw from grass with knife " + strawKnife + "/200, with stick " + strawStick + "/200", strawKnife > 10 && strawStick == 0);
+        LootTable wild = srv.reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.parse("farmersdelight:blocks/wild_cabbages")));
+        check("loot table with neoforge:can_item_perform_ability loads", wild != LootTable.EMPTY);
+
+        BlockPos base = p.blockPosition();
+        BlockPos board = base.offset(2, 0, 0);
+        lvl.setBlockAndUpdate(board, BuiltInRegistries.BLOCK.get(ResourceLocation.parse("farmersdelight:cutting_board")).defaultBlockState());
+        Object be = lvl.getBlockEntity(board);
+        call(be, "addItem", new ItemStack(Items.BEEF));
+        boolean cut = (Boolean) call(be, "processStoredItemUsingTool", knife.copy(), p);
+        int minced = 0;
+        for (ItemEntity e : lvl.getEntitiesOfClass(ItemEntity.class, new AABB(board).inflate(3))) if (e.getItem().is(item("farmersdelight:minced_beef"))) minced += e.getItem().getCount();
+        check("cutting board: beef + knife -> " + minced + " minced beef", cut && minced >= 2);
+
+        potPos = base.offset(4, 1, 0);
+        lvl.setBlockAndUpdate(potPos.below(), Blocks.CAMPFIRE.defaultBlockState());
+        lvl.setBlockAndUpdate(potPos, BuiltInRegistries.BLOCK.get(ResourceLocation.parse("farmersdelight:cooking_pot")).defaultBlockState());
+        Object handler = field(lvl.getBlockEntity(potPos), "inventory");
+        call(handler, "setStackInSlot", 0, new ItemStack(item("farmersdelight:tomato")));
+        call(handler, "setStackInSlot", 1, new ItemStack(item("farmersdelight:tomato")));
+        KeystoneLoader.log("CLIENT-SMOKE [probe] cooking pot filled with 2 tomatoes over a campfire at " + potPos.toShortString());
+    }
+
+    private static int straw(ServerLevel lvl, ServerPlayer p, LootTable t, ItemStack tool, net.minecraft.world.level.block.state.BlockState st) {
+        Item straw = item("farmersdelight:straw");
+        int n = 0;
+        for (int i = 0; i < 200; i++) {
+            LootParams lp = new LootParams.Builder(lvl).withParameter(LootContextParams.ORIGIN, p.position()).withParameter(LootContextParams.TOOL, tool)
+                    .withParameter(LootContextParams.BLOCK_STATE, st).withOptionalParameter(LootContextParams.THIS_ENTITY, p).create(LootContextParamSets.BLOCK);
+            for (ItemStack s : t.getRandomItems(lp)) if (s.is(straw)) n++;
+        }
+        return n;
+    }
+
+    private static void cookingPotResult(ServerLevel lvl) throws Exception {
+        Object handler = field(lvl.getBlockEntity(potPos), "inventory");
+        StringBuilder b = new StringBuilder();
+        boolean sauce = false;
+        for (int i = 0; i < 9; i++) { ItemStack s = (ItemStack) call(handler, "getStackInSlot", i); if (!s.isEmpty()) b.append(i).append('=').append(s).append(' '); if (s.is(item("farmersdelight:tomato_sauce"))) sauce = true; }
+        check("cooking pot cooked tomato sauce over a campfire: " + b.toString().trim(), sauce);
+    }
+
+    // ---- JEI ----------------------------------------------------------------------------------------------------------
+    private static void jei() throws Exception {
+        ClassLoader cl = CompatProbe.class.getClassLoader();
+        Optional<?> rt = (Optional<?>) Class.forName("mezz.jei.common.Internal", true, cl).getMethod("getOptionalJeiRuntime").invoke(null);
+        check("JEI runtime available", rt.isPresent());
+        if (rt.isEmpty()) return;
+        Object runtime = rt.get(), rm = call(runtime, "getRecipeManager");
+        List<String> uids = new ArrayList<>();
+        Map<String, Object> types = new HashMap<>();
+        ((Stream<?>) call(call(rm, "createRecipeCategoryLookup"), "get")).forEach(c -> { Object ty = call(c, "getRecipeType"); String u = String.valueOf(call(ty, "getUid")); uids.add(u); types.put(u, ty); });
+        check("JEI recipe categories: " + uids.size(), uids.contains("minecraft:crafting") && uids.size() > 10);
+        for (String u : new String[]{"minecraft:crafting", "farmersdelight:cutting", "farmersdelight:cooking"}) {
+            if (u.startsWith("farmersdelight") && !loaded("farmersdelight")) continue;
+            long n = types.containsKey(u) ? ((Stream<?>) call(call(rm, "createRecipeLookup", types.get(u)), "get")).count() : -1;
+            check("JEI recipes in " + u + ": " + n, n > 0);
+        }
+        Object im = call(runtime, "getIngredientManager");
+        Collection<?> stacks = (Collection<?>) call(im, "getAllItemStacks");
+        check("JEI ingredient list has " + stacks.size() + " item stacks", stacks.size() > 1000);
+        Object vanillaItem = Class.forName("mezz.jei.api.constants.VanillaTypes", true, cl).getField("ITEM_STACK").get(null);
+        @SuppressWarnings({"unchecked", "rawtypes"}) Class<Enum> roleC = (Class<Enum>) Class.forName("mezz.jei.api.recipe.RecipeIngredientRole", true, cl);
+        Object ff = call(call(runtime, "getJeiHelpers"), "getFocusFactory");
+        String target = loaded("farmersdelight") ? "farmersdelight:tomato_sauce" : "minecraft:bread";
+        String usesOf = loaded("farmersdelight") ? "farmersdelight:tomato" : "minecraft:wheat";
+        Object out = call(ff, "createFocus", Enum.valueOf(roleC, "OUTPUT"), vanillaItem, new ItemStack(item(target)));
+        Object in = call(ff, "createFocus", Enum.valueOf(roleC, "INPUT"), vanillaItem, new ItemStack(item(usesOf)));
+        List<String> recipeCats = focused(rm, out), useCats = focused(rm, in);
+        check("JEI recipes for " + target + ": " + recipeCats, !recipeCats.isEmpty() && (!loaded("farmersdelight") || recipeCats.contains("farmersdelight:cooking")));
+        check("JEI uses of " + usesOf + ": " + useCats, !useCats.isEmpty());
+        jeiFocus = out;
+        call(call(runtime, "getRecipesGui"), "show", out);
+        jeiShown = true;
+    }
+
+    private static boolean jeiShown;
+    /** On the inventory screen: the ingredient list overlay is displayed and its search filter works. */
+    private static void jeiOverlay() throws Exception {
+        Object runtime = ((java.util.Optional<?>) Class.forName("mezz.jei.common.Internal").getMethod("getOptionalJeiRuntime").invoke(null)).orElseThrow();
+        Object overlay = call(runtime, "getIngredientListOverlay");
+        check("JEI ingredient list overlay displayed on " + Minecraft.getInstance().screen.getClass().getSimpleName(), (Boolean) call(overlay, "isListDisplayed"));
+        Object filter = call(runtime, "getIngredientFilter");
+        String q = loaded("farmersdelight") ? "tomato" : "diamond";
+        call(filter, "setFilterText", q);
+        List<?> hits = (List<?>) call(filter, "getFilteredItemStacks");
+        check("JEI search '" + q + "' finds " + hits.size() + " stacks", hits.size() >= 3);
+        call(filter, "setFilterText", "");
+    }
+
+    private static List<String> focused(Object rm, Object focus) {
+        List<String> r = new ArrayList<>();
+        ((Stream<?>) call(call(call(rm, "createRecipeCategoryLookup"), "limitFocus", List.of(focus)), "get")).forEach(c -> r.add(String.valueOf(call(call(c, "getRecipeType"), "getUid"))));
+        return r;
+    }
+
+    // ---- reflection ---------------------------------------------------------------------------------------------------
+    static Object call(Object o, String name, Object... args) {
+        for (Class<?> c = o.getClass(); c != null; c = c.getSuperclass()) {
+            List<Method> ms = new ArrayList<>(Arrays.asList(c.getDeclaredMethods()));
+            for (Class<?> i : c.getInterfaces()) collect(i, ms);
+            for (Method m : ms) {
+                if (!m.getName().equals(name) || m.getParameterCount() != args.length || m.isBridge() && false) continue;
+                Class<?>[] pt = m.getParameterTypes(); boolean ok = true;
+                for (int i = 0; i < pt.length && ok; i++) ok = args[i] == null || box(pt[i]).isInstance(args[i]);
+                if (!ok) continue;
+                try { m.setAccessible(true); return m.invoke(o, args); }
+                catch (java.lang.reflect.InvocationTargetException e) { throw new RuntimeException(e.getCause()); }
+                catch (ReflectiveOperationException | RuntimeException e) { throw new RuntimeException(name + ": " + e, e); }
+            }
+        }
+        throw new RuntimeException("no method " + name + "/" + args.length + " on " + o.getClass().getName());
+    }
+    private static void collect(Class<?> i, List<Method> out) { out.addAll(Arrays.asList(i.getDeclaredMethods())); for (Class<?> s : i.getInterfaces()) collect(s, out); }
+    private static Class<?> box(Class<?> c) { return !c.isPrimitive() ? c : c == int.class ? Integer.class : c == boolean.class ? Boolean.class : c == long.class ? Long.class : c == float.class ? Float.class : c == double.class ? Double.class : c; }
+    static Object field(Object o, String name) throws ReflectiveOperationException {
+        for (Class<?> c = o.getClass(); c != null; c = c.getSuperclass()) try { Field f = c.getDeclaredField(name); f.setAccessible(true); return f.get(o); } catch (NoSuchFieldException ignored) {}
+        throw new NoSuchFieldException(name);
+    }
+}

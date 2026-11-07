@@ -247,6 +247,7 @@ tasks.register('runClient', JavaExec) {
         systemProperty 'keystone.modsDir', mods.absolutePath
         systemProperty 'keystone.cacheDir', ksCache.absolutePath
         if (findProperty('keystone.clientSmokeTest') == 'true') systemProperty 'keystone.clientSmokeTest', 'true'
+        if (findProperty('keystone.compatProbe') == 'true') systemProperty 'keystone.compatProbe', 'true'
         if (findProperty('keystone.clientWorld') == 'true') systemProperty 'keystone.clientSmokeWorld', 'true'
         args '--username', 'KeystoneDev', '--version', mcVersion, '--gameDir', runDir.absolutePath, '--assetsDir', rootProject.file('.cache/assets').absolutePath,
                 '--assetIndex', 'keystone-empty', '--accessToken', '0', '--uuid', '00000000000000000000000000000001', '--userType', 'legacy', '--width', '1100', '--height', '700'

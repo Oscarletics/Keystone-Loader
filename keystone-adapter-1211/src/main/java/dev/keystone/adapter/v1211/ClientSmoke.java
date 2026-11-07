@@ -22,7 +22,7 @@ final class ClientSmoke {
     private static int onboardingTicks; private static boolean onboardingSeen;
     private ClientSmoke() {}
 
-    private static void check(String what, boolean ok) { if (!ok) failures++; KeystoneLoader.log("CLIENT-SMOKE " + (ok ? "PASS " : "FAIL ") + what); }
+    static void check(String what, boolean ok) { if (!ok) failures++; KeystoneLoader.log("CLIENT-SMOKE " + (ok ? "PASS " : "FAIL ") + what); }
 
     static void tick(Minecraft mc) {
         if (!onboardingSeen) { // first-boot screen (mods' mixins into its widgets must not crash)
@@ -120,7 +120,8 @@ final class ClientSmoke {
             Compat.screenshot(mc);
             KeystoneLoader.log("CLIENT-SMOKE screenshot taken (world)");
         }
-        if (worldTicks == 160) finish(mc);
+        CompatProbe.tick(mc, worldTicks);
+        if (worldTicks == (CompatProbe.ENABLED ? 640 : 160)) finish(mc);
     }
 
     private static boolean hasMod(String id) { return KeystoneLoader.mods().stream().anyMatch(c -> c.manifest().id().equals(id)); }
