@@ -53,8 +53,9 @@ All rows below come from the client smoke (world load, mods screen, screenshot) 
 | Chunky, Clumps, No Chat Reports, AppleSkin, Fast IP Ping, Packet Fixer | NeoForge | 1.21.1 | works | client world + dedicated server smoke |
 | Cloth Config, Balm (+Kuma API), Searchables | NeoForge | 1.21.1 | works | libraries |
 | Waystones, Gravestone, Iron Furnaces, Torchmaster, Nature's Compass, NetherPortalFix, Macaw's Bridges / Doors / Windows | NeoForge | 1.21.1 | works | smoke only; deeper gameplay not exhaustively tested |
-| Jade, JEI | NeoForge | 1.21.1 | works | load and render; JEI has 2 conversion warnings |
-| **Farmer's Delight** | NeoForge | 1.21.1 | **partial** (new) | blocks, items, food and most recipes load. Missing: ~140 recipes using NeoForge custom ingredient types, global loot modifiers, the `neoforge:can_item_perform_ability` loot condition, one cosmetic mixin (break-progress hiding) |
+| Jade | NeoForge | 1.21.1 | works | load and render |
+| **JEI** | NeoForge | 1.21.1 | **mostly works** (feature-probed) | runtime starts; 19 categories; recipe and uses lookups; recipes screen opens; ingredient overlay shows on inventory screens; search filters. Not yet: NeoForge brewing recipes (empty list), modifier-key remapping UI, item arm poses / hand transforms; mouse/keyboard input exercised only via JEI APIs, not real clicks |
+| **Farmer's Delight** | NeoForge | 1.21.1 | **mostly works** (feature-probed) | 0 recipe errors (cutting 105, cooking 28; Create/IE integration recipes skipped by their conditions); custom ingredients; global loot modifiers (straw from grass with a knife); cutting board and cooking pot produce results; JEI categories. Not yet: break-progress hiding mixin, EnumProxy skillet arm pose, recipe-book category, fluid types |
 | Mouse Tweaks | NeoForge | 1.21.1 | fails cleanly | init NPE (needs `Minecraft.getInstance()` during construction) |
 | Architectury | NeoForge | 1.21.1 | blocked | needs NeoForge's SecureJar module system |
 | Controlling | NeoForge | 1.21.1 | blocked | accessor targets a NeoForge-patched `KeyBindsScreen` field |
