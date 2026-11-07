@@ -29,6 +29,21 @@ final class PatchedMembers {
             VIRTUALS.put(b + "." + n + "([Lnet/minecraft/resources/ResourceLocation;)" + bd, "dev/keystone/compat/neoforge/Patched." + n);
         }
         VIRTUALS.put(b + ".withSearchBar()" + bd, "dev/keystone/compat/neoforge/Patched.withSearchBar");
+        STATICS.put("net/minecraft/world/level/block/ComposterBlock.getValue(Lnet/minecraft/world/item/ItemStack;)F", "dev/keystone/compat/neoforge/Patched.compostValue");
+        VIRTUALS.put("net/minecraft/world/item/alchemy/PotionBrewing.getRecipes()Ljava/util/List;", "dev/keystone/compat/neoforge/Patched.brewingRecipes");
+        VIRTUALS.put("net/minecraft/world/item/Rarity.getStyleModifier()Ljava/util/function/UnaryOperator;", "dev/keystone/compat/neoforge/Patched.rarityStyle");
+        VIRTUALS.put("net/minecraft/world/level/block/entity/BlockEntity$DataComponentInput.getOrDefault(Ljava/util/function/Supplier;Ljava/lang/Object;)Ljava/lang/Object;", "dev/keystone/compat/neoforge/Patched.inputGetOrDefault@java/lang/Object");
+        VIRTUALS.put("net/minecraft/world/level/block/state/BlockState.isFertile(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Z", "dev/keystone/compat/neoforge/Patched.isFertile");
+        VIRTUALS.put("net/minecraft/world/level/block/state/BlockState.canSustainPlant(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;Lnet/minecraft/world/level/block/state/BlockState;)Lnet/neoforged/neoforge/common/util/TriState;", "dev/keystone/compat/neoforge/Patched.canSustainPlant");
+        VIRTUALS.put("net/minecraft/world/level/block/state/BlockState.canBeHydrated(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/material/FluidState;Lnet/minecraft/core/BlockPos;)Z", "dev/keystone/compat/neoforge/Patched.canBeHydrated");
+        VIRTUALS.put("net/minecraft/world/item/ItemNameBlockItem.removeFromBlockToItemMap(Ljava/util/Map;Lnet/minecraft/world/item/Item;)V", "dev/keystone/compat/neoforge/Patched.removeFromBlockToItemMap");
+        VIRTUALS.put("net/minecraft/world/item/BlockItem.removeFromBlockToItemMap(Ljava/util/Map;Lnet/minecraft/world/item/Item;)V", "dev/keystone/compat/neoforge/Patched.removeFromBlockToItemMap");
+        VIRTUALS.put("net/minecraft/client/resources/model/BakedModel.getQuads(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/Direction;Lnet/minecraft/util/RandomSource;Lnet/neoforged/neoforge/client/model/data/ModelData;Lnet/minecraft/client/renderer/RenderType;)Ljava/util/List;", "dev/keystone/compat/neoforge/ClientPatched.getQuads");
+        VIRTUALS.put("net/minecraft/client/resources/model/BakedModel.getRenderPasses(Lnet/minecraft/world/item/ItemStack;Z)Ljava/util/List;", "dev/keystone/compat/neoforge/ClientPatched.getRenderPasses");
+        VIRTUALS.put("net/minecraft/client/resources/model/BakedModel.getParticleIcon(Lnet/neoforged/neoforge/client/model/data/ModelData;)Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;", "dev/keystone/compat/neoforge/ClientPatched.getParticleIcon");
+        VIRTUALS.put("net/minecraft/client/resources/model/BakedModel.applyTransform(Lnet/minecraft/world/item/ItemDisplayContext;Lcom/mojang/blaze3d/vertex/PoseStack;Z)Lnet/minecraft/client/resources/model/BakedModel;", "dev/keystone/compat/neoforge/ClientPatched.applyTransform");
+        VIRTUALS.put("net/minecraft/world/item/DyeColor.getTag()Lnet/minecraft/tags/TagKey;", "dev/keystone/compat/neoforge/Patched.dyeTag");
+        VIRTUALS.put("net/minecraft/world/item/DyeColor.getDyedTag()Lnet/minecraft/tags/TagKey;", "dev/keystone/compat/neoforge/Patched.dyedTag");
         VIRTUALS.put(b + ".withSearchBar(I)" + bd, "dev/keystone/compat/neoforge/Patched.withSearchBar");
         VIRTUALS.put("net/minecraft/world/level/block/entity/BlockEntityType.getValidBlocks()Ljava/util/Set;", "dev/keystone/compat/neoforge/Patched.getValidBlocks");
         String pl = "(Lnet/minecraft/network/protocol/common/custom/CustomPacketPayload;)V";
@@ -67,6 +82,11 @@ final class PatchedMembers {
         VIRTUALS.put("net/minecraft/world/item/ItemStack.getFoodProperties(Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/food/FoodProperties;", "dev/keystone/compat/neoforge/Patched.getFoodProperties");
         VIRTUALS.put("net/minecraft/world/effect/MobEffectInstance.getCures()Ljava/util/Set;", "dev/keystone/compat/neoforge/Patched.getCures");
         VIRTUALS.put("net/minecraft/server/level/ServerLevel.isAreaLoaded(Lnet/minecraft/core/BlockPos;I)Z", "dev/keystone/compat/neoforge/Patched.isAreaLoaded");
+        // HolderLookup.Provider extensions (interface calls), on the interface and the usual receivers
+        for (String o : new String[] {"net/minecraft/core/HolderLookup$Provider", "net/minecraft/core/RegistryAccess", "net/minecraft/core/RegistryAccess$Frozen", "net/minecraft/core/RegistryAccess$ImmutableRegistryAccess"}) {
+            VIRTUALS.put(o + ".holder(Lnet/minecraft/resources/ResourceKey;)Ljava/util/Optional;", "dev/keystone/compat/neoforge/Patched.holder@net/minecraft/core/HolderLookup$Provider");
+            VIRTUALS.put(o + ".holderOrThrow(Lnet/minecraft/resources/ResourceKey;)Lnet/minecraft/core/Holder$Reference;", "dev/keystone/compat/neoforge/Patched.holderOrThrow@net/minecraft/core/HolderLookup$Provider");
+        }
         VIRTUALS.put("net/minecraft/world/item/ItemStack.canPerformAction(Lnet/neoforged/neoforge/common/ItemAbility;)Z", "dev/keystone/compat/neoforge/Patched.canPerformAction");
         VIRTUALS.put("net/minecraft/world/level/block/state/BlockBehaviour$Properties.lootFrom(Ljava/util/function/Supplier;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;", "dev/keystone/compat/neoforge/Patched.lootFrom");
     }
@@ -100,7 +120,7 @@ final class PatchedMembers {
                     if (to != null) { int dot = to.indexOf('.'); mi.owner = to.substring(0, dot); mi.name = to.substring(dot + 1); mi.itf = false; }
                     continue;
                 }
-                if (i instanceof MethodInsnNode && i.getOpcode() == org.objectweb.asm.Opcodes.INVOKEVIRTUAL) {
+                if (i instanceof MethodInsnNode && (i.getOpcode() == org.objectweb.asm.Opcodes.INVOKEVIRTUAL || i.getOpcode() == org.objectweb.asm.Opcodes.INVOKEINTERFACE)) {
                     MethodInsnNode mi = (MethodInsnNode) i;
                     String to = VIRTUALS.get(mi.owner + "." + mi.name + mi.desc);
                     if (to != null) {
@@ -143,6 +163,18 @@ final class PatchedMembers {
             String to = CTORS.get(mi.owner + "." + mi.desc);
             if (to == null || n == null || n.getNext() == null || n.getNext().getOpcode() != org.objectweb.asm.Opcodes.DUP) continue;
             AbstractInsnNode after = n.getNext().getNext();
+            // javac shape "new; dup; astore x; <args>; invokespecial": the object lives only in local x
+            if (after != null && after.getOpcode() == org.objectweb.asm.Opcodes.ASTORE) {
+                int var = ((VarInsnNode) after).var;
+                m.instructions.remove(after); m.instructions.remove(n.getNext()); m.instructions.remove(n);
+                int dot = to.indexOf('.');
+                MethodInsnNode call = new MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, to.substring(0, dot), to.substring(dot + 1),
+                    (mi.desc.substring(0, mi.desc.length() - 1) + "L" + mi.owner + ";").replace("Lnet/neoforged/neoforge/client/settings/IKeyConflictContext;", "Ljava/lang/Object;")
+                        .replace("Lnet/neoforged/neoforge/client/settings/KeyModifier;", "Ljava/lang/Object;"), false);
+                m.instructions.insert(mi, new VarInsnNode(org.objectweb.asm.Opcodes.ASTORE, var));
+                m.instructions.set(mi, call);
+                continue;
+            }
             // only plain javac shape: an optimiser that stores or duplicates the new object further would be left broken
             if (after == null || after.getOpcode() == org.objectweb.asm.Opcodes.ASTORE || after.getOpcode() >= org.objectweb.asm.Opcodes.DUP && after.getOpcode() <= org.objectweb.asm.Opcodes.SWAP) continue;
             m.instructions.remove(n.getNext()); m.instructions.remove(n);

@@ -25,13 +25,25 @@
     "ChunkAccessAttachMixin",
     "RegistryBindMixin",
     "CreativeModeTabsMixin",
-    "WorldLifecycleMixin"
+    "WorldLifecycleMixin",
+    "IngredientMixin",
+    "JsonConditionsMixin",
+    "LootTableMixin",
+    "ItemExtMixin",
+    "FurnaceFuelMixin"
   ],
   "client": [
     "MinecraftClientMixin",
     "ClientVersionMixin",
     "GuiMixin",
-    "LayerDefinitionsMixin"
+    "LayerDefinitionsMixin",
+    "ScreenEventsMixin",
+    "ContainerScreenEventsMixin",
+    "ClientInputEventsMixin",
+    "ScreenLifecycleMixin",
+    "RecipesUpdatedMixin",
+    "KeyMappingExtMixin",
+    "CustomItemRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

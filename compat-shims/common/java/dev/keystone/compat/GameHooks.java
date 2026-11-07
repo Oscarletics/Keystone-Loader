@@ -205,4 +205,20 @@ public final class GameHooks {
     public static void addKeyMapping(Object k) { ClientGameHooks.addKeyMapping((net.minecraft.client.KeyMapping) k); }
     public static com.mojang.blaze3d.platform.InputConstants.Key boundKey(Object k) { return ClientGameHooks.boundKey((net.minecraft.client.KeyMapping) k); }
     public static void clientStarted() { ClientGameHooks.started(); }
+
+    /**
+     * Gives block and fluid states of blocks/fluids registered after bootstrap their network ids (vanilla only numbers
+     * its own; NeoForge and Fabric API do this for mods). Without it, placing a mod block disconnects clients.
+     */
+    public static void registered(net.minecraft.resources.ResourceKey<?> key, Object value) {
+        String k = key.toString(); // "ResourceKey[registry / ns:path]" (same text on every version)
+        if (k.substring(k.lastIndexOf(" / ") + 3).startsWith("minecraft:")) return; // vanilla numbers its own after bootstrap
+        if (value instanceof net.minecraft.world.level.block.Block b) {
+            for (net.minecraft.world.level.block.state.BlockState s : b.getStateDefinition().getPossibleStates())
+                if (net.minecraft.world.level.block.Block.BLOCK_STATE_REGISTRY.getId(s) == -1) { net.minecraft.world.level.block.Block.BLOCK_STATE_REGISTRY.add(s); }
+        } else if (value instanceof net.minecraft.world.level.material.Fluid f) {
+            for (net.minecraft.world.level.material.FluidState s : f.getStateDefinition().getPossibleStates())
+                if (net.minecraft.world.level.material.Fluid.FLUID_STATE_REGISTRY.getId(s) == -1) net.minecraft.world.level.material.Fluid.FLUID_STATE_REGISTRY.add(s);
+        }
+    }
 }

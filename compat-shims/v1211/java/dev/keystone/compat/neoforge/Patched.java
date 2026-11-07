@@ -38,9 +38,19 @@ public final class Patched {
     /** NeoForge's effect cures (milk, totem, ...); Keystone has none, so nothing cures a modded effect specially. */
     public static java.util.Set<Object> getCures(net.minecraft.world.effect.MobEffectInstance i) { return new java.util.HashSet<>(); }
     public static boolean isAreaLoaded(net.minecraft.server.level.ServerLevel l, net.minecraft.core.BlockPos c, int r) { return l.hasChunksAt(c.offset(-r, -r, -r), c.offset(r, r, r)); }
-    /** NeoForge's {@code ItemStack.canPerformAction}: answered from the vanilla tool class. */
+    /** A mod item's own {@code canPerformAction(ItemStack, ItemAbility)} override (NeoForge's IItemExtension method), if any. */
+    private static final ClassValue<java.lang.reflect.Method> OWN_ABILITY = new ClassValue<>() {
+        @Override protected java.lang.reflect.Method computeValue(Class<?> c) {
+            for (Class<?> k = c; k != null && k != net.minecraft.world.item.Item.class; k = k.getSuperclass())
+                try { java.lang.reflect.Method m = k.getDeclaredMethod("canPerformAction", net.minecraft.world.item.ItemStack.class, net.neoforged.neoforge.common.ItemAbility.class); m.setAccessible(true); return m; } catch (NoSuchMethodException ignored) {}
+            return null;
+        }
+    };
+    /** NeoForge's {@code ItemStack.canPerformAction}: the item's own override, else answered from the vanilla tool class. */
     public static boolean canPerformAction(net.minecraft.world.item.ItemStack s, net.neoforged.neoforge.common.ItemAbility a) {
         net.minecraft.world.item.Item i = s.getItem(); String n = a.name();
+        java.lang.reflect.Method own = OWN_ABILITY.get(i.getClass());
+        if (own != null) try { return (Boolean) own.invoke(i, s, a); } catch (ReflectiveOperationException e) { throw new RuntimeException(e); }
         if (n.startsWith("axe_")) return i instanceof net.minecraft.world.item.AxeItem;
         if (n.startsWith("pickaxe_")) return i instanceof net.minecraft.world.item.PickaxeItem;
         if (n.startsWith("shovel_")) return i instanceof net.minecraft.world.item.ShovelItem;
@@ -90,4 +100,71 @@ public final class Patched {
     public static Object getCapability(net.minecraft.world.item.ItemStack s, net.neoforged.neoforge.capabilities.ItemCapability c, Object ctx) { return c.getCapability(s, ctx); }
     public static Object getCapability(net.minecraft.world.item.ItemStack s, net.neoforged.neoforge.capabilities.ItemCapability c) { return c.getCapability(s, null); }
     public static boolean isMultipartEntity(net.minecraft.world.entity.Entity e) { return e instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon; }
+    /** NeoForge's {@code HolderLookup.Provider.holder(ResourceKey)}. */
+    public static <T> java.util.Optional<net.minecraft.core.Holder.Reference<T>> holder(net.minecraft.core.HolderLookup.Provider p, net.minecraft.resources.ResourceKey<T> key) {
+        @SuppressWarnings({"unchecked", "rawtypes"}) net.minecraft.resources.ResourceKey<? extends net.minecraft.core.Registry<T>> reg = (net.minecraft.resources.ResourceKey) net.minecraft.resources.ResourceKey.createRegistryKey(key.registry());
+        return p.lookup(reg).flatMap(l -> l.get(key));
+    }
+    public static <T> net.minecraft.core.Holder.Reference<T> holderOrThrow(net.minecraft.core.HolderLookup.Provider p, net.minecraft.resources.ResourceKey<T> key) {
+        return holder(p, key).orElseThrow(() -> new IllegalStateException("Missing element " + key));
+    }
+
+    /** NeoForge DyeColor.getTag(): the c:dyes/<color> item tag. */
+    public static net.minecraft.tags.TagKey<net.minecraft.world.item.Item> dyeTag(net.minecraft.world.item.DyeColor c) {
+        return net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c", "dyes/" + c.getName()));
+    }
+    /** NeoForge DyeColor.getDyedTag(): the c:dyed/<color> item tag. */
+    public static net.minecraft.tags.TagKey<net.minecraft.world.item.Item> dyedTag(net.minecraft.world.item.DyeColor c) {
+        return net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c", "dyed/" + c.getName()));
+    }
+
+    /** NeoForge Rarity.getStyleModifier(): colours a style with the rarity colour. */
+    public static java.util.function.UnaryOperator<net.minecraft.network.chat.Style> rarityStyle(net.minecraft.world.item.Rarity r) { return st -> st.withColor(r.color()); }
+    /** NeoForge DataComponentInput.getOrDefault(Supplier, T); the interface is protected, hence reflection. */
+    public static Object inputGetOrDefault(Object in, java.util.function.Supplier<?> t, Object d) {
+        try {
+            if (INPUT_GET == null) { java.lang.reflect.Method m = Class.forName("net.minecraft.world.level.block.entity.BlockEntity$DataComponentInput").getMethod("getOrDefault", net.minecraft.core.component.DataComponentType.class, Object.class); m.setAccessible(true); INPUT_GET = m; }
+            return INPUT_GET.invoke(in, t.get(), d);
+        } catch (ReflectiveOperationException e) { throw new RuntimeException(e); }
+    }
+    private static java.lang.reflect.Method INPUT_GET;
+    public static void removeFromBlockToItemMap(net.minecraft.world.item.BlockItem bi, java.util.Map<net.minecraft.world.level.block.Block, net.minecraft.world.item.Item> map, net.minecraft.world.item.Item item) { map.remove(bi.getBlock()); }
+
+    /** A block's own NeoForge IBlockExtension override, by name and parameter types (cached per class). */
+    private static java.lang.reflect.Method ownBlockMethod(Class<?> c, String name, Class<?>... params) {
+        return OWN_BLOCK.computeIfAbsent(c.getName() + "#" + name, k -> {
+            for (Class<?> x = c; x != null && x != net.minecraft.world.level.block.Block.class; x = x.getSuperclass())
+                try { java.lang.reflect.Method m = x.getDeclaredMethod(name, params); m.setAccessible(true); return java.util.Optional.of(m); } catch (NoSuchMethodException ignored) {}
+            return java.util.Optional.empty();
+        }).orElse(null);
+    }
+    private static final java.util.Map<String, java.util.Optional<java.lang.reflect.Method>> OWN_BLOCK = new java.util.concurrent.ConcurrentHashMap<>();
+    private static Object callOwn(java.lang.reflect.Method m, Object recv, Object... args) {
+        try { return m.invoke(recv, args); } catch (java.lang.reflect.InvocationTargetException e) { if (e.getCause() instanceof RuntimeException r) throw r; throw new RuntimeException(e.getCause()); } catch (IllegalAccessException e) { throw new RuntimeException(e); }
+    }
+    /** NeoForge BlockState.isFertile: the block's override, else moist vanilla farmland. */
+    public static boolean isFertile(net.minecraft.world.level.block.state.BlockState s, net.minecraft.world.level.BlockGetter g, net.minecraft.core.BlockPos p) {
+        java.lang.reflect.Method m = ownBlockMethod(s.getBlock().getClass(), "isFertile", net.minecraft.world.level.block.state.BlockState.class, net.minecraft.world.level.BlockGetter.class, net.minecraft.core.BlockPos.class);
+        if (m != null) return (Boolean) callOwn(m, s.getBlock(), s, g, p);
+        return s.is(net.minecraft.world.level.block.Blocks.FARMLAND) && s.getValue(net.minecraft.world.level.block.FarmBlock.MOISTURE) > 0;
+    }
+    /** NeoForge BlockState.canSustainPlant: the soil block's override, else DEFAULT (the plant's vanilla mayPlaceOn decides). */
+    public static net.neoforged.neoforge.common.util.TriState canSustainPlant(net.minecraft.world.level.block.state.BlockState s, net.minecraft.world.level.BlockGetter g, net.minecraft.core.BlockPos p, net.minecraft.core.Direction d, net.minecraft.world.level.block.state.BlockState plant) {
+        java.lang.reflect.Method m = ownBlockMethod(s.getBlock().getClass(), "canSustainPlant", net.minecraft.world.level.block.state.BlockState.class, net.minecraft.world.level.BlockGetter.class, net.minecraft.core.BlockPos.class, net.minecraft.core.Direction.class, net.minecraft.world.level.block.state.BlockState.class);
+        if (m != null) return (net.neoforged.neoforge.common.util.TriState) callOwn(m, s.getBlock(), s, g, p, d, plant);
+        return net.neoforged.neoforge.common.util.TriState.DEFAULT;
+    }
+    /** NeoForge BlockState.canBeHydrated: the block's override, else any water. */
+    public static boolean canBeHydrated(net.minecraft.world.level.block.state.BlockState s, net.minecraft.world.level.BlockGetter g, net.minecraft.core.BlockPos p, net.minecraft.world.level.material.FluidState f, net.minecraft.core.BlockPos fp) {
+        java.lang.reflect.Method m = ownBlockMethod(s.getBlock().getClass(), "canBeHydrated", net.minecraft.world.level.block.state.BlockState.class, net.minecraft.world.level.BlockGetter.class, net.minecraft.core.BlockPos.class, net.minecraft.world.level.material.FluidState.class, net.minecraft.core.BlockPos.class);
+        if (m != null) return (Boolean) callOwn(m, s.getBlock(), s, g, p, f, fp);
+        return f.is(net.minecraft.tags.FluidTags.WATER);
+    }
+    /** NeoForge ComposterBlock.getValue: the compost chance, or -1 when the item does not compost. */
+    public static float compostValue(net.minecraft.world.item.ItemStack s) {
+        net.minecraft.world.item.Item i = s.getItem();
+        return net.minecraft.world.level.block.ComposterBlock.COMPOSTABLES.containsKey(i) ? net.minecraft.world.level.block.ComposterBlock.COMPOSTABLES.getFloat(i) : -1f;
+    }
+    /** NeoForge PotionBrewing.getRecipes: custom IBrewingRecipes. Keystone has no brewing-recipe registry yet, so none. */
+    public static java.util.List<Object> brewingRecipes(net.minecraft.world.item.alchemy.PotionBrewing b) { return java.util.List.of(); }
 }

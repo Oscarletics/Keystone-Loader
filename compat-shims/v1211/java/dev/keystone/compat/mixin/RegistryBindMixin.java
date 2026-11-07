@@ -19,5 +19,21 @@ abstract class RegistryBindMixin<T> {
     private void keystone$bind(ResourceKey<T> key, T value, RegistrationInfo info, CallbackInfoReturnable<Holder.Reference<T>> cir) {
         Holder.Reference<T> h = cir.getReturnValue();
         if (h != null && !h.isBound()) h.bindValue(value);
+        dev.keystone.compat.GameHooks.registered(key, value);
+        if (value instanceof net.minecraft.world.item.BlockItem bi) keystone$blockItem(bi);
     }
+
+    /**
+     * Vanilla only fills Item.BY_BLOCK from Items.registerItem, and Block.asItem() caches its first answer, so a
+     * mod BlockItem registered straight into the registry (NeoForge DeferredRegister) could leave its block
+     * reporting AIR forever. Map it and drop a stale AIR cache.
+     */
+    private static void keystone$blockItem(net.minecraft.world.item.BlockItem bi) {
+        bi.registerBlocks(net.minecraft.world.item.Item.BY_BLOCK, bi);
+        try {
+            if (KS_BLOCK_ITEM == null) { java.lang.reflect.Field f = net.minecraft.world.level.block.Block.class.getDeclaredField("item"); f.setAccessible(true); KS_BLOCK_ITEM = f; }
+            if (KS_BLOCK_ITEM.get(bi.getBlock()) == net.minecraft.world.item.Items.AIR) KS_BLOCK_ITEM.set(bi.getBlock(), null);
+        } catch (ReflectiveOperationException | RuntimeException ignored) {}
+    }
+    private static java.lang.reflect.Field KS_BLOCK_ITEM;
 }
