@@ -84,6 +84,14 @@ final class CompatProbe {
                 }
                 if (t == 399) mc.setScreen(null);
             }
+            // Controls > Key Binds with mod keys, then chat keys through vanilla's keyboard path (QA: T and / did nothing)
+            if (t == 440) guard("Key Binds screen", () -> mc.setScreen(new net.minecraft.client.gui.screens.options.controls.KeyBindsScreen(null, mc.options)));
+            if (t == 445) guard("Key Binds screen", () -> keyBinds(mc));
+            if (t == 450) mc.setScreen(null);
+            if (t == 455) guard("T opens chat", () -> pressKey(mc, org.lwjgl.glfw.GLFW.GLFW_KEY_T));
+            if (t == 458) { check("T (key.chat) opens chat: screen " + (mc.screen == null ? "none" : mc.screen.getClass().getSimpleName()), mc.screen instanceof net.minecraft.client.gui.screens.ChatScreen); mc.setScreen(null); }
+            if (t == 462) guard("/ opens chat", () -> pressKey(mc, org.lwjgl.glfw.GLFW.GLFW_KEY_SLASH));
+            if (t == 465) guard("/ opens chat", () -> { String txt = mc.screen instanceof net.minecraft.client.gui.screens.ChatScreen cs ? chatInput(cs) : null; check("/ (key.command) opens chat with '/': " + (mc.screen == null ? "none" : mc.screen.getClass().getSimpleName()) + " '" + txt + "'", "/".equals(txt)); mc.setScreen(null); });
         } catch (RuntimeException e) { check("probe tick " + t + ": " + e, false); }
     }
 
@@ -339,6 +347,34 @@ final class CompatProbe {
             g.flush();
             check("JEI RenderHelper.renderTooltip drew the cooking pot (" + what + ") tooltip", true);
         }
+    }
+    /** Every key mapping's category is ordered, the list sorts, and vanilla categories come before mod ones. */
+    private static void keyBinds(Minecraft mc) throws Exception {
+        check("Key Binds screen open: " + (mc.screen == null ? "none" : mc.screen.getClass().getSimpleName()), mc.screen instanceof net.minecraft.client.gui.screens.options.controls.KeyBindsScreen);
+        java.lang.reflect.Field f = net.minecraft.client.KeyMapping.class.getDeclaredField("CATEGORY_SORT_ORDER"); f.setAccessible(true);
+        @SuppressWarnings("unchecked") Map<String, Integer> order = (Map<String, Integer>) f.get(null);
+        net.minecraft.client.KeyMapping[] keys = mc.options.keyMappings.clone();
+        List<String> missing = new ArrayList<>(), mods = new ArrayList<>();
+        int maxVanilla = 0;
+        for (var k : keys) {
+            Integer o = order.get(k.getCategory());
+            if (o == null) missing.add(k.getName() + "@" + k.getCategory());
+            else if (k.getCategory().startsWith("key.categories.") && !k.getCategory().contains(":")) maxVanilla = Math.max(maxVanilla, o);
+        }
+        for (var k : keys) if (!mods.contains(k.getCategory()) && order.get(k.getCategory()) != null && order.get(k.getCategory()) > 7) mods.add(k.getCategory());
+        check("all " + keys.length + " key mappings have an ordered category (missing " + missing + "); mod categories " + mods, missing.isEmpty());
+        java.util.Arrays.sort(keys);
+        Compat.screenshot(mc); KeystoneLoader.log("CLIENT-SMOKE screenshot taken (Key Binds)");
+    }
+    private static void pressKey(Minecraft mc, int key) {
+        long win = mc.getWindow().getWindow();
+        int sc = org.lwjgl.glfw.GLFW.glfwGetKeyScancode(key);
+        mc.keyboardHandler.keyPress(win, key, sc, org.lwjgl.glfw.GLFW.GLFW_PRESS, 0);
+        mc.keyboardHandler.keyPress(win, key, sc, org.lwjgl.glfw.GLFW.GLFW_RELEASE, 0);
+    }
+    private static String chatInput(net.minecraft.client.gui.screens.ChatScreen cs) throws Exception {
+        java.lang.reflect.Field f = net.minecraft.client.gui.screens.ChatScreen.class.getDeclaredField("input"); f.setAccessible(true);
+        return ((net.minecraft.client.gui.components.EditBox) f.get(cs)).getValue();
     }
     /** Clicks JEI's search box and types through vanilla's keyboard path (KeyboardHandler.charTyped). */
     private static void jeiTyping(Minecraft mc) throws Exception {

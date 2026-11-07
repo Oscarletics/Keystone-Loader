@@ -52,12 +52,29 @@ public final class ClientGameHooks {
         if (mc != null && mc.options != null) appendKey(mc, k); else pendingKeys.add(k);
     }
 
+    /**
+     * Vanilla sorts key mappings by KeyMapping.CATEGORY_SORT_ORDER and throws on a category it does not list (Controls >
+     * Key Binds crashed). Like NeoForge and Fabric API, a new mod category goes after all known ones, in registration order.
+     * (Versions whose KeyMapping has no such map use category objects instead and need nothing.)
+     */
+    @SuppressWarnings("unchecked")
+    private static void addCategory(KeyMapping k) throws ReflectiveOperationException {
+        Field f;
+        try { f = KeyMapping.class.getDeclaredField("CATEGORY_SORT_ORDER"); } catch (NoSuchFieldException e) { return; }
+        f.setAccessible(true);
+        java.util.Map<String, Integer> order = (java.util.Map<String, Integer>) f.get(null);
+        Object cat = KeyMapping.class.getMethod("getCategory").invoke(k);
+        if (cat instanceof String c && !order.containsKey(c))
+            order.put(c, order.values().stream().mapToInt(Integer::intValue).max().orElse(0) + 1);
+    }
+
     private static void appendKey(Minecraft mc, KeyMapping k) {
         try {
             Field f = mc.options.getClass().getDeclaredField("keyMappings");
             f.setAccessible(true);
             KeyMapping[] old = (KeyMapping[]) f.get(mc.options);
             if (Arrays.asList(old).contains(k)) return;
+            addCategory(k);
             KeyMapping[] n = Arrays.copyOf(old, old.length + 1);
             n[old.length] = k;
             f.set(mc.options, n);

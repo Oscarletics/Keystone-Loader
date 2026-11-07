@@ -336,6 +336,15 @@ not post `ItemTooltipEvent`, so its extra lines on vanilla soups are absent.
 
 The farming probe now plants first and ticks growth 15 ticks later beside glowstone (it had been flaky on dark runs).
 
+### Key Binds crash (QA retest of a64d41d)
+
+QA: Options > Controls > Key Binds crashed (NPE in `KeyMapping.compareTo`). Vanilla sorts key mappings by
+`KeyMapping.CATEGORY_SORT_ORDER` and has no entry for mod categories (JEI's eight, Jade's...). Keystone now adds each new
+mod category after the known ones, in registration order, when the key is registered (as NeoForge and Fabric API do);
+no key is dropped. Probe: opens the real `KeyBindsScreen`, checks every key's category is ordered and the list sorts,
+screenshots it. Then it presses T and / through `KeyboardHandler.keyPress` with no screen open: T opens chat and / opens
+chat with "/". QA's report that T and / did nothing was not reproduced through this path; its cause is unproven.
+
 ### Sodium and chat probes (same flag)
 
 - Sodium (when present): `SodiumWorldRenderer` is active and has visible chunks; toggling an option, saving and reloading
