@@ -461,6 +461,12 @@ pot item carries `farmersdelight:meal` = 3 beef stew, tomatoes and bowls drop (F
 pickup into the inventory, tooltip image + vanilla tooltip render, right-click on the campfire places it back, and
 reopening it over the network shows the meal. Every step must report completion.
 
+Accepted risk (Oscar, 7 Nov 2026): in 2 of ~8 automated breaks a dropped item (tomatoes once; pot and tomatoes once)
+was not where the probe looked. Logged runs showed every drop spawned on the server and was never destroyed (one
+failure was vanilla auto-pickup, now counted); the other cases were not fully traced, so an occasional missing or
+displaced drop is unexplained. No destruction was proven. Manual QA (real input, Survival) of break / pickup /
+tooltip / place / reopen kept the meal.
+
 ### Sodium and chat probes (same flag)
 
 - Sodium (when present): `SodiumWorldRenderer` is active and has visible chunks; toggling an option, saving and reloading
