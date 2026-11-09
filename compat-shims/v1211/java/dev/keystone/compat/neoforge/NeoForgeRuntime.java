@@ -25,7 +25,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  * registers {@code @EventBusSubscriber} classes, performs DeferredRegisters, loads configs and fires lifecycle events.
  */
 public final class NeoForgeRuntime implements CompatRuntime {
-    public static final String NEOFORGE_VERSION = "21.1.0";
+    public static final String NEOFORGE_VERSION = "21.1.0"; // not26x
+    //26x public static final String NEOFORGE_VERSION = "26.3.0.102";
     private static final Map<String, Container> CONTAINERS = new LinkedHashMap<>();
     private static final List<ModConfig> CONFIGS = new ArrayList<>();
     private static boolean hooked;
@@ -45,7 +46,8 @@ public final class NeoForgeRuntime implements CompatRuntime {
     public static boolean isLoaded(String id) { return CONTAINERS.containsKey(id) || id.equals("neoforge") || FabricLoaderImpl.INSTANCE.isModLoaded(id); }
     public static List<ModFileInfo> files() { List<ModFileInfo> r = new ArrayList<>(); for (Container c : CONTAINERS.values()) r.add(((ModInfo) c.getModInfo()).getOwningFile()); return r; }
     public static void addConfig(ModConfig c) { synchronized (CONFIGS) { CONFIGS.add(c); } if (c.getType() == ModConfig.Type.STARTUP) load(c); }
-    private static Dist dist() { return FMLLoader.getDist(); }
+    private static Dist dist() { return FMLLoader.getDist(); } // not26x
+    //26x private static Dist dist() { return net.neoforged.fml.loading.FMLEnvironment.getDist(); }
 
     @Override public void init(ConvertedMod mod, String phase) throws Throwable {
         if (!hooked) { hooked = true; GameHooks.loader = new Events(); Conditions.registerBuiltins(); GlobalLoot.registerBuiltins();
