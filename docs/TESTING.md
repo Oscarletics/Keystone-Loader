@@ -480,3 +480,21 @@ tooltip / place / reopen kept the meal.
   (NeoForge). Not measured: frame rate/performance (software GL). NeoForge Sodium is blocked by design (see COMPAT.md).
 - Chat (when No Chat Reports/Restrictions are present): a chat message sent by the player is shown in the chat HUD; chat
   status allows chat. This does not test reporting/signing behaviour.
+
+### FD gap probes (batch/fd-gaps, 9 Nov 2026, same flag)
+Server step `fdEvents` (t=135) and client step `fdTooltipEvent` (t=140), required when Farmer's Delight is loaded:
+farmer level-1 trades include FD crops -> emerald, wanderer sells FD seeds/crops, re-loading trades is idempotent; 9 FD
+biome modifiers applied (plains has wild carrots, desert has none, beach has wild cabbages); mushroom stew stacks to 16;
+eating it gives Nourishment (`LivingEntityUseItemEvent.Finish`); feeding a horse via `Player.interactOn` returns SUCCESS
+(`EntityInteract`); a listener doubling `LivingIncomingDamageEvent` is seen by `LivingDamageEvent.Pre/Post`; a cancelled
+`LivingKnockBackEvent` leaves velocity unchanged; mushroom stew tooltip contains "Nourishment (03:00)"; a 1960 px
+tooltip line wraps (8 lines). On a pot-drop failure the probe now logs the server's item entities near the pot.
+
+Results on 9ab2f22: 1.21.1 JEI+FD ALL PASSED (the first run after reconversion/new world had 3 timing failures:
+crafting-table aim and the pot drop not yet visible client-side; the pot was later picked up with its meal; rerun ALL
+PASSED); Fabric Sodium + NeoForge FD + JEI ALL PASSED; NeoForge 3-mod set, Fabric 1.21.1 set, 1.21.1 native ALL
+PASSED; 1.20.1 native and Forge 1.20.1 set ALL PASSED; 26.x adapter builds (client not runnable on the test box);
+1.21.1 dedicated server with JEI+FD starts ("Applied 9 NeoForge biome modifier(s)").
+Forge FD 1.20.1-1.3.4 (checked, not fixed): converts with 85 missing Forge APIs and the world fails to load (FD's
+worldgen feature/placement types are never registered), so it is not a cheap follow-up.
+
