@@ -77,16 +77,17 @@ the converter format version. So:
 
 ## Known caveats (dev7)
 **Farmer's Delight (NeoForge 1.21.1)**
-- Villager trades are missing (the event that adds them is not posted).
+- Villager/wanderer trades and wild crops now work (since batch/fd-gaps). Trades are set up when the world starts; `/reload` doesn't change them.
 - Crop growth, mob griefing and effect-cure events are **emulated** (vanilla behaviour imitated), not full NeoForge event support.
-- Soup tooltip lines added via `ItemTooltipEvent`, tooltip wrapping, and `RenderTooltipEvent` getters don't work yet.
+- Soup tooltip lines and tooltip wrapping work; `RenderTooltipEvent` getters still don't.
+- Wild crops only generate in newly generated chunks (as with NeoForge).
 - The block-break-progress mixin and NeoForge fluid types aren't supported; datagen-only APIs are not provided.
 - **Accepted drop risk:** in automated tests, 2 of about 8 cooking-pot breaks had a drop missing or displaced; one was
   vanilla auto-pickup, the other is unexplained. No item destruction was proven, and human QA kept the meal. Oscar
   accepted this risk for dev7. Avoid breaking a pot holding something valuable in a world you care about.
 
 **General**
-- NeoForge on 26.x is not supported yet; Forge 1.20.1 supports basic mods only.
+- NeoForge on 26.x is not supported yet; Forge 1.20.1 supports basic mods only (Forge Farmer's Delight 1.20.1 does not load: 85 missing Forge APIs).
 - Only `IExtensibleEnum` enums plus `RecipeBookType`, `RecipeBookCategories` and `ArmPose` can be extended.
 - Nothing about chat or messaging mods implies any security or privacy guarantee.
 

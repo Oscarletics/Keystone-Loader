@@ -30,4 +30,21 @@ public abstract class PlayerInteractEvent extends PlayerEvent {
     public static class LeftClickBlock extends PlayerInteractEvent implements ICancellableEvent {
         public LeftClickBlock(Player p, BlockPos pos, Direction face) { super(p, InteractionHand.MAIN_HAND, pos, face); }
     }
+    /** Posted when a player right-clicks an entity (Player.interactOn, both sides); cancel with a result to skip vanilla. */
+    public static class EntityInteract extends PlayerInteractEvent implements ICancellableEvent {
+        private final net.minecraft.world.entity.Entity target;
+        public EntityInteract(Player p, InteractionHand h, net.minecraft.world.entity.Entity target) { super(p, h, target.blockPosition(), null); this.target = target; }
+        public net.minecraft.world.entity.Entity getTarget() { return target; }
+        @Override public InteractionResult getCancellationResult() { return super.getCancellationResult(); }
+        @Override public void setCancellationResult(InteractionResult r) { super.setCancellationResult(r); }
+    }
+    /** Not fired by Keystone yet. */
+    public static class EntityInteractSpecific extends PlayerInteractEvent implements ICancellableEvent {
+        private final net.minecraft.world.entity.Entity target; private final net.minecraft.world.phys.Vec3 localPos;
+        public EntityInteractSpecific(Player p, InteractionHand h, net.minecraft.world.entity.Entity target, net.minecraft.world.phys.Vec3 localPos) { super(p, h, target.blockPosition(), null); this.target = target; this.localPos = localPos; }
+        public net.minecraft.world.phys.Vec3 getLocalPos() { return localPos; }
+        public net.minecraft.world.entity.Entity getTarget() { return target; }
+        @Override public InteractionResult getCancellationResult() { return super.getCancellationResult(); }
+        @Override public void setCancellationResult(InteractionResult r) { super.setCancellationResult(r); }
+    }
 }

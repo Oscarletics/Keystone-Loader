@@ -48,7 +48,7 @@ public final class NeoForgeRuntime implements CompatRuntime {
     private static Dist dist() { return FMLLoader.getDist(); }
 
     @Override public void init(ConvertedMod mod, String phase) throws Throwable {
-        if (!hooked) { hooked = true; GameHooks.loader = new Events(); CustomIngredients.registerBuiltins(); Conditions.registerBuiltins(); GlobalLoot.registerBuiltins(); }
+        if (!hooked) { hooked = true; GameHooks.loader = new Events(); CustomIngredients.registerBuiltins(); Conditions.registerBuiltins(); GlobalLoot.registerBuiltins(); BiomeModifierLoader.registerBuiltins(); }
         if (!phase.equals("main")) return;
         String id = mod.originalId;
         ModInfo info = new ModInfo(id, mod.name, mod.version, mod.description);
@@ -128,6 +128,9 @@ public final class NeoForgeRuntime implements CompatRuntime {
             DeferredRegister.keystone$registerAll();
             for (net.minecraft.core.Registry<?> r : ModRegistries.builtInRegistries()) postMod(c -> new net.neoforged.neoforge.registries.RegisterEvent(r.key(), r));
             loadConfigs(ModConfig.Type.COMMON, ModConfig.Type.STARTUP);
+            // NeoForge posts this after registration (RegistrationEvents.modifyComponents), one event for all mods; after the
+            // common configs load, since listeners read them (Farmer's Delight: stackable soups, rabbit stew buff)
+            { net.neoforged.neoforge.event.ModifyDefaultComponentsEvent mdc = new net.neoforged.neoforge.event.ModifyDefaultComponentsEvent(); postMod(c -> mdc); }
             if (dist().isClient()) loadConfigs(ModConfig.Type.CLIENT);
             postMod(c -> new net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent());
             MenuData.register();
@@ -174,7 +177,12 @@ public final class NeoForgeRuntime implements CompatRuntime {
     /** Game events into NeoForge.EVENT_BUS (and mod-bus creative tab contents). */
     static final class Events implements LoaderEvents {
         private static final IEventBus B = NeoForge.EVENT_BUS;
-        public void serverStarting(net.minecraft.server.MinecraftServer s) { loadConfigs(ModConfig.Type.SERVER); B.post(new net.neoforged.neoforge.event.server.ServerAboutToStartEvent(s)); }
+        public void serverStarting(net.minecraft.server.MinecraftServer s) {
+            loadConfigs(ModConfig.Type.SERVER);
+            // as NeoForge: biome modifiers run before ServerAboutToStartEvent, trades are rebuilt when server data loads
+            try { BiomeModifierLoader.apply(s); } catch (RuntimeException e) { org.slf4j.LoggerFactory.getLogger("Keystone").warn("NeoForge biome modifiers failed", e); }
+            try { Trades.load(s.registryAccess()); } catch (RuntimeException e) { org.slf4j.LoggerFactory.getLogger("Keystone").warn("NeoForge trade events failed", e); }
+            B.post(new net.neoforged.neoforge.event.server.ServerAboutToStartEvent(s)); }
         public void serverStarted(net.minecraft.server.MinecraftServer s) { net.neoforged.neoforge.server.permission.PermissionAPI.initializePermissionAPI(); B.post(new net.neoforged.neoforge.event.server.ServerStartingEvent(s)); B.post(new net.neoforged.neoforge.event.server.ServerStartedEvent(s)); }
         public void serverStopping(net.minecraft.server.MinecraftServer s) { B.post(new net.neoforged.neoforge.event.server.ServerStoppingEvent(s)); }
         public void serverStopped(net.minecraft.server.MinecraftServer s) { B.post(new net.neoforged.neoforge.event.server.ServerStoppedEvent(s)); }
@@ -192,7 +200,11 @@ public final class NeoForgeRuntime implements CompatRuntime {
         public boolean useItem(net.minecraft.server.level.ServerPlayer p, net.minecraft.world.level.Level w, net.minecraft.world.InteractionHand h, net.minecraft.world.item.ItemStack st) { return B.post(new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickItem(p, h)).isCanceled(); }
         public boolean breakBlock(net.minecraft.server.level.ServerPlayer p, net.minecraft.world.level.Level w, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState st) { return B.post(new net.neoforged.neoforge.event.level.BlockEvent.BreakEvent(w, pos, st, p)).isCanceled(); }
         public void placed(net.minecraft.server.level.ServerPlayer p, net.minecraft.world.level.Level w, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState st) { B.post(new net.neoforged.neoforge.event.level.BlockEvent.EntityPlaceEvent(w, pos, st, p)); }
-        public boolean damage(net.minecraft.world.entity.LivingEntity e, net.minecraft.world.damagesource.DamageSource s, float a) { return B.post(new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(e, s, a)).isCanceled(); }
+        public boolean damage(net.minecraft.world.entity.LivingEntity e, net.minecraft.world.damagesource.DamageSource s, float a) {
+            var ev = B.post(new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(e, s, a));
+            if (!ev.isCanceled() && ev.getAmount() != a) NeoHooks.incoming(e, ev.getAmount());
+            return ev.isCanceled();
+        }
         public void death(net.minecraft.world.entity.LivingEntity e, net.minecraft.world.damagesource.DamageSource s) { B.post(new net.neoforged.neoforge.event.entity.living.LivingDeathEvent(e, s)); }
         public boolean chat(net.minecraft.server.level.ServerPlayer p, String m) { return B.post(new net.neoforged.neoforge.event.ServerChatEvent(p, m, net.minecraft.network.chat.Component.literal(m))).isCanceled(); }
         public void reloadListeners(List<net.minecraft.server.packs.resources.PreparableReloadListener> out) { out.add(GlobalLoot.LISTENER); out.addAll(B.post(new net.neoforged.neoforge.event.AddReloadListenerEvent()).getListeners()); }

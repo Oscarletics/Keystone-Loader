@@ -96,6 +96,8 @@ final class CompatProbe {
         if (REMOTE) { remoteTick(mc, t); return; }
         try {
             if (t == 130 && srv != null && loaded("farmersdelight")) srv.execute(() -> guard("Farmer's Delight server", () -> farmersDelight(srv, srv.getPlayerList().getPlayer(id))));
+            if (t == 135 && srv != null && loaded("farmersdelight")) srv.execute(() -> guard("FD events", () -> fdEvents(srv, srv.getPlayerList().getPlayer(id))));
+            if (t == 140 && loaded("farmersdelight")) guard("FD tooltip event", () -> fdTooltipEvent(mc));
             if (t == 130 && srv != null && loaded("farmersdelight")) srv.execute(() -> guard("Farmer's Delight farm plot", () -> fdPlot(srv.getPlayerList().getPlayer(id))));
             if (t == 170 && srv != null && loaded("farmersdelight")) srv.execute(() -> guard("Farmer's Delight farming", () -> fdFarming(srv.getPlayerList().getPlayer(id))));
             if (t == 420 && srv != null && potPos != null) srv.execute(() -> guard("cooking pot", () -> cookingPotResult(srv.getPlayerList().getPlayer(id).serverLevel())));
@@ -216,7 +218,7 @@ final class CompatProbe {
         if (loaded("farmersdelight")) {
             required.addAll(List.of("FD enum extensions", "FD skillet arm pose"));
             if (REMOTE) required.addAll(List.of("open-menu payload codec", "cooking pot open click", "cooking pot open", "cooking pot recipe book", "cooking pot recipe book shown", "cooking pot steam", "filled pot setup", "filled pot break", "filled pot drops", "filled pot pickup", "filled pot select", "filled pot place", "filled pot placed", "filled pot reopen", "filled pot contents"));
-            else if (mc.getSingleplayerServer() != null) required.addAll(List.of("world click scene", "cutting scene", "cutting: result", "open-menu payload codec", "cooking pot scene", "cooking pot open", "cooking pot recipe book", "cooking pot recipe book shown", "cooking pot steam", "filled pot setup", "filled pot break", "filled pot drops", "filled pot pickup", "filled pot select", "filled pot place", "filled pot placed", "filled pot reopen", "filled pot contents"));
+            else if (mc.getSingleplayerServer() != null) required.addAll(List.of("FD events", "FD tooltip event", "world click scene", "cutting scene", "cutting: result", "open-menu payload codec", "cooking pot scene", "cooking pot open", "cooking pot recipe book", "cooking pot recipe book shown", "cooking pot steam", "filled pot setup", "filled pot break", "filled pot drops", "filled pot pickup", "filled pot select", "filled pot place", "filled pot placed", "filled pot reopen", "filled pot contents"));
         }
         for (String r : required) check("probe step '" + r + "' ran to completion", DONE.contains(r));
     }
@@ -384,7 +386,17 @@ final class CompatProbe {
             if (potItem.isEmpty()) for (ItemStack st : mc.player.getInventory().items) if (st.getItem() == item("farmersdelight:cooking_pot")) { potItem = st; where = "already picked up"; }
             Object m = potItem.isEmpty() ? null : meal(potItem);
             // FD: the meal (and the serving container type) stay in the pot item; ingredients and the bowl slot drop as items
-            check("block loot gave the pot (" + where + ") with its meal kept as a data component (farmersdelight:meal = " + m + "); ingredient/bowl drops " + drops, m != null && m.toString().equals("3 farmersdelight:beef_stew") && drops.stream().anyMatch(x -> x.contains("tomato")) && drops.stream().anyMatch(x -> x.contains("bowl")));
+            boolean ok = m != null && m.toString().equals("3 farmersdelight:beef_stew") && drops.stream().anyMatch(x -> x.contains("tomato")) && drops.stream().anyMatch(x -> x.contains("bowl"));
+            check("block loot gave the pot (" + where + ") with its meal kept as a data component (farmersdelight:meal = " + m + "); ingredient/bowl drops " + drops, ok);
+            // diagnostics for the occasional missing/displaced drop: the server's view of every item entity nearby, at the same tick
+            MinecraftServer srv = mc.getSingleplayerServer();
+            if (!ok && srv != null) { java.util.UUID pid = mc.player.getUUID(); srv.execute(() -> {
+                var sp = srv.getPlayerList().getPlayer(pid);
+                List<String> all = new ArrayList<>();
+                for (var e : sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(pot).inflate(16)))
+                    all.add(e.getItem() + " meal=" + meal(e.getItem()) + " at " + e.blockPosition().toShortString() + " age " + e.getAge() + " removed " + e.isRemoved());
+                KeystoneLoader.log("CLIENT-SMOKE [probe] server view of item entities within 16 of the pot: " + all + "; client saw " + drops);
+            }); }
         });
         if (d == 76) cmd(mc, "tp @e[type=minecraft:item,distance=..8] @s");
         if (d == 86) guard("filled pot pickup", () -> {
@@ -455,6 +467,132 @@ final class CompatProbe {
         call(handler, "setStackInSlot", 0, new ItemStack(item("farmersdelight:tomato")));
         call(handler, "setStackInSlot", 1, new ItemStack(item("farmersdelight:tomato")));
         KeystoneLoader.log("CLIENT-SMOKE [probe] cooking pot filled with 2 tomatoes over a campfire at " + potPos.toShortString());
+    }
+
+    // ---- NeoForge events and data FD relies on (trades, biome modifiers, default components, living/interact events) ----
+    /** QA crash 2b080e5: a mod effect applied through a DeferredHolder must survive player save + load (registry codecs need a Holder.Reference). */
+    @SuppressWarnings("unchecked")
+    private static void fdEffectSave(MinecraftServer srv, ServerPlayer p) throws Exception {
+        Class<?> me = Class.forName("vectorwing.farmersdelight.common.registry.ModEffects");
+        var nour = (net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect>) me.getField("NOURISHMENT").get(null);
+        var comf = (net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect>) me.getField("COMFORT").get(null);
+        var ref = BuiltInRegistries.MOB_EFFECT.getHolderOrThrow(nour.unwrapKey().orElseThrow());
+        check("DeferredHolder " + nour.getClass().getSimpleName() + " and registry reference are equal both ways with one hash",
+            nour.equals(ref) && ref.equals(nour) && nour.hashCode() == ref.hashCode());
+        p.removeAllEffects();
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(nour, 600));
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(comf, 600));
+        // Comfort heals when saturation is 0 (FD's ComfortEffect)
+        p.getFoodData().setSaturation(0); p.setHealth(p.getMaxHealth() - 4); float h0 = p.getHealth();
+        comf.value().applyEffectTick(p, 0);
+        check("Comfort applied and heals with no saturation: " + h0 + " -> " + p.getHealth(), p.hasEffect(comf) && p.getHealth() > h0);
+        String err = null;
+        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+        try { p.saveWithoutId(tag); srv.getPlayerList().saveAll(); } catch (Throwable t) { err = t.toString(); }
+        String saved = String.valueOf(tag.get("active_effects"));
+        check("player save with Nourishment + Comfort (" + (err != null ? err : saved) + ")", err == null && saved.contains("farmersdelight:nourishment") && saved.contains("farmersdelight:comfort"));
+        if (err != null) { p.removeAllEffects(); return; }
+        p.removeAllEffects();
+        p.load(tag);
+        var loaded = p.getEffect(nour);
+        check("player reload: hasEffect(DeferredHolder) finds the loaded effects (nourishment " + loaded + ", comfort " + p.hasEffect(comf) + ")",
+            loaded != null && loaded.getEffect() instanceof net.minecraft.core.Holder.Reference && p.hasEffect(comf) && p.hasEffect(ref));
+        p.removeAllEffects();
+        p.setHealth(p.getMaxHealth());
+    }
+
+    private static void fdEvents(MinecraftServer srv, ServerPlayer p) throws Exception {
+        // VillagerTradesEvent / WandererTradesEvent: FD's farmer buys its crops, the wandering trader sells its seeds
+        List<String> farmer = new ArrayList<>();
+        var ft = net.minecraft.world.entity.npc.VillagerTrades.TRADES.get(net.minecraft.world.entity.npc.VillagerProfession.FARMER);
+        for (var e : ft.int2ObjectEntrySet()) for (var l : e.getValue()) if (l instanceof net.neoforged.neoforge.common.BasicItemListing) {
+            var o = l.getOffer(p, p.getRandom()); if (o != null) farmer.add(e.getIntKey() + ":" + BuiltInRegistries.ITEM.getKey(o.getCostA().getItem()).getPath() + "->" + BuiltInRegistries.ITEM.getKey(o.getResult().getItem()).getPath());
+        }
+        check("VillagerTradesEvent: farmer trades from Farmer's Delight " + farmer, farmer.stream().anyMatch(x -> x.contains("->emerald")) && farmer.size() >= 2);
+        List<String> wand = new ArrayList<>();
+        for (var l : net.minecraft.world.entity.npc.VillagerTrades.WANDERING_TRADER_TRADES.get(1)) if (l instanceof net.neoforged.neoforge.common.BasicItemListing) {
+            var o = l.getOffer(p, p.getRandom()); if (o != null) wand.add(BuiltInRegistries.ITEM.getKey(o.getResult().getItem()).toString());
+        }
+        check("WandererTradesEvent: wandering trader sells " + wand, wand.stream().anyMatch(x -> x.startsWith("farmersdelight:")));
+        int farmerTotal = ft.values().stream().mapToInt(a -> a.length).sum();
+        dev.keystone.compat.neoforge.Trades.load(srv.registryAccess());
+        int again = net.minecraft.world.entity.npc.VillagerTrades.TRADES.get(net.minecraft.world.entity.npc.VillagerProfession.FARMER).values().stream().mapToInt(a -> a.length).sum();
+        check("trade rebuild is idempotent (farmer " + farmerTotal + " -> " + again + " listings after a second data load)", again == farmerTotal);
+
+        // biome modifiers: FD's add_features_by_filter puts wild crop patches into overworld biomes
+        var mods = dev.keystone.compat.neoforge.BiomeModifierLoader.lastApplied;
+        check("biome modifiers decoded: " + mods.size() + " " + mods.keySet().stream().filter(k -> k.getNamespace().equals("farmersdelight")).count() + " from farmersdelight", mods.containsKey(ResourceLocation.parse("farmersdelight:wild_carrots")) && mods.containsKey(ResourceLocation.parse("farmersdelight:wild_cabbages")));
+        var biomes = srv.registryAccess().registryOrThrow(Registries.BIOME);
+        java.util.function.BiFunction<String, String, Boolean> has = (b, f) -> biomes.get(ResourceLocation.parse(b)).getGenerationSettings().features().stream().anyMatch(hs -> hs.stream().anyMatch(h -> h.unwrapKey().map(k -> k.location().toString().equals(f)).orElse(false)));
+        boolean plainsCarrots = has.apply("minecraft:plains", "farmersdelight:patch_wild_carrots"), desertCarrots = has.apply("minecraft:desert", "farmersdelight:patch_wild_carrots"), beachCabbage = has.apply("minecraft:beach", "farmersdelight:patch_wild_cabbages");
+        check("biome modifier features: plains has wild carrots " + plainsCarrots + ", desert (too hot) has none " + !desertCarrots + ", beach has wild cabbages " + beachCabbage, plainsCarrots && !desertCarrots && beachCabbage);
+        var placed = srv.registryAccess().registryOrThrow(Registries.PLACED_FEATURE).get(ResourceLocation.parse("farmersdelight:patch_wild_carrots"));
+        check("BiomeGenerationSettings.hasFeature sees the added feature (biome placement filter)", placed != null && biomes.get(ResourceLocation.parse("minecraft:plains")).getGenerationSettings().hasFeature(placed));
+
+        // ModifyDefaultComponentsEvent: stackable soups and FD's rabbit stew food
+        int stew = Items.MUSHROOM_STEW.getDefaultMaxStackSize(), fresh = new ItemStack(Items.MUSHROOM_STEW).getMaxStackSize();
+        check("ModifyDefaultComponentsEvent: mushroom stew stacks to " + stew + " (new stack " + fresh + ")", stew == 16 && fresh == 16);
+
+        ServerLevel lvl = p.serverLevel();
+        // LivingEntityUseItemEvent.Finish: FD adds effects when a vanilla soup is finished
+        Map<?, ?> soupFx = (Map<?, ?>) Class.forName("vectorwing.farmersdelight.common.FoodValues").getField("VANILLA_SOUP_EFFECTS").get(null);
+        Item soup = (Item) soupFx.keySet().iterator().next();
+        p.removeAllEffects();
+        p.getFoodData().setFoodLevel(10);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(soup));
+        p.startUsingItem(net.minecraft.world.InteractionHand.MAIN_HAND);
+        var complete = net.minecraft.world.entity.LivingEntity.class.getDeclaredMethod("completeUsingItem"); complete.setAccessible(true); complete.invoke(p);
+        var fx = p.getActiveEffects().stream().map(e -> e.getEffect().getRegisteredName()).toList();
+        check("LivingEntityUseItemEvent.Finish: finishing " + BuiltInRegistries.ITEM.getKey(soup) + " gives FD's extra effects " + fx, !fx.isEmpty());
+        p.removeAllEffects();
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        fdEffectSave(srv, p);
+
+        // PlayerInteractEvent.EntityInteract: horse feed on a tamed horse (FD heals it and adds effects)
+        var horse = net.minecraft.world.entity.EntityType.HORSE.create(lvl);
+        horse.moveTo(p.getX() + 2, p.getY(), p.getZ() - 3, 0, 0); horse.setTamed(true); lvl.addFreshEntity(horse); horse.setHealth(2);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(item("farmersdelight:horse_feed")));
+        var r = p.interactOn(horse, net.minecraft.world.InteractionHand.MAIN_HAND);
+        check("PlayerInteractEvent.EntityInteract: horse feed on a tamed horse -> " + r + ", health " + horse.getHealth() + "/" + horse.getMaxHealth() + ", effects " + horse.getActiveEffects().size(), horse.getHealth() == horse.getMaxHealth() && !horse.getActiveEffects().isEmpty() && r.consumesAction());
+        horse.discard();
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+
+        // generic: listeners can change incoming damage, final damage and knockback
+        var zombie = net.minecraft.world.entity.EntityType.ZOMBIE.create(lvl);
+        zombie.moveTo(p.getX() - 3, p.getY(), p.getZ() - 3, 0, 0); zombie.setNoAi(true); lvl.addFreshEntity(zombie);
+        var bus = (dev.keystone.compat.neoforge.Bus) net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
+        float[] seen = new float[3];
+        java.util.function.Consumer<net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent> inc = e -> { if (e.getEntity() == zombie) e.setAmount(e.getAmount() * 2); };
+        java.util.function.Consumer<net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Pre> pre = e -> { if (e.getEntity() == zombie) { seen[0] = e.getNewDamage(); seen[1] = e.getSource() != null ? 1 : 0; } };
+        java.util.function.Consumer<net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post> post = e -> { if (e.getEntity() == zombie) seen[2] = e.getNewDamage(); };
+        java.util.function.Consumer<net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent> kb = e -> { if (e.getEntity() == zombie) e.setCanceled(true); };
+        bus.addListener(net.neoforged.bus.api.EventPriority.NORMAL, false, net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent.class, inc);
+        bus.addListener(net.neoforged.bus.api.EventPriority.NORMAL, false, net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Pre.class, pre);
+        bus.addListener(net.neoforged.bus.api.EventPriority.NORMAL, false, net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post.class, post);
+        bus.addListener(net.neoforged.bus.api.EventPriority.NORMAL, false, net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent.class, kb);
+        try {
+            float h0 = zombie.getHealth();
+            zombie.hurt(lvl.damageSources().generic(), 3);
+            float lost = h0 - zombie.getHealth();
+            check("LivingIncomingDamageEvent.setAmount doubles 3 damage: lost " + lost + "; LivingDamageEvent.Pre saw " + seen[0] + " (source " + (seen[1] == 1) + "), Post " + seen[2], Math.abs(lost - 6) < 0.01 && Math.abs(seen[0] - 6) < 0.01 && Math.abs(seen[2] - 6) < 0.01);
+            zombie.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+            zombie.knockback(1.0, 1.0, 0.0);
+            check("LivingKnockBackEvent cancel stops knockback: motion " + zombie.getDeltaMovement(), zombie.getDeltaMovement().lengthSqr() < 1e-6);
+        } finally { bus.unregister(inc); bus.unregister(pre); bus.unregister(post); bus.unregister(kb); zombie.discard(); }
+        zombie.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+    }
+
+    private static void fdTooltipEvent(Minecraft mc) throws Exception {
+        Map<?, ?> soupFx = (Map<?, ?>) Class.forName("vectorwing.farmersdelight.common.FoodValues").getField("VANILLA_SOUP_EFFECTS").get(null);
+        Item soup = (Item) soupFx.keySet().iterator().next();
+        var lines = new ItemStack(soup).getTooltipLines(Item.TooltipContext.of(mc.level), mc.player, net.minecraft.world.item.TooltipFlag.Default.NORMAL).stream().map(c -> c.getString()).toList();
+        check("ItemTooltipEvent: FD adds effect lines to " + BuiltInRegistries.ITEM.getKey(soup) + " " + lines, lines.size() > 1);
+        // NeoForge tooltip wrapping: a long line near the right edge is split to fit the screen
+        var font = mc.font; int w = mc.getWindow().getGuiScaledWidth();
+        var longLine = net.minecraft.network.chat.Component.literal("keystone ".repeat(40));
+        var comps = net.neoforged.neoforge.client.ClientHooks.gatherTooltipComponents(ItemStack.EMPTY, List.of(net.minecraft.network.chat.Component.literal("title"), longLine), Optional.empty(), w / 2, w, mc.getWindow().getGuiScaledHeight(), font);
+        int widest = comps.stream().mapToInt(c -> c.getWidth(font)).max().orElse(0);
+        check("tooltip wrapping: a " + font.width(longLine) + "px line became " + (comps.size() - 1) + " lines, widest " + widest + "px (screen " + w + ")", comps.size() > 2 && widest <= w);
     }
 
     private static net.minecraft.world.level.block.state.BlockState fdState(String id) { return BuiltInRegistries.BLOCK.get(ResourceLocation.parse("farmersdelight:" + id)).defaultBlockState(); }

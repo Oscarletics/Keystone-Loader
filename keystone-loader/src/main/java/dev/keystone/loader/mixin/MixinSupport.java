@@ -32,6 +32,8 @@ public final class MixinSupport {
         // The version adapter's own Mixins (networking, branding, screens), if it ships any.
         if (loader.getResource("keystone-adapter.mixins.json") != null) configs.add("keystone-adapter.mixins.json");
         if (loader.getResource("keystone-compat.mixins.json") != null) configs.add("keystone-compat.mixins.json");
+        // version-specific hooks of one loader layer (1.21.1: NeoForge events), shipped only by the adapters that have them
+        if (loader.getResource("keystone-compat-neoforge.mixins.json") != null) configs.add("keystone-compat-neoforge.mixins.json");
         for (ModDiscovery.Candidate c : mods) {
             ModManifest m = c.manifest();
             if (m.mixins() != null) configs.add(m.mixins());
