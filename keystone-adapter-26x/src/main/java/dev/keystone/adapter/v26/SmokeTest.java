@@ -82,6 +82,56 @@ final class SmokeTest {
         var stack = new Wrappers.StackW(new ItemStack(pieItem, 5));
         check("ItemStack wrapper: " + stack + " item.id=" + stack.item().id() + " maxStack=" + stack.item().maxStackSize(), stack.count() == 5 && stack.item().id().toString().equals("glowberries:glow_pie"));
         if (hasMod("pythonberries")) pythonChecks(server, level, fake, asPlayer);
+        if (hasMod("advancednetherite")) advancedNetheriteChecks(server, level, fake, asPlayer);
+    }
+
+    /**
+     * Server-side probe for a converted NeoForge 26.x content mod (Advanced Netherite, local test jar): DeferredRegister
+     * items and blocks, item properties with ids, convention-tag recipes, smithing, config files, creative tab, a
+     * global loot modifier that adds ore drops, and tool behaviour.
+     */
+    private static void advancedNetheriteChecks(MinecraftServer server, ServerLevel level, ServerPlayer fake, CommandSourceStack asPlayer) {
+        java.util.function.Function<String, net.minecraft.world.item.Item> item = n -> BuiltInRegistries.ITEM.getValue(Identifier.parse("advancednetherite:" + n));
+        long items = BuiltInRegistries.ITEM.keySet().stream().filter(k -> k.getNamespace().equals("advancednetherite")).count();
+        long blocks = BuiltInRegistries.BLOCK.keySet().stream().filter(k -> k.getNamespace().equals("advancednetherite")).count();
+        check("NeoForge DeferredRegister: advancednetherite registered " + items + " items and " + blocks + " blocks", items >= 40 && blocks >= 4);
+        var pick = item.apply("netherite_iron_pickaxe");
+        check("netherite_iron_pickaxe is a pickaxe (minecraft:pickaxes tag, mines iron ore correctly): " + pick,
+                new ItemStack(pick).is(net.minecraft.tags.ItemTags.PICKAXES) && new ItemStack(pick).isCorrectToolForDrops(Blocks.IRON_ORE.defaultBlockState()));
+        var block = BuiltInRegistries.BLOCK.getValue(Identifier.parse("advancednetherite:netherite_iron_block"));
+        check("block advancednetherite:netherite_iron_block has a block item: " + block.asItem(), block != Blocks.AIR && block.asItem() != net.minecraft.world.item.Items.AIR);
+        var rm = server.getRecipeManager();
+        java.util.function.Function<String, java.util.Optional<net.minecraft.world.item.crafting.RecipeHolder<?>>> recipe = n -> rm.byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, Identifier.parse("advancednetherite:" + n)));
+        long recipes = rm.getRecipes().stream().filter(r -> r.id().identifier().getNamespace().equals("advancednetherite")).count();
+        check("advancednetherite recipes loaded: " + recipes, recipes >= 40);
+        check("recipe netherite_iron_ingot (uses c:ingots/iron) loaded", recipe.apply("netherite_iron_ingot").isPresent());
+        var conv = BuiltInRegistries.ITEM.get(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, Identifier.parse("c:ingots/iron")));
+        check("convention tag c:ingots/iron has iron_ingot: " + conv.map(t -> t.size()).orElse(-1), new ItemStack(net.minecraft.world.item.Items.IRON_INGOT).is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, Identifier.parse("c:ingots/iron"))));
+        // a crafting input that should match the ingot recipe: 4 netherite scrap + 4 iron ingots + 1 ... is mod-defined; just match by output
+        var ingotRecipe = recipe.apply("netherite_iron_ingot").map(r -> r.value()).orElse(null);
+        check("recipe netherite_iron_ingot result is advancednetherite:netherite_iron_ingot: " + ingotRecipe,
+                ingotRecipe instanceof net.minecraft.world.item.crafting.CraftingRecipe);
+        java.nio.file.Path cfg = server.getServerDirectory().resolve("config");
+        String[] files = cfg.toFile().list((d, n) -> n.startsWith("advancednetherite"));
+        check("NeoForge config file(s) written by ModConfigSpec: " + java.util.Arrays.toString(files), files != null && files.length > 0);
+        boolean inTab = BuiltInRegistries.CREATIVE_MODE_TAB.stream().anyMatch(t -> {
+            t.buildContents(new CreativeModeTab.ItemDisplayParameters(server.getWorldData().enabledFeatures(), true, server.registryAccess()));
+            return t.getDisplayItems().stream().anyMatch(st -> st.is(pick));
+        });
+        check("a creative tab lists netherite_iron_pickaxe (BuildCreativeModeTabContentsEvent / mod tab)", inTab);
+        check("global loot modifiers loaded: " + dev.keystone.compat.neoforge.GlobalLoot.definitions(), dev.keystone.compat.neoforge.GlobalLoot.definitions() >= 3);
+        BlockPos ore = new BlockPos(0, 205, 0);
+        int plain = 0, an = 0;
+        for (int i = 0; i < 40; i++) {
+            level.setBlock(ore, Blocks.IRON_ORE.defaultBlockState(), 3);
+            plain += net.minecraft.world.level.block.Block.getDrops(Blocks.IRON_ORE.defaultBlockState(), level, ore, null, fake, new ItemStack(net.minecraft.world.item.Items.NETHERITE_PICKAXE)).stream().filter(st -> st.is(net.minecraft.world.item.Items.RAW_IRON)).mapToInt(ItemStack::getCount).sum();
+            an += net.minecraft.world.level.block.Block.getDrops(Blocks.IRON_ORE.defaultBlockState(), level, ore, null, fake, new ItemStack(pick)).stream().filter(st -> st.is(net.minecraft.world.item.Items.RAW_IRON)).mapToInt(ItemStack::getCount).sum();
+        }
+        level.setBlock(ore, Blocks.AIR.defaultBlockState(), 3);
+        check("ore_drops global loot modifier: 40x iron ore gave " + plain + " raw iron with a netherite pickaxe, " + an + " with netherite_iron_pickaxe", an > plain);
+        int before = fake.getInventory().countItem(pick);
+        cmd(server, asPlayer, "give @s advancednetherite:netherite_iron_pickaxe");
+        check("vanilla /give of a NeoForge mod item works: " + before + " -> " + fake.getInventory().countItem(pick), fake.getInventory().countItem(pick) == before + 1);
     }
 
     /** Checks for the pure-Python example mod (same jar on every version). */

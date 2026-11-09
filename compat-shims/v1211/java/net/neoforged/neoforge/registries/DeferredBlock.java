@@ -9,5 +9,6 @@ public class DeferredBlock<T extends Block> extends DeferredHolder<Block, T> imp
     public static <T extends Block> DeferredBlock<T> createBlock(ResourceKey<Block> key) { return new DeferredBlock<>(key); }
     public static <T extends Block> DeferredBlock<T> createBlock(net.minecraft.resources.ResourceLocation id) { return createBlock(ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK, id)); }
     public ItemStack toStack() { return new ItemStack(get()); }
+    //26x public ItemStack toStack(int n) { return new ItemStack(get(), n); }
     @Override public Item asItem() { return get().asItem(); }
 }

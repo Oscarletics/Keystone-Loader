@@ -38,7 +38,8 @@ public final class Conditions {
         if (registered) return; registered = true;
         Registry<MapCodec<?>> r = NeoForgeRegistries.CONDITION_SERIALIZERS;
         Object[][] b = {{"mod_loaded", ModLoadedCondition.CODEC}, {"not", NotCondition.CODEC}, {"and", AndCondition.CODEC}, {"or", OrCondition.CODEC},
-            {"true", TrueCondition.CODEC}, {"false", FalseCondition.CODEC}, {"item_exists", ItemExistsCondition.CODEC}, {"tag_empty", TagEmptyCondition.CODEC}};
+            {"true", TrueCondition.CODEC}, {"false", FalseCondition.CODEC}, {"item_exists", ItemExistsCondition.CODEC}, {"tag_empty", TagEmptyCondition.CODEC}}; // not26x
+            //26x {"always", AlwaysCondition.CODEC}, {"never", NeverCondition.CODEC}, {"registered", RegisteredCondition.CODEC}, {"tag_empty", TagEmptyCondition.CODEC}};
         for (Object[] x : b) Registry.register((Registry) r, ResourceLocation.fromNamespaceAndPath("neoforge", (String) x[0]), x[1]);
     }
 }

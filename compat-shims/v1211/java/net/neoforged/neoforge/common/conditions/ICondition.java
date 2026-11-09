@@ -23,7 +23,8 @@ public interface ICondition {
     interface IContext {
         IContext EMPTY = new IContext() { public <T> Map<ResourceLocation, Collection<Holder<T>>> getAllTags(ResourceKey<? extends Registry<T>> registry) { return Collections.emptyMap(); } };
         IContext TAGS_INVALID = new IContext() { public <T> Map<ResourceLocation, Collection<Holder<T>>> getAllTags(ResourceKey<? extends Registry<T>> registry) { throw new UnsupportedOperationException("Usage of tag-based conditions is not permitted in this context!"); } };
-        default <T> Collection<Holder<T>> getTag(TagKey<T> key) { return getAllTags(key.registry()).getOrDefault(key.location(), Set.of()); }
+        default <T> Collection<Holder<T>> getTag(TagKey<T> tag) { return getAllTags(tag.registry()).getOrDefault(tag.location(), Set.of()); }
+        //26x default <T> boolean isTagLoaded(TagKey<T> tag) { return !getTag(tag).isEmpty(); }
         <T> Map<ResourceLocation, Collection<Holder<T>>> getAllTags(ResourceKey<? extends Registry<T>> registry);
     }
 }

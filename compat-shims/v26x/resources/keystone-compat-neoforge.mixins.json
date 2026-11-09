@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.keystone.compat.mixin.neo",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "HolderReferenceMixin",
+    "LootTableMixin",
+    "RegistryBindMixin"
+  ],
+  "client": [],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

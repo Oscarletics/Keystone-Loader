@@ -13,6 +13,14 @@ tasks.withType(JavaCompile).configureEach { options.release = 25; options.compil
 // Fabric/NeoForge compatibility layer: the shared sources, translated to 26.x names at build time (see COMPAT.md),
 // plus the 26.x-only parts. Shared shims that need 1.20/1.21-only game code are left out (compat-shims/v26x/excluded.txt).
 def excluded26 = rootProject.file('compat-shims/v26x/excluded.txt')
+// Source translation 1.21.1 -> 26.x: renames, plus two line markers so shared files can hold version-specific lines
+// (line numbers are kept): a line ending in "// not26x" is blanked; a line "//26x <code>" becomes "<code>".
+def translate26 = { String line ->
+    if (line.trim().endsWith('// not26x')) return ''
+    def m = (line =~ /^(\s*)\/\/26x (.*)$/)
+    if (m.matches()) line = m.group(1) + m.group(2)
+    line.replace('ResourceLocation', 'Identifier').replaceAll(/\bGuiGraphics\b/, 'GuiGraphicsExtractor').replaceAll(/\.isClientSide\b(?!\()/, '.isClientSide()')
+}
 def shims26 = tasks.register('translateShims', Sync) {
     description = 'Translates the shared compatibility shims to Minecraft 26.x names'
     from(rootProject.file('compat-shims/common/java')) { exclude { e -> !e.directory && excluded26.exists() && excluded26.readLines().contains(e.relativePath.pathString) } }
@@ -23,12 +31,59 @@ def shims26 = tasks.register('translateShims', Sync) {
     into layout.buildDirectory.dir('generated/shims26')
     inputs.files(excluded26, from1211, buildFile)
     // renames between 1.21.1 and 26.x that the shared sources use
-    filter { String line -> line.replace('ResourceLocation', 'Identifier').replaceAll(/\bGuiGraphics\b/, 'GuiGraphicsExtractor').replaceAll(/\.isClientSide\b(?!\()/, '.isClientSide()') }
+    filter translate26
 }
 sourceSets.main.java.srcDir(shims26)
+// NeoForge compatibility layer: the 1.21.1 NeoForge shims and their glue, translated the same way. A file that has a
+// 26.x version in compat-shims/v26x/java (same path) is taken from there instead; compat-shims/v26x/neo-excluded.txt
+// lists 1.21.1 files left out on 26.x.
+def neoExcluded26 = rootProject.file('compat-shims/v26x/neo-excluded.txt')
+def v26java = rootProject.file('compat-shims/v26x/java')
+def neoShims26 = tasks.register('translateNeoShims', Sync) {
+    description = 'Translates the 1.21.1 NeoForge compatibility shims to Minecraft 26.x names'
+    def from1211 = rootProject.file('compat-shims/v26x/from-v1211.txt')
+    from(rootProject.file('compat-shims/v1211/java')) {
+        exclude 'net/fabricmc/**'
+        exclude { e -> !e.directory && (new File(v26java, e.relativePath.pathString).exists() || from1211.readLines().contains(e.relativePath.pathString)
+                || (neoExcluded26.exists() && neoExcluded26.readLines().any { l -> l.trim() && !l.startsWith('#') && (e.relativePath.pathString == l.trim() || (l.trim().endsWith('/') && e.relativePath.pathString.startsWith(l.trim()))) })) }
+    }
+    includeEmptyDirs = false
+    into layout.buildDirectory.dir('generated/neo26')
+    inputs.files(neoExcluded26, from1211, buildFile)
+    inputs.dir(v26java)
+    filter translate26
+    // ResourceKey.location() is identifier() on 26.x (TagKey.location() is unchanged; the shims name tag keys "tag")
+    filter { String line -> line.replaceAll(/\b(registryKey|key|key\(\)|registry\(\)|getKey\(\))\.location\(\)/, '$1.identifier()')
+            .replaceAll(/\bFarmBlock\b/, 'FarmlandBlock').replaceAll(/\bregistryOrThrow\(/, 'lookupOrThrow(') }
+}
+sourceSets.main.java.srcDir(neoShims26)
 sourceSets.main.java.srcDir(rootProject.file('compat-shims/v26x/java'))
 sourceSets.main.resources.srcDirs += [rootProject.file('compat-shims/v26x/resources')] // own mixin list: only the shared mixins
 tasks.withType(Javadoc).configureEach { exclude 'net/**', 'dev/keystone/compat/**' }
+
+// Signature-only stand-ins for the rest of NeoForge's 26.x API (see ApiStubs). The reference jar is downloaded at build
+// time and only its class shapes are read; method bodies are never copied and the jar is never redistributed.
+def neoRef = [repo: 'https://maven.neoforged.net/releases', coords: 'net.neoforged:neoforge:26.3.0.102:universal', loader: 'NeoForge', prefixes: ['net/neoforged/']]
+repositories { maven { url = neoRef.repo } }
+configurations { apiStubReference { transitive = false } }
+dependencies { apiStubReference neoRef.coords }
+def stubDir26 = layout.buildDirectory.dir('api-stubs')
+def genStubs26 = tasks.register('generateApiStubs', JavaExec) {
+    dependsOn tasks.named('compileJava'), ':keystone-loader:classes'
+    inputs.files(configurations.apiStubReference, sourceSets.main.output.classesDirs)
+    outputs.dir(stubDir26)
+    classpath = project(':keystone-loader').sourceSets.main.runtimeClasspath
+    mainClass = 'dev.keystone.loader.compat.ApiStubs'
+    doFirst { delete stubDir26 }
+    argumentProviders.add({ [configurations.apiStubReference.singleFile.path, sourceSets.main.java.destinationDirectory.get().asFile.path, stubDir26.get().asFile.path, neoRef.loader] + neoRef.prefixes } as CommandLineArgumentProvider)
+}
+tasks.named('jar') {
+    dependsOn genStubs26; from(stubDir26)
+    from({ zipTree(configurations.apiStubReference.singleFile).matching { include 'META-INF/accesstransformer.cfg' } }) { eachFile { path = "keystone/${neoRef.loader.toLowerCase()}_at.cfg" }; includeEmptyDirs = false }
+    // the c: convention tags NeoForge ships (26.x recipes fail to load on a missing tag), taken from the local reference
+    // jar at build time like the stubs; served by ModPacks as the keystone/compat-data pack when converted mods load
+    from({ zipTree(configurations.apiStubReference.singleFile).matching { include 'data/c/**' } }) { into 'keystone-compat-data'; includeEmptyDirs = false }
+}
 
 // Downloads the official server from Mojang's version manifest into .cache/ (never committed)
 // and unpacks the bundler: game jar + libraries.

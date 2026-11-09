@@ -29,7 +29,7 @@ import java.util.zip.ZipInputStream;
  */
 public final class ModConverter {
     /** Bump when the output format or rewrite rules change: invalidates the cache. */
-    public static final int FORMAT = 80;
+    public static final int FORMAT = 81;
     static final String[] SHIM_PREFIXES = {"net/fabricmc/", "net/neoforged/", "net/minecraftforge/"};
     /** Fabric API / loader mod ids that Keystone's compatibility layer stands in for. */
     static final Set<String> PROVIDED_IDS = new HashSet<String>(Arrays.asList("minecraft", "java", "fabricloader", "fabric", "fabric-api",
@@ -163,8 +163,8 @@ public final class ModConverter {
         else if (m.loader.equals("forge")) {
             names = srg.get();
             if (names == null) { m.status = ConvertedMod.Status.BLOCKED; m.reason = "Forge mods are supported on 1.20.1 only"; return m; }
-        } else if (m.loader.equals("neoforge") && (mc.startsWith("1.20") || !obfGame)) {
-            m.status = ConvertedMod.Status.BLOCKED; m.reason = "NeoForge mods are supported on 1.21.1 only; on " + mc + " use the Fabric build of the mod if there is one"; return m;
+        } else if (m.loader.equals("neoforge") && mc.startsWith("1.20")) {
+            m.status = ConvertedMod.Status.BLOCKED; m.reason = "NeoForge mods are supported on 1.21.1 and 26.x only; on " + mc + " use the Fabric or Forge build of the mod if there is one"; return m;
         }
 
         // Mod classes defined in this jar (they are not "missing" references).

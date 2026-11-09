@@ -21,7 +21,8 @@ public final class ModifyDefaultComponentsEvent extends Event implements IModBus
         DataComponentPatch p = b.build();
         if (p.isEmpty()) return;
         PatchedDataComponentMap m = PatchedDataComponentMap.fromPatch(it.components(), p);
-        it.components = net.minecraft.core.component.DataComponentMap.builder().addAll(m).build();
+        it.components = net.minecraft.core.component.DataComponentMap.builder().addAll(m).build(); // not26x
+        //26x it.builtInRegistryHolder().bindComponents(net.minecraft.core.component.DataComponentMap.builder().addAll(m).build());
     }
     public void modifyMatching(Predicate<? super Item> predicate, Consumer<DataComponentPatch.Builder> patch) {
         getAllItems().filter(predicate).forEach(i -> modify(i, patch));

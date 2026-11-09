@@ -27,26 +27,26 @@ public final class Patched {
     public static net.minecraft.tags.TagKey<?> tagCatVariantTags(net.minecraft.resources.ResourceLocation id) { return net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.CAT_VARIANT, id); }
     public static net.minecraft.tags.TagKey<?> tagFlatLevelGeneratorPresetTags(net.minecraft.resources.ResourceLocation id) { return net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.FLAT_LEVEL_GENERATOR_PRESET, id); }
     public static net.minecraft.tags.TagKey<?> tagWorldPresetTags(net.minecraft.resources.ResourceLocation id) { return net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.WORLD_PRESET, id); }
-    public static net.minecraft.world.item.ItemStack getCraftingRemainingItem(net.minecraft.world.item.ItemStack s) {
-        net.minecraft.world.item.Item r = s.getItem().getCraftingRemainingItem(); return r == null ? net.minecraft.world.item.ItemStack.EMPTY : new net.minecraft.world.item.ItemStack(r);
-    }
-    public static boolean hasCraftingRemainingItem(net.minecraft.world.item.ItemStack s) { return s.getItem().hasCraftingRemainingItem(); }
-    // food and effects NeoForge patches in
-    public static net.minecraft.world.food.FoodProperties.Builder foodEffect(net.minecraft.world.food.FoodProperties.Builder b, java.util.function.Supplier<net.minecraft.world.effect.MobEffectInstance> e, float p) { return b.effect(e.get(), p); }
-    public static net.minecraft.world.food.FoodProperties getFoodProperties(net.minecraft.world.item.Item i, net.minecraft.world.item.ItemStack s, net.minecraft.world.entity.LivingEntity e) { return s.get(net.minecraft.core.component.DataComponents.FOOD); }
-    public static net.minecraft.world.food.FoodProperties getFoodProperties(net.minecraft.world.item.ItemStack s, net.minecraft.world.entity.LivingEntity e) { return s.get(net.minecraft.core.component.DataComponents.FOOD); }
-    /** NeoForge's effect cures (milk, totem, ...); Keystone has none, so nothing cures a modded effect specially. */
-    private static final java.util.Map<net.minecraft.world.effect.MobEffectInstance, java.util.Set<Object>> CURES = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
-    /** NeoForge's default cures (milk and totem for every effect, honey for poison), kept per instance so mods can edit them. */
-    public static java.util.Set<Object> getCures(net.minecraft.world.effect.MobEffectInstance i) {
-        return CURES.computeIfAbsent(i, k -> {
-            java.util.Set<Object> s = new java.util.HashSet<>();
-            s.add(net.neoforged.neoforge.common.EffectCures.MILK);
-            s.add(net.neoforged.neoforge.common.EffectCures.PROTECTED_BY_TOTEM);
-            if (k.getEffect().is(net.minecraft.world.effect.MobEffects.POISON)) s.add(net.neoforged.neoforge.common.EffectCures.HONEY);
-            return s;
-        });
-    }
+    public static net.minecraft.world.item.ItemStack getCraftingRemainingItem(net.minecraft.world.item.ItemStack s) { // not26x
+        net.minecraft.world.item.Item r = s.getItem().getCraftingRemainingItem(); return r == null ? net.minecraft.world.item.ItemStack.EMPTY : new net.minecraft.world.item.ItemStack(r); // not26x
+    } // not26x
+    public static boolean hasCraftingRemainingItem(net.minecraft.world.item.ItemStack s) { return s.getItem().hasCraftingRemainingItem(); } // not26x
+    // food and effects NeoForge patches in // not26x
+    public static net.minecraft.world.food.FoodProperties.Builder foodEffect(net.minecraft.world.food.FoodProperties.Builder b, java.util.function.Supplier<net.minecraft.world.effect.MobEffectInstance> e, float p) { return b.effect(e.get(), p); } // not26x
+    public static net.minecraft.world.food.FoodProperties getFoodProperties(net.minecraft.world.item.Item i, net.minecraft.world.item.ItemStack s, net.minecraft.world.entity.LivingEntity e) { return s.get(net.minecraft.core.component.DataComponents.FOOD); } // not26x
+    public static net.minecraft.world.food.FoodProperties getFoodProperties(net.minecraft.world.item.ItemStack s, net.minecraft.world.entity.LivingEntity e) { return s.get(net.minecraft.core.component.DataComponents.FOOD); } // not26x
+    /** NeoForge's effect cures (milk, totem, ...); Keystone has none, so nothing cures a modded effect specially. */ // not26x
+    private static final java.util.Map<net.minecraft.world.effect.MobEffectInstance, java.util.Set<Object>> CURES = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>()); // not26x
+    /** NeoForge's default cures (milk and totem for every effect, honey for poison), kept per instance so mods can edit them. */ // not26x
+    public static java.util.Set<Object> getCures(net.minecraft.world.effect.MobEffectInstance i) { // not26x
+        return CURES.computeIfAbsent(i, k -> { // not26x
+            java.util.Set<Object> s = new java.util.HashSet<>(); // not26x
+            s.add(net.neoforged.neoforge.common.EffectCures.MILK); // not26x
+            s.add(net.neoforged.neoforge.common.EffectCures.PROTECTED_BY_TOTEM); // not26x
+            if (k.getEffect().is(net.minecraft.world.effect.MobEffects.POISON)) s.add(net.neoforged.neoforge.common.EffectCures.HONEY); // not26x
+            return s; // not26x
+        }); // not26x
+    } // not26x
     public static boolean isAreaLoaded(net.minecraft.server.level.ServerLevel l, net.minecraft.core.BlockPos c, int r) { return l.hasChunksAt(c.offset(-r, -r, -r), c.offset(r, r, r)); }
     /** A mod item's own {@code canPerformAction(ItemStack, ItemAbility)} override (NeoForge's IItemExtension method), if any. */
     private static final ClassValue<java.lang.reflect.Method> OWN_ABILITY = new ClassValue<>() {
@@ -61,11 +61,16 @@ public final class Patched {
         net.minecraft.world.item.Item i = s.getItem(); String n = a.name();
         java.lang.reflect.Method own = OWN_ABILITY.get(i.getClass());
         if (own != null) try { return (Boolean) own.invoke(i, s, a); } catch (ReflectiveOperationException e) { throw new RuntimeException(e); }
-        if (n.startsWith("axe_")) return i instanceof net.minecraft.world.item.AxeItem;
-        if (n.startsWith("pickaxe_")) return i instanceof net.minecraft.world.item.PickaxeItem;
-        if (n.startsWith("shovel_")) return i instanceof net.minecraft.world.item.ShovelItem;
-        if (n.startsWith("hoe_") || n.equals("till")) return i instanceof net.minecraft.world.item.HoeItem;
-        if (n.startsWith("sword_")) return i instanceof net.minecraft.world.item.SwordItem;
+        if (n.startsWith("axe_")) return i instanceof net.minecraft.world.item.AxeItem; // not26x
+        //26x if (n.startsWith("axe_")) return s.is(net.minecraft.tags.ItemTags.AXES);
+        if (n.startsWith("pickaxe_")) return i instanceof net.minecraft.world.item.PickaxeItem; // not26x
+        //26x if (n.startsWith("pickaxe_")) return s.is(net.minecraft.tags.ItemTags.PICKAXES);
+        if (n.startsWith("shovel_")) return i instanceof net.minecraft.world.item.ShovelItem; // not26x
+        //26x if (n.startsWith("shovel_")) return s.is(net.minecraft.tags.ItemTags.SHOVELS);
+        if (n.startsWith("hoe_") || n.equals("till")) return i instanceof net.minecraft.world.item.HoeItem; // not26x
+        //26x if (n.startsWith("hoe_") || n.equals("till")) return s.is(net.minecraft.tags.ItemTags.HOES);
+        if (n.startsWith("sword_")) return i instanceof net.minecraft.world.item.SwordItem; // not26x
+        //26x if (n.startsWith("sword_")) return s.is(net.minecraft.tags.ItemTags.SWORDS);
         if (n.startsWith("shears_")) return i instanceof net.minecraft.world.item.ShearsItem;
         if (n.equals("shield_block")) return i instanceof net.minecraft.world.item.ShieldItem;
         if (n.equals("fishing_rod_cast")) return i instanceof net.minecraft.world.item.FishingRodItem;
@@ -73,17 +78,17 @@ public final class Patched {
         if (n.equals("brush_brush")) return i instanceof net.minecraft.world.item.BrushItem;
         return false;
     }
-    /** NeoForge's {@code Properties.lootFrom(Supplier<Block>)}: vanilla dropsLike when the block is already available. */
-    public static net.minecraft.world.level.block.state.BlockBehaviour.Properties lootFrom(net.minecraft.world.level.block.state.BlockBehaviour.Properties p, java.util.function.Supplier<? extends net.minecraft.world.level.block.Block> b) {
-        try { return p.dropsLike(b.get()); } catch (RuntimeException notYet) { return p; }
-    }
+    /** NeoForge's {@code Properties.lootFrom(Supplier<Block>)}: vanilla dropsLike when the block is already available. */ // not26x
+    public static net.minecraft.world.level.block.state.BlockBehaviour.Properties lootFrom(net.minecraft.world.level.block.state.BlockBehaviour.Properties p, java.util.function.Supplier<? extends net.minecraft.world.level.block.Block> b) { // not26x
+        try { return p.dropsLike(b.get()); } catch (RuntimeException notYet) { return p; } // not26x
+    } // not26x
     /** NeoForge's {@code FenceGateBlock(Properties, open, close)}: an unregistered wood type carrying the sounds. */
     public static net.minecraft.world.level.block.state.properties.WoodType fenceGateSounds(net.minecraft.sounds.SoundEvent open, net.minecraft.sounds.SoundEvent close) {
         return new net.minecraft.world.level.block.state.properties.WoodType("keystone_compat", net.minecraft.world.level.block.state.properties.BlockSetType.OAK,
             net.minecraft.world.level.block.SoundType.WOOD, net.minecraft.world.level.block.SoundType.HANGING_SIGN, close, open);
     }
     public static final Codec<List<Ingredient>> INGREDIENT_LIST_CODEC = Ingredient.CODEC.listOf();
-    public static final Codec<List<Ingredient>> INGREDIENT_LIST_CODEC_NONEMPTY = Ingredient.CODEC_NONEMPTY.listOf();
+    public static final Codec<List<Ingredient>> INGREDIENT_LIST_CODEC_NONEMPTY = Ingredient.CODEC_NONEMPTY.listOf(); // not26x
     /** NeoForge's {@code CreativeModeTab.builder()}: a tab placed by registration order. */
     public static net.minecraft.world.item.CreativeModeTab.Builder creativeTabBuilder() { return net.minecraft.world.item.CreativeModeTab.builder(net.minecraft.world.item.CreativeModeTab.Row.TOP, 0); }
     // CreativeModeTab.Builder ordering and look, added by NeoForge; Keystone keeps vanilla placement
@@ -101,14 +106,14 @@ public final class Patched {
     // NeoForge's channel queries: Keystone negotiates no channels, so a payload is assumed to be understood
     public static boolean hasChannel(net.minecraft.server.network.ServerGamePacketListenerImpl l, Object payloadOrId) { return true; }
     public static boolean hasChannel(net.minecraft.server.network.ServerCommonPacketListenerImpl l, Object payloadOrId) { return true; }
-    public static net.minecraft.nbt.CompoundTag getPersistentData(net.minecraft.world.entity.Entity e) { return ((PersistentDataHolder) e).keystone$persistentData(); }
+    public static net.minecraft.nbt.CompoundTag getPersistentData(net.minecraft.world.entity.Entity e) { return ((PersistentDataHolder) e).keystone$persistentData(); } // not26x
     // NeoForge's getCapability on levels, entities and stacks
-    public static Object getCapability(net.minecraft.world.level.Level l, net.neoforged.neoforge.capabilities.BlockCapability c, net.minecraft.core.BlockPos p, Object ctx) { return c.getCapability(l, p, null, null, ctx); }
-    public static Object getCapability(net.minecraft.world.level.Level l, net.neoforged.neoforge.capabilities.BlockCapability c, net.minecraft.core.BlockPos p, net.minecraft.world.level.block.state.BlockState s, net.minecraft.world.level.block.entity.BlockEntity be, Object ctx) { return c.getCapability(l, p, s, be, ctx); }
-    public static Object getCapability(net.minecraft.world.entity.Entity e, net.neoforged.neoforge.capabilities.EntityCapability c, Object ctx) { return c.getCapability(e, ctx); }
-    public static Object getCapability(net.minecraft.world.entity.Entity e, net.neoforged.neoforge.capabilities.EntityCapability c) { return c.getCapability(e, null); }
-    public static Object getCapability(net.minecraft.world.item.ItemStack s, net.neoforged.neoforge.capabilities.ItemCapability c, Object ctx) { return c.getCapability(s, ctx); }
-    public static Object getCapability(net.minecraft.world.item.ItemStack s, net.neoforged.neoforge.capabilities.ItemCapability c) { return c.getCapability(s, null); }
+    public static Object getCapability(net.minecraft.world.level.Level l, net.neoforged.neoforge.capabilities.BlockCapability c, net.minecraft.core.BlockPos p, Object ctx) { return c.getCapability(l, p, null, null, ctx); } // not26x
+    public static Object getCapability(net.minecraft.world.level.Level l, net.neoforged.neoforge.capabilities.BlockCapability c, net.minecraft.core.BlockPos p, net.minecraft.world.level.block.state.BlockState s, net.minecraft.world.level.block.entity.BlockEntity be, Object ctx) { return c.getCapability(l, p, s, be, ctx); } // not26x
+    public static Object getCapability(net.minecraft.world.entity.Entity e, net.neoforged.neoforge.capabilities.EntityCapability c, Object ctx) { return c.getCapability(e, ctx); } // not26x
+    public static Object getCapability(net.minecraft.world.entity.Entity e, net.neoforged.neoforge.capabilities.EntityCapability c) { return c.getCapability(e, null); } // not26x
+    public static Object getCapability(net.minecraft.world.item.ItemStack s, net.neoforged.neoforge.capabilities.ItemCapability c, Object ctx) { return c.getCapability(s, ctx); } // not26x
+    public static Object getCapability(net.minecraft.world.item.ItemStack s, net.neoforged.neoforge.capabilities.ItemCapability c) { return c.getCapability(s, null); } // not26x
     public static boolean isMultipartEntity(net.minecraft.world.entity.Entity e) { return e instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon; }
     /** NeoForge's {@code HolderLookup.Provider.holder(ResourceKey)}. */
     public static <T> java.util.Optional<net.minecraft.core.Holder.Reference<T>> holder(net.minecraft.core.HolderLookup.Provider p, net.minecraft.resources.ResourceKey<T> key) {
@@ -158,25 +163,25 @@ public final class Patched {
         if (m != null) return (Boolean) callOwn(m, s.getBlock(), s, g, p);
         return s.is(net.minecraft.world.level.block.Blocks.FARMLAND) && s.getValue(net.minecraft.world.level.block.FarmBlock.MOISTURE) > 0;
     }
-    /** NeoForge BlockState.canSustainPlant: the soil block's override, else DEFAULT (the plant's vanilla mayPlaceOn decides). */
-    public static net.neoforged.neoforge.common.util.TriState canSustainPlant(net.minecraft.world.level.block.state.BlockState s, net.minecraft.world.level.BlockGetter g, net.minecraft.core.BlockPos p, net.minecraft.core.Direction d, net.minecraft.world.level.block.state.BlockState plant) {
-        java.lang.reflect.Method m = ownBlockMethod(s.getBlock().getClass(), "canSustainPlant", net.minecraft.world.level.block.state.BlockState.class, net.minecraft.world.level.BlockGetter.class, net.minecraft.core.BlockPos.class, net.minecraft.core.Direction.class, net.minecraft.world.level.block.state.BlockState.class);
-        if (m != null) return (net.neoforged.neoforge.common.util.TriState) callOwn(m, s.getBlock(), s, g, p, d, plant);
-        return net.neoforged.neoforge.common.util.TriState.DEFAULT;
-    }
+    /** NeoForge BlockState.canSustainPlant: the soil block's override, else DEFAULT (the plant's vanilla mayPlaceOn decides). */ // not26x
+    public static net.neoforged.neoforge.common.util.TriState canSustainPlant(net.minecraft.world.level.block.state.BlockState s, net.minecraft.world.level.BlockGetter g, net.minecraft.core.BlockPos p, net.minecraft.core.Direction d, net.minecraft.world.level.block.state.BlockState plant) { // not26x
+        java.lang.reflect.Method m = ownBlockMethod(s.getBlock().getClass(), "canSustainPlant", net.minecraft.world.level.block.state.BlockState.class, net.minecraft.world.level.BlockGetter.class, net.minecraft.core.BlockPos.class, net.minecraft.core.Direction.class, net.minecraft.world.level.block.state.BlockState.class); // not26x
+        if (m != null) return (net.neoforged.neoforge.common.util.TriState) callOwn(m, s.getBlock(), s, g, p, d, plant); // not26x
+        return net.neoforged.neoforge.common.util.TriState.DEFAULT; // not26x
+    } // not26x
     /** NeoForge BlockState.canBeHydrated: the block's override, else any water. */
     public static boolean canBeHydrated(net.minecraft.world.level.block.state.BlockState s, net.minecraft.world.level.BlockGetter g, net.minecraft.core.BlockPos p, net.minecraft.world.level.material.FluidState f, net.minecraft.core.BlockPos fp) {
         java.lang.reflect.Method m = ownBlockMethod(s.getBlock().getClass(), "canBeHydrated", net.minecraft.world.level.block.state.BlockState.class, net.minecraft.world.level.BlockGetter.class, net.minecraft.core.BlockPos.class, net.minecraft.world.level.material.FluidState.class, net.minecraft.core.BlockPos.class);
         if (m != null) return (Boolean) callOwn(m, s.getBlock(), s, g, p, f, fp);
         return f.is(net.minecraft.tags.FluidTags.WATER);
     }
-    /** NeoForge ComposterBlock.getValue: the compost chance, or -1 when the item does not compost. */
-    public static float compostValue(net.minecraft.world.item.ItemStack s) {
-        net.minecraft.world.item.Item i = s.getItem();
-        return net.minecraft.world.level.block.ComposterBlock.COMPOSTABLES.containsKey(i) ? net.minecraft.world.level.block.ComposterBlock.COMPOSTABLES.getFloat(i) : -1f;
-    }
-    /** NeoForge PotionBrewing.getRecipes: custom IBrewingRecipes. Keystone has no brewing-recipe registry yet, so none. */
-    public static java.util.List<Object> brewingRecipes(net.minecraft.world.item.alchemy.PotionBrewing b) { return java.util.List.of(); }
+    /** NeoForge ComposterBlock.getValue: the compost chance, or -1 when the item does not compost. */ // not26x
+    public static float compostValue(net.minecraft.world.item.ItemStack s) { // not26x
+        net.minecraft.world.item.Item i = s.getItem(); // not26x
+        return net.minecraft.world.level.block.ComposterBlock.COMPOSTABLES.containsKey(i) ? net.minecraft.world.level.block.ComposterBlock.COMPOSTABLES.getFloat(i) : -1f; // not26x
+    } // not26x
+    /** NeoForge PotionBrewing.getRecipes: custom IBrewingRecipes. Keystone has no brewing-recipe registry yet, so none. */ // not26x
+    public static java.util.List<Object> brewingRecipes(net.minecraft.world.item.alchemy.PotionBrewing b) { return java.util.List.of(); } // not26x
     @SuppressWarnings("unchecked") private static <T> net.minecraft.core.component.DataComponentType<T> dc(java.util.function.Supplier<?> s) { return (net.minecraft.core.component.DataComponentType<T>) s.get(); }
     // NeoForge IDataComponentMapBuilderExtensions: DataComponentMap.Builder.set(Supplier<DataComponentType>, value)
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -186,11 +191,11 @@ public final class Patched {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static Object holderGetOrDefault(net.minecraft.core.component.DataComponentHolder h, java.util.function.Supplier<?> t, Object d) { return h.getOrDefault((net.minecraft.core.component.DataComponentType) dc(t), d); }
     public static boolean holderHas(net.minecraft.core.component.DataComponentHolder h, java.util.function.Supplier<?> t) { return h.has(dc(t)); }
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    public static void holderAddToTooltip(net.minecraft.core.component.DataComponentHolder h, java.util.function.Supplier<?> t, net.minecraft.world.item.Item.TooltipContext ctx, java.util.function.Consumer<net.minecraft.network.chat.Component> adder, net.minecraft.world.item.TooltipFlag flag) {
-        Object v = h.get(dc(t));
-        if (v instanceof net.minecraft.world.item.component.TooltipProvider p) p.addToTooltip(ctx, adder, flag);
-    }
+    @SuppressWarnings({"unchecked", "rawtypes"}) // not26x
+    public static void holderAddToTooltip(net.minecraft.core.component.DataComponentHolder h, java.util.function.Supplier<?> t, net.minecraft.world.item.Item.TooltipContext ctx, java.util.function.Consumer<net.minecraft.network.chat.Component> adder, net.minecraft.world.item.TooltipFlag flag) { // not26x
+        Object v = h.get(dc(t)); // not26x
+        if (v instanceof net.minecraft.world.item.component.TooltipProvider p) p.addToTooltip(ctx, adder, flag); // not26x
+    } // not26x
     // NeoForge BlockEntity.DataComponentInput.get(Supplier) (getOrDefault is inputGetOrDefault)
     public static Object inputGet(Object in, java.util.function.Supplier<?> t) {
         try {

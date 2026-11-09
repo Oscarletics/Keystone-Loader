@@ -13,7 +13,7 @@ public final class NeoNet {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static <T extends CustomPacketPayload> void toClient(CustomPacketPayload.Type<T> type, StreamCodec codec, IPayloadHandler<T> h) {
         if (!PayloadTypeRegistry.playS2C().has(type.id())) PayloadTypeRegistry.playS2C().register(type, codec);
-        if (h != null && net.neoforged.fml.loading.FMLLoader.getDist().isClient()) NeoClient.receiver(type, h);
+        if (h != null && net.neoforged.fml.loading.FMLLoader.getDist().isClient()) NeoClient.receiver(type, h); // not26x
     }
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static <T extends CustomPacketPayload> void toServer(CustomPacketPayload.Type<T> type, StreamCodec codec, IPayloadHandler<T> h) {
@@ -27,5 +27,6 @@ public final class NeoNet {
         }));
     }
     public static void unsupported(CustomPacketPayload.Type<?> type) { dev.keystone.loader.KeystoneLoader.log("Compat: configuration-phase payload " + type.id() + " is not supported by Keystone and was ignored"); }
-    public static void sendToServer(CustomPacketPayload p) { NeoClient.send(p); }
+    public static void sendToServer(CustomPacketPayload p) { NeoClient.send(p); } // not26x
+    //26x public static void sendToServer(CustomPacketPayload p) { throw new UnsupportedOperationException("NeoForge client networking is not ported to 26.x yet"); }
 }

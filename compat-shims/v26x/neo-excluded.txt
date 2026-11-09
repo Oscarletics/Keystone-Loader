@@ -1,0 +1,71 @@
+# 1.21.1 NeoForge shim files left out on 26.x (their 26.x NeoForge API is generated as a stub, or not ported yet).
+# A line ending in / excludes a folder.
+# recipe book (rewritten in 1.21.2+)
+net/neoforged/neoforge/client/RecipeBookManager.java
+net/neoforged/neoforge/client/event/RegisterRecipeBookCategoriesEvent.java
+dev/keystone/compat/mixin/ClientRecipeBookMixin.java
+dev/keystone/compat/mixin/RecipeBookCategoriesMixin.java
+dev/keystone/compat/mixin/RecipeBookSettingsMixin.java
+# villager trades are data-driven on 26.x
+dev/keystone/compat/neoforge/Trades.java
+net/neoforged/neoforge/event/village/VillagerTradesEvent.java
+net/neoforged/neoforge/event/village/WandererTradesEvent.java
+net/neoforged/neoforge/common/BasicItemListing.java
+# biome modifiers (not ported yet)
+net/neoforged/neoforge/common/world/
+dev/keystone/compat/neoforge/BiomeModifierLoader.java
+# baked models are gone on 26.x
+net/neoforged/neoforge/client/model/BakedModelWrapper.java
+net/neoforged/neoforge/client/model/IDynamicBakedModel.java
+# NeoForge 21.1 API that 26.3 NeoForge no longer has (no 26.x mod can reference it)
+net/neoforged/neoforge/client/model/data/ModelProperty.java
+net/neoforged/neoforge/client/model/data/ModelData.java
+net/neoforged/neoforge/client/event/ContainerScreenEvent.java
+net/neoforged/neoforge/client/event/RegisterClientReloadListenersEvent.java
+net/neoforged/neoforge/client/event/RecipesUpdatedEvent.java
+net/neoforged/neoforge/network/handling/DirectionalPayloadHandler.java
+net/neoforged/neoforge/common/EffectCures.java
+net/neoforged/neoforge/common/conditions/ItemExistsCondition.java
+net/neoforged/neoforge/common/conditions/FalseCondition.java
+net/neoforged/neoforge/common/conditions/TrueCondition.java
+net/neoforged/neoforge/common/world/NoneBiomeModifier.java
+net/neoforged/neoforge/common/EffectCure.java
+net/neoforged/neoforge/common/util/TriState.java
+net/neoforged/neoforge/common/util/INBTSerializable.java
+net/neoforged/neoforge/fluids/capability/IFluidHandler.java
+net/neoforged/neoforge/fluids/capability/IFluidHandlerItem.java
+net/neoforged/neoforge/energy/EnergyStorage.java
+net/neoforged/neoforge/energy/IEnergyStorage.java
+net/neoforged/neoforge/items/wrapper/RecipeWrapper.java
+net/neoforged/neoforge/items/wrapper/InvWrapper.java
+net/neoforged/neoforge/items/wrapper/SidedInvWrapper.java
+net/neoforged/neoforge/items/IItemHandlerModifiable.java
+net/neoforged/neoforge/items/ItemStackHandler.java
+net/neoforged/neoforge/items/IItemHandler.java
+net/neoforged/neoforge/items/SlotItemHandler.java
+net/neoforged/neoforge/event/AddReloadListenerEvent.java
+# not ported to 26.x yet (milestone 1 is server-side content mods); the 26.3 API is generated as stubs
+net/neoforged/neoforge/client/
+dev/keystone/compat/neoforge/ClientPatched.java
+dev/keystone/compat/neoforge/NeoClientHooks.java
+dev/keystone/compat/neoforge/NeoClient.java
+dev/keystone/compat/neoforge/KeyMappingExt.java
+dev/keystone/compat/neoforge/TooltipFactories.java
+dev/keystone/compat/ScreenHooks.java
+dev/keystone/compat/mixin/
+net/neoforged/neoforge/capabilities/
+net/neoforged/neoforge/attachment/
+dev/keystone/compat/neoforge/Attachments.java
+dev/keystone/compat/neoforge/PersistentDataHolder.java
+net/neoforged/neoforge/items/
+net/neoforged/neoforge/fluids/
+net/neoforged/neoforge/energy/
+# loot conditions: 26.x loot conditions are holder-based with codec(); not ported yet
+net/neoforged/neoforge/common/loot/LootTableIdCondition.java
+net/neoforged/neoforge/common/loot/CanItemPerformAbility.java
+# custom ingredients: Ingredient was rewritten in 1.21.2 (HolderSet based); not ported yet
+dev/keystone/compat/neoforge/CustomIngredients.java
+net/neoforged/neoforge/common/crafting/
+# DeferredHolder is a Holder.Reference on 26.x, so registry codecs need no unwrapping
+dev/keystone/compat/mixin/neo/RegistryHolderMixin.java
+net/neoforged/neoforge/common/extensions/IItemStackExtension.java
