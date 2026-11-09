@@ -505,3 +505,17 @@ applied through FD's holders, Comfort heals at 0 saturation; `saveWithoutId` + `
 the NeoForge 3-mod set ALL PASSED. FD 1.3.4 (1.21.1) gives no food Comfort (only `ModEffects.COMFORT` exists, used by
 its HUD overlay), so no Comfort tooltip line is expected.
 
+
+### NeoForge 26.x server probes (batch/neo-26x, 9 Nov 2026)
+`:keystone-adapter-26x:runServer -Pkeystone.smokeTest=true -Pkeystone.extraMods=<dir>` on a 26.3 dedicated server
+(the 26.3 client cannot run on the test box). When Advanced Netherite 2.4.4 (NeoForge 26.3, local test jar) is
+loaded, the server smoke adds: 48 items / 4 blocks registered through `DeferredRegister`; the iron pickaxe is in
+`minecraft:pickaxes` and mines iron ore; block item for `netherite_iron_block`; `setblock` places it and its state has
+a network id; 53 recipes load, including ones using `c:ingots/iron` (convention tags from the compat-data pack);
+`advancednetherite-local.toml` and `-synced.toml` written; a creative tab lists the pickaxe; 3 global loot modifiers
+read from `loot_modifiers/*.json`; 40 iron ore drops: 40 raw iron with a netherite pickaxe vs 57 with the mod's pickaxe
+(ore-drop GLM); vanilla `/give` of a mod item. Result: ALL PASSED (36 checks), also with the NeoForge 26.3 set
+(Chunky, Clumps, No Chat Reports, AppleSkin, Cloth Config, JEI) in the same server; FerriteCore and Lithium are blocked
+by their compat patches as on 1.21.1. Regression: 1.21.1 dedicated server with FD ALL PASSED; Fabric 26.3 set (without
+JEI) ALL PASSED. Fabric JEI 26.3 fails to initialise (`fabric.api.recipe.v1.sync.RecipeSynchronization` is not
+provided); these changes touch no Fabric shim.

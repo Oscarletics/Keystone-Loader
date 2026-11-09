@@ -100,6 +100,11 @@ final class SmokeTest {
                 new ItemStack(pick).is(net.minecraft.tags.ItemTags.PICKAXES) && new ItemStack(pick).isCorrectToolForDrops(Blocks.IRON_ORE.defaultBlockState()));
         var block = BuiltInRegistries.BLOCK.getValue(Identifier.parse("advancednetherite:netherite_iron_block"));
         check("block advancednetherite:netherite_iron_block has a block item: " + block.asItem(), block != Blocks.AIR && block.asItem() != net.minecraft.world.item.Items.AIR);
+        cmd(server, server.createCommandSourceStack(), "setblock 0 206 0 advancednetherite:netherite_iron_block");
+        var placed = level.getBlockState(new BlockPos(0, 206, 0));
+        check("setblock placed netherite_iron_block; its state has a network id: " + net.minecraft.world.level.block.Block.getId(placed),
+                placed.is(block) && net.minecraft.world.level.block.Block.getId(placed) > 0);
+        level.setBlock(new BlockPos(0, 206, 0), Blocks.AIR.defaultBlockState(), 3);
         var rm = server.getRecipeManager();
         java.util.function.Function<String, java.util.Optional<net.minecraft.world.item.crafting.RecipeHolder<?>>> recipe = n -> rm.byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, Identifier.parse("advancednetherite:" + n)));
         long recipes = rm.getRecipes().stream().filter(r -> r.id().identifier().getNamespace().equals("advancednetherite")).count();

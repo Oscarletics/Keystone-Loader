@@ -63,6 +63,36 @@ public class ModConfigSpec implements IConfigSpec {
         public <T> ConfigValue<List<? extends T>> defineListAllowEmpty(String path, List<? extends T> def, Predicate<Object> el) { return list(split(path), def, el); }
         public <T> ConfigValue<List<? extends T>> defineListAllowEmpty(String path, List<? extends T> def, Supplier<T> newEl, Predicate<Object> el) { return list(split(path), def, el); }
         public <T> ConfigValue<List<? extends T>> defineListAllowEmpty(List<String> path, List<? extends T> def, Predicate<Object> el) { return list(path, def, el); }
+        // overloads NeoForge also has (List paths, Supplier defaults, defineInList); same storage as above
+        public <T> ConfigValue<T> define(List<String> path, Supplier<T> def, Predicate<Object> valid) { return define(path, def.get(), valid); }
+        public BooleanValue define(String path, Supplier<Boolean> def) { return define(path, (boolean) def.get()); }
+        public BooleanValue define(List<String> path, Supplier<Boolean> def) { return define(path, (boolean) def.get()); }
+        public IntValue defineInRange(List<String> path, int def, int min, int max) { return new IntValue(entry(path, def, null, min, max)); }
+        public IntValue defineInRange(String path, Supplier<Integer> def, int min, int max) { return defineInRange(path, (int) def.get(), min, max); }
+        public IntValue defineInRange(List<String> path, Supplier<Integer> def, int min, int max) { return defineInRange(path, (int) def.get(), min, max); }
+        public LongValue defineInRange(List<String> path, long def, long min, long max) { return new LongValue(entry(path, def, null, min, max)); }
+        public LongValue defineInRange(String path, Supplier<Long> def, long min, long max) { return defineInRange(path, (long) def.get(), min, max); }
+        public LongValue defineInRange(List<String> path, Supplier<Long> def, long min, long max) { return defineInRange(path, (long) def.get(), min, max); }
+        public DoubleValue defineInRange(List<String> path, double def, double min, double max) { return new DoubleValue(entry(path, def, null, min, max)); }
+        public DoubleValue defineInRange(String path, Supplier<Double> def, double min, double max) { return defineInRange(path, (double) def.get(), min, max); }
+        public DoubleValue defineInRange(List<String> path, Supplier<Double> def, double min, double max) { return defineInRange(path, (double) def.get(), min, max); }
+        public <T> ConfigValue<T> defineInList(String path, T def, Collection<? extends T> ok) { return defineInList(split(path), def, ok); }
+        public <T> ConfigValue<T> defineInList(List<String> path, T def, Collection<? extends T> ok) { return new ConfigValue<>(entry(path, def, ok::contains, null, null)); }
+        public <T> ConfigValue<T> defineInList(String path, Supplier<T> def, Collection<? extends T> ok) { return defineInList(path, def.get(), ok); }
+        public <T> ConfigValue<T> defineInList(List<String> path, Supplier<T> def, Collection<? extends T> ok) { return defineInList(path, def.get(), ok); }
+        public <T> ConfigValue<List<? extends T>> defineList(String path, Supplier<List<? extends T>> def, Predicate<Object> el) { return list(split(path), def.get(), el); }
+        public <T> ConfigValue<List<? extends T>> defineList(List<String> path, Supplier<List<? extends T>> def, Predicate<Object> el) { return list(path, def.get(), el); }
+        public <T> ConfigValue<List<? extends T>> defineList(List<String> path, List<? extends T> def, Supplier<T> newEl, Predicate<Object> el) { return list(path, def, el); }
+        public <T> ConfigValue<List<? extends T>> defineList(List<String> path, Supplier<List<? extends T>> def, Supplier<T> newEl, Predicate<Object> el) { return list(path, def.get(), el); }
+        public <T> ConfigValue<List<? extends T>> defineListAllowEmpty(String path, Supplier<List<? extends T>> def, Predicate<Object> el) { return list(split(path), def.get(), el); }
+        public <T> ConfigValue<List<? extends T>> defineListAllowEmpty(String path, Supplier<List<? extends T>> def, Supplier<T> newEl, Predicate<Object> el) { return list(split(path), def.get(), el); }
+        public <T> ConfigValue<List<? extends T>> defineListAllowEmpty(List<String> path, List<? extends T> def, Supplier<T> newEl, Predicate<Object> el) { return list(path, def, el); }
+        public <T> ConfigValue<List<? extends T>> defineListAllowEmpty(List<String> path, Supplier<List<? extends T>> def, Predicate<Object> el) { return list(path, def.get(), el); }
+        public <T> ConfigValue<List<? extends T>> defineListAllowEmpty(List<String> path, Supplier<List<? extends T>> def, Supplier<T> newEl, Predicate<Object> el) { return list(path, def.get(), el); }
+        @SafeVarargs public final <V extends Enum<V>> EnumValue<V> defineEnum(List<String> path, V def, V... ok) { Set<V> s = new HashSet<>(Arrays.asList(ok)); return new EnumValue<>(entry(path, def, o -> s.contains(o), null, null)); }
+        public <V extends Enum<V>> EnumValue<V> defineEnum(List<String> path, V def, Collection<V> ok) { return new EnumValue<>(entry(path, def, ok::contains, null, null)); }
+        public <V extends Enum<V>> EnumValue<V> defineEnum(String path, V def, Predicate<Object> valid) { return new EnumValue<>(entry(split(path), def, valid, null, null)); }
+        public <V extends Enum<V>> EnumValue<V> defineEnum(List<String> path, V def, Predicate<Object> valid) { return new EnumValue<>(entry(path, def, valid, null, null)); }
         private <T> ConfigValue<List<? extends T>> list(List<String> path, List<? extends T> def, Predicate<Object> el) {
             return new ConfigValue<>(entry(path, new ArrayList<>(def), o -> { for (Object x : (List<?>) o) if (!el.test(x)) return false; return true; }, null, null));
         }
