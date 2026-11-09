@@ -107,4 +107,4 @@ Generic, not FD-specific; any NeoForge 1.21.1 mod benefits.
 | `LivingKnockBackEvent` | strength/ratio editable, cancelable | — |
 | `PlayerInteractEvent.EntityInteract` | `Player.interactOn` head, cancellation result returned | `EntityInteractSpecific` not posted |
 | `DatagenModLoader.isRunningDataGen()` | handwritten, returns false (the stub extended an unstubbed internal class) | — |
-
+| `DeferredHolder` in vanilla holder slots | registry codecs unwrap a DeferredHolder to the registry's `Holder.Reference` (`Registry.safeCastToReference`); `Holder.Reference` equals/hashes by key against DeferredHolders, so effect/attribute maps match after save/load (fixes QA crash: saving a player with Nourishment) | a Reference hashes by key once bound (before binding: identity) |

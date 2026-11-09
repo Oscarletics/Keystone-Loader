@@ -470,6 +470,37 @@ final class CompatProbe {
     }
 
     // ---- NeoForge events and data FD relies on (trades, biome modifiers, default components, living/interact events) ----
+    /** QA crash 2b080e5: a mod effect applied through a DeferredHolder must survive player save + load (registry codecs need a Holder.Reference). */
+    @SuppressWarnings("unchecked")
+    private static void fdEffectSave(MinecraftServer srv, ServerPlayer p) throws Exception {
+        Class<?> me = Class.forName("vectorwing.farmersdelight.common.registry.ModEffects");
+        var nour = (net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect>) me.getField("NOURISHMENT").get(null);
+        var comf = (net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect>) me.getField("COMFORT").get(null);
+        var ref = BuiltInRegistries.MOB_EFFECT.getHolderOrThrow(nour.unwrapKey().orElseThrow());
+        check("DeferredHolder " + nour.getClass().getSimpleName() + " and registry reference are equal both ways with one hash",
+            nour.equals(ref) && ref.equals(nour) && nour.hashCode() == ref.hashCode());
+        p.removeAllEffects();
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(nour, 600));
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(comf, 600));
+        // Comfort heals when saturation is 0 (FD's ComfortEffect)
+        p.getFoodData().setSaturation(0); p.setHealth(p.getMaxHealth() - 4); float h0 = p.getHealth();
+        comf.value().applyEffectTick(p, 0);
+        check("Comfort applied and heals with no saturation: " + h0 + " -> " + p.getHealth(), p.hasEffect(comf) && p.getHealth() > h0);
+        String err = null;
+        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+        try { p.saveWithoutId(tag); srv.getPlayerList().saveAll(); } catch (Throwable t) { err = t.toString(); }
+        String saved = String.valueOf(tag.get("active_effects"));
+        check("player save with Nourishment + Comfort (" + (err != null ? err : saved) + ")", err == null && saved.contains("farmersdelight:nourishment") && saved.contains("farmersdelight:comfort"));
+        if (err != null) { p.removeAllEffects(); return; }
+        p.removeAllEffects();
+        p.load(tag);
+        var loaded = p.getEffect(nour);
+        check("player reload: hasEffect(DeferredHolder) finds the loaded effects (nourishment " + loaded + ", comfort " + p.hasEffect(comf) + ")",
+            loaded != null && loaded.getEffect() instanceof net.minecraft.core.Holder.Reference && p.hasEffect(comf) && p.hasEffect(ref));
+        p.removeAllEffects();
+        p.setHealth(p.getMaxHealth());
+    }
+
     private static void fdEvents(MinecraftServer srv, ServerPlayer p) throws Exception {
         // VillagerTradesEvent / WandererTradesEvent: FD's farmer buys its crops, the wandering trader sells its seeds
         List<String> farmer = new ArrayList<>();
@@ -515,6 +546,7 @@ final class CompatProbe {
         check("LivingEntityUseItemEvent.Finish: finishing " + BuiltInRegistries.ITEM.getKey(soup) + " gives FD's extra effects " + fx, !fx.isEmpty());
         p.removeAllEffects();
         p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        fdEffectSave(srv, p);
 
         // PlayerInteractEvent.EntityInteract: horse feed on a tamed horse (FD heals it and adds effects)
         var horse = net.minecraft.world.entity.EntityType.HORSE.create(lvl);

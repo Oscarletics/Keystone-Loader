@@ -4,9 +4,11 @@
   "package": "dev.keystone.compat.mixin.neo",
   "compatibilityLevel": "JAVA_17",
   "mixins": [
+    "HolderReferenceMixin",
     "ItemTooltipEventMixin",
     "LivingEventsMixin",
-    "PlayerEventsMixin"
+    "PlayerEventsMixin",
+    "RegistryHolderMixin"
   ],
   "client": [
     "TooltipWrapMixin"

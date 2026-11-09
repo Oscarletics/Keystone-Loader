@@ -498,3 +498,10 @@ PASSED; 1.20.1 native and Forge 1.20.1 set ALL PASSED; 26.x adapter builds (clie
 Forge FD 1.20.1-1.3.4 (checked, not fixed): converts with 85 missing Forge APIs and the world fails to load (FD's
 worldgen feature/placement types are never registered), so it is not a cheap follow-up.
 
+QA crash fix (2b080e5 -> next commit): saving a player with FD's Nourishment crashed (`Unregistered holder ... DeferredHolder`).
+New probe step in `fdEvents`: DeferredHolder and registry reference equal both ways with one hash; Nourishment + Comfort
+applied through FD's holders, Comfort heals at 0 saturation; `saveWithoutId` + `PlayerList.saveAll` write both effects;
+`load` back and `hasEffect(DeferredHolder)` finds them. Passed, with JEI+FD, Fabric Sodium + FD + JEI (148 passes) and
+the NeoForge 3-mod set ALL PASSED. FD 1.3.4 (1.21.1) gives no food Comfort (only `ModEffects.COMFORT` exists, used by
+its HUD overlay), so no Comfort tooltip line is expected.
+
