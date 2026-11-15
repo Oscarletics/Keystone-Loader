@@ -53,16 +53,14 @@ dev/keystone/compat/neoforge/KeyMappingExt.java
 dev/keystone/compat/neoforge/TooltipFactories.java
 dev/keystone/compat/ScreenHooks.java
 dev/keystone/compat/mixin/
-net/neoforged/neoforge/capabilities/
+# capabilities: 26.x versions in compat-shims/v26x/java (transfer-API handler types)
 net/neoforged/neoforge/attachment/
 dev/keystone/compat/neoforge/Attachments.java
-dev/keystone/compat/neoforge/PersistentDataHolder.java
 net/neoforged/neoforge/items/
-net/neoforged/neoforge/fluids/
+net/neoforged/neoforge/fluids/capability/
+net/neoforged/neoforge/fluids/FluidStack.java
 net/neoforged/neoforge/energy/
 # loot conditions: 26.x loot conditions are holder-based with codec(); not ported yet
-net/neoforged/neoforge/common/loot/LootTableIdCondition.java
-net/neoforged/neoforge/common/loot/CanItemPerformAbility.java
 # custom ingredients: Ingredient was rewritten in 1.21.2 (HolderSet based); not ported yet
 dev/keystone/compat/neoforge/CustomIngredients.java
 net/neoforged/neoforge/common/crafting/

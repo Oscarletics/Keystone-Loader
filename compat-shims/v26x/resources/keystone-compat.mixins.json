@@ -18,7 +18,19 @@
     "DefaultAttributesMixin",
     "CreativeModeTabsMixin",
     "WorldLifecycleMixin",
-    "ServerVersionMixin"
+    "ServerVersionMixin",
+    "EntityAttachMixin",
+    "BlockEntityAttachMixin",
+    "LevelAttachMixin",
+    "ChunkAccessAttachMixin",
+    "ServerPlayerAttachCopyMixin",
+    "LiquidBlockInteractionMixin",
+    "RegistryDataLoaderMixin",
+    "RegistrySynchronizationMixin",
+    "RegistriesDirPathMixin",
+    "MappedRegistryAliasMixin",
+    "RegistryLoadConditionsMixin",
+    "SavedDataStorageMixin"
   ],
   "client": [
     "MinecraftClientMixin",

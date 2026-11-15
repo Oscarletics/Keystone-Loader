@@ -519,3 +519,19 @@ read from `loot_modifiers/*.json`; 40 iron ore drops: 40 raw iron with a netheri
 by their compat patches as on 1.21.1. Regression: 1.21.1 dedicated server with FD ALL PASSED; Fabric 26.3 set (without
 JEI) ALL PASSED. Fabric JEI 26.3 fails to initialise (`fabric.api.recipe.v1.sync.RecipeSynchronization` is not
 provided); these changes touch no Fabric shim.
+
+### NeoForge 26.x content set (batch/neo-26x, 15 Nov 2026)
+Same server smoke with `-Pkeystone.extraMods=t-neo26-content`: 27 NeoForge 26.3 mods (Biomes O' Plenty, TerraBlender,
+GlitchCore, Serene Seasons, Nature's Compass, Terralith, Lithostitched + Apollib, Balm + Kuma API, Waystones, Cooking for
+Blockheads, Shogi, Crafting Tweaks, Corpse, Gravestone, Easy Villagers, Macaw's Bridges/Doors/Windows, Sophisticated
+Backpacks/Core, Traveler's Backpack; local test jars, not committed). All mods construct, register and pass their
+setup events; datapacks load (Lithostitched's data pack registry, Waystones' registry aliases, Cooking for Blockheads'
+`neoforge:conditions` recipes); the world loads and the server reaches "Done"; smoke result ALL PASSED; breaking a block
+drops only its own loot (global loot modifiers with `neoforge:loot_table_id` decode and match). Gaps found and fixed on
+the way, all generic: mixins hooking an `@At(INVOKE)` call only NeoForge's patched code makes (skipped with a warning),
+`NewDatapackRegistryEvent`, registry aliases, conditions on data pack registry entries, `*()` in access transformers,
+NeoForge's rule-generated access widening (e.g. `CreativeModeTabs` ids), `SidedThreadGroups`, 3-argument
+`SavedDataType`. Not exercised: worldgen results, block-entity item/fluid transfer in play, any client feature.
+Regression (same day): NeoForge 26.3 sets `t-neo-26` (Advanced Netherite, Chunky, Clumps, NCR, AppleSkin, Cloth Config,
+JEI), `t-neo26-an`, `t-neo26-jei`, `t-ncr-26` ALL PASSED.
+

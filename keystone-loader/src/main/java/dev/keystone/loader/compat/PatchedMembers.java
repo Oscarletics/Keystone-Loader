@@ -18,6 +18,7 @@ final class PatchedMembers {
         STATICS.put("net/minecraft/client/renderer/ItemBlockRenderTypes.setRenderLayer(Lnet/minecraft/world/level/material/Fluid;Lnet/minecraft/client/renderer/RenderType;)V", "dev/keystone/compat/neoforge/ClientPatched.setRenderLayer");
         for (String t : new String[] {"BlockTags", "ItemTags", "EntityTypeTags", "FluidTags", "BiomeTags", "DamageTypeTags", "EnchantmentTags", "StructureTags", "PoiTypeTags", "GameEventTags", "BannerPatternTags", "InstrumentTags", "PaintingVariantTags", "CatVariantTags", "FlatLevelGeneratorPresetTags", "WorldPresetTags"})
             STATICS.put("net/minecraft/tags/" + t + ".create(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/tags/TagKey;", "dev/keystone/compat/neoforge/Patched.tag" + t);
+        STATICS.put("net/minecraft/commands/synchronization/ArgumentTypeInfos.registerByClass(Ljava/lang/Class;Lnet/minecraft/commands/synchronization/ArgumentTypeInfo;)Lnet/minecraft/commands/synchronization/ArgumentTypeInfo;", "dev/keystone/compat/neoforge/Patched.registerArgumentByClass");
         STATICS.put("net/minecraft/world/item/CreativeModeTab.builder()Lnet/minecraft/world/item/CreativeModeTab$Builder;", "dev/keystone/compat/neoforge/Patched.creativeTabBuilder");
     }
     /** Instance methods NeoForge adds; redirected to statics taking the receiver first. */
@@ -60,6 +61,25 @@ final class PatchedMembers {
         }
         for (String o : new String[] {"net/minecraft/world/entity/Entity", "net/minecraft/world/entity/LivingEntity", "net/minecraft/world/entity/player/Player", "net/minecraft/server/level/ServerPlayer"})
             VIRTUALS.put(o + ".getPersistentData()Lnet/minecraft/nbt/CompoundTag;", "dev/keystone/compat/neoforge/Patched.getPersistentData");
+        for (String o : new String[] {"net/minecraft/world/level/Level", "net/minecraft/server/level/ServerLevel", "net/minecraft/client/multiplayer/ClientLevel"}) {
+            VIRTUALS.put(o + ".invalidateCapabilities(Lnet/minecraft/core/BlockPos;)V", "dev/keystone/compat/neoforge/Patched.invalidateCapabilities@net/minecraft/world/level/Level");
+            VIRTUALS.put(o + ".invalidateCapabilities(Lnet/minecraft/world/level/ChunkPos;)V", "dev/keystone/compat/neoforge/Patched.invalidateCapabilities@net/minecraft/world/level/Level");
+        }
+        // EntityType.Builder settings NeoForge names differently (vanilla: clientTrackingRange / updateInterval)
+        String eb = "net/minecraft/world/entity/EntityType$Builder", ebd = "L" + eb + ";";
+        VIRTUALS.put(eb + ".setTrackingRange(I)" + ebd, "dev/keystone/compat/neoforge/Patched.setTrackingRange");
+        VIRTUALS.put(eb + ".setUpdateInterval(I)" + ebd, "dev/keystone/compat/neoforge/Patched.setUpdateInterval");
+        VIRTUALS.put(eb + ".setShouldReceiveVelocityUpdates(Z)" + ebd, "dev/keystone/compat/neoforge/Patched.setShouldReceiveVelocityUpdates");
+        // Item.Properties.component(Supplier<DataComponentType>, value) (NeoForge's IItemPropertiesExtensions)
+        VIRTUALS.put("net/minecraft/world/item/Item$Properties.component(Ljava/util/function/Supplier;Ljava/lang/Object;)Lnet/minecraft/world/item/Item$Properties;", "dev/keystone/compat/neoforge/Patched.propertiesComponent");
+        // Registry.addAlias (IRegistryExtension): Keystone keeps no id aliases yet
+        for (String o : new String[] {"net/minecraft/core/Registry", "net/minecraft/core/WritableRegistry", "net/minecraft/core/MappedRegistry", "net/minecraft/core/DefaultedRegistry", "net/minecraft/core/DefaultedMappedRegistry"})
+            for (String id : new String[] {"Lnet/minecraft/resources/ResourceLocation;", "Lnet/minecraft/resources/Identifier;"})
+                VIRTUALS.put(o + ".addAlias(" + id + id + ")V", "dev/keystone/compat/neoforge/Patched.addAlias@net/minecraft/core/Registry");
+        // fluid types (26.x adapter: FluidTypes; NeoForge patches getFluidType() into Fluid and FluidState)
+        for (String o : new String[] {"net/minecraft/world/level/material/Fluid", "net/minecraft/world/level/material/FlowingFluid", "net/minecraft/world/level/material/WaterFluid", "net/minecraft/world/level/material/LavaFluid"})
+            VIRTUALS.put(o + ".getFluidType()Lnet/neoforged/neoforge/fluids/FluidType;", "dev/keystone/compat/neoforge/FluidTypes.of@net/minecraft/world/level/material/Fluid");
+        VIRTUALS.put("net/minecraft/world/level/material/FluidState.getFluidType()Lnet/neoforged/neoforge/fluids/FluidType;", "dev/keystone/compat/neoforge/FluidTypes.ofState");
         // capabilities on vanilla objects; value "target@receiver" types the receiver as the base class
         String bc = "Lnet/neoforged/neoforge/capabilities/BlockCapability;", pos = "Lnet/minecraft/core/BlockPos;", st = "Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/entity/BlockEntity;";
         for (String o : new String[] {"net/minecraft/world/level/Level", "net/minecraft/server/level/ServerLevel", "net/minecraft/client/multiplayer/ClientLevel"}) {
@@ -80,6 +100,12 @@ final class PatchedMembers {
         VIRTUALS.put("net/minecraft/core/component/DataComponentHolder.get(Ljava/util/function/Supplier;)Ljava/lang/Object;", "dev/keystone/compat/neoforge/Patched.holderGet");
         VIRTUALS.put("net/minecraft/core/component/DataComponentHolder.getOrDefault(Ljava/util/function/Supplier;Ljava/lang/Object;)Ljava/lang/Object;", "dev/keystone/compat/neoforge/Patched.holderGetOrDefault");
         VIRTUALS.put("net/minecraft/core/component/DataComponentHolder.has(Ljava/util/function/Supplier;)Z", "dev/keystone/compat/neoforge/Patched.holderHas");
+        // 26.x shape (with TooltipDisplay); ItemStack has the DataComponentType one in vanilla
+        { String tt = "Lnet/minecraft/world/item/Item$TooltipContext;Lnet/minecraft/world/item/component/TooltipDisplay;Ljava/util/function/Consumer;Lnet/minecraft/world/item/TooltipFlag;)V";
+          VIRTUALS.put("net/minecraft/core/component/DataComponentHolder.addToTooltip(Lnet/minecraft/core/component/DataComponentType;" + tt, "dev/keystone/compat/neoforge/Patched.holderAddToTooltip");
+          VIRTUALS.put("net/minecraft/core/component/DataComponentHolder.addToTooltip(Ljava/util/function/Supplier;" + tt, "dev/keystone/compat/neoforge/Patched.holderAddToTooltip");
+          VIRTUALS.put("net/minecraft/world/item/ItemStack.addToTooltip(Ljava/util/function/Supplier;" + tt, "dev/keystone/compat/neoforge/Patched.holderAddToTooltip@net/minecraft/core/component/DataComponentHolder"); }
+        VIRTUALS.put("net/minecraft/world/level/block/state/BlockState.canSustainPlant(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;Lnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/util/TriState;", "dev/keystone/compat/neoforge/Patched.canSustainPlant26");
         VIRTUALS.put("net/minecraft/core/component/DataComponentHolder.addToTooltip(Ljava/util/function/Supplier;Lnet/minecraft/world/item/Item$TooltipContext;Ljava/util/function/Consumer;Lnet/minecraft/world/item/TooltipFlag;)V", "dev/keystone/compat/neoforge/Patched.holderAddToTooltip");
         VIRTUALS.put("net/minecraft/world/item/ItemStack.addToTooltip(Ljava/util/function/Supplier;Lnet/minecraft/world/item/Item$TooltipContext;Ljava/util/function/Consumer;Lnet/minecraft/world/item/TooltipFlag;)V", "dev/keystone/compat/neoforge/Patched.holderAddToTooltip@net/minecraft/core/component/DataComponentHolder");
         VIRTUALS.put("net/minecraft/world/level/block/entity/BlockEntity$DataComponentInput.get(Ljava/util/function/Supplier;)Ljava/lang/Object;", "dev/keystone/compat/neoforge/Patched.inputGet@java/lang/Object");
@@ -112,6 +138,9 @@ final class PatchedMembers {
         String type = "Lcom/mojang/blaze3d/platform/InputConstants$Type;I", key = "Lcom/mojang/blaze3d/platform/InputConstants$Key;";
         for (String args : new String[] {ctx + type, ctx + key, ctx + mod + type, ctx + mod + key})
             CTORS.put(km + ".(Ljava/lang/String;" + args + "Ljava/lang/String;)V", "dev/keystone/compat/neoforge/ClientPatched.keyMapping");
+        // NeoForge 26.x keeps the varargs BlockEntityType constructor (vanilla takes a Set)
+        CTORS.put("net/minecraft/world/level/saveddata/SavedDataType.(Lnet/minecraft/resources/Identifier;Ljava/util/function/Supplier;Lcom/mojang/serialization/Codec;)V", "dev/keystone/compat/neoforge/Patched.savedDataType");
+        CTORS.put("net/minecraft/world/level/block/entity/BlockEntityType.(Lnet/minecraft/world/level/block/entity/BlockEntityType$BlockEntitySupplier;[Lnet/minecraft/world/level/block/Block;)V", "dev/keystone/compat/neoforge/Patched.blockEntityType");
     }
     /**
      * NeoForge constructors that also work as super() calls: a static adapter consumes the trailing NeoForge-only
@@ -123,7 +152,26 @@ final class PatchedMembers {
             new String[] {"dev/keystone/compat/neoforge/Patched.fenceGateSounds(Lnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundEvent;)Lnet/minecraft/world/level/block/state/properties/WoodType;",
                 "(Lnet/minecraft/world/level/block/state/properties/WoodType;Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V", "swap"});
     }
+    // 26.x mods use the 26.x names of the same vanilla types (the shims are translated the same way at build time):
+    // every key is also registered under those names. On 1.21.1/1.20.1 the extra keys never match.
+    static {
+        for (Map<String, ?> map : java.util.Arrays.<Map<String, ?>>asList(FIELDS, STATICS, VIRTUALS, CTORS, SHAPED_CTORS)) {
+            @SuppressWarnings("unchecked") Map<String, Object> m = (Map<String, Object>) map;
+            for (Map.Entry<String, Object> e : new java.util.ArrayList<>(m.entrySet())) {
+                String k = to26x(e.getKey());
+                if (!k.equals(e.getKey())) m.putIfAbsent(k, e.getValue() instanceof String[] ? to26x((String[]) e.getValue()) : e.getValue());
+            }
+        }
+    }
+    private static String to26x(String s) {
+        return s.replace("Lnet/minecraft/resources/ResourceLocation;", "Lnet/minecraft/resources/Identifier;")
+                .replace("net/minecraft/client/gui/GuiGraphics.", "net/minecraft/client/gui/GuiGraphicsExtractor.")
+                .replace("Lnet/minecraft/client/gui/GuiGraphics;", "Lnet/minecraft/client/gui/GuiGraphicsExtractor;");
+    }
+    private static String[] to26x(String[] v) { String[] r = new String[v.length]; for (int i = 0; i < v.length; i++) r[i] = to26x(v[i]); return r; }
     private PatchedMembers() {}
+    private static final String ONLY_26X = "dev/keystone/compat/neoforge/FluidTypes.";
+    private static boolean isLegacyGame() { String v = dev.keystone.loader.KeystoneLoader.gameVersion(); return v != null && v.startsWith("1."); }
 
     static void apply(ClassNode node) {
         for (MethodNode m : node.methods) ctors(m);
@@ -139,6 +187,7 @@ final class PatchedMembers {
                         || (i.getOpcode() == org.objectweb.asm.Opcodes.INVOKESPECIAL && !((MethodInsnNode) i).name.equals("<init>")))) { // super.x() to a NeoForge-added method: same static body
                     MethodInsnNode mi = (MethodInsnNode) i;
                     String to = VIRTUALS.get(mi.owner + "." + mi.name + mi.desc);
+                    if (to != null && to.startsWith(ONLY_26X) && isLegacyGame()) to = null; // the 1.x adapters have no FluidTypes
                     if (to != null) {
                         String recv = mi.owner;
                         int at = to.indexOf('@');

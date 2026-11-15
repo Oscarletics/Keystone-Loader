@@ -9,4 +9,8 @@ public interface IModFile {
     Path findResource(String... pathName);
     Path getFilePath();
     IModFileInfo getModFileInfo();
+    /** 26.x: the jar's files (opened once and kept). */
+//26x     default net.neoforged.fml.jarcontents.JarContents getContents() { return dev.keystone.compat.neoforge.PathJarContents.cached(getFilePath()); }
+    default String getFileName() { return getFilePath().getFileName().toString(); }
+    default java.util.List<net.neoforged.neoforgespi.language.IModInfo> getModInfos() { return getModFileInfo().getMods(); }
 }

@@ -13,7 +13,8 @@ public class ModList {
     public Optional<? extends ModContainer> getModContainerById(String id) { return Optional.ofNullable(NeoForgeRuntime.container(id)); }
     public List<IModInfo> getMods() { List<IModInfo> r = new ArrayList<>(); for (ModContainer c : NeoForgeRuntime.containers()) r.add(c.getModInfo()); return r; }
     public List<ModFileInfo> getModFiles() { return NeoForgeRuntime.files(); }
-    public ModFileInfo getModFileById(String id) { return net.neoforged.fml.loading.LoadingModList.get().getModFileById(id); }
+    public ModFileInfo getModFileById(String id) { return net.neoforged.fml.loading.LoadingModList.get().getModFileById(id); } // not26x
+//26x     public net.neoforged.neoforgespi.language.IModFileInfo getModFileById(String id) { return net.neoforged.fml.loading.LoadingModList.get().getModFileById(id); }
     public int size() { return NeoForgeRuntime.containers().size(); }
     public void forEachModContainer(java.util.function.BiConsumer<String, ModContainer> c) { for (ModContainer m : NeoForgeRuntime.containers()) c.accept(m.getModId(), m); }
     public void forEachModFile(Consumer<ModFileInfo> c) { for (ModFileInfo f : NeoForgeRuntime.files()) c.accept(f); }

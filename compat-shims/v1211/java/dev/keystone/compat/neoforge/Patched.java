@@ -106,14 +106,40 @@ public final class Patched {
     // NeoForge's channel queries: Keystone negotiates no channels, so a payload is assumed to be understood
     public static boolean hasChannel(net.minecraft.server.network.ServerGamePacketListenerImpl l, Object payloadOrId) { return true; }
     public static boolean hasChannel(net.minecraft.server.network.ServerCommonPacketListenerImpl l, Object payloadOrId) { return true; }
-    public static net.minecraft.nbt.CompoundTag getPersistentData(net.minecraft.world.entity.Entity e) { return ((PersistentDataHolder) e).keystone$persistentData(); } // not26x
+    public static net.minecraft.nbt.CompoundTag getPersistentData(net.minecraft.world.entity.Entity e) { return ((PersistentDataHolder) e).keystone$persistentData(); }
     // NeoForge's getCapability on levels, entities and stacks
-    public static Object getCapability(net.minecraft.world.level.Level l, net.neoforged.neoforge.capabilities.BlockCapability c, net.minecraft.core.BlockPos p, Object ctx) { return c.getCapability(l, p, null, null, ctx); } // not26x
-    public static Object getCapability(net.minecraft.world.level.Level l, net.neoforged.neoforge.capabilities.BlockCapability c, net.minecraft.core.BlockPos p, net.minecraft.world.level.block.state.BlockState s, net.minecraft.world.level.block.entity.BlockEntity be, Object ctx) { return c.getCapability(l, p, s, be, ctx); } // not26x
-    public static Object getCapability(net.minecraft.world.entity.Entity e, net.neoforged.neoforge.capabilities.EntityCapability c, Object ctx) { return c.getCapability(e, ctx); } // not26x
-    public static Object getCapability(net.minecraft.world.entity.Entity e, net.neoforged.neoforge.capabilities.EntityCapability c) { return c.getCapability(e, null); } // not26x
-    public static Object getCapability(net.minecraft.world.item.ItemStack s, net.neoforged.neoforge.capabilities.ItemCapability c, Object ctx) { return c.getCapability(s, ctx); } // not26x
-    public static Object getCapability(net.minecraft.world.item.ItemStack s, net.neoforged.neoforge.capabilities.ItemCapability c) { return c.getCapability(s, null); } // not26x
+    public static Object getCapability(net.minecraft.world.level.Level l, net.neoforged.neoforge.capabilities.BlockCapability c, net.minecraft.core.BlockPos p, Object ctx) { return c.getCapability(l, p, null, null, ctx); }
+    public static Object getCapability(net.minecraft.world.level.Level l, net.neoforged.neoforge.capabilities.BlockCapability c, net.minecraft.core.BlockPos p, net.minecraft.world.level.block.state.BlockState s, net.minecraft.world.level.block.entity.BlockEntity be, Object ctx) { return c.getCapability(l, p, s, be, ctx); }
+    public static Object getCapability(net.minecraft.world.entity.Entity e, net.neoforged.neoforge.capabilities.EntityCapability c, Object ctx) { return c.getCapability(e, ctx); }
+    public static Object getCapability(net.minecraft.world.entity.Entity e, net.neoforged.neoforge.capabilities.EntityCapability c) { return c.getCapability(e, null); }
+    public static Object getCapability(net.minecraft.world.item.ItemStack s, net.neoforged.neoforge.capabilities.ItemCapability c, Object ctx) { return c.getCapability(s, ctx); }
+    public static Object getCapability(net.minecraft.world.item.ItemStack s, net.neoforged.neoforge.capabilities.ItemCapability c) { return c.getCapability(s, null); }
+    public static net.minecraft.world.entity.EntityType.Builder<?> setTrackingRange(net.minecraft.world.entity.EntityType.Builder<?> b, int r) { return b.clientTrackingRange(r); }
+    public static net.minecraft.world.entity.EntityType.Builder<?> setUpdateInterval(net.minecraft.world.entity.EntityType.Builder<?> b, int i) { return b.updateInterval(i); }
+    /** Vanilla decides velocity syncing per entity type; Keystone keeps vanilla's choice. */
+    public static net.minecraft.world.entity.EntityType.Builder<?> setShouldReceiveVelocityUpdates(net.minecraft.world.entity.EntityType.Builder<?> b, boolean v) { return b; }
+    /** NeoForge's SavedDataType(id, constructor, codec): no data fixer (SavedDataStorageMixin skips the fix for null). */
+//26x     public static <T extends net.minecraft.world.level.saveddata.SavedData> net.minecraft.world.level.saveddata.SavedDataType<T> savedDataType(net.minecraft.resources.ResourceLocation id, java.util.function.Supplier<T> c, com.mojang.serialization.Codec<T> codec) { return new net.minecraft.world.level.saveddata.SavedDataType<>(id, c, codec, null); }
+//26x     public static <T extends net.minecraft.world.level.block.entity.BlockEntity> net.minecraft.world.level.block.entity.BlockEntityType<T> blockEntityType(net.minecraft.world.level.block.entity.BlockEntityType.BlockEntitySupplier<? extends T> f, net.minecraft.world.level.block.Block... blocks) { return new net.minecraft.world.level.block.entity.BlockEntityType<>(f, java.util.Set.copyOf(java.util.Arrays.asList(blocks))); }
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static net.minecraft.world.item.Item.Properties propertiesComponent(net.minecraft.world.item.Item.Properties p, java.util.function.Supplier type, Object value) { return p.component((net.minecraft.core.component.DataComponentType) type.get(), value); }
+    public static void addAlias(net.minecraft.core.Registry<?> r, net.minecraft.resources.ResourceLocation from, net.minecraft.resources.ResourceLocation to) {
+        dev.keystone.loader.KeystoneLoader.log("Compat: registry alias " + from + " -> " + to + " in " + r.key().location() + " ignored"); // not26x
+        //26x dev.keystone.compat.neoforge.RegistryAliases.add(r.key(), from, to);
+    }
+    /** NeoForge's ArgumentTypeInfos.registerByClass: maps a modded argument class to its info (vanilla's private BY_CLASS map). */
+    @SuppressWarnings("unchecked")
+    public static net.minecraft.commands.synchronization.ArgumentTypeInfo<?, ?> registerArgumentByClass(Class<?> cls, net.minecraft.commands.synchronization.ArgumentTypeInfo<?, ?> info) {
+        try {
+            java.lang.reflect.Field f = net.minecraft.commands.synchronization.ArgumentTypeInfos.class.getDeclaredField("BY_CLASS");
+            f.setAccessible(true);
+            ((java.util.Map<Class<?>, Object>) f.get(null)).put(cls, info);
+        } catch (ReflectiveOperationException e) { throw new IllegalStateException("Could not register argument type " + cls.getName(), e); }
+        return info;
+    }
+    /** Keystone caches no capability lookups, so there is nothing to invalidate. */
+    public static void invalidateCapabilities(net.minecraft.world.level.Level l, net.minecraft.core.BlockPos p) {}
+    public static void invalidateCapabilities(net.minecraft.world.level.Level l, net.minecraft.world.level.ChunkPos p) {}
     public static boolean isMultipartEntity(net.minecraft.world.entity.Entity e) { return e instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon; }
     /** NeoForge's {@code HolderLookup.Provider.holder(ResourceKey)}. */
     public static <T> java.util.Optional<net.minecraft.core.Holder.Reference<T>> holder(net.minecraft.core.HolderLookup.Provider p, net.minecraft.resources.ResourceKey<T> key) {
@@ -192,6 +218,17 @@ public final class Patched {
     public static Object holderGetOrDefault(net.minecraft.core.component.DataComponentHolder h, java.util.function.Supplier<?> t, Object d) { return h.getOrDefault((net.minecraft.core.component.DataComponentType) dc(t), d); }
     public static boolean holderHas(net.minecraft.core.component.DataComponentHolder h, java.util.function.Supplier<?> t) { return h.has(dc(t)); }
     @SuppressWarnings({"unchecked", "rawtypes"}) // not26x
+    // NeoForge 26.x IDataComponentHolderExtension.addToTooltip (type or supplier, with TooltipDisplay)
+//26x     public static void holderAddToTooltip(net.minecraft.core.component.DataComponentHolder h, net.minecraft.core.component.DataComponentType<?> t, net.minecraft.world.item.Item.TooltipContext ctx, net.minecraft.world.item.component.TooltipDisplay disp, java.util.function.Consumer<net.minecraft.network.chat.Component> adder, net.minecraft.world.item.TooltipFlag flag) {
+//26x         if (disp != null && !disp.shows(t)) return;
+//26x         if (h.get(t) instanceof net.minecraft.world.item.component.TooltipProvider p) p.addToTooltip(ctx, adder, flag, h);
+//26x     }
+//26x     public static void holderAddToTooltip(net.minecraft.core.component.DataComponentHolder h, java.util.function.Supplier<?> t, net.minecraft.world.item.Item.TooltipContext ctx, net.minecraft.world.item.component.TooltipDisplay disp, java.util.function.Consumer<net.minecraft.network.chat.Component> adder, net.minecraft.world.item.TooltipFlag flag) { holderAddToTooltip(h, (net.minecraft.core.component.DataComponentType<?>) dc(t), ctx, disp, adder, flag); }
+    /** NeoForge 26.x BlockState.canSustainPlant (vanilla TriState): the soil block's own override, else DEFAULT. */
+//26x     public static net.minecraft.util.TriState canSustainPlant26(net.minecraft.world.level.block.state.BlockState s, net.minecraft.world.level.BlockGetter g, net.minecraft.core.BlockPos p, net.minecraft.core.Direction d, net.minecraft.world.level.block.state.BlockState plant) {
+//26x         java.lang.reflect.Method m = ownBlockMethod(s.getBlock().getClass(), "canSustainPlant", net.minecraft.world.level.block.state.BlockState.class, net.minecraft.world.level.BlockGetter.class, net.minecraft.core.BlockPos.class, net.minecraft.core.Direction.class, net.minecraft.world.level.block.state.BlockState.class);
+//26x         return m != null ? (net.minecraft.util.TriState) callOwn(m, s.getBlock(), s, g, p, d, plant) : net.minecraft.util.TriState.DEFAULT;
+//26x     }
     public static void holderAddToTooltip(net.minecraft.core.component.DataComponentHolder h, java.util.function.Supplier<?> t, net.minecraft.world.item.Item.TooltipContext ctx, java.util.function.Consumer<net.minecraft.network.chat.Component> adder, net.minecraft.world.item.TooltipFlag flag) { // not26x
         Object v = h.get(dc(t)); // not26x
         if (v instanceof net.minecraft.world.item.component.TooltipProvider p) p.addToTooltip(ctx, adder, flag); // not26x

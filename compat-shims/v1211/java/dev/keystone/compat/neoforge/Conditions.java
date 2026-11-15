@@ -17,6 +17,14 @@ public final class Conditions {
 
     public static boolean all(List<ICondition> cs) { for (ICondition c : cs) if (!c.test(ICondition.IContext.EMPTY)) return false; return true; }
 
+    /** True when {@code json} has no neoforge:conditions or all of them pass; unreadable conditions count as failed. */
+    public static boolean keep(String what, JsonElement json) {
+        if (!(json instanceof JsonObject o) || !o.has(ConditionalOps.DEFAULT_CONDITIONS_KEY)) return true;
+        var r = ICondition.LIST_CODEC.parse(JsonOps.INSTANCE, o.get(ConditionalOps.DEFAULT_CONDITIONS_KEY));
+        if (r.error().isPresent()) { LOG.warn("Skipping {}: unreadable neoforge:conditions: {}", what, r.error().get().message()); return false; }
+        return all(r.result().get());
+    }
+
     /** Drops entries whose conditions fail (NeoForge skips them silently); called after each data directory scan. */
     public static void filter(String dir, Map<ResourceLocation, JsonElement> map) {
         int dropped = 0;

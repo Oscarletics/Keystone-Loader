@@ -122,6 +122,8 @@ public final class GlobalLoot {
         if (registered) return; registered = true;
         Registry.register(net.minecraft.core.registries.BuiltInRegistries.LOOT_CONDITION_TYPE, ResourceLocation.fromNamespaceAndPath("neoforge", "can_item_perform_ability"), CanItemPerformAbility.LOOT_CONDITION_TYPE); // not26x
         Registry.register(net.minecraft.core.registries.BuiltInRegistries.LOOT_CONDITION_TYPE, ResourceLocation.fromNamespaceAndPath("neoforge", "loot_table_id"), LootTableIdCondition.LOOT_TABLE_ID); // not26x
+        //26x Registry.register((Registry) net.minecraft.core.registries.BuiltInRegistries.LOOT_CONDITION_TYPE, ResourceLocation.fromNamespaceAndPath("neoforge", "can_item_perform_ability"), CanItemPerformAbility.CODEC);
+        //26x Registry.register((Registry) net.minecraft.core.registries.BuiltInRegistries.LOOT_CONDITION_TYPE, ResourceLocation.fromNamespaceAndPath("neoforge", "loot_table_id"), LootTableIdCondition.CODEC);
         Registry.register((Registry) net.neoforged.neoforge.registries.NeoForgeRegistries.GLOBAL_LOOT_MODIFIER_SERIALIZERS, ResourceLocation.fromNamespaceAndPath("neoforge", "add_table"), AddTableLootModifier.CODEC);
     }
 }

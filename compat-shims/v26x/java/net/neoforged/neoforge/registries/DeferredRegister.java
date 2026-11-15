@@ -62,6 +62,12 @@ public class DeferredRegister<T> {
     public ResourceKey<? extends Registry<T>> getRegistryKey() { return registryKey; }
     public Identifier getRegistryName() { return registryKey.identifier(); }
     public String getNamespace() { return namespace; }
+    /** Makes this register's registry (a mod-made, server-local registry) and returns it. */
+    public Registry<T> makeRegistry(Consumer<RegistryBuilder<T>> configure) {
+        RegistryBuilder<T> b = new RegistryBuilder<>(registryKey);
+        configure.accept(b);
+        return b.create();
+    }
     public Supplier<Registry<T>> getRegistry() { return () -> dev.keystone.compat.neoforge.ModRegistries.get(registryKey); }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -76,16 +82,19 @@ public class DeferredRegister<T> {
         }
     }
 
-    /** Keystone keeps no id aliases yet; old ids simply stay unknown. */
+    /** Old ids resolve to the new entry on lookup (worlds, data packs, commands). */
     public void addAlias(Identifier from, Identifier to) {
-        dev.keystone.loader.KeystoneLoader.log("Compat: " + namespace + " registry alias " + from + " -> " + to + " ignored");
+        dev.keystone.compat.neoforge.RegistryAliases.add(registryKey, from, to);
     }
 
     /** Called by Keystone: registers every pending DeferredRegister, vanilla registry order first (blocks before items). */
     public static void keystone$registerAll() {
         List<DeferredRegister<?>> list;
         synchronized (PENDING) { list = new ArrayList<>(PENDING); PENDING.clear(); }
-        List<String> first = Arrays.asList("minecraft:sound_event", "minecraft:fluid", "minecraft:mob_effect", "minecraft:block", "minecraft:entity_type", "minecraft:item");
+        // what blocks and items commonly read while being constructed (sounds, components, attributes, particles,
+        // effects, fluid types/fluids) goes first, as NeoForge registers them earlier
+        List<String> first = Arrays.asList("minecraft:sound_event", "minecraft:data_component_type", "minecraft:attribute", "minecraft:particle_type",
+            "minecraft:mob_effect", "minecraft:potion", "neoforge:attachment_types", "neoforge:fluid_type", "minecraft:fluid", "minecraft:block", "minecraft:entity_type", "minecraft:item");
         list.sort(Comparator.comparingInt(d -> { int i = first.indexOf(d.registryKey.identifier().toString()); return i < 0 ? first.size() : i; }));
         Set<String> failed = new HashSet<>();
         for (DeferredRegister<?> d : list) {

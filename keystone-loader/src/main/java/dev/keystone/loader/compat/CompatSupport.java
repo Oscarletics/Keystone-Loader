@@ -68,6 +68,12 @@ public final class CompatSupport {
         for (String ld : loaders) try (InputStream in = l.getResourceAsStream("keystone/" + ld + "_at.cfg")) {
             if (in != null) rules.add(new String(dev.keystone.loader.remap.JarRemapper.readAll(in), StandardCharsets.UTF_8), ld + " access transformer");
         } catch (IOException e) { KeystoneLoader.logError("Could not read the " + ld + " access transformer: " + e); }
+        // NeoForge 26.x widens some members by rule at build time (creative tab ids, block constructors, ...); not in its AT file
+        if (loaders.contains("neoforge") && !KeystoneLoader.gameVersion().startsWith("1.")) {
+            final KeystoneClassLoader cl = l;
+            rules.setClassLookup(n -> { try (InputStream in = cl.getResourceAsStream(n + ".class")) { return in == null ? null : dev.keystone.loader.remap.JarRemapper.readAll(in); } catch (IOException e) { return null; } });
+            rules.addNeoForgeGenerated();
+        }
         for (ConvertedMod m : loaded()) for (String f : m.accessFiles) {
             try (ZipFile z = new ZipFile(m.jar)) {
                 if (z.getEntry(f) == null) continue;

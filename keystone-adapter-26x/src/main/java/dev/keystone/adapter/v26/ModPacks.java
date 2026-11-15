@@ -34,9 +34,10 @@ public final class ModPacks implements RepositorySource {
     }
 
     /**
-     * Convention tags (data/c, such as c:ingots/iron) that NeoForge ships and converted mods' recipes need: on 26.x a
-     * recipe naming a missing tag fails to load. Packed into the adapter under keystone-compat-data/ at build time and
-     * added below the mods' packs, only when converted mods are loaded.
+     * Convention tags (data/c, such as c:ingots/iron) that converted mods' recipes name: on 26.x a recipe naming a
+     * missing tag fails to load. Keystone's own list (compat-shims/v26x/convention-tags.txt; NeoForge's and Fabric API's
+     * tag files are not bundled), generated into the adapter under keystone-compat-data/ at build time and added below
+     * the mods' packs, only when converted mods are loaded.
      */
     private static void compatData(java.util.function.Consumer<Pack> out) {
         try {

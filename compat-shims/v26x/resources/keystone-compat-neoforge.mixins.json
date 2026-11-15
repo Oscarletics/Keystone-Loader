@@ -6,7 +6,8 @@
   "mixins": [
     "HolderReferenceMixin",
     "LootTableMixin",
-    "RegistryBindMixin"
+    "RegistryBindMixin",
+    "ServerThreadGroupMixin"
   ],
   "client": [],
   "injectors": {

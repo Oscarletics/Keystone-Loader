@@ -14,7 +14,7 @@ For Keystone **v0.1.0-dev7** ([release](https://github.com/Oscarletics/Keystone-
 ## Requirements
 | Minecraft | Java | Compatibility mode |
 |---|---|---|
-| 26.3 | 25 | Fabric 26.3 mods; NeoForge 26.3 content mods on servers (in progress, client side not yet) |
+| 26.3 | 25 | Fabric 26.3 mods; NeoForge 26.3 mods on dedicated servers (in progress: content mods such as Biomes O' Plenty, Waystones and Sophisticated Backpacks start; client side not yet) |
 | 1.21.1 | 21 | Fabric and NeoForge 1.21.1 mods |
 | 1.20.1 | 17 | Fabric and Forge 1.20.1 mods (basic) |
 
@@ -87,7 +87,7 @@ the converter format version. So:
   accepted this risk for dev7. Avoid breaking a pot holding something valuable in a world you care about.
 
 **General**
-- NeoForge on 26.x is in progress: simple content mods (e.g. Advanced Netherite) load on a 26.3 server, but NeoForge client features (screens, key bindings, JEI's GUI, model and render APIs) are not ported yet; Forge 1.20.1 supports basic mods only (Forge Farmer's Delight 1.20.1 does not load: 85 missing Forge APIs).
+- NeoForge on 26.x is in progress: on a 26.3 dedicated server, content mods load and the world runs (tested with a 27-mod set including Biomes O' Plenty, TerraBlender, Waystones, Sophisticated Backpacks and Traveler's Backpack), but NeoForge client features (screens, key bindings, JEI's GUI, model and render APIs) are not ported yet, so do not use NeoForge 26.x mods in a 26.3 client; mod data attachments are not synced to clients; Forge 1.20.1 supports basic mods only (Forge Farmer's Delight 1.20.1 does not load: 85 missing Forge APIs).
 - Only `IExtensibleEnum` enums plus `RecipeBookType`, `RecipeBookCategories` and `ArmPose` can be extended.
 - Nothing about chat or messaging mods implies any security or privacy guarantee.
 

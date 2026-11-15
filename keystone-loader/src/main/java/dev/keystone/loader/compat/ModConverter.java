@@ -29,7 +29,7 @@ import java.util.zip.ZipInputStream;
  */
 public final class ModConverter {
     /** Bump when the output format or rewrite rules change: invalidates the cache. */
-    public static final int FORMAT = 81;
+    public static final int FORMAT = 82;
     static final String[] SHIM_PREFIXES = {"net/fabricmc/", "net/neoforged/", "net/minecraftforge/"};
     /** Fabric API / loader mod ids that Keystone's compatibility layer stands in for. */
     static final Set<String> PROVIDED_IDS = new HashSet<String>(Arrays.asList("minecraft", "java", "fabricloader", "fabric", "fabric-api",
@@ -102,25 +102,37 @@ public final class ModConverter {
     private void save(ConvertedMod m, File meta) throws IOException {
         meta.getParentFile().mkdirs();
         Properties p = m.toProperties();
-        for (int i = 0; i < m.nested.size(); i++) {
-            ConvertedMod n = m.nested.get(i);
-            p.setProperty("nested." + i, n.jar == null ? "" : n.jar.getName());
-            File nm = new File(cacheDir, (n.jar == null ? m.id + "-nested-" + i : n.jar.getName().replace(".jar", "")) + ".properties");
-            try (OutputStream o = new FileOutputStream(nm)) { n.toProperties().store(o, "nested in " + m.source.getName()); }
-            p.setProperty("nestedMeta." + i, nm.getName());
-        }
+        saveNested(m, p);
         File tmp = new File(meta.getPath() + ".tmp");
         try (OutputStream o = new FileOutputStream(tmp)) { p.store(o, "Keystone conversion of " + m.source.getName()); }
         if (!tmp.renameTo(meta)) { meta.delete(); tmp.renameTo(meta); }
     }
 
-    private void loadNested(ConvertedMod m, Properties p, File source) throws IOException {
+    /** Writes m's nested jars' metadata (and theirs, so a library nested two levels deep survives a cached launch). */
+    private void saveNested(ConvertedMod m, Properties p) throws IOException {
+        for (int i = 0; i < m.nested.size(); i++) {
+            ConvertedMod n = m.nested.get(i);
+            p.setProperty("nested." + i, n.jar == null ? "" : n.jar.getName());
+            File nm = new File(cacheDir, (n.jar == null ? m.id + "-nested-" + i : n.jar.getName().replace(".jar", "")) + ".properties");
+            Properties np = n.toProperties();
+            saveNested(n, np);
+            try (OutputStream o = new FileOutputStream(nm)) { np.store(o, "nested in " + m.source.getName()); }
+            p.setProperty("nestedMeta." + i, nm.getName());
+        }
+    }
+
+    private void loadNested(ConvertedMod m, Properties p, File source) throws IOException { loadNested(m, p, source, 0); }
+
+    private void loadNested(ConvertedMod m, Properties p, File source, int depth) throws IOException {
+        if (depth > 8) return;
         for (int i = 0; p.getProperty("nestedMeta." + i) != null; i++) {
             Properties np = new Properties();
             try (InputStream in = new FileInputStream(new File(cacheDir, p.getProperty("nestedMeta." + i)))) { np.load(in); }
             String jn = p.getProperty("nested." + i, "");
             File nj = jn.isEmpty() ? null : new File(cacheDir, jn);
-            m.nested.add(ConvertedMod.fromProperties(np, source, nj != null && nj.isFile() ? nj : null));
+            ConvertedMod n = ConvertedMod.fromProperties(np, source, nj != null && nj.isFile() ? nj : null);
+            loadNested(n, np, source, depth + 1);
+            m.nested.add(n);
         }
     }
 
@@ -462,7 +474,7 @@ public final class ModConverter {
             }
         }, 0);
         for (MethodNode mn : node.methods) { implicitTarget(mn, mn.invisibleAnnotations, names); implicitTarget(mn, mn.visibleAnnotations, names); }
-        if (m.loader.equals("forge") || m.loader.equals("neoforge")) EventBusRewrite.apply(node);
+        if (m.loader.equals("forge") || m.loader.equals("neoforge")) { EventBusRewrite.apply(node); EventBusRewrite.serializableLambdas(node); }
         an.scan(node, names);
         ClassWriter cw = new ClassWriter(0);
         node.accept(cw);
@@ -682,7 +694,47 @@ public final class ModConverter {
                     return "~" + targets.get(0).substring(targets.get(0).lastIndexOf('/') + 1) + "." + methods.get(0).replaceAll("[(:].*", "");
                 if (!any && onlyLambdas) continue;
                 if (!any) return targets.get(0).substring(targets.get(0).lastIndexOf('/') + 1) + "." + methods.get(0).replaceAll("[(:].*", "");
+                // the method exists, but the call it hooks may be one only the patched game makes (e.g. NeoForge wraps a decoder)
+                String call = invokeTarget(a, refs);
+                if (call != null && !call.contains("*")) {
+                    boolean seen = false, known = false;
+                    for (String spec : methods) {
+                        if (refs.get(spec) instanceof String) spec = (String) refs.get(spec);
+                        String n = spec.startsWith("L") && spec.contains(";") ? spec.substring(spec.indexOf(';') + 1) : spec;
+                        n = n.trim();
+                        if (n.contains("*") || n.startsWith("<") || n.matches("(method|field|comp)_\\d+.*")) { seen = true; break; }
+                        for (String t : targets) {
+                            Boolean r = index.invokes(t, n.matches("[\\w$]+\\(.*") ? n : n.replaceAll("[(:].*", ""), call);
+                            if (r == null) { seen = true; break; }
+                            known = true; if (r) { seen = true; break; }
+                        }
+                        if (seen) break;
+                    }
+                    if (known && !seen) return targets.get(0).substring(targets.get(0).lastIndexOf('/') + 1) + "." + methods.get(0).replaceAll("[(:].*", "") + " (its call to " + call.replaceAll("^L|;.*", "").replace('/', '.') + "." + call.replaceAll("^[^;]*;|\\(.*", "") + ")";
+                }
             }
+        }
+        return null;
+    }
+
+    /** @return the @At(value = "INVOKE"/"INVOKE_ASSIGN", target = ...) of an injector, null if it hooks something else */
+    @SuppressWarnings("unchecked")
+    private static String invokeTarget(AnnotationNode injector, Map<String, Object> refs) {
+        for (int i = 0; i + 1 < injector.values.size(); i += 2) {
+            if (!"at".equals(injector.values.get(i))) continue;
+            Object v = injector.values.get(i + 1);
+            List<Object> ats = v instanceof List ? (List<Object>) v : Collections.singletonList(v);
+            if (ats.size() != 1 || !(ats.get(0) instanceof AnnotationNode)) return null;
+            AnnotationNode at = (AnnotationNode) ats.get(0);
+            String value = null, target = null;
+            if (at.values != null) for (int j = 0; j + 1 < at.values.size(); j += 2) {
+                if ("value".equals(at.values.get(j))) value = String.valueOf(at.values.get(j + 1));
+                if ("target".equals(at.values.get(j))) target = String.valueOf(at.values.get(j + 1));
+            }
+            if (target == null || !("INVOKE".equals(value) || "INVOKE_ASSIGN".equals(value))) return null;
+            if (refs.get(target) instanceof String) target = (String) refs.get(target);
+            target = target.replace(" ", "");
+            return target.startsWith("L") && target.contains(";") && target.contains("(") ? target : null;
         }
         return null;
     }

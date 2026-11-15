@@ -130,6 +130,9 @@ public final class NeoForgeRuntime implements CompatRuntime {
     @Override public void afterPhase(String phase) {
         if (CONTAINERS.isEmpty()) return;
         if (phase.equals("main")) {
+            postMod(net.neoforged.fml.event.lifecycle.FMLConstructModEvent::new);
+//26x             postMod(c -> new net.neoforged.neoforge.registries.NewRegistryEvent());
+//26x             net.neoforged.neoforge.registries.NewDatapackRegistryEvent.keystone$fire(e -> postMod(c -> e));
             DeferredRegister.keystone$registerAll();
             for (net.minecraft.core.Registry<?> r : ModRegistries.builtInRegistries()) postMod(c -> new net.neoforged.neoforge.registries.RegisterEvent(r.key(), r));
             loadConfigs(ModConfig.Type.COMMON, ModConfig.Type.STARTUP); // not26x
@@ -141,7 +144,7 @@ public final class NeoForgeRuntime implements CompatRuntime {
             postMod(c -> new net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent());
             MenuData.register();
             postMod(c -> new net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent());
-            postMod(c -> new net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent()); // not26x
+            postMod(c -> new net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent());
             postMod(FMLCommonSetupEvent::new);
             postMod(InterModEnqueueEvent::new);
             postMod(InterModProcessEvent::new);

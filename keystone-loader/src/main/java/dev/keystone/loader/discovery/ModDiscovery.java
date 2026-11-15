@@ -78,11 +78,12 @@ public final class ModDiscovery {
         if (listed == null) return r;
         Arrays.sort(listed);
         List<File> files = new ArrayList<File>();
+        Set<File> nested = new HashSet<File>();
         for (File f : listed) {
             if (converter != null && dev.keystone.loader.compat.ModConverter.detect(f) != null) {
                 dev.keystone.loader.compat.ConvertedMod c = converter.apply(f);
                 dev.keystone.loader.compat.CompatSupport.record(c);
-                addConverted(c, files, r);
+                addConverted(c, files, nested, r, false);
             } else files.add(f);
         }
         Map<String, ModManifest> byId = new LinkedHashMap<String, ModManifest>();
@@ -103,7 +104,15 @@ public final class ModDiscovery {
                     for (Problem p : pr.problems()) (p.severity() == Problem.Severity.ERROR ? r.fatal : r.warnings).add(f.getName() + ": " + p);
                     if (pr.manifest() == null) continue;
                     ModManifest m = pr.manifest();
-                    if (byId.containsKey(m.id())) { r.fatal.add("Mod id '" + m.id() + "' is in both " + jarOf.get(m.id()).getName() + " and " + f.getName() + "; remove one."); continue; }
+                    if (byId.containsKey(m.id())) {
+                        // a library bundled inside another mod (jar-in-jar) that is also installed on its own, or bundled
+                        // by two mods: like NeoForge/Fabric, keep the newest copy instead of refusing to start
+                        if (nested.contains(f) || nested.contains(jarOf.get(m.id()))) {
+                            if (newer(m.version(), byId.get(m.id()).version())) { byId.put(m.id(), m); jarOf.put(m.id(), f); }
+                            continue;
+                        }
+                        r.fatal.add("Mod id '" + m.id() + "' is in both " + jarOf.get(m.id()).getName() + " and " + f.getName() + "; remove one."); continue;
+                    }
                     byId.put(m.id(), m); jarOf.put(m.id(), f);
                 }
             }
@@ -120,11 +129,17 @@ public final class ModDiscovery {
         return r;
     }
 
-    private static void addConverted(dev.keystone.loader.compat.ConvertedMod c, List<File> files, Result r) {
+    private static boolean newer(String a, String b) {
+        try { return dev.keystone.manifest.Version.parse(a).compareTo(dev.keystone.manifest.Version.parse(b)) > 0; }
+        catch (RuntimeException e) { return false; }
+    }
+
+    private static void addConverted(dev.keystone.loader.compat.ConvertedMod c, List<File> files, Set<File> nested, Result r, boolean isNested) {
         switch (c.status) {
             case CONVERTED: case WARNINGS:
                 files.add(c.jar);
-                for (dev.keystone.loader.compat.ConvertedMod n : c.nested) addConverted(n, files, r);
+                if (isNested) nested.add(c.jar);
+                for (dev.keystone.loader.compat.ConvertedMod n : c.nested) addConverted(n, files, nested, r, true);
                 if (c.status == dev.keystone.loader.compat.ConvertedMod.Status.WARNINGS && !c.library)
                     r.warnings.add(c.source.getName() + " (" + c.loader + ") converted with " + (c.warnings.size() + c.unmappable.size()) + " warning(s); see logs/keystone-compat.txt.");
                 break;

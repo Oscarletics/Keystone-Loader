@@ -10,11 +10,11 @@ import java.util.*;
  * already had their names translated to Mojang's, so both formats only need parsing here.
  */
 public final class AccessRules implements ClassTransformer {
-    private static final int OPEN = 1, EXTEND = 2, MUTABLE = 4;
+    private static final int OPEN = 1, EXTEND = 2, MUTABLE = 4, PROTECTED_ONLY = 8; // PROTECTED_ONLY: widen to protected, not public
     private final Map<String, Integer> classes = new HashMap<String, Integer>();
     private final Map<String, Integer> members = new HashMap<String, Integer>(); // owner.name+desc / owner.name: / owner.name(*
 
-    /** @return number of rules */ public int size() { return classes.size() + members.size(); }
+    /** @return number of rules */ public int size() { int n = classes.size() + members.size(); for (Map<String, Integer> m : bySuper.values()) n += m.size(); return n; }
 
     /**
      * @param text access widener (v1/v2) or access transformer file
@@ -54,12 +54,82 @@ public final class AccessRules implements ClassTransformer {
         if (m == classes && f != 0) for (int i = k.lastIndexOf('$'); i > 0; i = k.lastIndexOf('$', i - 1)) if (!classes.containsKey(k.substring(0, i))) classes.put(k.substring(0, i), 0);
     }
 
-    @Override public boolean handles(String n) { return classes.containsKey(n); }
+    // --- rules by class hierarchy (NeoForge 26.x generates these at build time instead of listing them) ---
+    private final Map<String, Map<String, Integer>> bySuper = new HashMap<String, Map<String, Integer>>(); // super -> member ("<init>", name, or "" = the class) -> flag
+    private final Map<String, Set<String>> supersCache = new HashMap<String, Set<String>>();
+    private java.util.function.Function<String, byte[]> classBytes;
+
+    /** @param lookup reads a class file by internal name (null when absent), used to walk class hierarchies */
+    public void setClassLookup(java.util.function.Function<String, byte[]> lookup) { classBytes = lookup; }
+
+    /**
+     * Widens a member in every class that extends or implements {@code superName} (transitively).
+     * @param member "&lt;init&gt;" for constructors, a method name, or "" for the class itself
+     */
+    public void addForSubclasses(String superName, String member, boolean isPublic) {
+        Map<String, Integer> m = bySuper.get(superName);
+        if (m == null) bySuper.put(superName, m = new HashMap<String, Integer>());
+        m.put(member, OPEN | (isPublic ? 0 : PROTECTED_ONLY));
+    }
+    /** Widens every field of {@code owner} whose descriptor is {@code desc} (or every field when desc is "*"). */
+    public void addFieldsOfType(String owner, String desc, boolean isPublic) { merge(classes, owner, 0); merge(members, owner + ".*:" + desc, OPEN | (isPublic ? 0 : PROTECTED_ONLY)); }
+    /** Widens every method of {@code owner} returning {@code returnDesc}. */
+    public void addMethodsReturning(String owner, String returnDesc, boolean isPublic) { merge(classes, owner, 0); merge(members, owner + ".*()" + returnDesc, OPEN | (isPublic ? 0 : PROTECTED_ONLY)); }
+
+    /** The NeoForge 26.x build-generated access rules, written from their description (field/method groups by type or hierarchy). */
+    public void addNeoForgeGenerated() {
+        String rk = "Lnet/minecraft/resources/ResourceKey;";
+        addFieldsOfType("net/minecraft/world/item/CreativeModeTabs", rk, true);                       // creative tab ids
+        addFieldsOfType("net/minecraft/client/renderer/RenderPipelines", "Lcom/mojang/blaze3d/pipeline/RenderPipeline$Snippet;", true);
+        addMethodsReturning("net/minecraft/world/level/levelgen/NoiseGeneratorSettings", "Lnet/minecraft/world/level/levelgen/NoiseGeneratorSettings;", true);
+        addMethodsReturning("net/minecraft/data/recipes/RecipeProvider", "Lnet/minecraft/advancements/Criterion;", false);
+        addFieldsOfType("net/minecraft/world/level/biome/BiomeSpecialEffects$Builder", "*", false);
+        addForSubclasses("net/minecraft/world/level/block/Block", "<init>", true);                    // block constructors
+        addForSubclasses("net/minecraft/client/particle/Particle", "<init>", true);                   // particle constructors
+        addForSubclasses("net/minecraft/world/entity/monster/skeleton/AbstractSkeleton", "getStepSound", false);
+        addForSubclasses("net/minecraft/world/entity/npc/villager/VillagerTrades$ItemListing", "", true);
+        addForSubclasses("net/minecraft/world/entity/npc/villager/VillagerTrades$ItemListing", "<init>", true);
+        addForSubclasses("net/minecraft/client/gui/components/debug/DebugScreenEntry", "*:Lnet/minecraft/resources/Identifier;", true);
+    }
+
+    private Set<String> supers(String n) {
+        Set<String> r = supersCache.get(n);
+        if (r != null) return r;
+        r = new HashSet<String>();
+        supersCache.put(n, r); // cycle guard
+        byte[] b = classBytes == null || n.startsWith("java/") ? null : classBytes.apply(n);
+        if (b != null) {
+            ClassReader cr = new ClassReader(b);
+            List<String> direct = new ArrayList<String>();
+            if (cr.getSuperName() != null) direct.add(cr.getSuperName());
+            direct.addAll(Arrays.asList(cr.getInterfaces()));
+            for (String d : direct) { r.add(d); r.addAll(supers(d)); }
+        }
+        return r;
+    }
+
+    /** Member flags from hierarchy rules that apply to class {@code n}, or null. */
+    private Map<String, Integer> hierarchyRules(String n) {
+        if (bySuper.isEmpty() || !n.startsWith("net/minecraft/") || n.startsWith("net/minecraft/server/packs/")) return null;
+        Map<String, Integer> out = null;
+        for (String sup : supers(n)) {
+            Map<String, Integer> m = bySuper.get(sup);
+            if (m == null) continue;
+            if (out == null) out = new HashMap<String, Integer>();
+            for (Map.Entry<String, Integer> e : m.entrySet()) { Integer o = out.get(e.getKey()); out.put(e.getKey(), o == null ? e.getValue() : o | e.getValue()); }
+        }
+        return out;
+    }
+
+    @Override public boolean handles(String n) { return classes.containsKey(n) || hierarchyRules(n) != null; }
 
     @Override public byte[] transform(String name, byte[] bytes) {
         ClassReader cr = new ClassReader(bytes);
         ClassWriter cw = new ClassWriter(cr, 0);
-        final int cf = classes.get(name);
+        final Map<String, Integer> hr = hierarchyRules(name);
+        Integer cls = classes.get(name);
+        if (hr != null && hr.get("") != null) cls = cls == null ? hr.get("") : cls | hr.get("");
+        final int cf = cls == null ? 0 : cls;
         cr.accept(new ClassVisitor(Opcodes.ASM9, cw) {
             @Override public void visit(int v, int a, String n, String s, String sup, String[] itf) { super.visit(v, apply(a, cf, true), n, s, sup, itf); }
             @Override public void visitInnerClass(String n, String o, String in, int a) {
@@ -70,10 +140,15 @@ public final class AccessRules implements ClassTransformer {
                 Integer f = members.get(name + "." + n + ":");
                 Integer all = members.get(name + ".*");
                 if (all != null) f = f == null ? all : f | all;
+                for (Integer t : new Integer[] {members.get(name + ".*:" + d), members.get(name + ".*:*"), hr == null ? null : hr.get("*:" + d)})
+                    if (t != null) f = f == null ? t : f | t;
                 return super.visitField(f == null ? a : apply(a, f, false), n, d, s, v);
             }
             @Override public MethodVisitor visitMethod(int a, String n, String d, String s, String[] e) {
                 Integer f = members.get(name + "." + n + d);
+                if (!n.equals("<clinit>")) for (Integer t : new Integer[] {members.get(name + ".*()"),
+                        members.get(name + ".*()" + Type.getReturnType(d).getDescriptor()), hr == null ? null : hr.get(n)})
+                    if (t != null) f = f == null ? t : f | t;
                 return super.visitMethod(f == null ? a : apply(a, f, false), n, d, s, e);
             }
         }, 0);
@@ -104,7 +179,8 @@ public final class AccessRules implements ClassTransformer {
     }
 
     private static int apply(int a, int f, boolean cls) {
-        if ((f & OPEN) != 0) a = (a & ~(Opcodes.ACC_PRIVATE | Opcodes.ACC_PROTECTED)) | Opcodes.ACC_PUBLIC;
+        if ((f & OPEN) != 0 && (f & PROTECTED_ONLY) != 0 && (f & ~PROTECTED_ONLY & ~OPEN) == 0 && (a & Opcodes.ACC_PUBLIC) == 0) a = (a & ~Opcodes.ACC_PRIVATE) | Opcodes.ACC_PROTECTED;
+        else if ((f & OPEN) != 0) a = (a & ~(Opcodes.ACC_PRIVATE | Opcodes.ACC_PROTECTED)) | Opcodes.ACC_PUBLIC;
         if ((f & (EXTEND | MUTABLE)) != 0) a &= ~Opcodes.ACC_FINAL;
         return a;
     }
