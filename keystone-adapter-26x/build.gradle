@@ -372,6 +372,9 @@ tasks.register('runClient', JavaExec) {
     workingDir = runDir
     maxHeapSize = '3G'
     jvmArgs '--enable-native-access=ALL-UNNAMED', '--sun-misc-unsafe-memory-access=allow'
+    // -Pkeystone.headless=true: SDL's offscreen video driver (EGL, no X server). The 26.x client finds no usable GLX
+    // visual under Xvfb, but runs on Mesa's software OpenGL 4.5 this way (see TESTING.md)
+    if (findProperty('keystone.headless') == 'true') environment 'SDL_VIDEO_DRIVER', 'offscreen'
     doFirst {
         runDir.mkdirs()
         def mods = new File(runDir, 'mods'); mods.mkdirs()

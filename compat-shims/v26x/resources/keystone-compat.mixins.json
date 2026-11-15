@@ -4,6 +4,7 @@
   "package": "dev.keystone.compat.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "FabricItemMixin", "FabricItemStackMixin",
     "MinecraftServerMixin",
     "ServerLevelMixin",
     "CommandsMixin",
