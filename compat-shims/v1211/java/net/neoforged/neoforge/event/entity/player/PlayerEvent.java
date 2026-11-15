@@ -17,5 +17,12 @@ public abstract class PlayerEvent extends LivingEvent {
         public net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> getTo() { return to; }
     }
     /** Not fired by Keystone yet. */
+//26x    /** Not fired by Keystone yet; mods may construct and post it (Cooking for Blockheads). */
+//26x    public static class ItemSmeltedEvent extends PlayerEvent {
+//26x        private final net.minecraft.world.item.ItemStack smelting; private final int removed;
+//26x        public ItemSmeltedEvent(Player p, net.minecraft.world.item.ItemStack smelting, int removed) { super(p); this.smelting = smelting; this.removed = removed; }
+//26x        public net.minecraft.world.item.ItemStack getSmelting() { return smelting; }
+//26x        public int getAmountRemoved() { return removed; }
+//26x    }
     public static class Clone extends PlayerEvent { private final Player original; private final boolean death; public Clone(Player n, Player o, boolean death) { super(n); original = o; this.death = death; } public Player getOriginal() { return original; } public boolean isWasDeath() { return death; } }
 }
