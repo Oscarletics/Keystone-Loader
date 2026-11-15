@@ -10,7 +10,10 @@
     "PlayerEventsMixin",
     "RegistryHolderMixin",
     "ServerThreadGroupMixin",
-    "HopperCapabilityMixin"
+    "HopperCapabilityMixin",
+    "BlockEntityLoadMixin",
+    "LevelBlockEntityTickMixin",
+    "ChunkUnloadMixin"
   ],
   "client": [
     "TooltipWrapMixin"

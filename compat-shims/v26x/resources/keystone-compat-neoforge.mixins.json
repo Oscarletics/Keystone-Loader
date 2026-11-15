@@ -8,7 +8,10 @@
     "LootTableMixin",
     "RegistryBindMixin",
     "ServerThreadGroupMixin",
-    "HopperCapabilityMixin"
+    "HopperCapabilityMixin",
+    "BlockEntityLoadMixin",
+    "LevelBlockEntityTickMixin",
+    "ChunkUnloadMixin"
   ],
   "client": [],
   "injectors": {

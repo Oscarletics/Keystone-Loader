@@ -574,6 +574,27 @@ Fixed generically, with new smoke checks (run when the mods are present):
   counter -> hopper (26.3); hopper -> Farmer's Delight cooking pot (1.21.1).
 Server smoke ALL PASSED: 26.3 `t-neo26-content`, `t-neo-26`, `t-neo26-an`, `t-neo26-jei`, `t-ncr-26`,
 `qa-neo26-orig`, `t-fabric-26`; 1.21.1 `t-fd`, `t-jeifd`, `t-neoforge-1.21.1`, `t-fabric-1.21.1`; 1.20.1
-`t-forge-1.20.1`, `t-fabric-1.20.1`. Not covered by the smoke: Sophisticated Backpacks via hopper (its block needs a
-backpack item), the season-sensor world after a restart.
+`t-forge-1.20.1`, `t-fabric-1.20.1`. Not covered by the smoke: the season-sensor world after a restart.
+
+### Block entity lifecycle and conversion cache (Project Tester retest at 7618943)
+- NeoForge `IBlockEntityExtension` on every BlockEntity (1.21.1 and 26.x): `requestModelDataUpdate` (no-op),
+  `getModelData` (empty), `getPersistentData` (saved as "NeoForgeData"), `invalidateCapabilities`, `onLoad` (run at
+  the level's next block entity tick after the block entity joins a loaded chunk, as NeoForge) and `onChunkUnloaded`
+  (server chunk unload). Check: Traveler's Backpack block entity reloads its saved data (it called
+  `requestModelDataUpdate` in `loadAdditional`, so its contents were lost on restart).
+- `ServerLifecycleHooks.getCurrentServer()` is real (was a throwing stub), and `runModifiers` exists with NeoForge's
+  shape so Lithostitched's mixin into it applies (before, loading the class failed). Sophisticated Backpacks needs
+  both (`onLoad` sets up a placed or reloaded backpack; its storage looks up the server). Check: a backpack block
+  saved, reloaded with `BlockEntity.loadStatic` + `setBlockEntity`, then a hopper above moves 4 of 4 items in (26.3).
+  Biome modifiers are still not applied on 26.x.
+- Conversion cache (`~/.keystone/cache/converted`) shared by several instances: one converter per entry (file lock
+  `<key>.lock` + in-process lock), every cache file written to a unique temp file and moved with ATOMIC_MOVE, and an
+  entry whose jar (or a nested jar) is missing or unreadable is converted again instead of failing in ModDiscovery.
+  The broken entry from the tester's race (`8420b2a3...-e37c6f8e.properties` without its jar) was moved out of the
+  shared cache (backup in /workspace/cache-repair-backup); no other entry was incomplete.
+- 26.3 client runs headless on this box: `-Pkeystone.headless=true` (SDL's offscreen EGL driver, Mesa llvmpipe
+  OpenGL 4.5). Under Xvfb, GLX finds no matching visual even with LIBGL_ALWAYS_SOFTWARE / MESA_GL_VERSION_OVERRIDE.
+  Fabric JEI 26.3 client: JEI starts (fixes: client entrypoints after the user is set, CLIENT_STARTED at the start of
+  the main loop, `EntrypointException`, `FabricItem`/`FabricItemStack`), CLIENT-SMOKE ALL PASSED.
+Server smoke ALL PASSED after this: 26.3 `t-neo26-content`, `t-fabric-26`; 1.21.1 `t-fd`; 1.20.1 `t-forge-1.20.1`.
 

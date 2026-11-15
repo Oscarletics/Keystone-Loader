@@ -77,19 +77,23 @@ public final class ModConverter {
         try {
             String key = sha256(jar).substring(0, 24) + "-" + mc + "-" + side + "-f" + FORMAT + "-" + shimKey;
             File out = new File(cacheDir, key + ".jar"), meta = new File(cacheDir, key + ".properties");
-            if (meta.isFile()) {
-                Properties p = new Properties();
-                try (InputStream in = new FileInputStream(meta)) { p.load(in); }
-                ConvertedMod m = ConvertedMod.fromProperties(p, jar, out.isFile() ? out : null);
-                loadNested(m, p, jar);
-                return m;
+            cacheDir.mkdirs();
+            // Several game instances can share one cache (and convert the same jar at once): one converter per entry at a
+            // time, across processes (file lock) and threads (the lock object), and every file appears atomically.
+            synchronized (("keystone-convert:" + key).intern()) {
+                try (java.nio.channels.FileChannel ch = java.nio.channels.FileChannel.open(new File(cacheDir, key + ".lock").toPath(),
+                        java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.WRITE);
+                     java.nio.channels.FileLock lock = ch.lock()) {
+                    ConvertedMod cached = meta.isFile() ? loadCached(jar, meta, out) : null;
+                    if (cached != null) return cached;
+                    long t = System.currentTimeMillis();
+                    ConvertedMod m;
+                    try (ZipFile z = new ZipFile(jar)) { m = convert(jar, readAll(z), key, false); }
+                    save(m, meta);
+                    KeystoneLoader.log("Converted " + jar.getName() + " in " + (System.currentTimeMillis() - t) + " ms: " + m.summary());
+                    return m;
+                }
             }
-            long t = System.currentTimeMillis();
-            ConvertedMod m;
-            try (ZipFile z = new ZipFile(jar)) { m = convert(jar, readAll(z), key, false); }
-            save(m, meta);
-            KeystoneLoader.log("Converted " + jar.getName() + " in " + (System.currentTimeMillis() - t) + " ms: " + m.summary());
-            return m;
         } catch (Throwable e) {
             ConvertedMod m = new ConvertedMod();
             m.loader = "unknown"; m.originalId = m.id = jar.getName(); m.name = jar.getName(); m.version = "?"; m.source = jar;
@@ -99,13 +103,56 @@ public final class ModConverter {
         }
     }
 
+    /**
+     * Reads a cache entry. @return the cached result, or null when the entry is incomplete or damaged (a loadable mod
+     * whose jar, or a nested jar or its metadata, is missing or unreadable), so the caller converts again
+     */
+    private ConvertedMod loadCached(File jar, File meta, File out) {
+        try {
+            Properties p = new Properties();
+            try (InputStream in = new FileInputStream(meta)) { p.load(in); }
+            ConvertedMod m = ConvertedMod.fromProperties(p, jar, out.isFile() ? out : null);
+            loadNested(m, p, jar);
+            if (!complete(m)) { KeystoneLoader.log("Conversion cache entry for " + jar.getName() + " is incomplete; converting again"); return null; }
+            return m;
+        } catch (Exception e) {
+            KeystoneLoader.log("Conversion cache entry for " + jar.getName() + " is unreadable (" + e + "); converting again");
+            return null;
+        }
+    }
+
+    private static boolean complete(ConvertedMod m) {
+        boolean loadable = m.status == ConvertedMod.Status.CONVERTED || m.status == ConvertedMod.Status.WARNINGS;
+        if (loadable) {
+            if (m.jar == null) return false;
+            try (ZipFile z = new ZipFile(m.jar)) { if (z.getEntry("keystone.mod.json") == null) return false; } catch (IOException e) { return false; }
+        }
+        for (ConvertedMod n : m.nested) if (!complete(n)) return false;
+        return true;
+    }
+
     private void save(ConvertedMod m, File meta) throws IOException {
         meta.getParentFile().mkdirs();
         Properties p = m.toProperties();
         saveNested(m, p);
-        File tmp = new File(meta.getPath() + ".tmp");
-        try (OutputStream o = new FileOutputStream(tmp)) { p.store(o, "Keystone conversion of " + m.source.getName()); }
-        if (!tmp.renameTo(meta)) { meta.delete(); tmp.renameTo(meta); }
+        ByteArrayOutputStream b = new ByteArrayOutputStream();
+        p.store(b, "Keystone conversion of " + m.source.getName());
+        writeAtomic(meta, b.toByteArray());
+    }
+
+    /** Writes a cache file through a uniquely named temp file and an atomic rename, so readers never see a partial file. */
+    static void writeAtomic(File target, byte[] data) throws IOException {
+        target.getParentFile().mkdirs();
+        java.nio.file.Path tmp = java.nio.file.Files.createTempFile(target.getParentFile().toPath(), target.getName() + ".", ".tmp");
+        try {
+            java.nio.file.Files.write(tmp, data);
+            moveAtomic(tmp, target);
+        } finally { java.nio.file.Files.deleteIfExists(tmp); }
+    }
+
+    private static void moveAtomic(java.nio.file.Path tmp, File target) throws IOException {
+        try { java.nio.file.Files.move(tmp, target.toPath(), java.nio.file.StandardCopyOption.ATOMIC_MOVE, java.nio.file.StandardCopyOption.REPLACE_EXISTING); }
+        catch (java.nio.file.AtomicMoveNotSupportedException e) { java.nio.file.Files.move(tmp, target.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING); }
     }
 
     /** Writes m's nested jars' metadata (and theirs, so a library nested two levels deep survives a cached launch). */
@@ -116,7 +163,8 @@ public final class ModConverter {
             File nm = new File(cacheDir, (n.jar == null ? m.id + "-nested-" + i : n.jar.getName().replace(".jar", "")) + ".properties");
             Properties np = n.toProperties();
             saveNested(n, np);
-            try (OutputStream o = new FileOutputStream(nm)) { np.store(o, "nested in " + m.source.getName()); }
+            ByteArrayOutputStream b = new ByteArrayOutputStream(); np.store(b, "nested in " + m.source.getName());
+            writeAtomic(nm, b.toByteArray());
             p.setProperty("nestedMeta." + i, nm.getName());
         }
     }
@@ -766,21 +814,23 @@ public final class ModConverter {
 
     private static void writeJar(Map<String, byte[]> files, File target) throws IOException {
         target.getParentFile().mkdirs();
-        File tmp = new File(target.getPath() + ".tmp");
-        try (JarOutputStream jo = new JarOutputStream(new BufferedOutputStream(new FileOutputStream(tmp)))) {
-            Set<String> dirs = new HashSet<String>();
-            for (Map.Entry<String, byte[]> e : files.entrySet()) {
-                String n = e.getKey();
-                byte[] b = e.getValue();
-                if (n.equals("META-INF/MANIFEST.MF")) { // drop per-entry digests of signed jars
-                    Manifest mf = new Manifest(new ByteArrayInputStream(b)); mf.getEntries().clear();
-                    ByteArrayOutputStream bo = new ByteArrayOutputStream(); mf.write(bo); b = bo.toByteArray();
+        java.nio.file.Path tmp = java.nio.file.Files.createTempFile(target.getParentFile().toPath(), target.getName() + ".", ".tmp");
+        try {
+            try (JarOutputStream jo = new JarOutputStream(new BufferedOutputStream(java.nio.file.Files.newOutputStream(tmp)))) {
+                Set<String> dirs = new HashSet<String>();
+                for (Map.Entry<String, byte[]> e : files.entrySet()) {
+                    String n = e.getKey();
+                    byte[] b = e.getValue();
+                    if (n.equals("META-INF/MANIFEST.MF")) { // drop per-entry digests of signed jars
+                        Manifest mf = new Manifest(new ByteArrayInputStream(b)); mf.getEntries().clear();
+                        ByteArrayOutputStream bo = new ByteArrayOutputStream(); mf.write(bo); b = bo.toByteArray();
+                    }
+                    for (int i = n.indexOf('/'); i > 0; i = n.indexOf('/', i + 1)) { String d = n.substring(0, i + 1); if (dirs.add(d)) { jo.putNextEntry(new ZipEntry(d)); jo.closeEntry(); } }
+                    jo.putNextEntry(new ZipEntry(n)); jo.write(b); jo.closeEntry();
                 }
-                for (int i = n.indexOf('/'); i > 0; i = n.indexOf('/', i + 1)) { String d = n.substring(0, i + 1); if (dirs.add(d)) { jo.putNextEntry(new ZipEntry(d)); jo.closeEntry(); } }
-                jo.putNextEntry(new ZipEntry(n)); jo.write(b); jo.closeEntry();
             }
-        }
-        if (!tmp.renameTo(target)) { target.delete(); if (!tmp.renameTo(target)) throw new IOException("cannot write " + target); }
+            moveAtomic(tmp, target);
+        } finally { java.nio.file.Files.deleteIfExists(tmp); }
     }
 
     static String sha256(File f) throws IOException {

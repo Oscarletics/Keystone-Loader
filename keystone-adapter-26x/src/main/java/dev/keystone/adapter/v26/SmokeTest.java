@@ -122,7 +122,49 @@ final class SmokeTest {
             boolean ok;
             try { ok = level.setBlock(p, BuiltInRegistries.BLOCK.getValue(tb).defaultBlockState(), 3) && level.getBlockEntity(p) != null; } catch (Throwable e) { ok = false; KeystoneLoader.logError("travelersbackpack: " + e); }
             check("setblock travelersbackpack:standard creates its block entity (ModelProperty/ModelData)", ok);
+            // reload its saved data, as after a restart (loadAdditional calls NeoForge's requestModelDataUpdate)
+            String err = null;
+            try {
+                net.minecraft.world.level.block.entity.BlockEntity be = level.getBlockEntity(p);
+                ((net.neoforged.neoforge.common.extensions.IBlockEntityExtension) be).getPersistentData().putInt("keystone_probe", 7);
+                net.minecraft.nbt.CompoundTag tag = be.saveWithFullMetadata(level.registryAccess());
+                ((net.neoforged.neoforge.common.extensions.IBlockEntityExtension) be).getPersistentData().remove("keystone_probe");
+                be.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(), tag));
+                if (((net.neoforged.neoforge.common.extensions.IBlockEntityExtension) be).getPersistentData().getIntOr("keystone_probe", 0) != 7) err = "NeoForgeData not kept";
+            } catch (Throwable e) { err = e.toString(); }
+            check("travelersbackpack:standard block entity reloads its saved data (requestModelDataUpdate, getPersistentData)" + (err == null ? "" : ": " + err), err == null);
             level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
+        }
+        // a backpack block as after a restart: loaded from its saved data, set up by NeoForge's onLoad, then a hopper fills it
+        Identifier sb = Identifier.parse("sophisticatedbackpacks:backpack");
+        if (BuiltInRegistries.BLOCK.containsKey(sb) && BuiltInRegistries.ITEM.containsKey(sb)) {
+            BlockPos b = new BlockPos(12, 200, 12), top = b.above();
+            String err = null; int in = 0;
+            try {
+                level.setBlock(b, BuiltInRegistries.BLOCK.getValue(sb).defaultBlockState(), 3);
+                net.minecraft.world.level.block.entity.BlockEntity be = level.getBlockEntity(b);
+                be.getClass().getMethod("setBackpack", ItemStack.class).invoke(be, new ItemStack(BuiltInRegistries.ITEM.getValue(sb)));
+                net.minecraft.nbt.CompoundTag tag = be.saveWithFullMetadata(level.registryAccess());
+                net.minecraft.world.level.block.state.BlockState st = level.getBlockState(b);
+                level.removeBlockEntity(b);
+                net.minecraft.world.level.block.entity.BlockEntity loaded = net.minecraft.world.level.block.entity.BlockEntity.loadStatic(b, st, tag, level.registryAccess());
+                level.setBlockEntity(loaded);
+                level.tickBlockEntities(); // runs the queued onLoad
+                level.setBlock(top, Blocks.HOPPER.defaultBlockState(), 3);
+                net.minecraft.world.level.block.entity.HopperBlockEntity h = (net.minecraft.world.level.block.entity.HopperBlockEntity) level.getBlockEntity(top);
+                h.setItem(0, new ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 4));
+                for (int i = 0; i < 80; i++) net.minecraft.world.level.block.entity.HopperBlockEntity.pushItemsTick(level, top, level.getBlockState(top), h);
+                net.neoforged.neoforge.transfer.ResourceHandler<net.neoforged.neoforge.transfer.item.ItemResource> inv = net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK.getCapability(level, b, null, null, net.minecraft.core.Direction.UP);
+                if (inv != null) for (int i = 0; i < inv.size(); i++) if (inv.getResource(i).is(net.minecraft.world.item.Items.COBBLESTONE)) in += inv.getAmountAsInt(i);
+                h.clearContent();
+            } catch (Throwable e) {
+                if (e instanceof java.lang.reflect.InvocationTargetException ite && ite.getCause() != null) e = ite.getCause();
+                err = e.toString(); KeystoneLoader.logError("sophisticatedbackpacks probe: " + e);
+                for (Throwable c = e; c != null; c = c.getCause()) { KeystoneLoader.logError("  cause: " + c); if (c.getCause() == null) for (StackTraceElement el : c.getStackTrace()) KeystoneLoader.logError("    at " + el); }
+            }
+            check("hopper -> reloaded sophisticatedbackpacks:backpack (onLoad sets it up): " + in + " of 4 cobblestone moved" + (err == null ? "" : ": " + err), err == null && in == 4);
+            level.setBlock(top, Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(b, Blocks.AIR.defaultBlockState(), 3);
         }
         // hopper -> block that only has a NeoForge item capability, and back out
         Identifier counter = Identifier.parse("cookingforblockheads:counter");

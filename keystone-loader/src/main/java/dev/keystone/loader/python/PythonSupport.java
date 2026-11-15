@@ -136,7 +136,7 @@ public final class PythonSupport {
     }
 
     private static void download(Lib l, File dest) throws IOException {
-        File tmp = new File(dest.getPath() + ".part");
+        File tmp = new File(dest.getPath() + "." + java.util.UUID.randomUUID() + ".part"); // unique: instances may share the cache
         IOException last = null;
         for (int attempt = 1; attempt <= 3; attempt++) {
             try {

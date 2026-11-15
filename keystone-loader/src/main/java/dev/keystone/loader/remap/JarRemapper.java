@@ -91,7 +91,7 @@ public final class JarRemapper extends Remapper {
                     r.supers.put(cr.getClassName(), s);
                 }
             }
-            File tmp = new File(out.getPath() + ".tmp");
+            File tmp = new File(out.getPath() + "." + java.util.UUID.randomUUID() + ".tmp"); // unique: instances may share the cache
             if (out.getParentFile() != null) out.getParentFile().mkdirs();
             Set<String> written = new HashSet<String>();
             try (JarOutputStream jo = new JarOutputStream(new BufferedOutputStream(new FileOutputStream(tmp)))) {

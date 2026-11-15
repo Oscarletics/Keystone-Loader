@@ -49,9 +49,7 @@ final class Mappings {
         try { StringBuilder s = new StringBuilder(); for (byte x : MessageDigest.getInstance("SHA-1").digest(b)) s.append(String.format("%02x", x)); got = s.toString(); }
         catch (java.security.NoSuchAlgorithmException e) { throw new IOException(e); }
         if (!got.equalsIgnoreCase(want)) throw new IOException("SHA-1 mismatch for " + url + ": " + got + " != " + want);
-        File tmp = new File(dest.getPath() + ".part");
-        try (OutputStream o = new FileOutputStream(tmp)) { o.write(b); }
-        if (!tmp.renameTo(dest)) throw new IOException("cannot write " + dest);
+        ModConverter.writeAtomic(dest, b); // unique temp file + atomic rename: instances may share the cache
     }
 
     private static byte[] read(String url) throws IOException {
