@@ -559,3 +559,21 @@ Server smoke ALL PASSED: `t-fabric-26`, `t-neo-26`, `t-neo26-content`, `t-fabric
 The 26.3 client run reaches window creation and fails there ("Couldn't find matching GLX visual"; Vulkan has no
 surface extension), with no mixin errors before that; the new client code is otherwise not exercised.
 
+### Project Tester fixes for 65feb52 (batch/neo-26x, 15 Nov 2026)
+Fixed generically, with new smoke checks (run when the mods are present):
+- Mod block states had no shape cache (vanilla builds them only for blocks present when `Blocks` loads; mods register
+  later). Light-occluding states such as Serene Seasons' season sensor threw in the light engine and broke chunks.
+  All adapters now build the caches after mod registration. Check: every mod block state answers
+  `getFaceOcclusionShape`; `setblock sereneseasons:season_sensor`.
+- Mod `EntityDataSerializer`s registered in NeoForge's registry now get a vanilla id (Corpse). Check: all have ids;
+  `corpse:corpse` can be created.
+- NeoForge `ModelProperty`/`ModelData` on 26.x (`net.neoforged.neoforge.model.data`) (Traveler's Backpack block
+  entity). Check: `setblock travelersbackpack:standard` creates its block entity.
+- Hoppers push into and pull from blocks that only expose NeoForge's item capability (as NeoForge's hopper patch),
+  on 1.21.1 (`IItemHandler`) and 26.x (`ResourceHandler<ItemResource>`). Checks: hopper -> Cooking for Blockheads
+  counter -> hopper (26.3); hopper -> Farmer's Delight cooking pot (1.21.1).
+Server smoke ALL PASSED: 26.3 `t-neo26-content`, `t-neo-26`, `t-neo26-an`, `t-neo26-jei`, `t-ncr-26`,
+`qa-neo26-orig`, `t-fabric-26`; 1.21.1 `t-fd`, `t-jeifd`, `t-neoforge-1.21.1`, `t-fabric-1.21.1`; 1.20.1
+`t-forge-1.20.1`, `t-fabric-1.20.1`. Not covered by the smoke: Sophisticated Backpacks via hopper (its block needs a
+backpack item), the season-sensor world after a restart.
+

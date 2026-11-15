@@ -9,7 +9,8 @@
     "LivingEventsMixin",
     "PlayerEventsMixin",
     "RegistryHolderMixin",
-    "ServerThreadGroupMixin"
+    "ServerThreadGroupMixin",
+    "HopperCapabilityMixin"
   ],
   "client": [
     "TooltipWrapMixin"

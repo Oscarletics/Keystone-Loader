@@ -41,6 +41,7 @@ public final class Hooks {
             Runtime.getRuntime().halt(1);
         }
         Runtime1201.bindAll();
+        initModBlockCaches();
         KeystoneLoader.log("Bound into vanilla registries: items " + Runtime1201.ITEMS.bound.keySet() + ", blocks " + Runtime1201.BLOCKS.bound.keySet()
                 + "; creative tabs " + Runtime1201.TAB_ADDITIONS.keySet() + "; commands " + COMMANDS.keySet());
     }
@@ -140,5 +141,22 @@ public final class Hooks {
         }
         final long t = server.getTickCount();
         EVENTS.post(LifecycleEvents.SERVER_TICK, () -> t);
+    }
+
+    /**
+     * Vanilla fills each block state's shape/light cache only for blocks that exist when Blocks loads; mod blocks are
+     * registered later (Forge/NeoForge refresh the caches after registration). Without it, a state that uses its shape
+     * for light occlusion (sensors, slabs, ...) throws in the light engine and breaks the chunk.
+     */
+    static void initModBlockCaches() {
+        int n = 0;
+        for (net.minecraft.world.level.block.Block b : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
+            var id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(b);
+            if (id == null || "minecraft".equals(id.getNamespace())) continue;
+            for (net.minecraft.world.level.block.state.BlockState s : b.getStateDefinition().getPossibleStates()) {
+                try { s.initCache(); n++; } catch (RuntimeException e) { KeystoneLoader.logError("Could not build the shape cache of " + s + ": " + e); }
+            }
+        }
+        if (n > 0) KeystoneLoader.log("Built shape caches for " + n + " mod block state(s)");
     }
 }

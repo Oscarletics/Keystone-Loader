@@ -7,7 +7,8 @@
     "HolderReferenceMixin",
     "LootTableMixin",
     "RegistryBindMixin",
-    "ServerThreadGroupMixin"
+    "ServerThreadGroupMixin",
+    "HopperCapabilityMixin"
   ],
   "client": [],
   "injectors": {

@@ -82,9 +82,39 @@ final class SmokeTest {
         var stack = new Wrappers.StackW(new ItemStack(pieItem, 5));
         check("ItemStack wrapper: " + stack + " item.id=" + stack.item().id() + " maxStack=" + stack.item().maxStackSize(), stack.count() == 5 && stack.item().id().toString().equals("glowberries:glow_pie"));
         if (hasMod("pythonberries")) pythonChecks(server, level, fake, asPlayer);
+        modContentChecks(server, level);
     }
 
     /** Checks for the pure-Python example mod (same jar on every version). */
+    /** Generic checks for converted mod content (Project Tester findings, Nov 2026), run when the mods are present. */
+    private static void modContentChecks(MinecraftServer server, ServerLevel level) {
+        int states = 0, broken = 0; String firstBroken = null;
+        for (net.minecraft.world.level.block.Block b : BuiltInRegistries.BLOCK) {
+            if (BuiltInRegistries.BLOCK.getKey(b).getNamespace().equals("minecraft")) continue;
+            for (net.minecraft.world.level.block.state.BlockState st : b.getStateDefinition().getPossibleStates()) {
+                states++;
+                try { st.getFaceOcclusionShape(level, BlockPos.ZERO, net.minecraft.core.Direction.UP); } catch (RuntimeException e) { broken++; if (firstBroken == null) firstBroken = st + ": " + e; }
+            }
+        }
+        if (states > 0) check("mod block states have shape caches: " + states + " state(s), " + broken + " without" + (firstBroken == null ? "" : " (" + firstBroken + ")"), broken == 0);
+        ResourceLocation pot = ResourceLocation.parse("farmersdelight:cooking_pot");
+        if (BuiltInRegistries.BLOCK.containsKey(pot)) {
+            BlockPos c = new BlockPos(8, 200, 8), top = c.above();
+            level.setBlock(c, BuiltInRegistries.BLOCK.get(pot).defaultBlockState(), 3);
+            level.setBlock(top, Blocks.HOPPER.defaultBlockState(), 3);
+            net.minecraft.world.level.block.entity.HopperBlockEntity h = (net.minecraft.world.level.block.entity.HopperBlockEntity) level.getBlockEntity(top);
+            h.setItem(0, new ItemStack(net.minecraft.world.item.Items.CARROT, 2));
+            for (int i = 0; i < 40; i++) net.minecraft.world.level.block.entity.HopperBlockEntity.pushItemsTick(level, top, level.getBlockState(top), h);
+            net.neoforged.neoforge.items.IItemHandler inv = net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK.getCapability(level, c, null, null, net.minecraft.core.Direction.UP);
+            int in = 0;
+            if (inv != null) for (int i = 0; i < inv.getSlots(); i++) if (inv.getStackInSlot(i).is(net.minecraft.world.item.Items.CARROT)) in += inv.getStackInSlot(i).getCount();
+            check("hopper -> farmersdelight:cooking_pot (item capability): " + in + " of 2 carrots moved", in == 2 && h.getItem(0).isEmpty());
+            level.setBlock(top, Blocks.AIR.defaultBlockState(), 3);
+            level.removeBlockEntity(c);
+            level.setBlock(c, Blocks.AIR.defaultBlockState(), 3);
+        }
+    }
+
     private static void pythonChecks(MinecraftServer server, ServerLevel level, ServerPlayer fake, CommandSourceStack asPlayer) {
         check("Python runtime started for pythonberries (" + dev.keystone.loader.python.PythonSupport.startupMillis() + " ms to start GraalPy)", dev.keystone.loader.python.PythonSupport.startupMillis() >= 0);
         var ksPie = dev.keystone.api.registry.Registries.items().get(dev.keystone.api.Identifier.parse("pythonberries:python_pie"));
