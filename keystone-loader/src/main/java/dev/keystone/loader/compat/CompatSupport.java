@@ -63,15 +63,21 @@ public final class CompatSupport {
         if (!loaded().isEmpty()) try (InputStream in = CompatSupport.class.getResourceAsStream("/keystone/compat.accesswidener")) {
             if (in != null) rules.add(new String(dev.keystone.loader.remap.JarRemapper.readAll(in), StandardCharsets.UTF_8), "keystone/compat.accesswidener");
         } catch (IOException e) { KeystoneLoader.logError("Could not read Keystone's compat access rules: " + e); }
-        // the access transformer of the loader whose API the adapter reimplements (extracted at build time)
+        // Forge/NeoForge open some vanilla members to their mods. Keystone does not ship their access transformer files:
+        // it opens what the converted mods actually reference but cannot reach (see AccessNeeds).
         Set<String> loaders = new HashSet<String>(); for (ConvertedMod m : loaded()) loaders.add(m.loader);
-        for (String ld : loaders) try (InputStream in = l.getResourceAsStream("keystone/" + ld + "_at.cfg")) {
-            if (in != null) rules.add(new String(dev.keystone.loader.remap.JarRemapper.readAll(in), StandardCharsets.UTF_8), ld + " access transformer");
-        } catch (IOException e) { KeystoneLoader.logError("Could not read the " + ld + " access transformer: " + e); }
-        // NeoForge 26.x widens some members by rule at build time (creative tab ids, block constructors, ...); not in its AT file
+        final KeystoneClassLoader cl = l;
+        java.util.function.Function<String, byte[]> lookup = n -> { try (InputStream in = cl.getResourceAsStream(n + ".class")) { return in == null ? null : dev.keystone.loader.remap.JarRemapper.readAll(in); } catch (IOException e) { return null; } };
+        List<java.io.File> patchedLoaderMods = new ArrayList<java.io.File>();
+        for (ConvertedMod m : loaded()) if (!"fabric".equals(m.loader)) patchedLoaderMods.add(m.jar);
+        if (!patchedLoaderMods.isEmpty()) {
+            long t0 = System.currentTimeMillis();
+            int n = new AccessNeeds(rules, lookup).run(patchedLoaderMods);
+            KeystoneLoader.log("Access needs of " + patchedLoaderMods.size() + " Forge/NeoForge mod(s): " + n + " rule(s) in " + (System.currentTimeMillis() - t0) + " ms");
+        }
+        // NeoForge 26.x widens some members by rule at build time (creative tab ids, block constructors, ...)
         if (loaders.contains("neoforge") && !KeystoneLoader.gameVersion().startsWith("1.")) {
-            final KeystoneClassLoader cl = l;
-            rules.setClassLookup(n -> { try (InputStream in = cl.getResourceAsStream(n + ".class")) { return in == null ? null : dev.keystone.loader.remap.JarRemapper.readAll(in); } catch (IOException e) { return null; } });
+            rules.setClassLookup(lookup);
             rules.addNeoForgeGenerated();
         }
         for (ConvertedMod m : loaded()) for (String f : m.accessFiles) {

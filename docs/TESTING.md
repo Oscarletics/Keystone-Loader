@@ -542,3 +542,9 @@ shared-state keys yet), `FabricTooltipFlag`, `EnchantingContext`, and NeoForge c
 `KeyConflictContext`, `ClientTooltipFlag` (compile-checked only: the 26.x client cannot run on the test box).
 Server smoke: `t-fabric-26` (12 mods incl. JEI), `t-neo-26`, `t-neo26-content` ALL PASSED.
 
+### Own access rules instead of the NeoForge AT file (batch/neo-26x, 15 Nov 2026)
+The adapters no longer bundle `keystone/neoforge_at.cfg` (copied from the reference jar); access is derived from the
+mods (`AccessNeeds`). Server smoke ALL PASSED: 26.3 `t-neo26-content` (100 rules), `t-neo-26`, `t-neo26-an`,
+`t-neo26-jei`, `t-ncr-26`, `t-fabric-26`; 1.21.1 `t-neoforge-1.21.1`, `t-fd`, `t-fabric-1.21.1`; 1.20.1
+`t-forge-1.20.1`, `t-fabric-1.20.1`. Client smoke ALL PASSED: 1.21.1 JEI + Farmer's Delight, 1.20.1 Forge set.
+

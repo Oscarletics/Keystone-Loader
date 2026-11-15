@@ -281,7 +281,5 @@ if (project.ext.has('apiStubRef')) {
         def partialList = layout.buildDirectory.file('api-stubs-partial.txt')
         def classesDirs = sourceSets.main.output.classesDirs
         exclude { e -> def f = partialList.get().asFile; !e.directory && f.exists() && f.readLines().contains(e.path) && classesDirs.any { d -> e.file.path.startsWith(d.path) } }
-        // its access transformer (a list of vanilla members it opens), applied when its mods load
-        from({ zipTree(configurations.apiStubReference.singleFile).matching { include 'META-INF/accesstransformer.cfg' } }) { eachFile { path = "keystone/${ref.loader.toLowerCase()}_at.cfg" }; includeEmptyDirs = false }
     }
 }

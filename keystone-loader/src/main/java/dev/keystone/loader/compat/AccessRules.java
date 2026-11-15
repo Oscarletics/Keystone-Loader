@@ -54,6 +54,16 @@ public final class AccessRules implements ClassTransformer {
         if (m == classes && f != 0) for (int i = k.lastIndexOf('$'); i > 0; i = k.lastIndexOf('$', i - 1)) if (!classes.containsKey(k.substring(0, i))) classes.put(k.substring(0, i), 0);
     }
 
+    // --- single rules, used by AccessNeeds (derived from what converted mods reference) ---
+    /** Opens a class (public) and/or makes it extendable. */
+    void openClass(String owner, boolean open, boolean extend) { merge(classes, owner, (open ? OPEN : 0) | (extend ? EXTEND : 0)); }
+    /** Widens a method: public, or protected when {@code protectedOnly}; {@code unfinal} removes final. */
+    void openMethod(String owner, String name, String desc, boolean open, boolean protectedOnly, boolean unfinal) {
+        merge(classes, owner, 0); merge(members, owner + "." + name + desc, (open ? OPEN : 0) | (open && protectedOnly ? PROTECTED_ONLY : 0) | (unfinal ? EXTEND : 0));
+    }
+    /** Widens a field to public and/or removes final. */
+    void openField(String owner, String name, boolean open, boolean mutable) { merge(classes, owner, 0); merge(members, owner + "." + name + ":", (open ? OPEN : 0) | (mutable ? MUTABLE : 0)); }
+
     // --- rules by class hierarchy (NeoForge 26.x generates these at build time instead of listing them) ---
     private final Map<String, Map<String, Integer>> bySuper = new HashMap<String, Map<String, Integer>>(); // super -> member ("<init>", name, or "" = the class) -> flag
     private final Map<String, Set<String>> supersCache = new HashMap<String, Set<String>>();

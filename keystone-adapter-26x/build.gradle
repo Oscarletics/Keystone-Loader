@@ -83,7 +83,6 @@ tasks.named('jar') {
     def partialList = layout.buildDirectory.file('api-stubs-partial.txt')
     def classesDirs = sourceSets.main.output.classesDirs
     exclude { e -> def f = partialList.get().asFile; !e.directory && f.exists() && f.readLines().contains(e.path) && classesDirs.any { d -> e.file.path.startsWith(d.path) } }
-    from({ zipTree(configurations.apiStubReference.singleFile).matching { include 'META-INF/accesstransformer.cfg' } }) { eachFile { path = "keystone/${neoRef.loader.toLowerCase()}_at.cfg" }; includeEmptyDirs = false }
     // Keystone's own c: convention tags (26.x recipes fail to load on a missing tag), generated from
     // compat-shims/v26x/convention-tags.txt; served by ModPacks as the keystone/compat-data pack when converted mods load.
     // NeoForge's and Fabric API's tag files are not copied.
