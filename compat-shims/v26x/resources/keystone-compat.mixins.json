@@ -30,13 +30,20 @@
     "RegistriesDirPathMixin",
     "MappedRegistryAliasMixin",
     "RegistryLoadConditionsMixin",
-    "SavedDataStorageMixin"
+    "SavedDataStorageMixin",
+    "FabricRecipeSyncPlayerListMixin"
   ],
   "client": [
     "MinecraftClientMixin",
     "LayerDefinitionsMixin",
     "ClientVersionMixin",
-    "ClientRecipeSyncMixin"
+    "FabricScreenMixin",
+    "FabricGuiScreenMixin",
+    "FabricScreenInputMixin",
+    "FabricScreenKeyMixin",
+    "FabricClientCommandsMixin",
+    "FabricClientCommandSourceMixin",
+    "FabricChatReceiveMixin"
   ],
   "injectors": {
     "defaultRequire": 1

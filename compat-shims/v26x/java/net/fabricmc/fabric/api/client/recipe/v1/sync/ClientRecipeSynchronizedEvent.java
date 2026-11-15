@@ -5,7 +5,7 @@ import net.fabricmc.fabric.api.event.EventFactory;
 import net.fabricmc.fabric.api.recipe.v1.sync.SynchronizedRecipes;
 import net.minecraft.client.Minecraft;
 
-/** Fired on the client when the synchronized recipes arrive (Keystone: singleplayer only, from the integrated server). */
+/** Fired on the client when the synchronized recipes arrive (Keystone: from Keystone's own recipe sync payload; see RecipeSync). */
 @FunctionalInterface
 public interface ClientRecipeSynchronizedEvent {
     Event<ClientRecipeSynchronizedEvent> EVENT = EventFactory.createArrayBacked(ClientRecipeSynchronizedEvent.class,

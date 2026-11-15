@@ -9,6 +9,10 @@ public interface FluidVariant extends TransferVariant<Fluid> {
     static FluidVariant blank() { return Impl.BLANK; }
     static FluidVariant of(Fluid fluid) { return fluid == Fluids.EMPTY ? Impl.BLANK : new Impl(fluid); }
     default Fluid getFluid() { return getObject(); }
+    // 26.x: components are not kept (Keystone variants are fluid-only); the codec stores the fluid id
+//26x     static FluidVariant of(Fluid fluid, net.minecraft.core.component.DataComponentPatch components) { return of(fluid); }
+//26x     default net.minecraft.core.component.DataComponentPatch getComponentsPatch() { return net.minecraft.core.component.DataComponentPatch.EMPTY; }
+//26x     com.mojang.serialization.Codec<FluidVariant> CODEC = net.minecraft.core.registries.BuiltInRegistries.FLUID.byNameCodec().xmap(FluidVariant::of, FluidVariant::getFluid);
 
     /** Keystone implementation. */
     final class Impl implements FluidVariant {

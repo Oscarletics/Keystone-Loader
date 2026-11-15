@@ -13,7 +13,7 @@ public final class RecipeSynchronization {
     public static final Identifier RECIPE_SYNC_EVENT_PHASE = Identifier.fromNamespaceAndPath("fabric", "recipe_sync");
     static final Set<RecipeSerializer<?>> SERIALIZERS = ConcurrentHashMap.newKeySet();
     private RecipeSynchronization() {}
-    public static void synchronizeRecipeSerializer(RecipeSerializer<?> serializer) { SERIALIZERS.add(serializer); }
+    public static void synchronizeRecipeSerializer(RecipeSerializer<?> serializer) { SERIALIZERS.add(serializer); dev.keystone.compat.fabric.RecipeSync.ensureRegistered(); }
     /** Keystone: the serializers registered so far. */
     public static Set<RecipeSerializer<?>> keystone$serializers() { return SERIALIZERS; }
 }

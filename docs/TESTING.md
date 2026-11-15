@@ -548,3 +548,14 @@ mods (`AccessNeeds`). Server smoke ALL PASSED: 26.3 `t-neo26-content` (100 rules
 `t-neo26-jei`, `t-ncr-26`, `t-fabric-26`; 1.21.1 `t-neoforge-1.21.1`, `t-fd`, `t-fabric-1.21.1`; 1.20.1
 `t-forge-1.20.1`, `t-fabric-1.20.1`. Client smoke ALL PASSED: 1.21.1 JEI + Farmer's Delight, 1.20.1 Forge set.
 
+### Fabric 26.x client APIs for JEI (batch/neo-26x, 15 Nov 2026)
+Added `ScreenEvents`/`ScreenKeyboardEvents`/`ScreenMouseEvents`/`Screens` (mixins on Screen, Gui, MouseHandler,
+KeyboardHandler), client commands v2 (ClientSuggestionProvider is the command source; client commands run before
+the command is sent, and are merged into suggestions), `ClientReceiveMessageEvents` (ChatListener), fluid
+`FluidVariantAttributes`/`FluidVariantRendering`, `ContainerItemContext`, `ItemApiLookup`, `SingleSlotStorage`,
+`FluidStorage.ITEM` with Keystone's own bucket storage, and multiplayer recipe sync (client hello on join, server
+answers and resends after /reload). The class scan finds no Fabric API class JEI 31.17 uses that Keystone lacks.
+Server smoke ALL PASSED: `t-fabric-26`, `t-neo-26`, `t-neo26-content`, `t-fabric-1.21.1`, `t-fabric-1.20.1`.
+The 26.3 client run reaches window creation and fails there ("Couldn't find matching GLX visual"; Vulkan has no
+surface extension), with no mixin errors before that; the new client code is otherwise not exercised.
+

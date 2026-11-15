@@ -1,0 +1,35 @@
+package net.fabricmc.fabric.api.client.screen.v1;
+
+import net.minecraft.client.input.MouseButtonEvent;
+import net.fabricmc.fabric.api.event.Event;
+import net.fabricmc.fabric.api.event.EventFactory;
+import net.minecraft.client.gui.screens.Screen;
+
+/** Fabric screen events (Keystone implementation; per-screen events are reset when the screen is initialised). */
+public final class ScreenMouseEvents {
+    private ScreenMouseEvents() {}
+    @FunctionalInterface public interface AllowMouseClick { boolean allowMouseClick(Screen screen, MouseButtonEvent context); }
+    public static Event<AllowMouseClick> allowMouseClick(Screen forScreen) { return dev.keystone.compat.fabric.ScreenHooks.event(forScreen, AllowMouseClick.class, () -> EventFactory.createArrayBacked(AllowMouseClick.class, ls -> (screen, context) -> { for (AllowMouseClick l : ls) if (!l.allowMouseClick(screen, context)) return false; return true; })); }
+    @FunctionalInterface public interface BeforeMouseClick { void beforeMouseClick(Screen screen, MouseButtonEvent context); }
+    public static Event<BeforeMouseClick> beforeMouseClick(Screen forScreen) { return dev.keystone.compat.fabric.ScreenHooks.event(forScreen, BeforeMouseClick.class, () -> EventFactory.createArrayBacked(BeforeMouseClick.class, ls -> (screen, context) -> { for (BeforeMouseClick l : ls) l.beforeMouseClick(screen, context); })); }
+    @FunctionalInterface public interface AfterMouseClick { boolean afterMouseClick(Screen screen, MouseButtonEvent context, boolean consumed); }
+    public static Event<AfterMouseClick> afterMouseClick(Screen forScreen) { return dev.keystone.compat.fabric.ScreenHooks.event(forScreen, AfterMouseClick.class, () -> EventFactory.createArrayBacked(AfterMouseClick.class, ls -> (screen, context, consumed) -> { boolean c = consumed; for (AfterMouseClick l : ls) c = l.afterMouseClick(screen, context, c); return c; })); }
+    @FunctionalInterface public interface AllowMouseRelease { boolean allowMouseRelease(Screen screen, MouseButtonEvent context); }
+    public static Event<AllowMouseRelease> allowMouseRelease(Screen forScreen) { return dev.keystone.compat.fabric.ScreenHooks.event(forScreen, AllowMouseRelease.class, () -> EventFactory.createArrayBacked(AllowMouseRelease.class, ls -> (screen, context) -> { for (AllowMouseRelease l : ls) if (!l.allowMouseRelease(screen, context)) return false; return true; })); }
+    @FunctionalInterface public interface BeforeMouseRelease { void beforeMouseRelease(Screen screen, MouseButtonEvent context); }
+    public static Event<BeforeMouseRelease> beforeMouseRelease(Screen forScreen) { return dev.keystone.compat.fabric.ScreenHooks.event(forScreen, BeforeMouseRelease.class, () -> EventFactory.createArrayBacked(BeforeMouseRelease.class, ls -> (screen, context) -> { for (BeforeMouseRelease l : ls) l.beforeMouseRelease(screen, context); })); }
+    @FunctionalInterface public interface AfterMouseRelease { boolean afterMouseRelease(Screen screen, MouseButtonEvent context, boolean consumed); }
+    public static Event<AfterMouseRelease> afterMouseRelease(Screen forScreen) { return dev.keystone.compat.fabric.ScreenHooks.event(forScreen, AfterMouseRelease.class, () -> EventFactory.createArrayBacked(AfterMouseRelease.class, ls -> (screen, context, consumed) -> { boolean c = consumed; for (AfterMouseRelease l : ls) c = l.afterMouseRelease(screen, context, c); return c; })); }
+    @FunctionalInterface public interface AllowMouseDrag { boolean allowMouseDrag(Screen screen, MouseButtonEvent context, double horizontalAmount, double verticalAmount); }
+    public static Event<AllowMouseDrag> allowMouseDrag(Screen forScreen) { return dev.keystone.compat.fabric.ScreenHooks.event(forScreen, AllowMouseDrag.class, () -> EventFactory.createArrayBacked(AllowMouseDrag.class, ls -> (screen, context, horizontalAmount, verticalAmount) -> { for (AllowMouseDrag l : ls) if (!l.allowMouseDrag(screen, context, horizontalAmount, verticalAmount)) return false; return true; })); }
+    @FunctionalInterface public interface BeforeMouseDrag { void beforeMouseDrag(Screen screen, MouseButtonEvent context, double horizontalAmount, double verticalAmount); }
+    public static Event<BeforeMouseDrag> beforeMouseDrag(Screen forScreen) { return dev.keystone.compat.fabric.ScreenHooks.event(forScreen, BeforeMouseDrag.class, () -> EventFactory.createArrayBacked(BeforeMouseDrag.class, ls -> (screen, context, horizontalAmount, verticalAmount) -> { for (BeforeMouseDrag l : ls) l.beforeMouseDrag(screen, context, horizontalAmount, verticalAmount); })); }
+    @FunctionalInterface public interface AfterMouseDrag { boolean afterMouseDrag(Screen screen, MouseButtonEvent context, double horizontalAmount, double verticalAmount, boolean consumed); }
+    public static Event<AfterMouseDrag> afterMouseDrag(Screen forScreen) { return dev.keystone.compat.fabric.ScreenHooks.event(forScreen, AfterMouseDrag.class, () -> EventFactory.createArrayBacked(AfterMouseDrag.class, ls -> (screen, context, horizontalAmount, verticalAmount, consumed) -> { boolean c = consumed; for (AfterMouseDrag l : ls) c = l.afterMouseDrag(screen, context, horizontalAmount, verticalAmount, c); return c; })); }
+    @FunctionalInterface public interface AllowMouseScroll { boolean allowMouseScroll(Screen screen, double mouseX, double mouseY, double horizontalAmount, double verticalAmount); }
+    public static Event<AllowMouseScroll> allowMouseScroll(Screen forScreen) { return dev.keystone.compat.fabric.ScreenHooks.event(forScreen, AllowMouseScroll.class, () -> EventFactory.createArrayBacked(AllowMouseScroll.class, ls -> (screen, mouseX, mouseY, horizontalAmount, verticalAmount) -> { for (AllowMouseScroll l : ls) if (!l.allowMouseScroll(screen, mouseX, mouseY, horizontalAmount, verticalAmount)) return false; return true; })); }
+    @FunctionalInterface public interface BeforeMouseScroll { void beforeMouseScroll(Screen screen, double mouseX, double mouseY, double horizontalAmount, double verticalAmount); }
+    public static Event<BeforeMouseScroll> beforeMouseScroll(Screen forScreen) { return dev.keystone.compat.fabric.ScreenHooks.event(forScreen, BeforeMouseScroll.class, () -> EventFactory.createArrayBacked(BeforeMouseScroll.class, ls -> (screen, mouseX, mouseY, horizontalAmount, verticalAmount) -> { for (BeforeMouseScroll l : ls) l.beforeMouseScroll(screen, mouseX, mouseY, horizontalAmount, verticalAmount); })); }
+    @FunctionalInterface public interface AfterMouseScroll { boolean afterMouseScroll(Screen screen, double mouseX, double mouseY, double horizontalAmount, double verticalAmount, boolean consumed); }
+    public static Event<AfterMouseScroll> afterMouseScroll(Screen forScreen) { return dev.keystone.compat.fabric.ScreenHooks.event(forScreen, AfterMouseScroll.class, () -> EventFactory.createArrayBacked(AfterMouseScroll.class, ls -> (screen, mouseX, mouseY, horizontalAmount, verticalAmount, consumed) -> { boolean c = consumed; for (AfterMouseScroll l : ls) c = l.afterMouseScroll(screen, mouseX, mouseY, horizontalAmount, verticalAmount, c); return c; })); }
+}
