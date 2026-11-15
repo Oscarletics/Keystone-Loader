@@ -10,6 +10,60 @@
 | **6 — Older versions** | Adapters for 1.19.x, 1.18.2, 1.16.5, 1.12.2 (LWJGL2, pre-flattening) | API mods run on 1.12.2–1.21.x |
 | ongoing | Fill out the API (gui, rendering, networking, worldgen, data, sounds, particles, entities) | Coverage tracker: "can a mod author do X?" |
 
+## Release stages
+
+Keystone uses `-dev` builds until Phase 5 is finished. The next stages are defined by what a player or mod developer can rely on, not just by how much exists.
+
+### Alpha (`v0.1.0-alpha.N`)
+Starts when **Phase 5 is finished, including 26.x**:
+- Fabric and basic NeoForge content mods work on the **26.x client and server**, as well as on 1.21.1 (NeoForge) and 1.20.1 (Forge, which stays 1.20.1-only for now).
+- Farmer's Delight and Sodium (Fabric build) work pretty well.
+- Project Tester has passed the release candidate with real-input QA.
+
+Planned during alpha:
+- **Mod failure isolation** (see below).
+- **Keystone's API docs** brought up to a standard where outside developers can write mods without help.
+- **AI porting tool** (late alpha, see below).
+
+### Beta (`v0.N.0-beta.N`)
+Starts when all of these hold:
+- **More Minecraft versions:** at least the versions most people play (currently 1.20.1, 1.21.1 and the latest 26.x) plus each new release soon after it ships.
+- **Superb, frozen API:** no breaking changes to Keystone's own API between betas, so a mod built for one beta keeps working on the next; complete, well-documented guides and javadoc.
+- **Broader compatibility:** most ordinary content mods on NeoForge and Fabric work, plus the agreed list of popular mods via specialist patches.
+- **Stability:** no known crashes or data-loss bugs in the tested set; updates keep existing worlds, configs and installs working.
+
+## Mod failure isolation (planned, alpha)
+Goal: one broken mod is disabled while the game keeps running, for Keystone mods, Python mods and compatibility-layer mods alike.
+- **Load time:** a mod that fails to load is reported and skipped; the rest keep loading. Dedicated servers start with the mod disabled (a server setting can make them stop instead).
+- **Runtime:** every call from Keystone into a mod (event handlers, scheduled tasks, Keystone API callbacks) is guarded. A handler that keeps failing is switched off with a warning instead of crashing the game.
+- **After a real crash:** the crash report is matched to the responsible mod, and the next launch offers a safe start with that mod disabled.
+- **World protection:** blocks, items and entities of a disabled mod are kept as placeholders so they return when the mod is fixed, instead of being deleted.
+- **Limits:** Keystone and Python mods can be isolated most fully. Compatibility-layer mods often hook straight into the game's code (mixins), where some crashes cannot be caught, so crash attribution and safe start are their main safety net.
+
+## AI porting tool (planned, late alpha)
+Goal: help NeoForge (and later Fabric) developers port their mods to Keystone's native API, especially large mods that the compatibility layer cannot reasonably run (heavy rendering, many mixins, deep engine changes). Depends on a stable, documented Keystone API.
+
+**How it works**
+1. **Port report (no AI, free):** scans the mod's jar or source with the same analysis the compatibility layer already uses and lists each NeoForge API used, the matching Keystone API, and anything with no equivalent yet. It also gives a complexity score (API surface, mixins, custom rendering, networking, worldgen).
+2. **AI rewrite:** works on the mod's source in small steps (registration, events, networking, config, data, then client code), building and running Keystone's smoke tests after each step and fixing what breaks.
+3. **Output:** a branch or patch for the developer to review, plus a checklist of what still needs a human (custom rendering, mixins, unsupported APIs).
+4. **Fallback:** anything not ported can keep running through the compatibility layer, so a port is never all-or-nothing.
+5. **Feedback loop:** APIs that ports keep needing feed the Keystone API coverage tracker.
+
+**Tiers and funding**
+- **Keystone itself stays free and LGPL-3.0.** Only the hosted porting service is paid.
+- **Free tier:** unlimited port reports, plus a few AI ports of basic mods (the report's complexity score decides what counts as basic).
+- **Paid tier:** complex mods and higher limits, priced per port or monthly to cover AI running costs. The tier is shown before anything is spent.
+- **Bring your own AI:** developers with their own AI key or tool get the tooling cheaper or free.
+- Other funding alongside it: donations (e.g. GitHub Sponsors, Ko-fi), and possibly a server-host tier later.
+
+**Rules**
+- Only port mods the user owns or has the rights to port; the service checks the stated licence and asks for confirmation. The output belongs to the mod's author.
+- Mod source is used only for that port; it is not kept for training or shared.
+- No claim of affiliation with Mojang, Microsoft or NeoForge (see the licensing notes below).
+
+**Open questions:** which AI models to use and whether to self-host; pricing numbers; whether to accept compiled jars or source only; Fabric support timing.
+
 ## Risks
 | Risk | Mitigation |
 |---|---|
@@ -42,3 +96,4 @@
 1. **Python mods: 1.18+ only for now** (GraalPy needs Java 17+). Older versions may come later.
 2. **Licence: LGPL-3.0** for Keystone itself.
 3. **26.x early:** the 26.x adapter (unobfuscated, Java 25) is built in phase 2 alongside 1.21.1. See [VERSIONS_26X.md](VERSIONS_26X.md).
+4. **Release stages, failure isolation and the AI porting tool** (15 Nov 2026): see the sections above. Forge stays 1.20.1-only for now; compatibility fixes are made generically so they help many mods.
