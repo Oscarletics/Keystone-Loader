@@ -50,6 +50,16 @@ Goal: help NeoForge (and later Fabric) developers port their mods to Keystone's 
 4. **Fallback:** anything not ported can keep running through the compatibility layer, so a port is never all-or-nothing.
 5. **Feedback loop:** APIs that ports keep needing feed the Keystone API coverage tracker.
 
+**Engine design (our own, with Grok as the reasoning layer)**
+- **Mapping table:** every NeoForge API mapped to its Keystone equivalent, built by comparing NeoForge code with Keystone code. The compatibility-layer shims already encode many of these mappings.
+- **Rule-based converter:** routine code (registration, events, config, networking boilerplate) is converted deterministically, which makes it repeatable and costs no AI usage.
+- **Grok (via its API)** handles what the rules can't, given the mapping table, Keystone's docs and paired before/after examples. It works in a build, test and fix loop until the mod passes.
+- **Learning:** each successful port adds paired examples, which could later fine-tune a Keystone-specialised model. Training a model from scratch is out of scope.
+
+**Deliverables**
+- **Well-commented code (all tiers):** ported code explains what each part does and which NeoForge feature it replaced, so the author can maintain it.
+- **Full port report (paid tier):** a system-by-system document (registration, events, networking, rendering, data, worldgen and so on) comparing how the mod works in Keystone with the NeoForge original, why each change was made, behaviour differences, and remaining manual work.
+
 **Tiers and funding**
 - **Keystone itself stays free and LGPL-3.0.** Only the hosted porting service is paid.
 - **Free tier:** unlimited port reports, plus a few AI ports of basic mods (the report's complexity score decides what counts as basic).
