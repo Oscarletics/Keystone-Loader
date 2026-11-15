@@ -35,7 +35,8 @@
   "client": [
     "MinecraftClientMixin",
     "LayerDefinitionsMixin",
-    "ClientVersionMixin"
+    "ClientVersionMixin",
+    "ClientRecipeSyncMixin"
   ],
   "injectors": {
     "defaultRequire": 1

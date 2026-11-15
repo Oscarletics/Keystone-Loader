@@ -535,3 +535,10 @@ NeoForge's rule-generated access widening (e.g. `CreativeModeTabs` ids), `SidedT
 Regression (same day): NeoForge 26.3 sets `t-neo-26` (Advanced Netherite, Chunky, Clumps, NCR, AppleSkin, Cloth Config,
 JEI), `t-neo26-an`, `t-neo26-jei`, `t-ncr-26` ALL PASSED.
 
+### Fabric 26.x and first client shims (batch/neo-26x, 15 Nov 2026)
+Added Fabric 26.x `RecipeSynchronization` / `SynchronizedRecipes` / `ClientRecipeSynchronizedEvent` (singleplayer path),
+`KeyMappingHelper`, `ResourceLoader` (v1, on top of `ResourceManagerHelper`; no listener ordering, built-in packs or
+shared-state keys yet), `FabricTooltipFlag`, `EnchantingContext`, and NeoForge client `KeyModifier`,
+`KeyConflictContext`, `ClientTooltipFlag` (compile-checked only: the 26.x client cannot run on the test box).
+Server smoke: `t-fabric-26` (12 mods incl. JEI), `t-neo-26`, `t-neo26-content` ALL PASSED.
+
