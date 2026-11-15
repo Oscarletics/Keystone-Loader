@@ -17,12 +17,14 @@ import net.neoforged.neoforge.common.extensions.IBlockEntityExtension;
 public final class BlockEntityLoads {
     private BlockEntityLoads() {}
     private static final Map<Level, List<BlockEntity>> FRESH = new WeakHashMap<>();
+    /** Block entities already queued: onLoad runs once per block entity, however often its ticker is refreshed. */
+    private static final java.util.Set<BlockEntity> SEEN = java.util.Collections.newSetFromMap(new WeakHashMap<>());
 
     /** @param be a block entity just registered in a loaded chunk */
     public static void added(BlockEntity be) {
         Level level = be.getLevel();
         if (level == null) return;
-        synchronized (FRESH) { FRESH.computeIfAbsent(level, l -> new ArrayList<>()).add(be); }
+        synchronized (FRESH) { if (SEEN.add(be)) FRESH.computeIfAbsent(level, l -> new ArrayList<>()).add(be); }
     }
 
     /** @param level a level about to tick its block entities */

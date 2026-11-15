@@ -287,6 +287,9 @@ tasks.register('runServer', JavaExec) {
         systemProperty 'keystone.gameVersion', mcVersion
         systemProperty 'keystone.modsDir', new File(runDir, 'mods').absolutePath
         if (findProperty('keystone.smokeTest') == 'true') systemProperty 'keystone.stopAfterStart', 'true'
+        // -Pkeystone.smokePhase=prepare, then a second run with =verify: smoke test across a real restart (RestartSmoke); =soak just ticks the world
+        if (findProperty('keystone.smokePhase')) systemProperty 'keystone.smokePhase', findProperty('keystone.smokePhase')
+        if (findProperty('keystone.smokeCommands')) systemProperty 'keystone.smokeCommands', findProperty('keystone.smokeCommands')
     }
 }
 

@@ -128,6 +128,9 @@ public final class Hooks {
         return cancelled[0];
     }
 
+    /** Tick at which the restart smoke test (-Dkeystone.smokePhase=verify) checks the world, or -1. */
+    private static long verifyAt = -1;
+
     /**
      * Injected at the head of {@code MinecraftServer.tickServer(...)}.
      * @param server the server
@@ -141,12 +144,26 @@ public final class Hooks {
             KeystoneLoader.log("Server started on tick " + server.getTickCount() + " with " + KeystoneLoader.mods().size() + " Keystone mod(s)");
             if (Boolean.getBoolean("keystone.stopAfterStart")) {
                 SmokeTest.run(server);
-                // -Dkeystone.smokeCommands="a;b" runs console commands (e.g. a converted mod's) before stopping
+                // -Dkeystone.smokeCommands="a;b" runs console commands (e.g. a converted mod's) before stopping (or the restart phases)
                 for (String cmd : System.getProperty("keystone.smokeCommands", "").split(";"))
                     if (!cmd.trim().isEmpty()) { KeystoneLoader.log("Smoke test: /" + cmd.trim()); server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), cmd.trim()); }
-                KeystoneLoader.log("Smoke test: stopping server");
-                server.halt(false);
+                if (RestartSmoke.phase().equals("prepare")) RestartSmoke.prepare(server);
+                if (RestartSmoke.phase().equals("verify") || RestartSmoke.phase().equals("soak")) {
+                    // let the restarted world tick normally (onLoad, hoppers) before checking it
+                    verifyAt = server.getTickCount() + RestartSmoke.VERIFY_AFTER_TICKS;
+                    KeystoneLoader.log("Smoke test: checking the world again after " + RestartSmoke.VERIFY_AFTER_TICKS + " ticks");
+                } else {
+                    KeystoneLoader.log("Smoke test: stopping server");
+                    server.halt(false);
+                }
             }
+        }
+        if (verifyAt >= 0 && server.getTickCount() >= verifyAt) {
+            verifyAt = -1;
+            if (RestartSmoke.phase().equals("verify")) try { RestartSmoke.verify(server); } catch (Throwable e) { SmokeTest.check("restart verify: " + e, false); }
+            else KeystoneLoader.log("SMOKE soak: world ticked " + RestartSmoke.VERIFY_AFTER_TICKS + " ticks without crashing");
+            KeystoneLoader.log("Smoke test: stopping server");
+            server.halt(false);
         }
         final long t = server.getTickCount();
         EVENTS.post(LifecycleEvents.SERVER_TICK, () -> t);
