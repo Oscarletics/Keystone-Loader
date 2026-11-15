@@ -218,7 +218,7 @@ public final class NeoForgeRuntime implements CompatRuntime {
         public void death(net.minecraft.world.entity.LivingEntity e, net.minecraft.world.damagesource.DamageSource s) { B.post(new net.neoforged.neoforge.event.entity.living.LivingDeathEvent(e, s)); }
         public boolean chat(net.minecraft.server.level.ServerPlayer p, String m) { return B.post(new net.neoforged.neoforge.event.ServerChatEvent(p, m, net.minecraft.network.chat.Component.literal(m))).isCanceled(); }
         public void reloadListeners(List<net.minecraft.server.packs.resources.PreparableReloadListener> out) { out.add(GlobalLoot.LISTENER); out.addAll(B.post(new net.neoforged.neoforge.event.AddReloadListenerEvent()).getListeners()); } // not26x
-        //26x public void reloadListeners(List<net.minecraft.server.packs.resources.PreparableReloadListener> out) { out.add(GlobalLoot.LISTENER); }
+        //26x public void reloadListeners(List<net.minecraft.server.packs.resources.PreparableReloadListener> out) { out.add(GlobalLoot.LISTENER); ServerReloads.add(B, out); }
         public void tabContents(net.minecraft.world.item.CreativeModeTab tab, net.minecraft.resources.ResourceKey<net.minecraft.world.item.CreativeModeTab> key, net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroupEntries entries) {
             if (key == null) return;
             for (Container c : CONTAINERS.values()) c.bus.post(new net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent(tab, key, entries));

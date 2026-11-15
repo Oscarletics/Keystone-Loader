@@ -21,6 +21,8 @@ final class PatchedMembers {
         STATICS.put("net/minecraft/commands/synchronization/ArgumentTypeInfos.registerByClass(Ljava/lang/Class;Lnet/minecraft/commands/synchronization/ArgumentTypeInfo;)Lnet/minecraft/commands/synchronization/ArgumentTypeInfo;", "dev/keystone/compat/neoforge/Patched.registerArgumentByClass");
         STATICS.put("net/minecraft/world/item/CreativeModeTab.builder()Lnet/minecraft/world/item/CreativeModeTab$Builder;", "dev/keystone/compat/neoforge/Patched.creativeTabBuilder");
     }
+    /** VIRTUALS value for a no-argument method answered with null (the receiver is dropped). */
+    private static final String NULL_RESULT = "=null";
     /** Instance methods NeoForge adds; redirected to statics taking the receiver first. */
     private static final Map<String, String> VIRTUALS = new HashMap<>();
     static {
@@ -130,7 +132,32 @@ final class PatchedMembers {
         }
         VIRTUALS.put("net/minecraft/world/item/ItemStack.canPerformAction(Lnet/neoforged/neoforge/common/ItemAbility;)Z", "dev/keystone/compat/neoforge/Patched.canPerformAction");
         VIRTUALS.put("net/minecraft/world/level/block/state/BlockBehaviour$Properties.lootFrom(Ljava/util/function/Supplier;)Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;", "dev/keystone/compat/neoforge/Patched.lootFrom");
+        // ---- 26.x only (Patched26): members NeoForge 26.x patches into vanilla classes that need no mixin ----
+        String p26 = "dev/keystone/compat/neoforge/Patched26.";
+        STATICS.put("net/minecraft/world/item/DyeColor.getColor(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/DyeColor;", p26 + "dyeColorOf");
+        STATICS.put("net/minecraft/world/item/BoneMealItem.applyBonemeal(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;)Z", p26 + "applyBonemeal");
+        for (String o : new String[] {"net/minecraft/core/Holder", "net/minecraft/core/Holder$Direct"}) {
+            VIRTUALS.put(o + ".getKey()Lnet/minecraft/resources/ResourceKey;", p26 + "holderKey@net/minecraft/core/Holder");
+            VIRTUALS.put(o + ".key()Lnet/minecraft/resources/ResourceKey;", p26 + "holderKey@net/minecraft/core/Holder");
+            VIRTUALS.put(o + ".keyOrNull()Lnet/minecraft/resources/ResourceKey;", p26 + "holderKey@net/minecraft/core/Holder");
+            VIRTUALS.put(o + ".getDelegate()Lnet/minecraft/core/Holder;", p26 + "holderDelegate@net/minecraft/core/Holder");
+        }
+        for (String m : new String[] {"getKey", "keyOrNull"}) // Holder$Reference has vanilla key(), not NeoForge's getKey/keyOrNull
+            VIRTUALS.put("net/minecraft/core/Holder$Reference." + m + "()Lnet/minecraft/resources/ResourceKey;", p26 + "holderKey@net/minecraft/core/Holder");
+        VIRTUALS.put("net/minecraft/core/Holder$Reference.getDelegate()Lnet/minecraft/core/Holder;", p26 + "holderDelegate@net/minecraft/core/Holder");
+        VIRTUALS.put("net/minecraft/network/protocol/PacketFlow.isClientbound()Z", p26 + "isClientbound");
+        VIRTUALS.put("net/minecraft/network/protocol/PacketFlow.isServerbound()Z", p26 + "isServerbound");
+        VIRTUALS.put("net/minecraft/tags/TagKey.getName()Lnet/minecraft/network/chat/Component;", p26 + "tagName");
+        VIRTUALS.put("net/minecraft/world/item/Item$TooltipContext.level()Lnet/minecraft/world/level/Level;", p26 + "tooltipLevel");
+        for (String o : new String[] {"net/minecraft/world/level/storage/ValueOutput", "net/minecraft/world/level/storage/TagValueOutput"})
+            VIRTUALS.put(o + ".store(Lnet/minecraft/nbt/CompoundTag;)V", p26 + "valueOutputStore@net/minecraft/world/level/storage/ValueOutput");
+        VIRTUALS.put("net/minecraft/world/level/storage/loot/LootContext.getQueriedLootTableId()Lnet/minecraft/resources/Identifier;", p26 + "queriedLootTableId");
+        VIRTUALS.put("net/minecraft/world/level/storage/loot/LootPool$Builder.name(Ljava/lang/String;)Lnet/minecraft/world/level/storage/loot/LootPool$Builder;", p26 + "lootPoolName");
+        VIRTUALS.put("net/minecraft/world/item/ItemStack.update(Ljava/util/function/Supplier;Ljava/lang/Object;Ljava/util/function/UnaryOperator;)Ljava/lang/Object;", p26 + "itemUpdate");
+        // NeoForge custom ingredients: Keystone has none on 26.x, every ingredient is vanilla (NeoForge answers null for those)
+        VIRTUALS.put("net/minecraft/world/item/crafting/Ingredient.getCustomIngredient()Lnet/neoforged/neoforge/common/crafting/ICustomIngredient;", NULL_RESULT);
     }
+
     /** Constructors NeoForge adds to vanilla classes: {@code new X(..)} becomes a static factory call. */
     private static final Map<String, String> CTORS = new HashMap<>();
     static {
@@ -170,7 +197,8 @@ final class PatchedMembers {
     }
     private static String[] to26x(String[] v) { String[] r = new String[v.length]; for (int i = 0; i < v.length; i++) r[i] = to26x(v[i]); return r; }
     private PatchedMembers() {}
-    private static final String ONLY_26X = "dev/keystone/compat/neoforge/FluidTypes.";
+    /** Targets that only the 26.x adapter has; the 1.x adapters leave such calls alone. */
+    private static boolean only26x(String to) { return to.startsWith("dev/keystone/compat/neoforge/FluidTypes.") || to.startsWith("dev/keystone/compat/neoforge/Patched26.") || to.equals(NULL_RESULT); }
     private static boolean isLegacyGame() { String v = dev.keystone.loader.KeystoneLoader.gameVersion(); return v != null && v.startsWith("1."); }
 
     static void apply(ClassNode node) {
@@ -180,6 +208,7 @@ final class PatchedMembers {
                 if (i instanceof MethodInsnNode && i.getOpcode() == org.objectweb.asm.Opcodes.INVOKESTATIC) {
                     MethodInsnNode mi = (MethodInsnNode) i;
                     String to = STATICS.get(mi.owner + "." + mi.name + mi.desc);
+                    if (to != null && only26x(to) && isLegacyGame()) to = null;
                     if (to != null) { int dot = to.indexOf('.'); mi.owner = to.substring(0, dot); mi.name = to.substring(dot + 1); mi.itf = false; }
                     continue;
                 }
@@ -187,7 +216,12 @@ final class PatchedMembers {
                         || (i.getOpcode() == org.objectweb.asm.Opcodes.INVOKESPECIAL && !((MethodInsnNode) i).name.equals("<init>")))) { // super.x() to a NeoForge-added method: same static body
                     MethodInsnNode mi = (MethodInsnNode) i;
                     String to = VIRTUALS.get(mi.owner + "." + mi.name + mi.desc);
-                    if (to != null && to.startsWith(ONLY_26X) && isLegacyGame()) to = null; // the 1.x adapters have no FluidTypes
+                    if (to != null && only26x(to) && isLegacyGame()) to = null; // the 1.x adapters have no FluidTypes / Patched26
+                    if (to != null && to.equals(NULL_RESULT)) {
+                        m.instructions.insertBefore(mi, new InsnNode(org.objectweb.asm.Opcodes.POP));
+                        m.instructions.set(mi, new InsnNode(org.objectweb.asm.Opcodes.ACONST_NULL));
+                        continue;
+                    }
                     if (to != null) {
                         String recv = mi.owner;
                         int at = to.indexOf('@');

@@ -12,6 +12,8 @@ abstract class EntityAttachMixin implements IAttachmentHolder, dev.keystone.comp
     /** NeoForge's getPersistentData() tag, saved as "NeoForgeData". */
     @Unique private net.minecraft.nbt.CompoundTag keystone$persistent;
     public net.minecraft.nbt.CompoundTag keystone$persistentData() { if (keystone$persistent == null) keystone$persistent = new net.minecraft.nbt.CompoundTag(); return keystone$persistent; }
+    /** NeoForge's Entity.getPersistentData(), on every entity class (mods call it on their own and vanilla subclasses). */
+    public net.minecraft.nbt.CompoundTag getPersistentData() { return keystone$persistentData(); }
     @Unique private dev.keystone.compat.neoforge.Attachments keystone$att;
     public dev.keystone.compat.neoforge.Attachments keystone$attachments() { if (keystone$att == null) keystone$att = new dev.keystone.compat.neoforge.Attachments(this); return keystone$att; }
     public dev.keystone.compat.neoforge.Attachments keystone$attachmentsOrNull() { return keystone$att; }

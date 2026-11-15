@@ -58,6 +58,7 @@ public final class Patched {
     };
     /** NeoForge's {@code ItemStack.canPerformAction}: the item's own override, else answered from the vanilla tool class. */
     public static boolean canPerformAction(net.minecraft.world.item.ItemStack s, net.neoforged.neoforge.common.ItemAbility a) {
+        //26x if (true) return ((net.neoforged.neoforge.common.extensions.IItemExtension) s.getItem()).canPerformAction(s, a); // the item's own override, else vanilla's tool kinds
         net.minecraft.world.item.Item i = s.getItem(); String n = a.name();
         java.lang.reflect.Method own = OWN_ABILITY.get(i.getClass());
         if (own != null) try { return (Boolean) own.invoke(i, s, a); } catch (ReflectiveOperationException e) { throw new RuntimeException(e); }
