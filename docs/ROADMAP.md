@@ -24,6 +24,7 @@ Planned during alpha:
 - **Mod failure isolation** (see below).
 - **Keystone's API docs** brought up to a standard where outside developers can write mods without help.
 - **AI porting tool** (late alpha, see below).
+- **Keystone settings screen** (see below).
 - **Local crash reports** (opt-in, with an export button; uploads, usage stats and the blocklist wait for beta — see Telemetry and mod blocklist below).
 
 ### Beta (`v0.N.0-beta.N`)
@@ -33,7 +34,7 @@ Starts when all of these hold:
 - **Broader compatibility:** most ordinary content mods on NeoForge and Fabric work, plus the agreed list of popular mods via specialist patches.
 - **Stability:** no known crashes or data-loss bugs in the tested set; updates keep existing worlds, configs and installs working.
 
-Planned during beta (once a small backend exists): opt-in crash-report upload, usage and compatibility stats, and the signed mod blocklist (see Telemetry and mod blocklist below).
+Planned during beta (once a small backend exists): opt-in crash-report upload, usage and compatibility stats, a public insights dashboard, and the signed mod blocklist (see Telemetry and mod blocklist below).
 
 ## Mod failure isolation (planned, alpha)
 Goal: one broken mod is disabled while the game keeps running, for Keystone mods, Python mods and compatibility-layer mods alike.
@@ -88,8 +89,9 @@ Goal: an anonymous, optional way to learn which mods crash or are widely used, s
 **Consent**
 - Telemetry is off by default.
 - The first launch prompts the player and explains what would be sent; nothing is uploaded unless they opt in.
-- Dedicated servers enable it in their config, not via that prompt.
-- Players can turn it on or off at any time.
+- After first launch, telemetry can be turned on or off at any time if someone changes their mind. The toggle is on the [Keystone settings screen](#keystone-settings-screen-planned-alpha) (under Privacy and telemetry), in the config file, and as a server config option.
+- Changes take effect immediately. If a player opts out, any pending unsent reports are deleted locally.
+- Dedicated servers enable or disable it in their config, not via the first-launch prompt.
 
 **Blocklist**
 - Kept separate from telemetry. It only fetches a signed list, so it works even with telemetry off, and it has its own toggle.
@@ -101,10 +103,15 @@ Goal: an anonymous, optional way to learn which mods crash or are widely used, s
 **Privacy**
 - No usernames, UUIDs, IPs, world names, file paths or chat.
 - Crash reports are scrubbed before they leave the machine.
-- Only aggregate counts are kept for usage and compatibility, not per-player records.
+- Only aggregate counts are kept for usage and compatibility, not per-player records. The same aggregates are what appear on the public dashboard (see below).
 - A docs page will list exactly what is sent.
-- An optional public stats dashboard may follow.
 - Data minimisation and retention limits will be designed with UK GDPR and EU GDPR in mind.
+
+**Public dashboard**
+- A public insights page for everyone, built in beta alongside the stats backend.
+- It shows popular mods; preferred and original loaders (Fabric, NeoForge, Forge, and native Keystone); Minecraft versions; compatibility success rates; and common crash causes.
+- Only mods above a minimum install threshold are listed, so rare setups cannot identify anyone.
+- Aggregates only; no per-player data.
 
 **Infrastructure**
 - Crash uploads and stats need a small backend (planned [OVHcloud VPS-1](https://www.ovhcloud.com/en-gb/vps/), about £48 a year).
@@ -112,9 +119,25 @@ Goal: an anonymous, optional way to learn which mods crash or are widely used, s
 
 **Staging**
 - **Alpha:** opt-in local crash reports and an "export report" button, alongside failure isolation. Nothing is uploaded yet.
-- **Beta:** crash-report upload, usage and compatibility stats, and the blocklist, once the backend exists.
+- **Beta:** crash-report upload, usage and compatibility stats, the public insights dashboard, and the blocklist, once the backend exists.
 
-**Open questions:** the exact crash payload after scrubbing, and how long reports are kept; who holds the blocklist signing key and how updates are published; how often clients fetch the list, and what happens while offline; whether dedicated servers should default the blocklist on; whether the public stats dashboard is in scope for beta.
+**Open questions:** the exact crash payload after scrubbing, and how long reports are kept; who holds the blocklist signing key and how updates are published; how often clients fetch the list, and what happens while offline; whether dedicated servers should default the blocklist on; the minimum install threshold for a mod to appear on the public dashboard.
+
+## Keystone settings screen (planned, alpha)
+Goal: a dedicated in-game Keystone settings page, so players and server operators can change Keystone options without digging through files. The same options are available in a config file, and on dedicated servers.
+
+**How to open it**
+- From the title screen and the Mods screen.
+- The same options live in the config file and in server config, so they can be changed without the GUI.
+
+**Sections**
+- **Privacy and telemetry:** the telemetry toggle and the blocklist toggle, both changeable at any time (see [Telemetry and mod blocklist](#telemetry-and-mod-blocklist-planned)).
+- **Mods:** enable or disable mods, show failure-isolation status, and re-enable mods that were disabled after a failure.
+- **Compatibility layer:** clear and rebuild the conversion cache, and per-loader toggles.
+- **Updates.**
+- **Python mods.**
+- **Diagnostics:** export a crash report, and open the logs.
+- **Language and accessibility.**
 
 ## Risks
 | Risk | Mitigation |
@@ -149,4 +172,5 @@ Goal: an anonymous, optional way to learn which mods crash or are widely used, s
 2. **Licence: LGPL-3.0** for Keystone itself.
 3. **26.x early:** the 26.x adapter (unobfuscated, Java 25) is built in phase 2 alongside 1.21.1. See [VERSIONS_26X.md](VERSIONS_26X.md).
 4. **Release stages, failure isolation and the AI porting tool** (15 Nov 2026): see the sections above. Forge stays 1.20.1-only for now; compatibility fixes are made generically so they help many mods.
-5. **Telemetry and mod blocklist** (17 Nov 2026): see the section above. Anonymous, off by default, and can be disabled. Crash reports and usage/compatibility stats are opt-in; the signed mod blocklist is separate so it can work with telemetry off.
+5. **Telemetry and mod blocklist** (17 Nov 2026): see the section above. Anonymous, off by default, and can be turned on or off at any time from the Keystone settings screen, the config file, or server config. Changes take effect immediately; opting out deletes pending unsent reports. A public insights dashboard (aggregates only, with a minimum install threshold) is planned for beta. The signed mod blocklist is separate so it can work with telemetry off.
+6. **Keystone settings screen** (17 Nov 2026): see the section above. A dedicated in-game page, also reachable from the title screen and the Mods screen, with the same options in config and on servers. Planned for alpha.
