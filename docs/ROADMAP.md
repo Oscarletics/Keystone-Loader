@@ -24,6 +24,7 @@ Planned during alpha:
 - **Mod failure isolation** (see below).
 - **Keystone's API docs** brought up to a standard where outside developers can write mods without help.
 - **AI porting tool** (late alpha, see below).
+- **Local crash reports** (opt-in, with an export button; uploads, usage stats and the blocklist wait for beta — see Telemetry and mod blocklist below).
 
 ### Beta (`v0.N.0-beta.N`)
 Starts when all of these hold:
@@ -31,6 +32,8 @@ Starts when all of these hold:
 - **Superb, frozen API:** no breaking changes to Keystone's own API between betas, so a mod built for one beta keeps working on the next; complete, well-documented guides and javadoc.
 - **Broader compatibility:** most ordinary content mods on NeoForge and Fabric work, plus the agreed list of popular mods via specialist patches.
 - **Stability:** no known crashes or data-loss bugs in the tested set; updates keep existing worlds, configs and installs working.
+
+Planned during beta (once a small backend exists): opt-in crash-report upload, usage and compatibility stats, and the signed mod blocklist (see Telemetry and mod blocklist below).
 
 ## Mod failure isolation (planned, alpha)
 Goal: one broken mod is disabled while the game keeps running, for Keystone mods, Python mods and compatibility-layer mods alike.
@@ -74,6 +77,45 @@ Goal: help NeoForge (and later Fabric) developers port their mods to Keystone's 
 
 **Open questions:** which AI models to use and whether to self-host; pricing numbers; whether to accept compiled jars or source only; Fabric support timing.
 
+## Telemetry and mod blocklist (planned)
+Goal: an anonymous, optional way to learn which mods crash or are widely used, so public testing and compatibility work can focus on real problems, plus a separate way to disable known malicious or compromised mods. Inspired by the 2023 Fractureiser incident, where malware spread through trojanised Minecraft mods. All of it can be switched off.
+
+**What it covers**
+- **Crash reports:** when a mod fails, a scrubbed report can be sent back so the problem can be diagnosed. This matters most during public-release testing.
+- **Usage and compatibility stats:** aggregated counts of which mods people run, on which loaders and game versions, and which combinations work or fail, so patches can be prioritised for mods people actually use.
+- **Mod blocklist (production):** a way to disable specific malicious or compromised mods, for example after an incident like Fractureiser.
+
+**Consent**
+- Telemetry is off by default.
+- The first launch prompts the player and explains what would be sent; nothing is uploaded unless they opt in.
+- Dedicated servers enable it in their config, not via that prompt.
+- Players can turn it on or off at any time.
+
+**Blocklist**
+- Kept separate from telemetry. It only fetches a signed list, so it works even with telemetry off, and it has its own toggle.
+- Entries match on jar hash, or on mod id plus a version range.
+- The list's signature is verified with a Keystone key before it is applied.
+- A blocked mod is disabled through the [failure-isolation](#mod-failure-isolation-planned-alpha) path, with a clear message saying it was blocked and why.
+- A user override is allowed for false positives, with a warning.
+
+**Privacy**
+- No usernames, UUIDs, IPs, world names, file paths or chat.
+- Crash reports are scrubbed before they leave the machine.
+- Only aggregate counts are kept for usage and compatibility, not per-player records.
+- A docs page will list exactly what is sent.
+- An optional public stats dashboard may follow.
+- Data minimisation and retention limits will be designed with UK GDPR and EU GDPR in mind.
+
+**Infrastructure**
+- Crash uploads and stats need a small backend (planned [OVHcloud VPS-1](https://www.ovhcloud.com/en-gb/vps/), about £48 a year).
+- The blocklist is a static signed file, served from static hosting or a CDN, not from that backend.
+
+**Staging**
+- **Alpha:** opt-in local crash reports and an "export report" button, alongside failure isolation. Nothing is uploaded yet.
+- **Beta:** crash-report upload, usage and compatibility stats, and the blocklist, once the backend exists.
+
+**Open questions:** the exact crash payload after scrubbing, and how long reports are kept; who holds the blocklist signing key and how updates are published; how often clients fetch the list, and what happens while offline; whether dedicated servers should default the blocklist on; whether the public stats dashboard is in scope for beta.
+
 ## Risks
 | Risk | Mitigation |
 |---|---|
@@ -107,3 +149,4 @@ Goal: help NeoForge (and later Fabric) developers port their mods to Keystone's 
 2. **Licence: LGPL-3.0** for Keystone itself.
 3. **26.x early:** the 26.x adapter (unobfuscated, Java 25) is built in phase 2 alongside 1.21.1. See [VERSIONS_26X.md](VERSIONS_26X.md).
 4. **Release stages, failure isolation and the AI porting tool** (15 Nov 2026): see the sections above. Forge stays 1.20.1-only for now; compatibility fixes are made generically so they help many mods.
+5. **Telemetry and mod blocklist** (17 Nov 2026): see the section above. Anonymous, off by default, and can be disabled. Crash reports and usage/compatibility stats are opt-in; the signed mod blocklist is separate so it can work with telemetry off.
