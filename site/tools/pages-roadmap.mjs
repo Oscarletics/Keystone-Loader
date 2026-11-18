@@ -1,0 +1,69 @@
+import { layout, icon, badge, callout, head, pageHead } from './lib.mjs';
+
+const phase = (n, cls, title, status, scope, extra = '') => `<li class="${cls}"><span class="node">${n}</span><div class="ph reveal"><header><h3>${title}</h3>${status}</header><p>${scope}</p>${extra}</div></li>`;
+const bl = a => `<ul class="plan-list">${a.map(x => `<li>${x}</li>`).join('')}</ul>`;
+const checks = a => `<ul class="checks">${a.map(x => `<li>${x}</li>`).join('')}</ul>`;
+const feat = (id, ic, tone, title, st, stage, blurb, items) => `<article class="rcard reveal" id="${id}"><div class="rc-head"><div class="ico ${tone}">${icon(ic)}</div><div><h3>${title}</h3><div class="rc-tags">${st}<span class="stagetag">${stage}</span></div></div></div><p>${blurb}</p>${bl(items)}</article>`;
+
+export function roadmap() {
+  const planned = badge('todo', 'Planned'), done = badge('ok', 'Done'), prog = badge('warn', 'In progress');
+  const legend = `<div class="legend">${done}${prog}${planned}<span>Status as stated in the repo\u2019s roadmap document</span></div>`;
+
+  const phases = `<section class="s" id="phases"><div class="wrap">
+  ${head('Phases', 'Six phases to a <span class="grad">full loader</span>', 'Keystone uses <code>-dev</code> builds until Phase 5 is finished.')}
+  ${legend}
+  <ol class="tl">
+    ${phase(1, 'done', 'API design &amp; format', done, 'Module list, core/events/registries/items/blocks API, manifest schema, design reviews.', '<p class="crit"><b>Exit:</b> javadoc\u2019d API stubs; sample mods compile; manifest validator. <i>Done Nov 2026.</i></p>')}
+    ${phase(2, 'done', 'Core on 26.x &amp; dev kit', done, 'Bootstrap, classloading, Mixin, remapping, the 26.x adapter, installer (GUI/CLI, native Windows .exe, universal jar), mod list, error screens, Gradle plugin, templates, javadoc. Client + server, networking and handshake.', '<p class="crit"><b>Exit:</b> a sample mod runs in client + dedicated server; the installer creates a working profile. <i>Done for 26.3, Nov 2026.</i></p>')}
+    ${phase(3, 'done', 'More adapters: 1.21.1 &amp; 1.20.1', done, 'Runtime remapping to Mojang names, adapter selection by game version, version overlays.', '<p class="crit"><b>Exit:</b> <b>the same jar runs on 26.3, 1.21.1 and 1.20.1</b>; the Glow Berries jar passes server and client smoke tests on all three. <i>Done Nov 2026.</i></p>')}
+    ${phase(4, 'done', 'Python mods', done, 'GraalPy 24.2.2 downloaded on demand with SHA-256 checks, <code>py:</code> entrypoints, a Pythonic <code>keystone</code> package, tracebacks, Python Berries on all three versions.', '<p class="crit"><b>Not done yet:</b> type stubs and hot reload.</p>')}
+    ${phase(5, 'prog', 'Fabric, NeoForge &amp; Forge loading', prog, 'Remapper and compatibility layers for Forge 1.20.1 / NeoForge 1.21.1 and Fabric, with a cache and reports. Priority: NeoForge, then Fabric polish, then Forge, then API expansion. Status at dev7 (7 Nov 2026): JEI and Farmer\u2019s Delight on NeoForge 1.21.1 pass automated probes and real-input QA; Sodium works via its Fabric build; 26.x compat mode runs Fabric 26.3 mods.', '<p class="crit"><b>Finish criteria (narrowed Nov 2026):</b> Farmer\u2019s Delight and Sodium work pretty well, plus basic NeoForge / Forge / Fabric mods. Exhaustive popular-mod coverage is out of scope.</p><p class="crit"><b>Not declared finished:</b> known Farmer\u2019s Delight gaps remain (villager trades, some events only emulated, tooltip details), and NeoForge on 26.x is deferred.</p>')}
+    ${phase(6, 'plan', 'Older versions', planned, 'Adapters for 1.19.x, 1.18.2, 1.16.5 and 1.12.2 (LWJGL2, pre-flattening).', '<p class="crit"><b>Exit:</b> API mods run on 1.12.2\u20131.21.x.</p>')}
+  </ol>
+  <p class="note-p">An <b>ongoing</b> track fills out the API (gui, rendering, networking, worldgen, data, sounds, particles, entities), tracked by a coverage list: \u201Ccan a mod author do X?\u201D</p>
+</div></section>`;
+
+  const stages = `<section class="s alt stone-tex" id="stages"><div class="wrap">
+  ${head('Release stages', 'Alpha and beta, <span class="grad-ice">defined by what you can rely on</span>', 'The next stages are defined by what a player or mod developer can rely on, not just by how much exists.', false, true)}
+  <div class="stages">
+    <article class="stage alpha reveal"><h3>Alpha</h3><div class="code-name">v0.1.0-alpha.N</div>
+      <h4>Starts when Phase 5 is finished, including 26.x</h4>
+      ${checks(['Fabric and basic NeoForge content mods work on the <b>26.x client and server</b>, as well as on 1.21.1 (NeoForge) and 1.20.1 (Forge, which stays 1.20.1-only for now).', 'Farmer\u2019s Delight and Sodium (Fabric build) work pretty well.', 'Project Tester has passed the release candidate with real-input QA.'])}
+      <h4>Planned during alpha</h4>
+      ${bl(['<a href="#isolation">Mod failure isolation</a>', 'API docs good enough for outside developers to write mods without help', '<a href="#ai">AI porting tool</a> (late alpha)', '<a href="#settings">Keystone settings screen</a>', 'Local crash reports: opt-in, with an export button'])}</article>
+    <article class="stage beta reveal" style="--rd:.1s"><h3>Beta</h3><div class="code-name">v0.N.0-beta.N</div>
+      <h4>Starts when all of these hold</h4>
+      ${checks(['<b>More Minecraft versions:</b> at least the versions most people play (currently 1.20.1, 1.21.1 and the latest 26.x) plus each new release soon after it ships.', '<b>Superb, frozen API:</b> no breaking changes to Keystone\u2019s own API between betas; complete, well-documented guides and javadoc.', '<b>Broader compatibility:</b> most ordinary content mods on NeoForge and Fabric work, plus an agreed list of popular mods via specialist patches.', '<b>Stability:</b> no known crashes or data-loss bugs in the tested set; updates keep existing worlds, configs and installs working.'])}
+      <h4>Planned during beta (once a small backend exists)</h4>
+      ${bl(['Opt-in crash-report upload', 'Usage and compatibility stats', '<a href="#dashboard">Public insights dashboard</a>', 'Signed <a href="#telemetry">mod blocklist</a>'])}</article>
+  </div>
+</div></section>`;
+
+  const features = `<section class="s" id="planned"><div class="wrap">
+  ${head('Planned work', 'What\u2019s <span class="grad">coming</span>', 'Everything on this page below the phases is <b>planned</b>, not part of the current pre-release.')}
+  <div class="rgrid">
+    ${feat('isolation', 'shield', '', 'Mod failure isolation', planned, 'Alpha', 'One broken mod is disabled while the game keeps running: for Keystone mods, Python mods and compatibility-layer mods alike.', ['<b>Load time:</b> a mod that fails to load is reported and skipped; the rest keep loading. Dedicated servers start with the mod disabled (a server setting can make them stop instead).', '<b>Runtime:</b> every call from Keystone into a mod is guarded; a handler that keeps failing is switched off with a warning instead of crashing the game.', '<b>After a real crash:</b> the report is matched to the responsible mod and the next launch offers a safe start with it disabled.', '<b>World protection:</b> blocks, items and entities of a disabled mod are kept as placeholders so they return when the mod is fixed.', '<b>Limits:</b> compatibility-layer mods often hook straight into game code (mixins), where some crashes can\u2019t be caught, so crash attribution and safe start are their main safety net.'])}
+    ${feat('settings', 'sliders', 'ice', 'Keystone settings screen', planned, 'Alpha', 'A dedicated in-game page so players and server operators can change options without digging through files. Opened from the title screen and the Mods screen; the same options live in a config file and in server config.', ['<b>Privacy and telemetry:</b> the telemetry and blocklist toggles, changeable at any time.', '<b>Mods:</b> enable or disable mods, see failure-isolation status, re-enable disabled mods.', '<b>Compatibility layer:</b> clear and rebuild the conversion cache; per-loader toggles.', '<b>Updates</b>, <b>Python mods</b>, <b>Diagnostics</b> (export a crash report, open the logs), <b>Language and accessibility</b>.'])}
+    ${feat('ai', 'sparkles', 'ok', 'AI porting tool', planned, 'Late alpha', 'Helps NeoForge (and later Fabric) developers port mods to Keystone\u2019s native API, especially large mods the compatibility layer can\u2019t reasonably run. Depends on a stable, documented API.', ['<b>1. Port report (no AI, free):</b> lists each NeoForge API used, the matching Keystone API, anything with no equivalent yet, and a complexity score.', '<b>2. AI rewrite:</b> works on the mod\u2019s source in small steps, building and running smoke tests after each, fixing what breaks.', '<b>3. Output:</b> a branch or patch to review, plus a checklist of what still needs a human.', '<b>4. Fallback:</b> anything not ported can keep running through the compatibility layer.', '<b>Engine:</b> our own mapping table and rule-based converter handle routine code deterministically; Grok (via its API) handles the rest in a build, test and fix loop.', '<b>Tiers:</b> Keystone itself stays free and LGPL-3.0; only the hosted porting service is paid. <b>Free:</b> unlimited port reports plus a few AI ports of basic mods. <b>Paid:</b> complex mods and higher limits, priced per port or monthly, shown before anything is spent. Bring your own AI key or tool for cheaper or free tooling.', '<b>Deliverables:</b> well-commented ported code on every tier; a full system-by-system port report on the paid tier.', '<b>Rules:</b> only port mods you own or have rights to port; source is used only for that port and not kept for training.'])}
+    ${feat('telemetry', 'lock', 'ice', 'Telemetry &amp; mod blocklist', planned, 'Alpha / beta', 'An anonymous, optional way to learn which mods crash or are widely used, plus a separate way to disable known malicious mods (inspired by the 2023 Fractureiser incident). All of it can be switched off.', ['<b>Off by default.</b> The first launch explains what would be sent; nothing uploads unless you opt in.', '<b>Change your mind any time:</b> a toggle on the settings screen, in the config file, and as a server option. Opting out deletes pending unsent reports.', '<b>Crash reports</b> are scrubbed; <b>usage stats</b> are aggregate counts only.', '<b>Never collected:</b> usernames, UUIDs, IPs, world names, file paths or chat.', '<b>Blocklist:</b> a signed static file with its own toggle; entries match jar hash or mod id + version range; a blocked mod goes through the isolation path with a clear message, with a user override for false positives.', 'Designed with UK and EU GDPR in mind; a docs page will list exactly what is sent.'])}
+    ${feat('dashboard', 'chart', '', 'Public insights dashboard', planned, 'Beta', 'A public page, built alongside the stats backend, showing aggregate insights for everyone.', ['Popular mods; preferred and original loaders (Fabric, NeoForge, Forge, native Keystone); Minecraft versions.', 'Compatibility success rates and common crash causes.', 'Only mods above a minimum install threshold are listed, so rare setups can\u2019t identify anyone. Aggregates only; no per-player data.', 'Backend: a small VPS (an OVHcloud VPS-1, about \u00A348 a year, is planned). The blocklist is a static signed file instead, served from static hosting.'])}
+    ${feat('site', 'book', 'ok', 'Website &amp; docs standard', planned, 'Alpha', 'This site is a proof of concept. A dedicated site with downloads, docs, roadmap and details is planned near alpha, alongside docs good enough for outside developers.', ['GitHub Pages plus GitHub Releases and Modrinth for downloads is the zero-cost start.', 'A custom domain can come later.', 'Docs standard: complete guides and javadoc, frozen before beta.'])}
+  </div>
+</div></section>`;
+
+  const risks = `<section class="s alt" id="risks"><div class="wrap">
+  ${head('Risks', 'Known risks and how they\u2019re <span class="grad-ice">handled</span>', '', false, true)}
+  <div class="table-wrap reveal"><table><thead><tr><th>Risk</th><th>Mitigation</th></tr></thead><tbody>
+    <tr><td>The API can\u2019t express every version (e.g. worldgen differs a lot before 1.18)</td><td>Feature flags, graceful degradation, direct-access escape hatch</td></tr>
+    <tr><td>1.12.2 is very different (no flattening, LWJGL2, Java 8)</td><td>Do it last; keep the API free of concepts that can\u2019t be backported</td></tr>
+    <tr><td>Forge conversion has a low success rate</td><td>Start with simple mods, publish a compatibility list, accept per-mod fixes</td></tr>
+    <tr><td>Mapping licence and availability for old versions</td><td>Remap locally only; never redistribute</td></tr>
+    <tr><td>Python performance</td><td>Recommend Java for hot paths; Graal JIT where available</td></tr>
+    <tr><td>Scope and maintenance load (every Minecraft release needs an adapter)</td><td>Thin adapters, generated glue code, an adapter test suite</td></tr>
+    <tr><td>Ecosystem adoption</td><td>Great dev kit, cross-version as the headline feature</td></tr></tbody></table></div>
+  <p class="note-p">The complete roadmap, including testing strategy and licensing notes, is in the <a href="docs/roadmap-full.html">full roadmap document</a>.</p>
+</div></section>`;
+
+  return layout({ title: 'Roadmap · Keystone Loader', desc: 'Keystone roadmap: six phases, alpha and beta release criteria, mod failure isolation, the AI porting tool, telemetry and blocklist, the settings screen and a public dashboard.', active: 'roadmap',
+    body: pageHead('Roadmap', 'Where Keystone is <span class="grad">headed</span>', 'Phases and their honest status, what alpha and beta will require, and everything that is planned but not built yet.') + phases + stages + features + risks });
+}

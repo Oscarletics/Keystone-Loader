@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Compatibility layer · Keystone docs</title>
+<meta name="description" content="Compatibility layer: Keystone Loader documentation.">
+<meta name="theme-color" content="#0b0d11">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/css/site.css">
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body class="">
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="../index.html" aria-label="Keystone Loader, home"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lgn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd08a"/><stop offset="1" stop-color="#ff8f26"/></linearGradient></defs><polygon points="16,2 28,9 16,16 4,9" fill="url(#lgn)"/><polygon points="4,9 16,16 16,30 4,23" fill="#2c3340"/><polygon points="16,16 28,9 28,23 16,30" fill="#434c5e"/><polygon points="16,5.4 22,8.9 16,12.4 10,8.9" fill="#b86a14" opacity=".55"/><path d="M4 9 16 16 28 9M16 16v14" stroke="#0b0d11" stroke-opacity=".5" stroke-width=".8" fill="none"/></svg><span>Keystone</span><small>dev7</small></a>
+    <nav class="nav-links" aria-label="Main"><a href="../index.html">Home</a><a href="../features.html">Features</a><a href="../downloads.html">Downloads</a><a href="../docs/index.html" aria-current="page">Docs</a><a href="../roadmap.html">Roadmap</a><a href="../about.html">About</a></nav>
+    <div class="nav-end">
+      <button class="search-btn" type="button" data-search aria-label="Search the docs"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span>Search</span><kbd>Ctrl K</kbd></button>
+      <a class="pill-gh" href="https://github.com/Oscarletics/Keystone-Loader" rel="noopener"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg><span>GitHub</span></a>
+    </div>
+  </div>
+</header>
+<main id="main">
+<div class="wrap docs"><aside class="side"><nav aria-label="Documentation"><h4>Start here</h4><a href="overview.html">Overview</a><a href="index.html">Docs home</a><h4>Players</h4><a href="players.html">Player guide</a><a href="compat.html" aria-current="page">Compatibility layer</a><a href="configuration.html">Configuration &amp; files</a><a href="faq.html">FAQ &amp; troubleshooting</a><h4>Mod developers</h4><a href="first-mod.html">Your first mod</a><a href="api.html">Keystone API</a><a href="mod-format.html">Mod format</a><a href="python-mods.html">Python mods</a><h4>Contributors</h4><a href="developing.html">Developing Keystone</a><a href="design.html">Design</a><a href="versions-26x.html">Minecraft 26.x notes</a><a href="roadmap-full.html">Full roadmap document</a><a href="testing.html">Testing log</a></nav></aside><article class="prose"><div class="note-bar"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span>Rendered from <code>docs/COMPAT.md</code> in the repository. Links to source files point at the private GitHub repo.</span></div><h1 id="compatibility">Compatibility</h1>
+<h2 id="1-native-mods-cross-version">1. Native mods: cross-version<a class="anchor" href="#1-native-mods-cross-version" aria-label="Link to this section">#</a></h2>
+<p>Only mods built for Keystone are cross-version. This is deliberate: it keeps the promise honest and gives developers a reason to target the loader.</p>
+<h2 id="2-direct-access-mode">2. Direct-access mode<a class="anchor" href="#2-direct-access-mode" aria-label="Link to this section">#</a></h2>
+<p>Mods may use Minecraft classes and Mixins in <code>direct</code> modules, declared per version range (see MOD_FORMAT.md).</p>
+<ul>
+<li><strong>Mixed mods</strong> are supported: mostly API code, plus small per-version modules.</li>
+<li>Unsupported versions get a clear message, not a crash.</li>
+<li>The dev kit can build one jar with several direct modules, each compiled against its own version&#39;s remapped Minecraft jar.</li>
+</ul>
+<h2 id="3-forge--neoforge-compatibility-mode-first-run-conversion">3. Forge / NeoForge compatibility mode (first-run conversion)<a class="anchor" href="#3-forge--neoforge-compatibility-mode-first-run-conversion" aria-label="Link to this section">#</a></h2>
+<p><strong>Pipeline</strong></p>
+<ol>
+<li>Detect <code>META-INF/mods.toml</code> (Forge) or <code>META-INF/neoforge.mods.toml</code> (NeoForge).</li>
+<li><strong>Remap</strong> SRG/official names into the loader&#39;s runtime names.</li>
+<li><strong>Rewrite</strong> Forge API references (<code>net.minecraftforge.*</code>, <code>net.neoforged.*</code>) to <code>keystone.compat.forge.*</code>, a re-implementation of Forge&#39;s API surface on top of Keystone and the adapter. Covered: event bus, <code>DeferredRegister</code>, capabilities/attachments, networking (SimpleChannel/payloads), config, tags, <code>IForgeItem</code>-style extension methods.</li>
+<li><strong>Patch semantics:</strong> Forge patches vanilla code (extra hooks and method extensions). We reproduce the commonly used ones with our own Mixins in the compatibility layer.</li>
+<li><strong>Analyse:</strong> list unmappable references (unknown Forge internals, access transformers we can&#39;t satisfy, coremods).</li>
+<li><strong>Cache</strong> the result by jar hash and loader version, so later launches are instant.</li>
+<li><strong>Report</strong> a per-mod status of Converted, Converted with warnings or Blocked, with a readable report.</li>
+</ol>
+<p><strong>Converted mods stay tied to their original game version.</strong> They call Minecraft internals directly, so a 1.20.1 Forge mod only runs on Keystone for 1.20.1.</p>
+<p><strong>Honest difficulty assessment</strong></p>
+<ul>
+<li>Precedent: <strong>Sinytra Connector</strong> (MIT, started May 2023) runs Fabric mods on NeoForge, the easier direction. After 3+ years it still uses a separate Forgified Fabric API port, and its automated checker reports ~349/400 popular Fabric mods compatible on 26.2 (Oct 2026), with in-game issues still possible. Its 1.20.1 line is now end-of-life. Forge → anything is harder because Forge mods depend on a heavily patched game.</li>
+<li>Big mods (Create, Mekanism, etc.) depend on deep Forge internals and rendering hooks. Expect them to fail or need per-mod fixes for a long time.</li>
+<li>Coremods and ASM transformers in old Forge (1.12.2) are mostly not convertible.</li>
+<li>Each Forge version has a different API, so the layer is per Forge version: we start with 1.20.1 Forge and 1.21.1 NeoForge.</li>
+<li><strong>Goal:</strong> a high percentage of simple/content mods (blocks, items, recipes, events), with a public compatibility list.</li>
+</ul>
+<h2 id="4-fabric-compatibility-phase-5">4. Fabric compatibility (phase 5)<a class="anchor" href="#4-fabric-compatibility-phase-5" aria-label="Link to this section">#</a></h2>
+<p>Fabric is closer in design (Mixin, intermediary), so it is easier: provide Fabric Loader and Fabric API shims plus a mapping translation. Sinytra Connector&#39;s approach is the reference. Planned for phase 5, alongside the Forge/NeoForge layer, so the remapper, cache and reports are shared.</p>
+<h2 id="5-strategy-phase-5-dev4">5. Strategy (Phase 5, dev4)<a class="anchor" href="#5-strategy-phase-5-dev4" aria-label="Link to this section">#</a></h2>
+<p>Priority: <strong>Fabric first-class, NeoForge content mods next, Forge 1.20.1 after that.</strong> Generic gaps are fixed in the shims rather than with per-mod hacks:</p>
+<ul>
+<li><strong>Patched vanilla members.</strong> NeoForge adds methods/fields to vanilla classes. <code>PatchedMembers</code> rewrites references to them at conversion time (NeoForge mods only) into static helpers (<code>Patched</code>, <code>ClientPatched</code>): creative tab builder extras, <code>Ingredient</code> list codecs, <code>BlockEntityType.getValidBlocks</code>, payload <code>send</code>/<code>hasChannel</code>, <code>getPersistentData</code>, <code>getCapability</code> on levels/entities/stacks, <code>isMultipartEntity</code>, NeoForge <code>KeyMapping</code> constructors, <code>ItemProperties</code>/render layer registration.</li>
+<li><strong>Client-only members on servers.</strong> <code>@OnlyIn(CLIENT)</code> / <code>@Environment(CLIENT)</code> members are stripped from mod classes at load time on a dedicated server (<code>DistStripper</code>), so it is not done during conversion and the same cached jar serves both sides.</li>
+<li><strong>Jar-in-jar mods</strong> (e.g. SpectreLib inside Comforts) are initialised as mods, before their parent.</li>
+<li><strong>Failure isolation.</strong> A mod that throws during registration or a mod-bus event is reported and skipped; the others keep loading. The client lists it in the Mods screen; a dedicated server refuses to start.</li>
+<li><strong>Compat report.</strong> The Mods screen shows, per converted mod, its loader, target version and status (works / partial with warnings / not supported), lists blocked mods with the reason, and summarises the totals on the Keystone entry. The full report is <code>logs/keystone-compat.txt</code>.</li>
+</ul>
+<h2 id="6-compat-patches">6. Compat patches<a class="anchor" href="#6-compat-patches" aria-label="Link to this section">#</a></h2>
+<p><code>CompatPatches</code> is a table keyed on <strong>loader + mod id + version prefix</strong>, applied after conversion. A patch either <strong>blocks</strong> a mod with a readable message or <strong>warns</strong>. Current entries:</p>
+<ul>
+<li>FerriteCore (NeoForge): blocked. It rewrites NeoForge-patched internals; its Fabric build works on Keystone.</li>
+<li>Sodium (Fabric): warns, experimental specialist support (works since dev5).</li>
+<li>Sodium (NeoForge / Forge builds): blocked; they rely on loader-patched rendering hooks. Use the Fabric build.
+Third-party mods are never redistributed; patches are applied to the user&#39;s own jar on their machine.</li>
+</ul>
+<h2 id="7-results-dev5-baseline-jei--farmers-delight--sodium-rows-updated-for-dev7">7. Results (dev5 baseline, JEI / Farmer&#39;s Delight / Sodium rows updated for dev7)<a class="anchor" href="#7-results-dev5-baseline-jei--farmers-delight--sodium-rows-updated-for-dev7" aria-label="Link to this section">#</a></h2>
+<p>Rows come from the client smoke (world load, mods screen, screenshot) plus server smoke, run on 1 Nov 2026; the JEI, Farmer&#39;s Delight and Sodium rows were updated with the dev7 probes and QA (7 Nov 2026), see <a href="testing.html#feature-probes-jei-and-farmers-delight-on-neoforge-1211-7-nov-2026-branch-batchjei-fd">TESTING.md</a>. Test mods are downloaded locally and never redistributed.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Mod</th>
+<th>Loader</th>
+<th>MC</th>
+<th>Result</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Chunky, Clumps, No Chat Reports, AppleSkin, Fast IP Ping, Packet Fixer</td>
+<td>NeoForge</td>
+<td>1.21.1</td>
+<td>works</td>
+<td>client world + dedicated server smoke</td>
+</tr>
+<tr>
+<td>Cloth Config, Balm (+Kuma API), Searchables</td>
+<td>NeoForge</td>
+<td>1.21.1</td>
+<td>works</td>
+<td>libraries</td>
+</tr>
+<tr>
+<td>Waystones, Gravestone, Iron Furnaces, Torchmaster, Nature&#39;s Compass, NetherPortalFix, Macaw&#39;s Bridges / Doors / Windows</td>
+<td>NeoForge</td>
+<td>1.21.1</td>
+<td>works</td>
+<td>smoke only; deeper gameplay not exhaustively tested</td>
+</tr>
+<tr>
+<td>Jade</td>
+<td>NeoForge</td>
+<td>1.21.1</td>
+<td>works</td>
+<td>load and render</td>
+</tr>
+<tr>
+<td><strong>JEI</strong></td>
+<td>NeoForge</td>
+<td>1.21.1</td>
+<td><strong>mostly works</strong> (probes + real-input QA, dev7)</td>
+<td>19 categories; recipe/uses lookups (U/R), history (back key), tag pages, search typing, hover tooltips, overlay on inventory screens, Key Binds screen. Not yet: NeoForge brewing recipes (empty list), <code>RenderTooltipEvent</code> getters</td>
+</tr>
+<tr>
+<td><strong>Farmer&#39;s Delight</strong></td>
+<td>NeoForge</td>
+<td>1.21.1</td>
+<td><strong>mostly works</strong> (feature-probed)</td>
+<td>0 recipe errors (cutting 105, cooking 28; Create/IE integration recipes skipped by their conditions); custom ingredients; global loot modifiers (straw from grass with a knife); cutting board and cooking pot produce results; JEI categories; cooking pot screen, recipe book tabs, cooking, serving, steam; skillet arm pose; Survival break / pickup / place keeps the meal (probes on integrated + dedicated server, and real-input QA). Since batch/fd-gaps (format 80): villager/wanderer trades, FD biome modifiers (wild crops/mushroom colonies generate; NeoForge <code>neoforge:add_features</code>/<code>remove_features</code>/<code>add_spawns</code>/<code>remove_spawns</code> + <code>c:</code> biome tags), soup tooltip lines (<code>ItemTooltipEvent</code>) and NeoForge-style tooltip wrapping, <code>ModifyDefaultComponentsEvent</code> (stew stacks to 16), <code>LivingEntityUseItemEvent.Start/Finish</code> (Nourishment/Comfort), <code>PlayerInteractEvent.EntityInteract</code> (horse feed), <code>LivingIncomingDamageEvent.setAmount</code>, <code>LivingDamageEvent.Pre/Post</code>, <code>LivingKnockBackEvent</code>. Not yet: break-progress hiding mixin, fluid types, <code>RenderTooltipEvent.GatherComponents</code>, trades re-posted on <code>/reload</code>; crop/griefing/effect-cure events are emulated, not full NeoForge semantics. Accepted risk: occasional unexplained missing/displaced drop after breaking a filled pot (see <a href="players.html#known-caveats-dev7">PLAYERS.md</a>)</td>
+</tr>
+<tr>
+<td>Mouse Tweaks</td>
+<td>NeoForge</td>
+<td>1.21.1</td>
+<td>fails cleanly</td>
+<td>init NPE (needs <code>Minecraft.getInstance()</code> during construction)</td>
+</tr>
+<tr>
+<td>Architectury</td>
+<td>NeoForge</td>
+<td>1.21.1</td>
+<td>blocked</td>
+<td>needs NeoForge&#39;s SecureJar module system</td>
+</tr>
+<tr>
+<td>Controlling</td>
+<td>NeoForge</td>
+<td>1.21.1</td>
+<td>blocked</td>
+<td>accessor targets a NeoForge-patched <code>KeyBindsScreen</code> field</td>
+</tr>
+<tr>
+<td>Comforts (+ SpectreLib)</td>
+<td>NeoForge</td>
+<td>1.21.1</td>
+<td>fails</td>
+<td>parked</td>
+</tr>
+<tr>
+<td>FerriteCore, Lithium</td>
+<td>NeoForge</td>
+<td>1.21.1 / 26.3</td>
+<td>blocked (by design)</td>
+<td>compat patch: use the Fabric build (both work there)</td>
+</tr>
+<tr>
+<td><strong>Sodium</strong> 0.8.13</td>
+<td>Fabric</td>
+<td>1.21.1</td>
+<td><strong>works</strong> (feature-probed)</td>
+<td>Sodium renderer active and drawing chunks, option change saved and reloaded, video settings screen opens; also works next to NeoForge mods (JEI + FD) in one install. No performance measurement yet (software GL on the test box). The <strong>NeoForge build of Sodium stays blocked</strong>: it is a service jar whose real mod needs NeoForge-patched rendering (ChunkRenderTypeSet, BlockRenderTypes, AddSectionGeometryEvent, AuxiliaryLightManager, FML loading internals); use the Fabric build. Sodium has no Forge 1.20.1 build</td>
+</tr>
+<tr>
+<td>Chunky, Clumps, No Chat Reports, AppleSkin, Fast IP Ping, FerriteCore, Krypton, Lithium, Packet Fixer, ThreadTweak</td>
+<td>Fabric</td>
+<td>1.21.1</td>
+<td>works</td>
+<td>Fabric API jar is skipped; Keystone provides it</td>
+</tr>
+<tr>
+<td>Chunky, Clumps, No Chat Reports, AppleSkin, Fast IP Ping, FerriteCore, Packet Fixer</td>
+<td>Forge</td>
+<td>1.20.1</td>
+<td>works</td>
+<td>client world + server smoke</td>
+</tr>
+<tr>
+<td><strong>Chunky, Clumps, No Chat Reports, AppleSkin, Cloth Config, Fast IP Ping, FerriteCore, Lithium</strong></td>
+<td>Fabric</td>
+<td><strong>26.3</strong></td>
+<td><strong>works</strong> (new)</td>
+<td>26.x compat mode; Fabric API 0.165 jar is skipped, Keystone provides it</td>
+</tr>
+<tr>
+<td>JEI (+MezzConfig)</td>
+<td>Fabric</td>
+<td>26.3</td>
+<td>partial</td>
+<td>loads; JEI&#39;s init runs too early for recipe serializers</td>
+</tr>
+<tr>
+<td>Any NeoForge mod</td>
+<td>NeoForge</td>
+<td>26.3</td>
+<td>blocked</td>
+<td>no NeoForge layer for 26.x yet; reported as &quot;use the Fabric build&quot;</td>
+</tr>
+</tbody></table>
+</div><p><strong>26.x compat mode</strong> (dev5): 26.x mods use Mojang names, so no remapping. The shared Fabric shims are translated to 26.x names at build time (<code>ResourceLocation</code>→<code>Identifier</code>, <code>GuiGraphics</code>→<code>GuiGraphicsExtractor</code>, <code>isClientSide</code>→<code>isClientSide()</code>), with 26.x-specific files in <code>compat-shims/v26x</code>. 26.x Fabric access wideners are <code>.classtweaker</code> files (<code>classTweaker v1</code> header); Keystone reads both formats and also applies Fabric API&#39;s transitive wideners, since its jar is skipped (dev6 fix for No Chat Reports crashing on first boot). The mods screen shows a compatibility report on 26.3, 1.21.1 and 1.20.1.</p>
+<h2 id="8-neoforge-enum-extensions-dev7">8. NeoForge enum extensions (dev7)<a class="anchor" href="#8-neoforge-enum-extensions-dev7" aria-label="Link to this section">#</a></h2>
+<p>NeoForge mods can add enum constants through <code>enumextensions.json</code> + <code>EnumProxy</code>. Keystone&#39;s <code>EnumExtender</code> (<code>compat-shims/v1211/java/dev/keystone/compat/neoforge/EnumExtender.java</code>) does this while the enum class is defined, modelled on FML 1.21.1 <code>RuntimeEnumExtender</code>; it never changes an enum after it is loaded.</p>
+<ul>
+<li>Supported targets: enums implementing <code>IExtensibleEnum</code>, plus <code>RecipeBookType</code>, <code>RecipeBookCategories</code> and <code>HumanoidModel.ArmPose</code> (with NeoForge&#39;s added constructors). Other vanilla enums NeoForge marks extensible are <strong>not</strong> supported yet.</li>
+<li>Entries are sorted by (mod id, field name), so <strong>client and server must have the same mods</strong> to get the same ordinals (<code>RecipeBookType</code> goes over the network).</li>
+<li>Unsupported entries are rejected one by one with a log line and a compat failure for that mod; the enum stays usable.</li>
+<li>Details and tests: <a href="testing.html#neoforge-enum-extensions-cooking-pot-screen-recipe-book-skillet">TESTING.md</a>, <a href="developing.html#compatibility-internals">DEVELOPING.md</a>.</li>
+</ul>
+<h2 id="9-mixing-ecosystems">9. Mixing ecosystems<a class="anchor" href="#9-mixing-ecosystems" aria-label="Link to this section">#</a></h2>
+<p>Converted Forge mods and native mods share registries and the event bus through the compatibility layer. Cross-ecosystem interactions (for example a Forge mod&#39;s capability read by a native mod) go through <code>storage</code> attachments.</p>
+<h2 id="10-chat-mods-7-nov-2026">10. Chat mods (7 Nov 2026)<a class="anchor" href="#10-chat-mods-7-nov-2026" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Mod</th>
+<th>Loader</th>
+<th>Game</th>
+<th>Status</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>No Chat Reports 2.9.1 + No Chat Restrictions 1.0.3</td>
+<td>NeoForge</td>
+<td>1.21.1</td>
+<td>loads; chat works</td>
+<td>both initialise, NCR writes its configs, a typed chat message round-trips through the integrated server to the chat HUD, chat status ENABLED. One NCR mixin skipped (title-screen Realms button, NeoForge-patched code)</td>
+</tr>
+<tr>
+<td>No Chat Reports 2.2.3 + No Chat Restrictions 1.0.0</td>
+<td>Forge</td>
+<td>1.20.1</td>
+<td>loads</td>
+<td>both load and NCR reads its configs; client world smoke passes. No chat feature probe on 1.20.1 yet</td>
+</tr>
+</tbody></table>
+</div><p>These checks show the mods load and chat still works. They do <strong>not</strong> verify NCR&#39;s message-signing/reporting behaviour or any privacy guarantee; that needs a test against a real online-mode server.</p>
+<h2 id="neoforge-event-and-data-coverage-added-in-batchfd-gaps-1211">NeoForge event and data coverage added in batch/fd-gaps (1.21.1)<a class="anchor" href="#neoforge-event-and-data-coverage-added-in-batchfd-gaps-1211" aria-label="Link to this section">#</a></h2>
+<p>Generic, not FD-specific; any NeoForge 1.21.1 mod benefits.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>How</th>
+<th>Limits</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>VillagerTradesEvent</code>, <code>WandererTradesEvent</code></td>
+<td>posted on server start (game bus) against a vanilla copy of the trade tables, written back to <code>VillagerTrades</code></td>
+<td>not re-posted on <code>/reload</code>; experimental trade-rebalance tables untouched (as NeoForge 21.1)</td>
+</tr>
+<tr>
+<td>Biome modifiers</td>
+<td><code>data/*/neoforge/biome_modifier/*.json</code> decoded with registry ops at server start, <code>neoforge:conditions</code> honoured; built-ins <code>none</code>, <code>add_features</code>, <code>remove_features</code>, <code>add_spawns</code>, <code>remove_spawns</code>; mod serializers from <code>NeoForgeRegistries.BIOME_MODIFIER_SERIALIZERS</code>; features-per-step rebuilt for every dimension generator</td>
+<td>applied once per server start; climate/effects builders supported but untested by a real mod; feature-order cycles across mods would throw like vanilla</td>
+</tr>
+<tr>
+<td><code>c:</code> biome tags</td>
+<td>Keystone built-in data pack (<code>keystone-compat-data</code>, only when compat mods are loaded) with 36 common convention biome tags</td>
+<td>hand-written lists of vanilla biomes; modded biomes are only in them if their mod adds them</td>
+</tr>
+<tr>
+<td><code>ModifyDefaultComponentsEvent</code></td>
+<td>posted after COMMON/STARTUP configs load</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>ItemTooltipEvent</code></td>
+<td>posted at the end of <code>ItemStack.getTooltipLines</code></td>
+<td><code>RenderTooltipEvent.GatherComponents</code> still not posted</td>
+</tr>
+<tr>
+<td>Tooltip wrapping</td>
+<td>NeoForge rule: wrap only when the tooltip fits neither side of the cursor</td>
+<td>active only when a NeoForge mod is loaded (also affects vanilla tooltips then, like NeoForge)</td>
+</tr>
+<tr>
+<td><code>LivingEntityUseItemEvent</code></td>
+<td><code>Start</code> (cancel), <code>Finish</code> (result stack replaceable)</td>
+<td><code>Tick</code>/<code>Stop</code> not posted; duration changes in <code>Start</code> ignored</td>
+</tr>
+<tr>
+<td><code>LivingIncomingDamageEvent</code></td>
+<td><code>setAmount</code> now applied</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>LivingDamageEvent.Pre/Post</code></td>
+<td>around <code>actuallyHurt</code> (LivingEntity and Player), <code>Pre.setNewDamage</code> applied</td>
+<td><code>DamageContainer</code> reductions approximate, modifiers unsupported</td>
+</tr>
+<tr>
+<td><code>LivingKnockBackEvent</code></td>
+<td>strength/ratio editable, cancelable</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>PlayerInteractEvent.EntityInteract</code></td>
+<td><code>Player.interactOn</code> head, cancellation result returned</td>
+<td><code>EntityInteractSpecific</code> not posted</td>
+</tr>
+<tr>
+<td><code>DatagenModLoader.isRunningDataGen()</code></td>
+<td>handwritten, returns false (the stub extended an unstubbed internal class)</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>DeferredHolder</code> in vanilla holder slots</td>
+<td>registry codecs unwrap a DeferredHolder to the registry&#39;s <code>Holder.Reference</code> (<code>Registry.safeCastToReference</code>); <code>Holder.Reference</code> equals/hashes by key against DeferredHolders, so effect/attribute maps match after save/load (fixes QA crash: saving a player with Nourishment)</td>
+<td>a Reference hashes by key once bound (before binding: identity)</td>
+</tr>
+</tbody></table>
+</div><div class="pager"><a class="prev" href="players.html"><small>&larr; Previous</small>Player guide</a><a class="next" href="configuration.html"><small>Next &rarr;</small>Configuration &amp; files</a></div></article><aside class="toc"><h4>On this page</h4><a class="l2" href="#1-native-mods-cross-version">1. Native mods: cross-version</a><a class="l2" href="#2-direct-access-mode">2. Direct-access mode</a><a class="l2" href="#3-forge--neoforge-compatibility-mode-first-run-conversion">3. Forge / NeoForge compatibility mode (first-run conversion)</a><a class="l2" href="#4-fabric-compatibility-phase-5">4. Fabric compatibility (phase 5)</a><a class="l2" href="#5-strategy-phase-5-dev4">5. Strategy (Phase 5, dev4)</a><a class="l2" href="#6-compat-patches">6. Compat patches</a><a class="l2" href="#7-results-dev5-baseline-jei--farmers-delight--sodium-rows-updated-for-dev7">7. Results (dev5 baseline, JEI / Farmer's Delight / Sodium rows updated for dev7)</a><a class="l2" href="#8-neoforge-enum-extensions-dev7">8. NeoForge enum extensions (dev7)</a><a class="l2" href="#9-mixing-ecosystems">9. Mixing ecosystems</a><a class="l2" href="#10-chat-mods-7-nov-2026">10. Chat mods (7 Nov 2026)</a><a class="l2" href="#neoforge-event-and-data-coverage-added-in-batchfd-gaps-1211">NeoForge event and data coverage added in batch/fd-gaps (1.21.1)</a></aside></div>
+</main>
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div>
+        <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lgf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd08a"/><stop offset="1" stop-color="#ff8f26"/></linearGradient></defs><polygon points="16,2 28,9 16,16 4,9" fill="url(#lgf)"/><polygon points="4,9 16,16 16,30 4,23" fill="#2c3340"/><polygon points="16,16 28,9 28,23 16,30" fill="#434c5e"/><polygon points="16,5.4 22,8.9 16,12.4 10,8.9" fill="#b86a14" opacity=".55"/><path d="M4 9 16 16 28 9M16 16v14" stroke="#0b0d11" stroke-opacity=".5" stroke-width=".8" fill="none"/></svg><span>Keystone</span></a>
+        <p>A Minecraft mod loader written from scratch. Native mods run unchanged on every supported version; many Fabric, NeoForge and Forge mods load in a compatibility mode.</p>
+      </div>
+      <div><h4>Project</h4><ul>
+        <li><a href="../features.html">Features</a></li><li><a href="../downloads.html">Downloads</a></li>
+        <li><a href="../roadmap.html">Roadmap</a></li><li><a href="../about.html">About</a></li></ul></div>
+      <div><h4>Docs</h4><ul>
+        <li><a href="../docs/players.html">Player guide</a></li><li><a href="../docs/first-mod.html">Your first mod</a></li>
+        <li><a href="../docs/api.html">Keystone API</a></li><li><a href="../docs/compat.html">Compatibility</a></li>
+        <li><a href="../docs/faq.html">FAQ &amp; troubleshooting</a></li></ul></div>
+      <div><h4>Source</h4><ul>
+        <li><a href="https://github.com/Oscarletics/Keystone-Loader" rel="noopener">Repository</a> <small style="color:var(--muted)">(private for now)</small></li>
+        <li><a href="https://github.com/Oscarletics/Keystone-Loader/releases" rel="noopener">Releases</a></li>
+        <li><a href="https://github.com/Oscarletics/Keystone-Loader/blob/main/LICENSE" rel="noopener">LGPL-3.0 licence</a></li></ul></div>
+    </div>
+    <div class="legal">
+      <p>Keystone is licensed under the GNU LGPL v3.0. Developed by Oscar (Oscarletics) with Grok Bot. Minecraft is not affiliated with this project; Keystone never redistributes Minecraft code, mappings or third-party mods.</p>
+      <p>Proof-of-concept site &middot; content from the repo docs (v0.1.0-dev7, 7 Nov 2026)</p>
+    </div>
+  </div>
+</footer>
+<div class="search-modal" id="search" hidden role="dialog" aria-modal="true" aria-label="Search the docs">
+  <div class="search-box">
+    <div class="search-input"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input id="q" type="search" placeholder="Search the docs: install, Sodium, Python, config…" autocomplete="off" spellcheck="false" aria-label="Search query"><kbd>Esc</kbd></div>
+    <div class="search-results" id="results" aria-live="polite"></div>
+  </div>
+</div>
+<script>window.KS_ROOT="../"</script>
+<script src="../assets/js/search-index.js" defer></script>
+<script src="../assets/js/site.js" defer></script>
+</body>
+</html>

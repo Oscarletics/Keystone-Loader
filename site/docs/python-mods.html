@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Python mods · Keystone docs</title>
+<meta name="description" content="Python mods: Keystone Loader documentation.">
+<meta name="theme-color" content="#0b0d11">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/css/site.css">
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body class="">
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="../index.html" aria-label="Keystone Loader, home"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lgn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd08a"/><stop offset="1" stop-color="#ff8f26"/></linearGradient></defs><polygon points="16,2 28,9 16,16 4,9" fill="url(#lgn)"/><polygon points="4,9 16,16 16,30 4,23" fill="#2c3340"/><polygon points="16,16 28,9 28,23 16,30" fill="#434c5e"/><polygon points="16,5.4 22,8.9 16,12.4 10,8.9" fill="#b86a14" opacity=".55"/><path d="M4 9 16 16 28 9M16 16v14" stroke="#0b0d11" stroke-opacity=".5" stroke-width=".8" fill="none"/></svg><span>Keystone</span><small>dev7</small></a>
+    <nav class="nav-links" aria-label="Main"><a href="../index.html">Home</a><a href="../features.html">Features</a><a href="../downloads.html">Downloads</a><a href="../docs/index.html" aria-current="page">Docs</a><a href="../roadmap.html">Roadmap</a><a href="../about.html">About</a></nav>
+    <div class="nav-end">
+      <button class="search-btn" type="button" data-search aria-label="Search the docs"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span>Search</span><kbd>Ctrl K</kbd></button>
+      <a class="pill-gh" href="https://github.com/Oscarletics/Keystone-Loader" rel="noopener"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg><span>GitHub</span></a>
+    </div>
+  </div>
+</header>
+<main id="main">
+<div class="wrap docs"><aside class="side"><nav aria-label="Documentation"><h4>Start here</h4><a href="overview.html">Overview</a><a href="index.html">Docs home</a><h4>Players</h4><a href="players.html">Player guide</a><a href="compat.html">Compatibility layer</a><a href="configuration.html">Configuration &amp; files</a><a href="faq.html">FAQ &amp; troubleshooting</a><h4>Mod developers</h4><a href="first-mod.html">Your first mod</a><a href="api.html">Keystone API</a><a href="mod-format.html">Mod format</a><a href="python-mods.html" aria-current="page">Python mods</a><h4>Contributors</h4><a href="developing.html">Developing Keystone</a><a href="design.html">Design</a><a href="versions-26x.html">Minecraft 26.x notes</a><a href="roadmap-full.html">Full roadmap document</a><a href="testing.html">Testing log</a></nav></aside><article class="prose"><div class="note-bar"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span>Rendered from <code>docs/PYTHON_MODS.md</code> in the repository. Links to source files point at the private GitHub repo.</span></div><h1 id="python-mods">Python mods</h1>
+<p>Keystone mods can be written in Python 3.11 with no Java. They run on <strong>GraalPy 24.2.2 Community</strong> (Oracle, UPL-1.0 licence) inside the game&#39;s JVM, on <strong>Minecraft 1.20.1, 1.21.1 and 26.3</strong> (all of them need Java 17+, which is what GraalPy needs too). A Python mod is a normal Keystone jar, and like a Java mod, <strong>the same jar runs on every supported version</strong>.</p>
+<p><img src="../assets/img/docs/python-berries-26.3.webp" alt="Python Berries on 26.3" loading="lazy" decoding="async"></p>
+<h2 id="quick-start">Quick start<a class="anchor" href="#quick-start" aria-label="Link to this section">#</a></h2>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>bash</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-bash">./gradlew publishToMavenLocal              <span class="hljs-comment"># once, from the Keystone repo</span>
+<span class="hljs-built_in">cp</span> -r templates/python-mod-template ~/mymod &amp;&amp; <span class="hljs-built_in">cd</span> ~/mymod
+./gradlew build                            <span class="hljs-comment"># packs src/main/python into the jar and runs keystone-check</span>
+./gradlew runServer -Pkeystone.acceptEula=<span class="hljs-literal">true</span>   <span class="hljs-comment"># or runClient (both run 26.3, need JDK 25)</span></code></pre></div>
+<p>Layout:</p>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>text</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-text">src/main/python/mymod/__init__.py
+src/main/python/mymod/main.py              def init(mod): ...
+src/main/resources/keystone.mod.json       &quot;entrypoints&quot;: { &quot;main&quot;: &quot;py:mymod.main:init&quot; }
+src/main/resources/assets/mymod/...        textures, models, lang (same as Java mods)</code></pre></div>
+<p>The Gradle plugin copies <code>src/main/python/</code> to <code>python/</code> in the jar (skipping <code>__pycache__</code> and <code>.pyc</code> files).</p>
+<h2 id="entrypoints">Entrypoints<a class="anchor" href="#entrypoints" aria-label="Link to this section">#</a></h2>
+<p><code>&quot;main&quot;</code> and <code>&quot;client&quot;</code> accept <code>py:&lt;package.module&gt;:&lt;function&gt;</code>. The function gets a <code>keystone.Mod</code>. <code>main</code> runs on both sides, and <code>client</code> runs only in the game client after <code>main</code>. <code>keystone-check</code> and the loader report a missing module (<code>python/&lt;package&gt;/&lt;module&gt;.py</code>). The old <code>&quot;python&quot;</code> key is an error.</p>
+<p>A jar may mix Java and Python entrypoints (e.g. Java <code>main</code> and Python <code>client</code>).</p>
+<h2 id="api-import-keystone-as-ks">API (<code>import keystone as ks</code>)<a class="anchor" href="#api-import-keystone-as-ks" aria-label="Link to this section">#</a></h2>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>python</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-python"><span class="hljs-keyword">import</span> keystone <span class="hljs-keyword">as</span> ks
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">init</span>(<span class="hljs-params">mod: ks.Mod</span>):
+    cfg = mod.config(bonus=ks.Bool(<span class="hljs-literal">True</span>, <span class="hljs-string">&quot;comment&quot;</span>), count=ks.Int(<span class="hljs-number">2</span>, <span class="hljs-number">1</span>, <span class="hljs-number">64</span>, <span class="hljs-string">&quot;comment&quot;</span>), name=ks.Str(<span class="hljs-string">&quot;x&quot;</span>, <span class="hljs-string">&quot;comment&quot;</span>))
+    pie = mod.items.register(<span class="hljs-string">&quot;python_pie&quot;</span>, food=ks.Food(<span class="hljs-number">6</span>, <span class="hljs-number">0.6</span>), tab=ks.tabs.FOOD)     <span class="hljs-comment"># also max_stack=, durability=</span>
+    lamp = mod.blocks.register(<span class="hljs-string">&quot;snake_lamp&quot;</span>, material=ks.materials.GLASS, light=<span class="hljs-number">12</span>, strength=<span class="hljs-number">0.3</span>)  <span class="hljs-comment"># item=True, requires_tool=False</span>
+
+<span class="hljs-meta">    @mod.on(<span class="hljs-params">ks.events.BLOCK_BREAK</span>)        </span><span class="hljs-comment"># also PLAYER_JOIN, SERVER_TICK, SERVER_STARTED</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">on_break</span>(<span class="hljs-params">e</span>):
+        <span class="hljs-keyword">if</span> e.state.is_(<span class="hljs-string">&quot;minecraft:sweet_berry_bush&quot;</span>) <span class="hljs-keyword">and</span> cfg.bonus:
+            e.player.give(pie)
+            e.player.send(<span class="hljs-string">&quot;Sss!&quot;</span>, ks.Color.AQUA)   <span class="hljs-comment"># e.cancel() cancels the break</span>
+
+    status = mod.channel(<span class="hljs-string">&quot;status&quot;</span>, to=<span class="hljs-string">&quot;client&quot;</span>)  <span class="hljs-comment"># declare on both sides; payload is any JSON-able value</span>
+
+<span class="hljs-meta">    @mod.command(<span class="hljs-params"><span class="hljs-string">&quot;pyberries&quot;</span></span>)</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">cmd</span>(<span class="hljs-params">source, args</span>):
+        <span class="hljs-keyword">if</span> source.player:
+            status.send(source.player, {<span class="hljs-string">&quot;pies&quot;</span>: <span class="hljs-number">2</span>})
+        source.reply(ks.Text(<span class="hljs-string">&quot;Done&quot;</span>, ks.Color.GOLD))
+        <span class="hljs-keyword">return</span> <span class="hljs-number">1</span>
+
+    mod.log.info(<span class="hljs-string">&quot;ready on %s (side=%s, client=%s)&quot;</span>, mod.game_version, mod.side, mod.is_client)</code></pre></div>
+<p>and on the client (<code>client.py</code>):</p>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>python</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-python"><span class="hljs-keyword">from</span> . <span class="hljs-keyword">import</span> main
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">init</span>(<span class="hljs-params">mod</span>):
+<span class="hljs-meta">    @main.status.receiver</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">got</span>(<span class="hljs-params">data, player</span>): player.send(<span class="hljs-string">&quot;server says %s&quot;</span> % data)</code></pre></div>
+<p>Wrappers: <code>Player</code> (<code>name</code>, <code>pos</code>, <code>world</code>, <code>send</code>, <code>give</code>), <code>World</code> (<code>dimension</code>, <code>is_client</code>, <code>time</code>, <code>block_at</code>, <code>set_block</code>), <code>BlockState</code> (<code>id</code>, <code>is_air</code>, <code>is_</code>), <code>CommandSource</code> (<code>player</code>, <code>reply</code>, <code>has_permission</code>). Each one has <code>.java</code> for the underlying Keystone API object, and Python code can call any Java API directly (<code>import java</code>).</p>
+<p>Errors in event handlers are logged with the mod id and a Python traceback and don&#39;t crash the game. A failing command replies in red.</p>
+<p>The full example is <a href="https://github.com/Oscarletics/Keystone-Loader/tree/main/examples/pythonberries" rel="noopener">examples/pythonberries</a>: an item, a light-emitting block, a command, a config file, a block-break event and a server→client packet. Its assets and recipes use the same version overlays as Java mods.</p>
+<h2 id="errors">Errors<a class="anchor" href="#errors" aria-label="Link to this section">#</a></h2>
+<p>If <code>init</code> raises, the game still opens on the Keystone error screen. The screen shows the exception and where it was raised, with paths shown inside the jar:</p>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>text</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-text">pybroken failed to initialize: PythonError: NameError: name 'make_berries' is not defined (at pybroken/main.py:7)</code></pre></div>
+<p>The full Python traceback is in <code>logs/latest.log</code> and in <code>crash-reports/keystone-&lt;date&gt;.txt</code>.</p>
+<p><img src="../assets/img/docs/python-error.webp" alt="Python error" loading="lazy" decoding="async"></p>
+<h2 id="the-graalpy-runtime-downloaded-once-verified">The GraalPy runtime: downloaded once, verified<a class="anchor" href="#the-graalpy-runtime-downloaded-once-verified" aria-label="Link to this section">#</a></h2>
+<p>GraalPy is <strong>about 198 MB (21 jars)</strong>, roughly 60 times the size of Keystone itself, so installers and zips don&#39;t bundle it. When the first Python mod loads, Keystone downloads the jars pinned in <code>keystone-python</code>&#39;s <code>graalpy.lock</code> from Maven Central into <code>~/.keystone/cache/graalpy-24.2.2/</code>. Each jar is checked against its <strong>SHA-256</strong> (a mismatch is an error, and the file is deleted). Verified jars get a stamp, so later starts skip both the download and the re-hash.</p>
+<ul>
+<li><strong>No Python mods installed means no download and no cost</strong>: the runtime is never touched.</li>
+<li><strong>Offline or pre-provisioned installs:</strong> <code>-Dkeystone.graalpyDir=/path/with/the/jars</code> (the hashes are still checked). <code>-Dkeystone.cacheDir=</code> moves the whole cache.</li>
+<li>The small bridge jar <code>keystone-python</code> (about 21 KB) is in every Keystone install, and loads the runtime in its own class loader.</li>
+<li>Maintainers: <code>./gradlew :keystone-python:updateGraalPyLock</code> regenerates the lock file. <code>verifyGraalPyLock</code> runs in <code>check</code>.</li>
+</ul>
+<h2 id="startup-cost-measured-on-the-box-nov-2026">Startup cost (measured on the box, Nov 2026)<a class="anchor" href="#startup-cost-measured-on-the-box-nov-2026" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>First start: download + verify 198 MB</td>
+<td>about 5 s (fast link), plus context start</td>
+</tr>
+<tr>
+<td>GraalPy context start (every launch)</td>
+<td>2.7–3.3 s</td>
+</tr>
+<tr>
+<td>Python Berries <code>init</code> including context</td>
+<td>about 3.1 s</td>
+</tr>
+<tr>
+<td>Python client init</td>
+<td>about 30 ms</td>
+</tr>
+<tr>
+<td>26.3 dedicated server, Loading → Starting</td>
+<td>about 4 s with Java mods only, about 7 s with Python Berries added</td>
+</tr>
+</tbody></table>
+</div><p>GraalPy runs in <strong>interpreter mode</strong> on stock JDKs, because the Graal JIT needs GraalVM. That is fast enough for event handlers and commands. Put hot per-tick code in Java.</p>
+<h2 id="trust-model-and-limits">Trust model and limits<a class="anchor" href="#trust-model-and-limits" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>Python mods have <strong>full access</strong> (<code>allowAllAccess</code>), like Java mods. There is no sandbox, so only install mods you trust.</li>
+<li>All Python mods share one GraalPy context. Each mod&#39;s sources are extracted to <code>~/.keystone/cache/python/mods/&lt;id&gt;-&lt;hash&gt;</code>.</li>
+<li>Native extensions (numpy, etc.) and pip packages are not supported, only pure Python bundled in the jar.</li>
+<li>Minecraft 1.18+ / Java 17+ only (all current Keystone targets qualify). The Gradle plugin&#39;s <code>runClient</code>/<code>runServer</code> target 26.3; use the adapters&#39; run tasks in this repo for 1.21.1 and 1.20.1.</li>
+<li>The API covers items, blocks, food, tabs, events, commands, config, packets and logging. Anything else is reachable through Java interop.</li>
+</ul>
+<div class="pager"><a class="prev" href="mod-format.html"><small>&larr; Previous</small>Mod format</a><a class="next" href="developing.html"><small>Next &rarr;</small>Developing Keystone</a></div></article><aside class="toc"><h4>On this page</h4><a class="l2" href="#quick-start">Quick start</a><a class="l2" href="#entrypoints">Entrypoints</a><a class="l2" href="#api-import-keystone-as-ks">API (import keystone as ks)</a><a class="l2" href="#errors">Errors</a><a class="l2" href="#the-graalpy-runtime-downloaded-once-verified">The GraalPy runtime: downloaded once, verified</a><a class="l2" href="#startup-cost-measured-on-the-box-nov-2026">Startup cost (measured on the box, Nov 2026)</a><a class="l2" href="#trust-model-and-limits">Trust model and limits</a></aside></div>
+</main>
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div>
+        <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lgf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd08a"/><stop offset="1" stop-color="#ff8f26"/></linearGradient></defs><polygon points="16,2 28,9 16,16 4,9" fill="url(#lgf)"/><polygon points="4,9 16,16 16,30 4,23" fill="#2c3340"/><polygon points="16,16 28,9 28,23 16,30" fill="#434c5e"/><polygon points="16,5.4 22,8.9 16,12.4 10,8.9" fill="#b86a14" opacity=".55"/><path d="M4 9 16 16 28 9M16 16v14" stroke="#0b0d11" stroke-opacity=".5" stroke-width=".8" fill="none"/></svg><span>Keystone</span></a>
+        <p>A Minecraft mod loader written from scratch. Native mods run unchanged on every supported version; many Fabric, NeoForge and Forge mods load in a compatibility mode.</p>
+      </div>
+      <div><h4>Project</h4><ul>
+        <li><a href="../features.html">Features</a></li><li><a href="../downloads.html">Downloads</a></li>
+        <li><a href="../roadmap.html">Roadmap</a></li><li><a href="../about.html">About</a></li></ul></div>
+      <div><h4>Docs</h4><ul>
+        <li><a href="../docs/players.html">Player guide</a></li><li><a href="../docs/first-mod.html">Your first mod</a></li>
+        <li><a href="../docs/api.html">Keystone API</a></li><li><a href="../docs/compat.html">Compatibility</a></li>
+        <li><a href="../docs/faq.html">FAQ &amp; troubleshooting</a></li></ul></div>
+      <div><h4>Source</h4><ul>
+        <li><a href="https://github.com/Oscarletics/Keystone-Loader" rel="noopener">Repository</a> <small style="color:var(--muted)">(private for now)</small></li>
+        <li><a href="https://github.com/Oscarletics/Keystone-Loader/releases" rel="noopener">Releases</a></li>
+        <li><a href="https://github.com/Oscarletics/Keystone-Loader/blob/main/LICENSE" rel="noopener">LGPL-3.0 licence</a></li></ul></div>
+    </div>
+    <div class="legal">
+      <p>Keystone is licensed under the GNU LGPL v3.0. Developed by Oscar (Oscarletics) with Grok Bot. Minecraft is not affiliated with this project; Keystone never redistributes Minecraft code, mappings or third-party mods.</p>
+      <p>Proof-of-concept site &middot; content from the repo docs (v0.1.0-dev7, 7 Nov 2026)</p>
+    </div>
+  </div>
+</footer>
+<div class="search-modal" id="search" hidden role="dialog" aria-modal="true" aria-label="Search the docs">
+  <div class="search-box">
+    <div class="search-input"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input id="q" type="search" placeholder="Search the docs: install, Sodium, Python, config…" autocomplete="off" spellcheck="false" aria-label="Search query"><kbd>Esc</kbd></div>
+    <div class="search-results" id="results" aria-live="polite"></div>
+  </div>
+</div>
+<script>window.KS_ROOT="../"</script>
+<script src="../assets/js/search-index.js" defer></script>
+<script src="../assets/js/site.js" defer></script>
+</body>
+</html>

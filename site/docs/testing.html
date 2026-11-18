@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Testing log · Keystone docs</title>
+<meta name="description" content="Testing log: Keystone Loader documentation.">
+<meta name="theme-color" content="#0b0d11">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/css/site.css">
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body class="">
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="../index.html" aria-label="Keystone Loader, home"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lgn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd08a"/><stop offset="1" stop-color="#ff8f26"/></linearGradient></defs><polygon points="16,2 28,9 16,16 4,9" fill="url(#lgn)"/><polygon points="4,9 16,16 16,30 4,23" fill="#2c3340"/><polygon points="16,16 28,9 28,23 16,30" fill="#434c5e"/><polygon points="16,5.4 22,8.9 16,12.4 10,8.9" fill="#b86a14" opacity=".55"/><path d="M4 9 16 16 28 9M16 16v14" stroke="#0b0d11" stroke-opacity=".5" stroke-width=".8" fill="none"/></svg><span>Keystone</span><small>dev7</small></a>
+    <nav class="nav-links" aria-label="Main"><a href="../index.html">Home</a><a href="../features.html">Features</a><a href="../downloads.html">Downloads</a><a href="../docs/index.html" aria-current="page">Docs</a><a href="../roadmap.html">Roadmap</a><a href="../about.html">About</a></nav>
+    <div class="nav-end">
+      <button class="search-btn" type="button" data-search aria-label="Search the docs"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span>Search</span><kbd>Ctrl K</kbd></button>
+      <a class="pill-gh" href="https://github.com/Oscarletics/Keystone-Loader" rel="noopener"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg><span>GitHub</span></a>
+    </div>
+  </div>
+</header>
+<main id="main">
+<div class="wrap docs"><aside class="side"><nav aria-label="Documentation"><h4>Start here</h4><a href="overview.html">Overview</a><a href="index.html">Docs home</a><h4>Players</h4><a href="players.html">Player guide</a><a href="compat.html">Compatibility layer</a><a href="configuration.html">Configuration &amp; files</a><a href="faq.html">FAQ &amp; troubleshooting</a><h4>Mod developers</h4><a href="first-mod.html">Your first mod</a><a href="api.html">Keystone API</a><a href="mod-format.html">Mod format</a><a href="python-mods.html">Python mods</a><h4>Contributors</h4><a href="developing.html">Developing Keystone</a><a href="design.html">Design</a><a href="versions-26x.html">Minecraft 26.x notes</a><a href="roadmap-full.html">Full roadmap document</a><a href="testing.html" aria-current="page">Testing log</a></nav></aside><article class="prose"><div class="note-bar"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span>Rendered from <code>docs/TESTING.md</code> in the repository. Links to source files point at the private GitHub repo.</span></div><h1 id="testing-keystone">Testing Keystone</h1>
+<p>This file is a <strong>log of test runs</strong>, kept as recorded at the time (oldest first). Older sections describe the state
+of that build, not the current one. For the current status see <a href="compat.html">COMPAT.md</a> and
+<a href="players.html#known-caveats-dev7">PLAYERS.md</a>; for how to run the tests see <a href="developing.html#tests">DEVELOPING.md</a>.
+&quot;Probe&quot; means an automated, scripted check (programmatic input in a throwaway world); &quot;QA&quot; or &quot;real input&quot; means a
+person (Oscar or the Project Tester) playing.</p>
+<h2 id="in-prism-launcher-primary">In Prism Launcher (primary)<a class="anchor" href="#in-prism-launcher-primary" aria-label="Link to this section">#</a></h2>
+<ol>
+<li>Build the instance zip (needs JDK 17+ to run Gradle; Java 25 toolchain for the adapter):
+<code>./gradlew :keystone-adapter-26x:prismInstance</code>
+→ <code>keystone-adapter-26x/build/distributions/Keystone-26.3-prism.zip</code></li>
+<li>In Prism: <strong>Add Instance → Import → Browse</strong>, pick the zip, OK. It appears as <strong>Keystone 26.3</strong>.</li>
+<li><strong>Java 25 is required</strong> for Minecraft 26.x. Prism normally picks/downloads the right Java from Mojang&#39;s metadata;
+if it doesn&#39;t: <em>Edit → Settings → Java</em>, tick <em>Java installation</em>, choose a Java 25 runtime (Prism can auto-download one).</li>
+<li>Launch and sign in as normal. Prism downloads Minecraft 26.3 and LWJGL; the Keystone component swaps the main class
+for <code>dev.keystone.loader.launch.KeystoneLauncher</code>, which loads the game through Keystone.</li>
+<li>Check <em>Edit → Version</em>: you should see <strong>Minecraft 26.3</strong> and <strong>Keystone Loader 0.1.0-SNAPSHOT</strong>.
+<em>Edit → Mods</em> (or the <code>minecraft/mods</code> folder) holds <code>glowberries-*.jar</code>.</li>
+</ol>
+<h3 id="whats-inside-the-zip">What&#39;s inside the zip<a class="anchor" href="#whats-inside-the-zip" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>instance.cfg</code></td>
+<td>Instance name, notes, <code>-Dkeystone.gameVersion=26.3</code> JVM arg</td>
+</tr>
+<tr>
+<td><code>mmc-pack.json</code></td>
+<td>Components: <code>net.minecraft</code> 26.3 + <code>dev.keystone.loader</code></td>
+</tr>
+<tr>
+<td><code>patches/dev.keystone.loader.json</code></td>
+<td>Keystone component: <code>mainClass</code> override + local libraries</td>
+</tr>
+<tr>
+<td><code>libraries/</code></td>
+<td>Keystone loader, API, manifest, 26.x adapter, ASM 9.8 (<code>MMC-hint: local</code>)</td>
+</tr>
+<tr>
+<td><code>minecraft/mods/</code></td>
+<td>Glow Berries example mod</td>
+</tr>
+</tbody></table>
+</div><h3 id="what-to-try-single-player">What to try (single player)<a class="anchor" href="#what-to-try-single-player" aria-label="Link to this section">#</a></h3>
+<ul>
+<li>Log shows <code>[Keystone] Bound into vanilla registries: items [glowberries:glow_lamp, glowberries:glow_pie] …</code></li>
+<li><code>/glow</code> gives a Glow Pie; <code>/give @s glowberries:glow_pie 3</code>; <code>/setblock ~ ~ ~ glowberries:glow_lamp</code> (light 15).</li>
+<li>Breaking a sweet berry bush prints <strong>Berries!</strong> in chat (toggle in <code>minecraft/config/glowberries.toml</code>).</li>
+<li>Glow Pie in the Food &amp; Drinks creative tab, Glow Lamp in Building Blocks.</li>
+</ul>
+<h3 id="status">Status<a class="anchor" href="#status" aria-label="Link to this section">#</a></h3>
+<p><strong>Confirmed by Oscar (1 Nov 2026):</strong> the first Prism zip imports and launches in his Prism Launcher. Keystone loads,
+the Glow Berries items and block exist and <code>/glow</code> is present. Textures, models and names were missing in that build.</p>
+<p><strong>Confirmed by Oscar (1 Nov 2026, v0.1.0-dev2):</strong> the <em>same</em> <code>glowberries-0.1.0.jar</code> works in real games on <strong>26.3 and 1.21.1</strong>
+(1.20.1 was verified here by the automated server and client smoke tests).</p>
+<h3 id="known-limits-client">Known limits (client)<a class="anchor" href="#known-limits-client" aria-label="Link to this section">#</a></h3>
+<p>Expect missing textures/models/names
+(no resource generation yet), and joining a <em>vanilla</em> server is unaffected. See <code>docs/VERSIONS_26X.md</code> → client plan.
+Please send <code>logs/latest.log</code> from the instance if launch fails.</p>
+<h2 id="installer-official-launcher-prism-server">Installer (official launcher, Prism, server)<a class="anchor" href="#installer-official-launcher-prism-server" aria-label="Link to this section">#</a></h2>
+<ul>
+<li><strong>Windows:</strong> <code>Keystone-Installer-&lt;v&gt;.exe</code>. It&#39;s a native Windows app (about 13 MB) and needs no Java to install.</li>
+<li><strong>macOS / Linux / Windows with Java:</strong> <code>keystone-installer-&lt;v&gt;.jar</code>. This is a universal jar: Java 8+, FlatLaf included, double-click it or run <code>java -jar</code>.</li>
+</ul>
+<p>Build both with <code>./gradlew :keystone-installer:assemble</code> (exe in <code>build/distributions/</code>, jar in <code>build/libs/</code>). Building the exe needs Go 1.22+ and Node.</p>
+<p>The installer has light and dark themes, <strong>Client</strong> (Minecraft Launcher / Prism instance / Prism zip) and <strong>Server</strong> tabs, and a Minecraft version list.
+It finds the launcher folders itself (or use Browse), warns if Java 25 isn&#39;t found, and can add the Glow Berries example mod.
+It shows progress and a log while it works, and next steps when it&#39;s done.</p>
+<p><img src="../assets/img/docs/installer-client.webp" alt="client tab" loading="lazy" decoding="async">
+<img src="../assets/img/docs/installer-server-dark.webp" alt="server tab, dark" loading="lazy" decoding="async">
+<img src="../assets/img/docs/installer-success.webp" alt="done" loading="lazy" decoding="async"></p>
+<ul>
+<li><strong>Minecraft Launcher</strong>: writes <code>versions/keystone-&lt;v&gt;-26.3/*.json</code> (inherits from 26.3, main class KeystoneLauncher,
+Keystone jars under <code>libraries/dev/keystone/local/</code>) and a &quot;Keystone 26.3&quot; profile in <code>launcher_profiles.json</code>
+(a backup is saved as <code>launcher_profiles.json.keystone-backup</code>; re-running replaces the profile, it doesn&#39;t duplicate it).
+Pick that installation in the launcher and press Play; the launcher downloads 26.3 itself if needed.</li>
+<li><strong>Prism Launcher: create an instance</strong>: makes <code>instances/Keystone 26.3/</code> in the Prism data folder (found per OS, including Flatpak). Press F5 in Prism.</li>
+<li><strong>Prism instance zip</strong>: same as <code>Keystone-26.3-prism.zip</code>; import it via Add Instance &gt; Import.</li>
+<li><strong>Dedicated server</strong>: downloads the server from Mojang (SHA-1 checked), writes <code>.keystone/server.args</code>, <code>start.sh</code> and <code>start.bat</code>.</li>
+</ul>
+<p>CLI: <code>java -jar keystone-installer.jar --official|--prism|--prism-zip|--server [--dir PATH] [--no-profile] [--example]</code> (<code>--help</code> lists the defaults).
+Errors are plain sentences (for example &quot;…/.minecraft does not exist. Start the Minecraft Launcher once, or choose the right folder.&quot;), and the exit code is 1.</p>
+<p><strong>Server zip</strong>: <code>Keystone-26.3-server.zip</code> (<code>./gradlew :keystone-installer:serverZip</code>). Unzip it, run <code>./start.sh</code> (or <code>start.bat</code>) with Java 25 on the PATH,
+set <code>eula=true</code> in <code>eula.txt</code>, then start it again. It includes Glow Berries in <code>mods/</code>.</p>
+<h3 id="tested-on-the-box-nov-1-2026">Tested on the box (Nov 1 2026)<a class="anchor" href="#tested-on-the-box-nov-1-2026" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Test</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>--official</code> into a temp <code>.minecraft</code> with an existing profile</td>
+<td>version JSON (10 libraries, <code>inheritsFrom</code> 26.3), profile added, existing profile kept, second run doesn&#39;t duplicate it</td>
+</tr>
+<tr>
+<td>Launch using the libraries the official install wrote</td>
+<td>title screen, <code>CLIENT-SMOKE ALL PASSED</code></td>
+</tr>
+<tr>
+<td><code>--prism</code> into a temp Prism dir</td>
+<td><code>instances/Keystone 26.3/</code> with patches, mmc-pack, instance.cfg, libraries</td>
+</tr>
+<tr>
+<td><code>--prism-zip</code></td>
+<td>importable zip</td>
+</tr>
+<tr>
+<td>Missing folder</td>
+<td>friendly message, exit 1</td>
+</tr>
+<tr>
+<td>Server zip: start, accept EULA, start again</td>
+<td>server downloaded, Glow Berries initialized, <code>Done</code>, &quot;Server started … with 1 Keystone mod(s)&quot;</td>
+</tr>
+<tr>
+<td><code>--example</code> on every target</td>
+<td><code>glowberries.jar</code> in <code>mods/</code> (also in the Prism zip)</td>
+</tr>
+<tr>
+<td>GUI under Xvfb</td>
+<td>light and dark themes, both tabs, success page (screenshots above)</td>
+</tr>
+<tr>
+<td>Windows exe</td>
+<td><code>go test</code> checks the output against the jar (see below); GUI and CLI tried under Wine 10. <strong>Not run on real Windows yet</strong></td>
+</tr>
+<tr>
+<td>Universal jar</td>
+<td>all 340 classes are Java 8 (major 52); FlatLaf&#39;s 5 Java 9 classes are under <code>META-INF/versions</code> (Multi-Release); FlatLaf natives for Windows, macOS and Linux included</td>
+</tr>
+</tbody></table>
+</div><h3 id="windows-exe-native-no-java">Windows exe: native, no Java<a class="anchor" href="#windows-exe-native-no-java" aria-label="Link to this section">#</a></h3>
+<p>Earlier Windows builds were flagged by some antivirus engines, and the last one didn&#39;t run properly on a real PC. It painted mostly a white window and Norton blocked it.</p>
+<ul>
+<li>The Launch4j exe got 3 detections.</li>
+<li>The Go launcher that unpacked a bundled Java got a few small-vendor detections.</li>
+</ul>
+<p>So the Windows installer is now a native Win32 app written in Go (<code>keystone-installer/src/native</code>, GUI with <code>lxn/walk</code>), cross-compiled on Linux.</p>
+<ul>
+<li>No Java, no packer, no self-extraction. It writes no executables and starts no programs (except Explorer, when you click &quot;Open folder&quot;).</li>
+<li>The Keystone jars and the example mod are embedded as plain files (<code>go:embed</code>) and only written where you install.</li>
+<li>The window runs its message loop on the locked main thread. The install runs on a goroutine and reports back through posted messages, so the window keeps painting.</li>
+<li>It has the same features as the jar: Client tab (Minecraft Launcher profile / Prism instance / Prism zip), Server tab, version list, Browse, an example mod option, progress, log and a success page.</li>
+<li>It finds <code>%APPDATA%\.minecraft</code> and Prism: <code>%APPDATA%\PrismLauncher</code>, portable installs (next to the installer, <code>%LOCALAPPDATA%\Programs\PrismLauncher</code>), and Scoop.</li>
+<li>It warns when Java 25 isn&#39;t found (it reads the <code>release</code> files of installed JDKs; nothing is run).</li>
+<li>The server download comes from Mojang and is SHA-1 checked.</li>
+<li>There&#39;s no dark theme (it uses the normal Windows controls).</li>
+<li>Command line: the same flags as the jar (<code>Keystone-Installer.exe --prism-zip --dir C:\x.zip --example</code>); output goes to the console it was started from.</li>
+<li>Log: <code>%LOCALAPPDATA%\Keystone\installer.log</code> (startup, Java found, every install step, errors, crashes). Please send it if something fails.</li>
+</ul>
+<p><img src="../assets/img/docs/installer-windows-client.webp" alt="client tab" loading="lazy" decoding="async">
+<img src="../assets/img/docs/installer-windows-server.webp" alt="server tab" loading="lazy" decoding="async">
+<img src="../assets/img/docs/installer-windows-success.webp" alt="done" loading="lazy" decoding="async"></p>
+<p>Tests (<code>./gradlew :keystone-installer:nativeTest</code>, part of <code>check</code>):</p>
+<ul>
+<li>The Go installer and the Java jar install into temp folders, and every file must be identical (timestamps aside):<ul>
+<li>official: existing profiles run twice (no duplicate, backup written), no profiles file, empty profiles, <code>--no-profile</code></li>
+<li>Prism instance run twice (makes &quot;(2)&quot;)</li>
+<li>Prism zip with and without the example mod</li>
+<li>server with a pre-seeded game jar</li>
+</ul>
+</li>
+<li>Missing folders and a bad <code>launcher_profiles.json</code> give the same messages.</li>
+<li>A fake Mojang server checks the server download, the SHA-1 mismatch case and <code>--if-missing</code>.</li>
+<li>The Windows default paths (Prism portable) and Java detection are tested on Linux through a fake environment.</li>
+<li>By hand: a real <code>--server</code> download from Mojang (62 MB, SHA-1 OK).</li>
+<li>In Wine 10 (a portable build in <code>/tmp</code>, not part of the build), the window painted correctly, an official install with the example mod worked, and the CLI wrote a Prism zip.</li>
+</ul>
+<p>PE check (pefile): x64, GUI subsystem, ASLR/DEP, valid checksum, no overlay, normal entropy (no packed data).
+It imports only <code>kernel32.dll</code>, and has an icon, a manifest (common controls v6, per-monitor DPI v2, <code>asInvoker</code>) and version info (company &quot;Keystone Project&quot;, product &quot;Keystone&quot;, &quot;Keystone Installer&quot;, 0.1.0-SNAPSHOT).</p>
+<p><strong>Not signed.</strong> A new unsigned exe can still get a Windows SmartScreen &quot;unrecognized app&quot; warning or a Norton reputation check until it&#39;s code-signed or has been downloaded enough.
+VirusTotal hasn&#39;t been rerun on this build (no API key on the box).</p>
+<h2 id="mods-screen-branding-and-error-screen">Mods screen, branding and error screen<a class="anchor" href="#mods-screen-branding-and-error-screen" aria-label="Link to this section">#</a></h2>
+<p>The title screen has a <strong>Mods</strong> button (the Realms button is split in two) and a &quot;Keystone <v> (N mods)&quot; line above the version.
+F3 and the server list brand show <code>keystone</code>.</p>
+<p><img src="../assets/img/docs/title-mods-button.webp" alt="title" loading="lazy" decoding="async"> <img src="../assets/img/docs/mods-screen.webp" alt="mods" loading="lazy" decoding="async"></p>
+<p>If a mod throws during start-up, the game still opens and shows which mod failed and why. A report with the full stack
+trace goes to <code>crash-reports/keystone-&lt;date&gt;.txt</code>; the log gets one ERROR line plus the trace. In the Mods screen, the
+failed mod is shown in red. A dedicated server with a failed mod logs the same report and stops (exit code 1)
+instead of running half-loaded.</p>
+<p><img src="../assets/img/docs/error-screen.webp" alt="error" loading="lazy" decoding="async"> <img src="../assets/img/docs/mods-screen-failed.webp" alt="failed" loading="lazy" decoding="async"></p>
+<p>Reproduce: put a mod whose <code>init</code> throws into <code>mods/</code> (the test used <code>brokenmod</code>, which throws
+<code>IllegalStateException: config file broken.toml is missing the &#39;power&#39; setting</code>).</p>
+<h2 id="for-mod-developers">For mod developers<a class="anchor" href="#for-mod-developers" aria-label="Link to this section">#</a></h2>
+<p>See <a href="first-mod.html">FIRST_MOD.md</a>: <code>./gradlew publishToMavenLocal</code>, copy <code>templates/mod-template</code>, then <code>./gradlew build</code>
+(runs keystone-check), <code>runClient</code>, <code>runServer</code>. Tested from a copy in /tmp: build + check OK, runServer reaches &quot;Done&quot;
+with the template mod, runClient opens the game with it. Javadoc: <code>./gradlew javadocAll</code> → <code>build/docs/javadoc-all/</code>.</p>
+<h2 id="headless-server-smoke-test-ci-friendly">Headless server smoke test (CI-friendly)<a class="anchor" href="#headless-server-smoke-test-ci-friendly" aria-label="Link to this section">#</a></h2>
+<p><code>./gradlew :keystone-adapter-26x:runServer -Pkeystone.acceptEula=true -Pkeystone.smokeTest=true</code>
+(passing <code>acceptEula</code> means you accept <a href="https://aka.ms/MinecraftEULA" rel="noopener">https://aka.ms/MinecraftEULA</a>). Look for <code>SMOKE result: ALL PASSED</code>.</p>
+<h2 id="unit-tests">Unit tests<a class="anchor" href="#unit-tests" aria-label="Link to this section">#</a></h2>
+<p><code>./gradlew build</code> runs API, manifest, checker, loader (config files) and adapter (bytecode hooks against the real jar) tests.</p>
+<h2 id="update-textures-models-lang-loot-and-recipes-client">Update: textures, models, lang, loot and recipes (client)<a class="anchor" href="#update-textures-models-lang-loot-and-recipes-client" aria-label="Link to this section">#</a></h2>
+<p>Mod jars are now added as built-in resource/data packs (<code>keystone/&lt;modid&gt;</code>, enabled and on top), so
+<code>assets/</code> and <code>data/</code> inside a mod jar work like vanilla&#39;s. The glowberries example ships item/block
+textures, models, blockstates, <code>en_us</code> names, a block loot table and two recipes
+(shapeless Glow Pie: 2 glow berries + sugar + egg; shaped Glow Lamp: glass ring around a glow berry → 2).
+Client entrypoints (<code>&quot;client&quot;</code> in <code>keystone.mod.json</code>, <code>ClientModInitializer</code>) run after the client
+starts; <code>ctx.side()</code> reports <code>CLIENT</code> in the game client and <code>SERVER</code> on a dedicated server.</p>
+<p>Verified headlessly on 26.3 (Xvfb + Mesa llvmpipe): title screen and a singleplayer world, all client
+checks passing (lang, item models, held item, loot table, recipes).</p>
+<p><img src="../assets/img/docs/client-title-26.3.webp" alt="title" loading="lazy" decoding="async">
+<img src="../assets/img/docs/client-world-26.3.webp" alt="world" loading="lazy" decoding="async"></p>
+<p>What to check in Prism: the textured Glow Lamp / Glow Pie, names shown as &quot;Glow Lamp&quot;/&quot;Glow Pie&quot;,
+breaking a lamp in survival drops it, and both recipes appear in the crafting table.</p>
+<h2 id="phase-3-one-jar-on-263-1211-and-1201">Phase 3: one jar on 26.3, 1.21.1 and 1.20.1<a class="anchor" href="#phase-3-one-jar-on-263-1211-and-1201" aria-label="Link to this section">#</a></h2>
+<p>The byte-identical <code>glowberries-0.1.0-SNAPSHOT.jar</code> (SHA-256 <code>9ab667eb0a329b67a2ae90272c2f4b5cb0ae0d143cae33f6f5a0085aac9b5330</code>)
+was copied into each run&#39;s <code>mods/</code> and passed every check:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Minecraft</th>
+<th>Java</th>
+<th>Server (<code>runServer -Pkeystone.smokeTest=true</code>)</th>
+<th>Client title + Mods screen</th>
+<th>Client world (handshake, packets, lang, models, loot, recipes)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>26.3</td>
+<td>25</td>
+<td><code>SMOKE result: ALL PASSED</code></td>
+<td><code>CLIENT-SMOKE result: ALL PASSED</code></td>
+<td><code>CLIENT-SMOKE result: ALL PASSED</code></td>
+</tr>
+<tr>
+<td>1.21.1</td>
+<td>21</td>
+<td><code>SMOKE result: ALL PASSED</code></td>
+<td><code>CLIENT-SMOKE result: ALL PASSED</code></td>
+<td><code>CLIENT-SMOKE result: ALL PASSED</code></td>
+</tr>
+<tr>
+<td>1.20.1</td>
+<td>17</td>
+<td><code>SMOKE result: ALL PASSED</code></td>
+<td><code>CLIENT-SMOKE result: ALL PASSED</code></td>
+<td><code>CLIENT-SMOKE result: ALL PASSED</code></td>
+</tr>
+</tbody></table>
+</div><p>Reproduce (clients under Xvfb, <code>DISPLAY=:79</code>; run <code>runServer</code> first, since the world test opens a copy of its world):</p>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>bash</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-bash"><span class="hljs-keyword">for</span> a <span class="hljs-keyword">in</span> 26x 1211 1201; <span class="hljs-keyword">do</span>
+  ./gradlew :keystone-adapter-<span class="hljs-variable">$a</span>:runServer -Pkeystone.acceptEula=<span class="hljs-literal">true</span> -Pkeystone.smokeTest=<span class="hljs-literal">true</span>
+  ./gradlew :keystone-adapter-<span class="hljs-variable">$a</span>:runClient -Pkeystone.clientSmokeTest=<span class="hljs-literal">true</span>
+  ./gradlew :keystone-adapter-<span class="hljs-variable">$a</span>:runClient -Pkeystone.clientSmokeTest=<span class="hljs-literal">true</span> -Pkeystone.clientWorld=<span class="hljs-literal">true</span>
+<span class="hljs-keyword">done</span></code></pre></div>
+<p>How it works:</p>
+<ul>
+<li><strong>Adapter selection:</strong> each adapter jar declares <code>Keystone-Adapter-For</code> (<code>26.*</code>, <code>1.21.1</code>, <code>1.20.1</code>). The launcher keeps the one
+matching <code>-Dkeystone.gameVersion</code> and hides the others, and logs <code>starting Minecraft &lt;v&gt; (Java &lt;n&gt;) with adapter &lt;jar&gt;</code>.</li>
+<li><strong>Remapping:</strong> 1.21.1 and 1.20.1 ship obfuscated. On first launch Keystone downloads Mojang&#39;s mappings (SHA-1 checked)
+and remaps the game jar to Mojang names (<code>Remapped 6148 classes</code> on the 1.21.1 server, <code>5460</code> on 1.20.1), cached in
+<code>~/.keystone/cache</code>. Adapters and mod Mixins use Mojang names, so no refmap is needed.</li>
+<li><strong>Version overlays:</strong> <code>mc1_21_1/</code> and <code>mc1_20_1/</code> in the mod jar replace base files on that version (1.21.1 uses vanilla
+pack overlays; 1.20.1 has none, so Keystone implements the lookup).</li>
+<li><strong>Installers:</strong> both installers (exe and jar) offer all three versions (<code>--minecraft</code>), write the right Java flags for each, and
+the installer-made 1.20.1 (Java 17) and 1.21.1 (Java 21) servers passed the smoke test.</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>1.21.1 Mods screen</th>
+<th>1.20.1 Mods screen</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><img src="../assets/img/docs/mods-screen-1.21.1.webp" alt="1.21.1" loading="lazy" decoding="async"></td>
+<td><img src="../assets/img/docs/mods-screen-1.20.1.webp" alt="1.20.1" loading="lazy" decoding="async"></td>
+</tr>
+</tbody></table>
+</div><p><img src="../assets/img/docs/client-title-1.21.1.webp" alt="1.21.1 title" loading="lazy" decoding="async"> <img src="../assets/img/docs/client-title-1.20.1.webp" alt="1.20.1 title" loading="lazy" decoding="async"></p>
+<p>Not covered by the automated runs: sounds (the tests use an empty asset index) and a real Microsoft-account login.</p>
+<h2 id="phase-4-python-mods-nov-1-2026">Phase 4: Python mods (Nov 1 2026)<a class="anchor" href="#phase-4-python-mods-nov-1-2026" aria-label="Link to this section">#</a></h2>
+<p><code>pythonberries-0.1.0-SNAPSHOT.jar</code> is a mod written only in Python. The same jar, alongside Glow Berries, passed on every version:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Minecraft</th>
+<th>Java</th>
+<th>Server smoke (Python item/block/command/config)</th>
+<th>Client world (Python packet round trip, lang, models)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>26.3</td>
+<td>25</td>
+<td><code>SMOKE result: ALL PASSED</code></td>
+<td><code>CLIENT-SMOKE result: ALL PASSED</code></td>
+</tr>
+<tr>
+<td>1.21.1</td>
+<td>21</td>
+<td><code>SMOKE result: ALL PASSED</code></td>
+<td><code>CLIENT-SMOKE result: ALL PASSED</code></td>
+</tr>
+<tr>
+<td>1.20.1</td>
+<td>17</td>
+<td><code>SMOKE result: ALL PASSED</code></td>
+<td><code>CLIENT-SMOKE result: ALL PASSED</code></td>
+</tr>
+</tbody></table>
+</div><div class="table-wrap"><table>
+<thead>
+<tr>
+<th>26.3</th>
+<th>1.21.1</th>
+<th>1.20.1</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><img src="../assets/img/docs/python-berries-26.3.webp" alt="26.3" loading="lazy" decoding="async"></td>
+<td><img src="../assets/img/docs/python-berries-1.21.1.webp" alt="1.21.1" loading="lazy" decoding="async"></td>
+<td><img src="../assets/img/docs/python-berries-1.20.1.webp" alt="1.20.1" loading="lazy" decoding="async"></td>
+</tr>
+</tbody></table>
+</div><p>Also checked:</p>
+<ul>
+<li><strong>Installer:</strong> <code>--server --minecraft 1.20.1 --python-example</code> made a server that started with Java 17 and logged <code>Python ready: GraalPy 24.2.2 Community ... in 2996 ms</code> and <code>pythonberries: py:pythonberries.main:init ran in 3077 ms</code>. The Go installer&#39;s tests compare its output with the Java installer&#39;s for <code>--example --python-example</code>.</li>
+<li><strong>Template:</strong> a copy of <code>templates/python-mod-template</code> builds, passes <code>keystoneCheck</code>, and its <code>runServer</code> initializes <code>mymod</code> (<code>My Python mod is ready on Minecraft 26.3</code>).</li>
+<li><strong>Errors:</strong> a mod raising <code>NameError</code> opens the error screen with <code>PythonError: NameError: name &#39;make_berries&#39; is not defined (at pybroken/main.py:7)</code> (see <a href="python-mods.html">PYTHON_MODS.md</a>).</li>
+<li><strong>No Python, no cost:</strong> with <code>-Pkeystone.mods=glowberries</code> the runtime isn&#39;t downloaded or started.</li>
+<li>Unit tests: <code>GraalPyHostTest</code> (tracebacks, paths) and the manifest/checker tests for <code>py:</code> entrypoints.</li>
+</ul>
+<p>Try it in Prism: import <code>Keystone-&lt;mc&gt;-prism-python.zip</code>. The first launch downloads GraalPy (about 198 MB). In a world, run <code>/pyberries</code> and break a sweet berry bush.</p>
+<h2 id="compatibility-smoke-tests-dev4">Compatibility smoke tests (dev4)<a class="anchor" href="#compatibility-smoke-tests-dev4" aria-label="Link to this section">#</a></h2>
+<p>Put third-party test jars in a folder outside the repo (they are never committed or redistributed) and pass it with <code>-Pkeystone.extraMods=&lt;dir&gt;</code>:</p>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>text</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-text">gradlew :keystone-adapter-1211:runServer -Pkeystone.acceptEula=true -Pkeystone.smokeTest=true -Pkeystone.extraMods=&lt;dir&gt;
+gradlew :keystone-adapter-1211:runClient -Pkeystone.clientSmokeTest=true -Pkeystone.clientWorld=true -Pkeystone.extraMods=&lt;dir&gt;</code></pre></div>
+<p>Delete <code>run/client-&lt;version&gt;/saves/world</code> first for a fresh world. The client smoke opens the Mods screen on any failed mod (compat report) and checks that the examples&#39; join/leave listeners fire. Results are in <a href="compat.html#7-results-dev5-baseline-jei--farmers-delight--sodium-rows-updated-for-dev7">COMPAT.md</a>.</p>
+<h2 id="compatibility-smoke-tests-dev5-1-nov-2026">Compatibility smoke tests (dev5, 1 Nov 2026)<a class="anchor" href="#compatibility-smoke-tests-dev5-1-nov-2026" aria-label="Link to this section">#</a></h2>
+<p>Put test mods (downloaded yourself, never committed) in a folder and run the client smoke with them:</p>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>text</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-text">./gradlew :keystone-adapter-1211:runClient -Pkeystone.clientSmoke=true -Pkeystone.extraMods=/path/to/mods   # 1.21.1
+./gradlew :keystone-adapter-1201:runClient -Pkeystone.clientSmoke=true -Pkeystone.extraMods=/path/to/mods   # 1.20.1
+./gradlew :keystone-adapter-26x:runClient  -Pkeystone.clientSmoke=true -Pkeystone.extraMods=/path/to/mods   # 26.3 (new in dev5)</code></pre></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Set</th>
+<th>MC</th>
+<th>Mods converted</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Fabric (11 jars incl. Fabric API)</td>
+<td>1.21.1</td>
+<td>15 loaded</td>
+<td>ALL PASSED</td>
+</tr>
+<tr>
+<td>NeoForge (24 jars)</td>
+<td>1.21.1</td>
+<td>25 loaded, 4 blocked</td>
+<td>ALL PASSED</td>
+</tr>
+<tr>
+<td>Sodium 0.8.13 (Fabric)</td>
+<td>1.21.1</td>
+<td>7 loaded</td>
+<td>ALL PASSED (partial, 2 warnings)</td>
+</tr>
+<tr>
+<td>Farmer&#39;s Delight 1.3.4 (NeoForge)</td>
+<td>1.21.1</td>
+<td>3 loaded</td>
+<td>ALL PASSED (partial)</td>
+</tr>
+<tr>
+<td>Forge set (7 jars)</td>
+<td>1.20.1</td>
+<td>9 loaded</td>
+<td>ALL PASSED</td>
+</tr>
+<tr>
+<td>Fabric 26.3 set (10 jars incl. Fabric API 0.165)</td>
+<td>26.3</td>
+<td>13 loaded</td>
+<td>ALL PASSED (AppleSkin, JEI partial)</td>
+</tr>
+<tr>
+<td>NeoForge 26.3 set</td>
+<td>26.3</td>
+<td>NeoForge jars blocked with a message</td>
+<td>ALL PASSED</td>
+</tr>
+</tbody></table>
+</div><h2 id="first-boot-regression-smoke-dev6">First-boot regression smoke (dev6)<a class="anchor" href="#first-boot-regression-smoke-dev6" aria-label="Link to this section">#</a></h2>
+<p><code>-Pkeystone.onboarding=true</code> deletes the run&#39;s <code>options.txt</code> so the first-boot accessibility onboarding screen opens; the smoke checks it renders, then closes it. Catches mods whose mixins into widgets need access wideners (No Chat Reports crashed here on 26.3 in dev5).</p>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>text</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-text">./gradlew :keystone-adapter-26x:runClient  -Pkeystone.clientSmokeTest=true -Pkeystone.onboarding=true -Pkeystone.extraMods=/path/to/mods
+./gradlew :keystone-adapter-1211:runClient -Pkeystone.clientSmokeTest=true -Pkeystone.onboarding=true -Pkeystone.extraMods=/path/to/mods</code></pre></div>
+<h2 id="feature-probes-jei-and-farmers-delight-on-neoforge-1211-7-nov-2026-branch-batchjei-fd">Feature probes: JEI and Farmer&#39;s Delight on NeoForge 1.21.1 (7 Nov 2026, branch batch/jei-fd)<a class="anchor" href="#feature-probes-jei-and-farmers-delight-on-neoforge-1211-7-nov-2026-branch-batchjei-fd" aria-label="Link to this section">#</a></h2>
+<p>Run the 1.21.1 client smoke test with <code>-Pkeystone.compatProbe=true</code> (and <code>-Pkeystone.extraMods=&lt;dir&gt;</code>). It runs
+<code>CompatProbe</code> in a fresh world and checks features, not only startup:</p>
+<ul>
+<li>FD (server side): recipe counts (cutting ≥105, cooking ≥28); custom ingredients <code>knife_dig</code>/<code>axe_strip</code> match the right
+tools and re-encode; a global loot modifier (grass drops straw with a knife and never with a stick, 200 rolls each); the
+<code>neoforge:can_item_perform_ability</code> loot table loads; cutting board (beef + knife → minced beef); cooking pot over a
+campfire turns 2 tomatoes into tomato sauce.</li>
+<li>JEI (client side, through JEI&#39;s runtime API): runtime available, categories, recipe and uses lookups, recipes screen opens,
+ingredient list overlay is shown on the inventory screen, search filter returns hits. Screenshots are taken of the recipes
+screen and of the inventory with the overlay.</li>
+</ul>
+<p>Results: JEI + FD all pass; JEI with the 25-mod NeoForge pack (t-neo3) all pass. Regressions passed: Fabric 1.21.1, Sodium
+1.21.1, FD alone, Forge 1.20.1.</p>
+<p>Honest limits:</p>
+<ul>
+<li>Mouse and keyboard input to JEI is wired (ScreenEvent mouse/key/char events) but was <strong>not</strong> exercised with real input in
+the probe; it calls JEI&#39;s API. A manual click/type/hotkey check (R/U on a hovered item, bookmarks, search box) is still
+needed.</li>
+<li><code>PotionBrewing.getRecipes()</code> returns an <strong>empty list</strong>: NeoForge custom brewing recipes are not supported, so JEI shows only
+vanilla brewing.</li>
+<li>Not done: FD break-progress hiding mixin, skillet arm pose (EnumProxy), FD recipe-book category, fluid types, item arm
+poses/hand transforms, key-modifier rebinding UI.</li>
+<li>Mouse Tweaks (in t-neo3) still fails to initialise (<code>Main.mc</code> is null); the pack otherwise passes.</li>
+<li>26.3 could not be validated on this box: both <code>main</code> and this branch fail to create an OpenGL (or Vulkan) window on Xvfb
+(&quot;Couldn&#39;t find matching GLX visual&quot;), so this is an environment problem, not a regression. The known JEI-on-26.3
+&quot;unbound recipe_serializer&quot; error shows on both. NeoForge on 26.x remains deferred.</li>
+</ul>
+<h3 id="tooltip-input-and-farming-probes-qa-retest-of-d5dfa65-hover-crash">Tooltip, input and farming probes (QA retest of d5dfa65 hover crash)<a class="anchor" href="#tooltip-input-and-farming-probes-qa-retest-of-d5dfa65-hover-crash" aria-label="Link to this section">#</a></h3>
+<p>QA found that hovering any JEI ingredient crashed (<code>ClientTooltipFlag.of</code> was a stub). Fixed, and the probe now covers the
+real path: it moves the real cursor (GLFW) over the JEI overlay until JEI reports an ingredient under the mouse, renders
+tooltip frames for 20 ticks and screenshots it; it builds the tooltip of every JEI stack; clicks the JEI search box and
+types &quot;cake&quot; through <code>KeyboardHandler.charTyped</code>; grows FD crops by random ticks; drinks hot cocoa and a milk bottle.</p>
+<p>Results (t-jeifd 29 probes, t-neo3, t-sodium-mix 33, Fabric 1.21.1, Forge 1.20.1): ALL PASSED.</p>
+<p>Emulated, not full event support (no NeoForge event is posted, vanilla behaviour is kept):</p>
+<ul>
+<li><code>CommonHooks.canCropGrow</code> returns vanilla&#39;s answer; no <code>CropGrowEvent.Pre/Post</code>.</li>
+<li><code>EventHooks.canEntityGrief</code> reads the <code>mobGriefing</code> gamerule; no <code>EntityMobGriefingEvent</code>.</li>
+<li><code>EventHooks.onEffectRemoved</code> never cancels; no <code>MobEffectEvent.Remove</code>. Effect cures are NeoForge&#39;s defaults (milk and
+totem for every effect, honey for poison); mod effects that override <code>fillEffectCures</code> are not consulted.</li>
+<li><code>FarmlandWaterManager.hasBlockWaterTicket</code> is always false (no water tickets).</li>
+<li>Tooltips: <code>ClientHooks.gatherTooltipComponents*</code> converts lines and mod tooltip components (factories from
+<code>RegisterClientTooltipComponentFactoriesEvent</code> are now used, also by vanilla tooltips), but does not post
+<code>RenderTooltipEvent.GatherComponents</code> and does not wrap long lines to the screen width.</li>
+<li><code>BasicItemListing</code> exists, but <code>VillagerTradesEvent</code>/<code>WandererTradesEvent</code> are not posted, so FD villager trades are absent.</li>
+</ul>
+<h3 id="cooking-pot-tooltip-crash-qa-retest-of-b0dc30f">Cooking pot tooltip crash (QA retest of b0dc30f)<a class="anchor" href="#cooking-pot-tooltip-crash-qa-retest-of-b0dc30f" aria-label="Link to this section">#</a></h3>
+<p>QA: searching &quot;cooking pot&quot; in JEI and hovering it crashed with <code>Unknown TooltipComponent</code>. Root cause: Keystone put every
+<code>@EventBusSubscriber</code> class on the bus its annotation names (default GAME), so listeners for mod-bus events in classes
+without <code>bus = MOD</code> never ran. Farmer&#39;s Delight names no bus on any subscriber, so its tooltip factory, particle,
+menu-screen, renderer, GUI-layer, recipe-book and other mod-bus listeners were all dead. Keystone now does what NeoForge
+does: each <code>@SubscribeEvent</code> method goes to the bus of its event type (<code>IModBusEvent</code> -&gt; mod bus, else game bus).
+Factory lookup failures still throw; nothing is dropped.</p>
+<p>This enabled FD&#39;s particle registration, which exposed a second problem: Keystone posts <code>RegisterParticleProvidersEvent</code>
+after the particle engine&#39;s first load, so sprite sets stayed empty (crash when a cooking pot steams). Late sprite sets
+are now bound from <code>particles/&lt;id&gt;.json</code> and the particle atlas.</p>
+<p>FD&#39;s custom tooltip types (audited): one, <code>CookingPotTooltip$CookingPotTooltipComponent</code> -&gt; <code>CookingPotTooltip</code>, shown for
+every cooking pot item (empty or with a meal). Probes render an empty and a filled (3 beef stew) pot through vanilla
+<code>GuiGraphics.renderTooltip</code> and JEI&#39;s <code>RenderHelper.renderTooltip</code>, then filter JEI to &quot;cooking pot&quot; and hover it with the
+real cursor (screenshot shows the &quot;Empty&quot; image line). FD&#39;s <code>TooltipEvents</code> (game bus) now registers, but Keystone does
+not post <code>ItemTooltipEvent</code>, so its extra lines on vanilla soups are absent.</p>
+<p>The farming probe now plants first and ticks growth 15 ticks later beside glowstone (it had been flaky on dark runs).</p>
+<h3 id="key-binds-crash-qa-retest-of-a64d41d">Key Binds crash (QA retest of a64d41d)<a class="anchor" href="#key-binds-crash-qa-retest-of-a64d41d" aria-label="Link to this section">#</a></h3>
+<p>QA: Options &gt; Controls &gt; Key Binds crashed (NPE in <code>KeyMapping.compareTo</code>). Vanilla sorts key mappings by
+<code>KeyMapping.CATEGORY_SORT_ORDER</code> and has no entry for mod categories (JEI&#39;s eight, Jade&#39;s...). Keystone now adds each new
+mod category after the known ones, in registration order, when the key is registered (as NeoForge and Fabric API do);
+no key is dropped. Probe: opens the real <code>KeyBindsScreen</code>, checks every key&#39;s category is ordered and the list sorts,
+screenshots it. Then it presses T and / through <code>KeyboardHandler.keyPress</code> with no screen open: T opens chat and / opens
+chat with &quot;/&quot;. QA&#39;s report that T and / did nothing was not reproduced through this path; its cause is unproven.</p>
+<h3 id="jei-tag-info-and-in-world-clicks-qa-retest-of-7fef55f">JEI tag info and in-world clicks (QA retest of 7fef55f)<a class="anchor" href="#jei-tag-info-and-in-world-clicks-qa-retest-of-7fef55f" aria-label="Link to this section">#</a></h3>
+<ul>
+<li>JEI&#39;s Item Tags page crashed (<code>Tags.getTagTranslationKey</code> missing). Implemented with NeoForge&#39;s key format
+(<code>tag.item.c.crops.tomato</code>; non-minecraft registries get their namespace first).</li>
+<li>Audit of every NeoForge member the converted JEI and FD jars reference, against Keystone&#39;s classes. Fixed:
+<code>Tags.getTagTranslationKey</code>, <code>KeyModifier.getCombinedName</code> (&quot;Ctrl + R&quot;), <code>IModFileInfo.getFile()</code> /
+<code>IModFile.findResource</code> (JEI mod icons; it returned a String before). Still missing or stubbed, not fixed:
+<code>RenderTooltipEvent.Pre</code> getters (event never posted); FD&#39;s <code>EnumProxy</code> (implemented later, see &quot;NeoForge enum
+extensions&quot;); FD datagen-only members and <code>Tags.Items</code>
+DYES_*/DRINKS*/FOODS_DOUGH (referenced by FD datagen classes only); brewing/villager/tooltip events as listed above.</li>
+<li>In-world right-click and left-click did nothing: vanilla maps each key to ONE mapping, and JEI&#39;s GUI mouse mappings
+(bound to the mouse buttons) replaced attack/use. Every mapping bound to a key is now pressed, as NeoForge does.</li>
+<li>Probes (programmatic, not manual): U on tomato opens the recipe screen and every category is drawn by the real screen
+(crafting, Item Tags with a screenshot, cooking, information); R on tomato sauce then the bound JEI back key
+(Backspace, through <code>KeyboardHandler.keyPress</code>) returns to the uses; camera aimed at a crafting table and right-click
+via <code>MouseHandler.onPress</code> opens it; the same on a cutting board places a cabbage, then with an iron knife cuts it
+into cabbage leaves.</li>
+</ul>
+<p>Tester scene (new creative world, cheats on, not opened to LAN). Stand on flat ground facing south and run:</p>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>text</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-text">/time set day
+/gamerule doDaylightCycle false
+/fill ~-3 ~-1 ~1 ~3 ~-1 ~5 minecraft:stone
+/fill ~-3 ~ ~1 ~3 ~3 ~5 minecraft:air
+/setblock ~ ~ ~2 minecraft:crafting_table
+/setblock ~2 ~ ~2 farmersdelight:cutting_board
+/setblock ~-2 ~ ~2 minecraft:campfire
+/setblock ~-2 ~1 ~2 farmersdelight:cooking_pot
+/give @s farmersdelight:cabbage 8
+/give @s farmersdelight:iron_knife
+/give @s farmersdelight:tomato 8
+/give @s minecraft:oak_planks 16</code></pre></div>
+<p>Coordinates are relative to where you stand: crafting table 2 blocks south, cutting board 2 east of it, cooking pot on
+a lit campfire 2 west of it.</p>
+<h3 id="cooking-pot-open-menu-extra-data-qa-retest-of-01b1d3f">Cooking pot open: menu extra data (QA retest of 01b1d3f)<a class="anchor" href="#cooking-pot-open-menu-extra-data-qa-retest-of-01b1d3f" aria-label="Link to this section">#</a></h3>
+<p>QA: right-clicking a cooking pot disconnected (Network Protocol Error; <code>CookingPotMenu</code> got null extra data). Two
+causes: the extra data went in a separate payload, and Keystone re-queued every client payload to a later task, so it
+ran after the open-screen packet that followed it. Now, as in NeoForge, <code>openMenu(provider, extraData)</code> replaces
+vanilla&#39;s open-screen packet with ONE <code>keystone:open_menu</code> payload (window id, menu type, title, data); the client
+builds the menu while handling it, and the data is visible to <code>IContainerFactory</code> only during that call. Nothing is
+shared between server and client in memory, so a dedicated server sends the same bytes (the probe also round-trips the
+payload through its codec). Client payloads now run immediately when already on the client thread (packet order kept).</p>
+<p>Probe: a pot on a campfire, aimed at and right-clicked through <code>MouseHandler.onPress</code>. The menu now gets its data and
+its block entity, but <code>CookingPotScreen</code> then throws <code>No enum constant RecipeBookType.FARMERSDELIGHT_COOKING</code> and the
+client disconnects: FD adds enum constants through NeoForge enum extensions, which Keystone does not implement yet.
+The probe failed until enum extensions existed (next section).</p>
+<h3 id="neoforge-enum-extensions-cooking-pot-screen-recipe-book-skillet">NeoForge enum extensions (cooking pot screen, recipe book, skillet)<a class="anchor" href="#neoforge-enum-extensions-cooking-pot-screen-recipe-book-skillet" aria-label="Link to this section">#</a></h3>
+<p>FD adds <code>RecipeBookType.FARMERSDELIGHT_COOKING</code>, four <code>RecipeBookCategories</code> and <code>HumanoidModel.ArmPose.FARMERSDELIGHT_SKILLET_FLIP</code>
+through <code>META-INF/enumextensions.json</code> + <code>EnumProxy</code>. <code>EnumExtender</code> (a class transformer, modelled on FML 1.21.1&#39;s
+<code>RuntimeEnumExtender</code>, read from the FML/NeoForge 1.21.1 sources) adds the constants while the enum class is defined:
+new <code>public static final</code> fields created in <code>&lt;clinit&gt;</code> before <code>$values()</code>, <code>$values()</code> grown, then <code>EnumProxy.setValue</code>.
+No reflection on finished enums. Entries come from each mod&#39;s <code>neoforge.mods.toml</code> <code>enumExtensions</code> file and are
+sorted by (mod id, field name), so identical mod sets give identical ordinals on client and server (<code>RecipeBookType</code>
+is written per <code>values()</code> in the recipe-book packet). Parameters: constant lists, <code>EnumProxy</code> fields and
+<code>(int, Class)</code> method references, unboxed as FML does.</p>
+<p>Targets: enums implementing <code>IExtensibleEnum</code>, plus the three NeoForge-patched vanilla enums FD needs
+(<code>RecipeBookType</code>, <code>RecipeBookCategories</code> with NeoForge&#39;s <code>(Supplier&lt;List&lt;ItemStack&gt;&gt;)</code> constructor, <code>ArmPose</code> with
+<code>(boolean, IArmPoseTransformer)</code>; vanilla constructors reserved as in NeoForge). Other vanilla enums NeoForge marks
+extensible are NOT supported yet. Unsupported entries (unknown/non-extensible enum, non-javac enum shape without
+<code>$values</code>, <code>@IndexedEnum</code>/<code>@NamedEnum</code>, missing or reserved constructor, wrong parameter count/type, duplicate or
+un-prefixed name) are rejected one by one with a log line and a compat failure for the mod; the enum is otherwise left
+as is (the mod&#39;s own lookup then fails, not class loading).</p>
+<p>NeoForge patches mirrored (mixins): <code>RecipeBookCategories.getCategories</code> default branch (vanilla&#39;s switch throws
+<code>MatchException</code> on new types) and supplied icons; <code>ClientRecipeBook</code> category finders and aggregate search tabs;
+<code>RecipeBookManager</code> + <code>RegisterRecipeBookCategoriesEvent</code> (posted on the mod bus in client setup);
+<code>RecipeBookSettings</code> NBT keys for modded types (<code>isFarmersdelightCookingGuiOpen</code>; without it a player with saved data
+could not rejoin a dedicated server: &quot;Invalid player data&quot;, found by the dedicated test); <code>PlayerRenderer.getArmPose</code>
+asks <code>IClientItemExtensions</code>; <code>HumanoidModel</code> arm-pose default branch runs the <code>IArmPoseTransformer</code>. Switches over
+these enums use ordinal/<code>$SwitchMap</code> tables, so new constants take the default branch, which is where the hooks sit.</p>
+<p>Not done: NeoForge&#39;s filtering of modded <code>RecipeBookType</code>s for vanilla servers (<code>getFilteredRecipeBookTypeValues</code>) —
+client and server must have the same mods (Keystone handshake); the recipe &quot;group defaults to id&quot; patch.</p>
+<p>Tests (programmatic, not manual):</p>
+<ul>
+<li><code>./gradlew :keystone-adapter-1211:test</code> — <code>EnumExtenderTest</code>: javac enums transformed and loaded in a fresh class
+loader; all parameter kinds, ordinals, <code>$values</code>, <code>valueOf</code>, switch default branch, <code>EnumProxy.getValue</code>, the same
+order from shuffled input, and seven rejection cases leaving the enum usable.</li>
+<li>Probe (<code>-Pkeystone.compatProbe=true</code>, t-jeifd, t-sodium-mix): enum ordinals, <code>getCategories</code>, icons, aggregates,
+finder-sorted recipe collections, <code>RecipeBookSettings</code> network + NBT round trips and <code>replaceFrom</code>, skillet pose via
+<code>PlayerRenderer.getArmPose</code> and <code>HumanoidModel.setupAnim</code> (arm moves), then the open-menu payload codec round trip
+(before anything opens), right-click on a heated pot through <code>MouseHandler.onPress</code>, <code>CookingPotScreen</code> with the
+recipe book toggled open and its four FD tabs, steam particles. A disconnect after joining fails the run, and every
+required probe step must report completion (a missing one fails).</li>
+<li>Dedicated server: <code>runServer -Pkeystone.serverRunDir=&lt;dir&gt;</code> (online-mode=false, player op) and
+<code>runClient -Pkeystone.clientServer=localhost:&lt;port&gt; -Pkeystone.compatProbe=true</code> with the same mods; the scene is
+built with op commands over the connection and the client runs the same enum/skillet/pot/recipe-book/steam probes,
+joined twice (the second join loads the saved player data).</li>
+</ul>
+<h3 id="filled-cooking-pot-broken-in-survival-qa-retest-of-e84c402">Filled cooking pot broken in Survival (QA retest of e84c402)<a class="anchor" href="#filled-cooking-pot-broken-in-survival-qa-retest-of-e84c402" aria-label="Link to this section">#</a></h3>
+<p>QA: breaking a filled pot with an iron pickaxe in Survival crashed the server tick:
+<code>NoSuchMethodError DataComponentMap$Builder.set(Supplier, Object)</code> from FD&#39;s <code>collectImplicitComponents</code> (block loot -&gt;
+<code>CopyComponentsFunction</code>). NeoForge adds that overload (<code>IDataComponentMapBuilderExtensions</code>); Keystone only mapped the
+<code>Supplier</code> overloads on <code>ItemStack</code>. Now mapped generically: <code>DataComponentMap.Builder.set</code>, the
+<code>DataComponentHolder</code> interface (<code>get</code>/<code>getOrDefault</code>/<code>has</code>/<code>addToTooltip</code>), <code>ItemStack.addToTooltip(Supplier, ...)</code>,
+<code>BlockEntity.DataComponentInput.get(Supplier)</code>. Super calls (<code>invokespecial</code>) to NeoForge-added methods are redirected
+like virtual calls (FD&#39;s <code>removeFromBlockToItemMap</code> override called <code>super</code>). Also <code>Minecraft.getItemColors()</code> (JEI).
+Audit: every <code>net/minecraft</code> method the converted FD and JEI jars reference was resolved against the 1.21.1 classes,
+Keystone&#39;s classes and mixin-added interfaces; what is left is datagen-only (<code>DataGenerator</code>, tag providers with
+<code>ExistingFileHelper</code>, <code>RecipeOutput.withConditions</code>) and <code>List.getFirst</code> (Java 21 runtime).</p>
+<p>Probe (integrated and dedicated, programmatic): set a pot over a campfire with 2 tomatoes, 3 beef stew (meal slot) and
+2 bowls; <code>/gamemode survival</code>, iron pickaxe; aim and mine with <code>MultiPlayerGameMode.startDestroyBlock</code> /
+<code>continueDestroyBlock</code> each tick (the left-click path, normal block loot on the server). Checks: the pot breaks, the
+pot item carries <code>farmersdelight:meal</code> = 3 beef stew, tomatoes and bowls drop (FD drops every slot but the meal),
+pickup into the inventory, tooltip image + vanilla tooltip render, right-click on the campfire places it back, and
+reopening it over the network shows the meal. Every step must report completion.</p>
+<p>Accepted risk (Oscar, 7 Nov 2026): in 2 of ~8 automated breaks a dropped item (tomatoes once; pot and tomatoes once)
+was not where the probe looked. Logged runs showed every drop spawned on the server and was never destroyed (one
+failure was vanilla auto-pickup, now counted); the other cases were not fully traced, so an occasional missing or
+displaced drop is unexplained. No destruction was proven. Manual QA (real input, Survival) of break / pickup /
+tooltip / place / reopen kept the meal.</p>
+<h3 id="sodium-and-chat-probes-same-flag">Sodium and chat probes (same flag)<a class="anchor" href="#sodium-and-chat-probes-same-flag" aria-label="Link to this section">#</a></h3>
+<ul>
+<li>Sodium (when present): <code>SodiumWorldRenderer</code> is active and has visible chunks; toggling an option, saving and reloading
+keeps the change; Sodium&#39;s video settings screen opens (screenshot). Passed: Fabric Sodium alone, and Fabric Sodium + JEI + FD
+(NeoForge). Not measured: frame rate/performance (software GL). NeoForge Sodium is blocked by design (see COMPAT.md).</li>
+<li>Chat (when No Chat Reports/Restrictions are present): a chat message sent by the player is shown in the chat HUD; chat
+status allows chat. This does not test reporting/signing behaviour.</li>
+</ul>
+<h3 id="fd-gap-probes-batchfd-gaps-9-nov-2026-same-flag">FD gap probes (batch/fd-gaps, 9 Nov 2026, same flag)<a class="anchor" href="#fd-gap-probes-batchfd-gaps-9-nov-2026-same-flag" aria-label="Link to this section">#</a></h3>
+<p>Server step <code>fdEvents</code> (t=135) and client step <code>fdTooltipEvent</code> (t=140), required when Farmer&#39;s Delight is loaded:
+farmer level-1 trades include FD crops -&gt; emerald, wanderer sells FD seeds/crops, re-loading trades is idempotent; 9 FD
+biome modifiers applied (plains has wild carrots, desert has none, beach has wild cabbages); mushroom stew stacks to 16;
+eating it gives Nourishment (<code>LivingEntityUseItemEvent.Finish</code>); feeding a horse via <code>Player.interactOn</code> returns SUCCESS
+(<code>EntityInteract</code>); a listener doubling <code>LivingIncomingDamageEvent</code> is seen by <code>LivingDamageEvent.Pre/Post</code>; a cancelled
+<code>LivingKnockBackEvent</code> leaves velocity unchanged; mushroom stew tooltip contains &quot;Nourishment (03:00)&quot;; a 1960 px
+tooltip line wraps (8 lines). On a pot-drop failure the probe now logs the server&#39;s item entities near the pot.</p>
+<p>Results on 9ab2f22: 1.21.1 JEI+FD ALL PASSED (the first run after reconversion/new world had 3 timing failures:
+crafting-table aim and the pot drop not yet visible client-side; the pot was later picked up with its meal; rerun ALL
+PASSED); Fabric Sodium + NeoForge FD + JEI ALL PASSED; NeoForge 3-mod set, Fabric 1.21.1 set, 1.21.1 native ALL
+PASSED; 1.20.1 native and Forge 1.20.1 set ALL PASSED; 26.x adapter builds (client not runnable on the test box);
+1.21.1 dedicated server with JEI+FD starts (&quot;Applied 9 NeoForge biome modifier(s)&quot;).
+Forge FD 1.20.1-1.3.4 (checked, not fixed): converts with 85 missing Forge APIs and the world fails to load (FD&#39;s
+worldgen feature/placement types are never registered), so it is not a cheap follow-up.</p>
+<p>QA crash fix (2b080e5 -&gt; next commit): saving a player with FD&#39;s Nourishment crashed (<code>Unregistered holder ... DeferredHolder</code>).
+New probe step in <code>fdEvents</code>: DeferredHolder and registry reference equal both ways with one hash; Nourishment + Comfort
+applied through FD&#39;s holders, Comfort heals at 0 saturation; <code>saveWithoutId</code> + <code>PlayerList.saveAll</code> write both effects;
+<code>load</code> back and <code>hasEffect(DeferredHolder)</code> finds them. Passed, with JEI+FD, Fabric Sodium + FD + JEI (148 passes) and
+the NeoForge 3-mod set ALL PASSED. FD 1.3.4 (1.21.1) gives no food Comfort (only <code>ModEffects.COMFORT</code> exists, used by
+its HUD overlay), so no Comfort tooltip line is expected.</p>
+<div class="pager"><a class="prev" href="roadmap-full.html"><small>&larr; Previous</small>Full roadmap document</a></div></article><aside class="toc"><h4>On this page</h4><a class="l2" href="#in-prism-launcher-primary">In Prism Launcher (primary)</a><a class="l3" href="#whats-inside-the-zip">What's inside the zip</a><a class="l3" href="#what-to-try-single-player">What to try (single player)</a><a class="l3" href="#status">Status</a><a class="l3" href="#known-limits-client">Known limits (client)</a><a class="l2" href="#installer-official-launcher-prism-server">Installer (official launcher, Prism, server)</a><a class="l3" href="#tested-on-the-box-nov-1-2026">Tested on the box (Nov 1 2026)</a><a class="l3" href="#windows-exe-native-no-java">Windows exe: native, no Java</a><a class="l2" href="#mods-screen-branding-and-error-screen">Mods screen, branding and error screen</a><a class="l2" href="#for-mod-developers">For mod developers</a><a class="l2" href="#headless-server-smoke-test-ci-friendly">Headless server smoke test (CI-friendly)</a><a class="l2" href="#unit-tests">Unit tests</a><a class="l2" href="#update-textures-models-lang-loot-and-recipes-client">Update: textures, models, lang, loot and recipes (client)</a><a class="l2" href="#phase-3-one-jar-on-263-1211-and-1201">Phase 3: one jar on 26.3, 1.21.1 and 1.20.1</a><a class="l2" href="#phase-4-python-mods-nov-1-2026">Phase 4: Python mods (Nov 1 2026)</a><a class="l2" href="#compatibility-smoke-tests-dev4">Compatibility smoke tests (dev4)</a><a class="l2" href="#compatibility-smoke-tests-dev5-1-nov-2026">Compatibility smoke tests (dev5, 1 Nov 2026)</a><a class="l2" href="#first-boot-regression-smoke-dev6">First-boot regression smoke (dev6)</a><a class="l2" href="#feature-probes-jei-and-farmers-delight-on-neoforge-1211-7-nov-2026-branch-batchjei-fd">Feature probes: JEI and Farmer's Delight on NeoForge 1.21.1 (7 Nov 2026, branch batch/jei-fd)</a><a class="l3" href="#tooltip-input-and-farming-probes-qa-retest-of-d5dfa65-hover-crash">Tooltip, input and farming probes (QA retest of d5dfa65 hover crash)</a><a class="l3" href="#cooking-pot-tooltip-crash-qa-retest-of-b0dc30f">Cooking pot tooltip crash (QA retest of b0dc30f)</a><a class="l3" href="#key-binds-crash-qa-retest-of-a64d41d">Key Binds crash (QA retest of a64d41d)</a><a class="l3" href="#jei-tag-info-and-in-world-clicks-qa-retest-of-7fef55f">JEI tag info and in-world clicks (QA retest of 7fef55f)</a><a class="l3" href="#cooking-pot-open-menu-extra-data-qa-retest-of-01b1d3f">Cooking pot open: menu extra data (QA retest of 01b1d3f)</a><a class="l3" href="#neoforge-enum-extensions-cooking-pot-screen-recipe-book-skillet">NeoForge enum extensions (cooking pot screen, recipe book, skillet)</a><a class="l3" href="#filled-cooking-pot-broken-in-survival-qa-retest-of-e84c402">Filled cooking pot broken in Survival (QA retest of e84c402)</a><a class="l3" href="#sodium-and-chat-probes-same-flag">Sodium and chat probes (same flag)</a><a class="l3" href="#fd-gap-probes-batchfd-gaps-9-nov-2026-same-flag">FD gap probes (batch/fd-gaps, 9 Nov 2026, same flag)</a></aside></div>
+</main>
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div>
+        <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lgf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd08a"/><stop offset="1" stop-color="#ff8f26"/></linearGradient></defs><polygon points="16,2 28,9 16,16 4,9" fill="url(#lgf)"/><polygon points="4,9 16,16 16,30 4,23" fill="#2c3340"/><polygon points="16,16 28,9 28,23 16,30" fill="#434c5e"/><polygon points="16,5.4 22,8.9 16,12.4 10,8.9" fill="#b86a14" opacity=".55"/><path d="M4 9 16 16 28 9M16 16v14" stroke="#0b0d11" stroke-opacity=".5" stroke-width=".8" fill="none"/></svg><span>Keystone</span></a>
+        <p>A Minecraft mod loader written from scratch. Native mods run unchanged on every supported version; many Fabric, NeoForge and Forge mods load in a compatibility mode.</p>
+      </div>
+      <div><h4>Project</h4><ul>
+        <li><a href="../features.html">Features</a></li><li><a href="../downloads.html">Downloads</a></li>
+        <li><a href="../roadmap.html">Roadmap</a></li><li><a href="../about.html">About</a></li></ul></div>
+      <div><h4>Docs</h4><ul>
+        <li><a href="../docs/players.html">Player guide</a></li><li><a href="../docs/first-mod.html">Your first mod</a></li>
+        <li><a href="../docs/api.html">Keystone API</a></li><li><a href="../docs/compat.html">Compatibility</a></li>
+        <li><a href="../docs/faq.html">FAQ &amp; troubleshooting</a></li></ul></div>
+      <div><h4>Source</h4><ul>
+        <li><a href="https://github.com/Oscarletics/Keystone-Loader" rel="noopener">Repository</a> <small style="color:var(--muted)">(private for now)</small></li>
+        <li><a href="https://github.com/Oscarletics/Keystone-Loader/releases" rel="noopener">Releases</a></li>
+        <li><a href="https://github.com/Oscarletics/Keystone-Loader/blob/main/LICENSE" rel="noopener">LGPL-3.0 licence</a></li></ul></div>
+    </div>
+    <div class="legal">
+      <p>Keystone is licensed under the GNU LGPL v3.0. Developed by Oscar (Oscarletics) with Grok Bot. Minecraft is not affiliated with this project; Keystone never redistributes Minecraft code, mappings or third-party mods.</p>
+      <p>Proof-of-concept site &middot; content from the repo docs (v0.1.0-dev7, 7 Nov 2026)</p>
+    </div>
+  </div>
+</footer>
+<div class="search-modal" id="search" hidden role="dialog" aria-modal="true" aria-label="Search the docs">
+  <div class="search-box">
+    <div class="search-input"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input id="q" type="search" placeholder="Search the docs: install, Sodium, Python, config…" autocomplete="off" spellcheck="false" aria-label="Search query"><kbd>Esc</kbd></div>
+    <div class="search-results" id="results" aria-live="polite"></div>
+  </div>
+</div>
+<script>window.KS_ROOT="../"</script>
+<script src="../assets/js/search-index.js" defer></script>
+<script src="../assets/js/site.js" defer></script>
+</body>
+</html>

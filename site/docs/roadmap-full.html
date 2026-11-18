@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Full roadmap document · Keystone docs</title>
+<meta name="description" content="Full roadmap document: Keystone Loader documentation.">
+<meta name="theme-color" content="#0b0d11">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/css/site.css">
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body class="">
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="../index.html" aria-label="Keystone Loader, home"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lgn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd08a"/><stop offset="1" stop-color="#ff8f26"/></linearGradient></defs><polygon points="16,2 28,9 16,16 4,9" fill="url(#lgn)"/><polygon points="4,9 16,16 16,30 4,23" fill="#2c3340"/><polygon points="16,16 28,9 28,23 16,30" fill="#434c5e"/><polygon points="16,5.4 22,8.9 16,12.4 10,8.9" fill="#b86a14" opacity=".55"/><path d="M4 9 16 16 28 9M16 16v14" stroke="#0b0d11" stroke-opacity=".5" stroke-width=".8" fill="none"/></svg><span>Keystone</span><small>dev7</small></a>
+    <nav class="nav-links" aria-label="Main"><a href="../index.html">Home</a><a href="../features.html">Features</a><a href="../downloads.html">Downloads</a><a href="../docs/index.html" aria-current="page">Docs</a><a href="../roadmap.html">Roadmap</a><a href="../about.html">About</a></nav>
+    <div class="nav-end">
+      <button class="search-btn" type="button" data-search aria-label="Search the docs"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span>Search</span><kbd>Ctrl K</kbd></button>
+      <a class="pill-gh" href="https://github.com/Oscarletics/Keystone-Loader" rel="noopener"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg><span>GitHub</span></a>
+    </div>
+  </div>
+</header>
+<main id="main">
+<div class="wrap docs"><aside class="side"><nav aria-label="Documentation"><h4>Start here</h4><a href="overview.html">Overview</a><a href="index.html">Docs home</a><h4>Players</h4><a href="players.html">Player guide</a><a href="compat.html">Compatibility layer</a><a href="configuration.html">Configuration &amp; files</a><a href="faq.html">FAQ &amp; troubleshooting</a><h4>Mod developers</h4><a href="first-mod.html">Your first mod</a><a href="api.html">Keystone API</a><a href="mod-format.html">Mod format</a><a href="python-mods.html">Python mods</a><h4>Contributors</h4><a href="developing.html">Developing Keystone</a><a href="design.html">Design</a><a href="versions-26x.html">Minecraft 26.x notes</a><a href="roadmap-full.html" aria-current="page">Full roadmap document</a><a href="testing.html">Testing log</a></nav></aside><article class="prose"><div class="note-bar"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span>Rendered from <code>docs/ROADMAP.md</code> in the repository. Links to source files point at the private GitHub repo.</span></div><h1 id="roadmap">Roadmap</h1>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Phase</th>
+<th>Scope</th>
+<th>Milestone / exit criteria</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>1 — API design &amp; format</strong> ✅ done (Nov 2026)</td>
+<td>Module list, core/events/registries/items/blocks API, manifest schema, design reviews</td>
+<td>Javadoc&#39;d API stubs; sample mods compile; manifest validator</td>
+</tr>
+<tr>
+<td><strong>2 — Core on 26.x, dev kit</strong> ✅ done for 26.3 (Nov 2026): client + server, Mixin, networking + handshake, mods screen, error screens, installer (GUI/CLI, native Windows .exe, universal jar), Gradle plugin, template, javadoc (<a href="testing.html">TESTING.md</a>). The 1.21.1 adapter moves to phase 3.</td>
+<td>Bootstrap, classloading, Mixin, remapping, 26.x adapter (first, no remapping needed) and 1.21.1 adapter (core, events, items, blocks, commands, config), installer, mod list, error screens, Gradle plugin, templates</td>
+<td>Sample mod runs in client + dedicated server; installer creates a working profile</td>
+</tr>
+<tr>
+<td><strong>3 — More adapters: 1.21.1, 1.20.1</strong> ✅ done (Nov 2026): runtime remapping to Mojang names, adapter selection by game version, version overlays; the same Glow Berries jar passes server and client smoke tests on 26.3, 1.21.1 and 1.20.1 (<a href="testing.html">TESTING.md</a>)</td>
+<td><code>adapter-1.21.1</code> (obfuscated, remapping), <code>adapter-1.20.1</code>, <code>runMatrix</code>, feature flags</td>
+<td><strong>The same jar runs on 26.3, 1.21.1 and 1.20.1</strong> in CI</td>
+</tr>
+<tr>
+<td><strong>4 — Python</strong></td>
+<td>GraalPy runtime component, bindings generator, type stubs, hot reload</td>
+<td>✅ Done (dev3): GraalPy 24.2.2 downloaded on demand with SHA-256 checks, <code>py:</code> entrypoints, a Pythonic <code>keystone</code> package, tracebacks, Python Berries on 1.20.1/1.21.1/26.3, startup numbers in <a href="python-mods.html">PYTHON_MODS.md</a>. Not done yet: type stubs and hot reload</td>
+</tr>
+<tr>
+<td><strong>5 — Forge/NeoForge + Fabric loading</strong></td>
+<td>Remapper, compatibility layers for Forge 1.20.1 / NeoForge 1.21.1 and Fabric (Fabric Loader + Fabric API shims, intermediary mapping), cache, reports</td>
+<td>Exit criteria: <strong>Fabric mods work very well; basic NeoForge/Forge content mods work decently; a few popular mods work via specialist compat patches.</strong> Priority NeoForge &gt; Fabric polish &gt; Forge, then API expansion. Status (dev4): Fabric and Forge 1.20.1 test sets pass; 21 of 26 NeoForge test mods load and pass client/server smoke (Jade partially), the rest fail cleanly or are blocked with a message; compat patch table in place. Status (dev5): Sodium (Fabric) and Farmer&#39;s Delight (NeoForge) work partially; single failing mixins are dropped instead of the whole mod; <strong>26.x compat mode</strong> runs Fabric 26.3 mods (7 of 9 test mods fully, 2 partially); compatibility report on every mods screen. Status (dev7, 7 Nov 2026, merged to main): JEI + Farmer&#39;s Delight on NeoForge 1.21.1 pass automated probes and real-input QA for tooltips, search, recipe pages, key binds, crop growth, cutting board, in-world clicks, the cooking pot GUI with its recipe book, and a Survival break / pickup / place cycle that keeps the pot&#39;s meal. Generic NeoForge enum extensions (<code>enumextensions.json</code>) are implemented at class load. <strong>Phase 5 finish criteria (narrowed Nov 2026):</strong> Farmer&#39;s Delight and Sodium work pretty well, plus basic NeoForge/Forge/Fabric mods; exhaustive popular-mod coverage is out of scope. Sodium counts via its <strong>Fabric</strong> build (works alone and mixed with NeoForge mods); the native NeoForge Sodium build stays <strong>blocked</strong>. <strong>Phase 5 is not declared finished:</strong> known FD gaps remain (villager trades, some events only emulated, tooltip details) and an occasional unexplained missing/displaced drop after breaking a filled cooking pot was accepted as a risk for dev7. See <a href="compat.html">COMPAT.md</a></td>
+</tr>
+<tr>
+<td><strong>6 — Older versions</strong></td>
+<td>Adapters for 1.19.x, 1.18.2, 1.16.5, 1.12.2 (LWJGL2, pre-flattening)</td>
+<td>API mods run on 1.12.2–1.21.x</td>
+</tr>
+<tr>
+<td>ongoing</td>
+<td>Fill out the API (gui, rendering, networking, worldgen, data, sounds, particles, entities)</td>
+<td>Coverage tracker: &quot;can a mod author do X?&quot;</td>
+</tr>
+</tbody></table>
+</div><h2 id="release-stages">Release stages<a class="anchor" href="#release-stages" aria-label="Link to this section">#</a></h2>
+<p>Keystone uses <code>-dev</code> builds until Phase 5 is finished. The next stages are defined by what a player or mod developer can rely on, not just by how much exists.</p>
+<h3 id="alpha-v010-alphan">Alpha (<code>v0.1.0-alpha.N</code>)<a class="anchor" href="#alpha-v010-alphan" aria-label="Link to this section">#</a></h3>
+<p>Starts when <strong>Phase 5 is finished, including 26.x</strong>:</p>
+<ul>
+<li>Fabric and basic NeoForge content mods work on the <strong>26.x client and server</strong>, as well as on 1.21.1 (NeoForge) and 1.20.1 (Forge, which stays 1.20.1-only for now).</li>
+<li>Farmer&#39;s Delight and Sodium (Fabric build) work pretty well.</li>
+<li>Project Tester has passed the release candidate with real-input QA.</li>
+</ul>
+<p>Planned during alpha:</p>
+<ul>
+<li><strong>Mod failure isolation</strong> (see below).</li>
+<li><strong>Keystone&#39;s API docs</strong> brought up to a standard where outside developers can write mods without help.</li>
+<li><strong>AI porting tool</strong> (late alpha, see below).</li>
+<li><strong>Keystone settings screen</strong> (see below).</li>
+<li><strong>Local crash reports</strong> (opt-in, with an export button; uploads, usage stats and the blocklist wait for beta — see Telemetry and mod blocklist below).</li>
+</ul>
+<h3 id="beta-v0n0-betan">Beta (<code>v0.N.0-beta.N</code>)<a class="anchor" href="#beta-v0n0-betan" aria-label="Link to this section">#</a></h3>
+<p>Starts when all of these hold:</p>
+<ul>
+<li><strong>More Minecraft versions:</strong> at least the versions most people play (currently 1.20.1, 1.21.1 and the latest 26.x) plus each new release soon after it ships.</li>
+<li><strong>Superb, frozen API:</strong> no breaking changes to Keystone&#39;s own API between betas, so a mod built for one beta keeps working on the next; complete, well-documented guides and javadoc.</li>
+<li><strong>Broader compatibility:</strong> most ordinary content mods on NeoForge and Fabric work, plus the agreed list of popular mods via specialist patches.</li>
+<li><strong>Stability:</strong> no known crashes or data-loss bugs in the tested set; updates keep existing worlds, configs and installs working.</li>
+</ul>
+<p>Planned during beta (once a small backend exists): opt-in crash-report upload, usage and compatibility stats, a public insights dashboard, and the signed mod blocklist (see Telemetry and mod blocklist below).</p>
+<h2 id="mod-failure-isolation-planned-alpha">Mod failure isolation (planned, alpha)<a class="anchor" href="#mod-failure-isolation-planned-alpha" aria-label="Link to this section">#</a></h2>
+<p>Goal: one broken mod is disabled while the game keeps running, for Keystone mods, Python mods and compatibility-layer mods alike.</p>
+<ul>
+<li><strong>Load time:</strong> a mod that fails to load is reported and skipped; the rest keep loading. Dedicated servers start with the mod disabled (a server setting can make them stop instead).</li>
+<li><strong>Runtime:</strong> every call from Keystone into a mod (event handlers, scheduled tasks, Keystone API callbacks) is guarded. A handler that keeps failing is switched off with a warning instead of crashing the game.</li>
+<li><strong>After a real crash:</strong> the crash report is matched to the responsible mod, and the next launch offers a safe start with that mod disabled.</li>
+<li><strong>World protection:</strong> blocks, items and entities of a disabled mod are kept as placeholders so they return when the mod is fixed, instead of being deleted.</li>
+<li><strong>Limits:</strong> Keystone and Python mods can be isolated most fully. Compatibility-layer mods often hook straight into the game&#39;s code (mixins), where some crashes cannot be caught, so crash attribution and safe start are their main safety net.</li>
+</ul>
+<h2 id="ai-porting-tool-planned-late-alpha">AI porting tool (planned, late alpha)<a class="anchor" href="#ai-porting-tool-planned-late-alpha" aria-label="Link to this section">#</a></h2>
+<p>Goal: help NeoForge (and later Fabric) developers port their mods to Keystone&#39;s native API, especially large mods that the compatibility layer cannot reasonably run (heavy rendering, many mixins, deep engine changes). Depends on a stable, documented Keystone API.</p>
+<p><strong>How it works</strong></p>
+<ol>
+<li><strong>Port report (no AI, free):</strong> scans the mod&#39;s jar or source with the same analysis the compatibility layer already uses and lists each NeoForge API used, the matching Keystone API, and anything with no equivalent yet. It also gives a complexity score (API surface, mixins, custom rendering, networking, worldgen).</li>
+<li><strong>AI rewrite:</strong> works on the mod&#39;s source in small steps (registration, events, networking, config, data, then client code), building and running Keystone&#39;s smoke tests after each step and fixing what breaks.</li>
+<li><strong>Output:</strong> a branch or patch for the developer to review, plus a checklist of what still needs a human (custom rendering, mixins, unsupported APIs).</li>
+<li><strong>Fallback:</strong> anything not ported can keep running through the compatibility layer, so a port is never all-or-nothing.</li>
+<li><strong>Feedback loop:</strong> APIs that ports keep needing feed the Keystone API coverage tracker.</li>
+</ol>
+<p><strong>Engine design (our own, with Grok as the reasoning layer)</strong></p>
+<ul>
+<li><strong>Mapping table:</strong> every NeoForge API mapped to its Keystone equivalent, built by comparing NeoForge code with Keystone code. The compatibility-layer shims already encode many of these mappings.</li>
+<li><strong>Rule-based converter:</strong> routine code (registration, events, config, networking boilerplate) is converted deterministically, which makes it repeatable and costs no AI usage.</li>
+<li><strong>Grok (via its API)</strong> handles what the rules can&#39;t, given the mapping table, Keystone&#39;s docs and paired before/after examples. It works in a build, test and fix loop until the mod passes.</li>
+<li><strong>Learning:</strong> each successful port adds paired examples, which could later fine-tune a Keystone-specialised model. Training a model from scratch is out of scope.</li>
+</ul>
+<p><strong>Deliverables</strong></p>
+<ul>
+<li><strong>Well-commented code (all tiers):</strong> ported code explains what each part does and which NeoForge feature it replaced, so the author can maintain it.</li>
+<li><strong>Full port report (paid tier):</strong> a system-by-system document (registration, events, networking, rendering, data, worldgen and so on) comparing how the mod works in Keystone with the NeoForge original, why each change was made, behaviour differences, and remaining manual work.</li>
+</ul>
+<p><strong>Tiers and funding</strong></p>
+<ul>
+<li><strong>Keystone itself stays free and LGPL-3.0.</strong> Only the hosted porting service is paid.</li>
+<li><strong>Free tier:</strong> unlimited port reports, plus a few AI ports of basic mods (the report&#39;s complexity score decides what counts as basic).</li>
+<li><strong>Paid tier:</strong> complex mods and higher limits, priced per port or monthly to cover AI running costs. The tier is shown before anything is spent.</li>
+<li><strong>Bring your own AI:</strong> developers with their own AI key or tool get the tooling cheaper or free.</li>
+<li>Other funding alongside it: donations (e.g. GitHub Sponsors, Ko-fi), and possibly a server-host tier later.</li>
+</ul>
+<p><strong>Rules</strong></p>
+<ul>
+<li>Only port mods the user owns or has the rights to port; the service checks the stated licence and asks for confirmation. The output belongs to the mod&#39;s author.</li>
+<li>Mod source is used only for that port; it is not kept for training or shared.</li>
+<li>No claim of affiliation with Mojang, Microsoft or NeoForge (see the licensing notes below).</li>
+</ul>
+<p><strong>Open questions:</strong> which AI models to use and whether to self-host; pricing numbers; whether to accept compiled jars or source only; Fabric support timing.</p>
+<h2 id="telemetry-and-mod-blocklist-planned">Telemetry and mod blocklist (planned)<a class="anchor" href="#telemetry-and-mod-blocklist-planned" aria-label="Link to this section">#</a></h2>
+<p>Goal: an anonymous, optional way to learn which mods crash or are widely used, so public testing and compatibility work can focus on real problems, plus a separate way to disable known malicious or compromised mods. Inspired by the 2023 Fractureiser incident, where malware spread through trojanised Minecraft mods. All of it can be switched off.</p>
+<p><strong>What it covers</strong></p>
+<ul>
+<li><strong>Crash reports:</strong> when a mod fails, a scrubbed report can be sent back so the problem can be diagnosed. This matters most during public-release testing.</li>
+<li><strong>Usage and compatibility stats:</strong> aggregated counts of which mods people run, on which loaders and game versions, and which combinations work or fail, so patches can be prioritised for mods people actually use.</li>
+<li><strong>Mod blocklist (production):</strong> a way to disable specific malicious or compromised mods, for example after an incident like Fractureiser.</li>
+</ul>
+<p><strong>Consent</strong></p>
+<ul>
+<li>Telemetry is off by default.</li>
+<li>The first launch prompts the player and explains what would be sent; nothing is uploaded unless they opt in.</li>
+<li>After first launch, telemetry can be turned on or off at any time if someone changes their mind. The toggle is on the <a href="#keystone-settings-screen-planned-alpha">Keystone settings screen</a> (under Privacy and telemetry), in the config file, and as a server config option.</li>
+<li>Changes take effect immediately. If a player opts out, any pending unsent reports are deleted locally.</li>
+<li>Dedicated servers enable or disable it in their config, not via the first-launch prompt.</li>
+</ul>
+<p><strong>Blocklist</strong></p>
+<ul>
+<li>Kept separate from telemetry. It only fetches a signed list, so it works even with telemetry off, and it has its own toggle.</li>
+<li>Entries match on jar hash, or on mod id plus a version range.</li>
+<li>The list&#39;s signature is verified with a Keystone key before it is applied.</li>
+<li>A blocked mod is disabled through the <a href="#mod-failure-isolation-planned-alpha">failure-isolation</a> path, with a clear message saying it was blocked and why.</li>
+<li>A user override is allowed for false positives, with a warning.</li>
+</ul>
+<p><strong>Privacy</strong></p>
+<ul>
+<li>No usernames, UUIDs, IPs, world names, file paths or chat.</li>
+<li>Crash reports are scrubbed before they leave the machine.</li>
+<li>Only aggregate counts are kept for usage and compatibility, not per-player records. The same aggregates are what appear on the public dashboard (see below).</li>
+<li>A docs page will list exactly what is sent.</li>
+<li>Data minimisation and retention limits will be designed with UK GDPR and EU GDPR in mind.</li>
+</ul>
+<p><strong>Public dashboard</strong></p>
+<ul>
+<li>A public insights page for everyone, built in beta alongside the stats backend.</li>
+<li>It shows popular mods; preferred and original loaders (Fabric, NeoForge, Forge, and native Keystone); Minecraft versions; compatibility success rates; and common crash causes.</li>
+<li>Only mods above a minimum install threshold are listed, so rare setups cannot identify anyone.</li>
+<li>Aggregates only; no per-player data.</li>
+</ul>
+<p><strong>Infrastructure</strong></p>
+<ul>
+<li>Crash uploads and stats need a small backend (planned <a href="https://www.ovhcloud.com/en-gb/vps/" rel="noopener">OVHcloud VPS-1</a>, about £48 a year).</li>
+<li>The blocklist is a static signed file, served from static hosting or a CDN, not from that backend.</li>
+</ul>
+<p><strong>Staging</strong></p>
+<ul>
+<li><strong>Alpha:</strong> opt-in local crash reports and an &quot;export report&quot; button, alongside failure isolation. Nothing is uploaded yet.</li>
+<li><strong>Beta:</strong> crash-report upload, usage and compatibility stats, the public insights dashboard, and the blocklist, once the backend exists.</li>
+</ul>
+<p><strong>Open questions:</strong> the exact crash payload after scrubbing, and how long reports are kept; who holds the blocklist signing key and how updates are published; how often clients fetch the list, and what happens while offline; whether dedicated servers should default the blocklist on; the minimum install threshold for a mod to appear on the public dashboard.</p>
+<h2 id="keystone-settings-screen-planned-alpha">Keystone settings screen (planned, alpha)<a class="anchor" href="#keystone-settings-screen-planned-alpha" aria-label="Link to this section">#</a></h2>
+<p>Goal: a dedicated in-game Keystone settings page, so players and server operators can change Keystone options without digging through files. The same options are available in a config file, and on dedicated servers.</p>
+<p><strong>How to open it</strong></p>
+<ul>
+<li>From the title screen and the Mods screen.</li>
+<li>The same options live in the config file and in server config, so they can be changed without the GUI.</li>
+</ul>
+<p><strong>Sections</strong></p>
+<ul>
+<li><strong>Privacy and telemetry:</strong> the telemetry toggle and the blocklist toggle, both changeable at any time (see <a href="#telemetry-and-mod-blocklist-planned">Telemetry and mod blocklist</a>).</li>
+<li><strong>Mods:</strong> enable or disable mods, show failure-isolation status, and re-enable mods that were disabled after a failure.</li>
+<li><strong>Compatibility layer:</strong> clear and rebuild the conversion cache, and per-loader toggles.</li>
+<li><strong>Updates.</strong></li>
+<li><strong>Python mods.</strong></li>
+<li><strong>Diagnostics:</strong> export a crash report, and open the logs.</li>
+<li><strong>Language and accessibility.</strong></li>
+</ul>
+<h2 id="risks">Risks<a class="anchor" href="#risks" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>The API can&#39;t express every version (e.g. worldgen differs a lot before 1.18)</td>
+<td>Feature flags, graceful degradation, direct-access escape hatch</td>
+</tr>
+<tr>
+<td>1.12.2 is very different (no flattening, LWJGL2, Java 8)</td>
+<td>Do it last; the API avoids concepts that can&#39;t be backported, or makes them optional</td>
+</tr>
+<tr>
+<td>Forge conversion has a low success rate</td>
+<td>Start with simple mods, publish a compatibility list, accept per-mod fixes</td>
+</tr>
+<tr>
+<td>Mapping licence and availability for old versions</td>
+<td>Remap locally only; never redistribute (see below)</td>
+</tr>
+<tr>
+<td>Python performance</td>
+<td>Recommend Java for hot paths; Graal JIT where available</td>
+</tr>
+<tr>
+<td>Scope and maintenance load (every MC release needs an adapter)</td>
+<td>Thin adapters, generated glue code, adapter test suite</td>
+</tr>
+<tr>
+<td>Ecosystem adoption</td>
+<td>Great dev kit, cross-version as the headline feature</td>
+</tr>
+</tbody></table>
+</div><h2 id="testing-strategy">Testing strategy<a class="anchor" href="#testing-strategy" aria-label="Link to this section">#</a></h2>
+<ul>
+<li><strong>Unit tests</strong> for the API and loader (JUnit).</li>
+<li><strong>Headless game runs:</strong> a dedicated server for each adapter, plus clients under a virtual display (Xvfb) with a test harness mod that runs scripted scenarios: register, place a block, use an item, send a packet, then quit and report.</li>
+<li><strong>Matrix CI:</strong> every test mod × every adapter version.</li>
+<li><strong>Golden-file tests</strong> for the Forge converter (input jar → expected rewritten output and report).</li>
+<li><strong>Compat corpus:</strong> a set of real Forge/NeoForge mods (downloaded at test time, never committed) that are converted and smoke-tested.</li>
+<li><strong>Screenshot tests</strong> for GUI and rendering.</li>
+<li>Oscar playtests each milestone build.</li>
+</ul>
+<h2 id="licensing-and-eula-notes">Licensing and EULA notes<a class="anchor" href="#licensing-and-eula-notes" aria-label="Link to this section">#</a></h2>
+<ul>
+<li><strong>Never distribute Minecraft code or remapped Minecraft jars.</strong> The installer downloads the vanilla jar from Mojang and remaps it on the user&#39;s machine.</li>
+<li><strong>Mojang&#39;s official mappings</strong> licence (header of every map file): &quot;You may copy and use the mappings for development purposes, but you may not redistribute the mappings complete and unmodified&quot;, and use of Minecraft source is governed by the EULA. We download and apply them locally (as Loom and NeoForge do) and never ship them. 26.1+ needs no mappings because it is unobfuscated.</li>
+<li>Follow the Minecraft EULA and the usage guidelines for mods (no claim of affiliation with Mojang/Microsoft; don&#39;t sell game content).</li>
+<li>Dependencies: SpongePowered Mixin (MIT), ASM (BSD), GraalPy Community (UPL).</li>
+<li>Do not copy Forge (LGPL) or NeoForge (LGPL) source into the compatibility layer without honouring the LGPL, or reimplement the API clean-room. Fabric is Apache 2.0. Sinytra Connector is MIT; check before reusing code.</li>
+<li><strong>Project licence: LGPL-3.0</strong> (decided Nov 2026). Mods choose their own licence.</li>
+</ul>
+<h2 id="decisions-nov-2026">Decisions (Nov 2026)<a class="anchor" href="#decisions-nov-2026" aria-label="Link to this section">#</a></h2>
+<ol>
+<li><strong>Python mods: 1.18+ only for now</strong> (GraalPy needs Java 17+). Older versions may come later.</li>
+<li><strong>Licence: LGPL-3.0</strong> for Keystone itself.</li>
+<li><strong>26.x early:</strong> the 26.x adapter (unobfuscated, Java 25) is built in phase 2 alongside 1.21.1. See <a href="versions-26x.html">VERSIONS_26X.md</a>.</li>
+<li><strong>Release stages, failure isolation and the AI porting tool</strong> (15 Nov 2026): see the sections above. Forge stays 1.20.1-only for now; compatibility fixes are made generically so they help many mods.</li>
+<li><strong>Telemetry and mod blocklist</strong> (17 Nov 2026): see the section above. Anonymous, off by default, and can be turned on or off at any time from the Keystone settings screen, the config file, or server config. Changes take effect immediately; opting out deletes pending unsent reports. A public insights dashboard (aggregates only, with a minimum install threshold) is planned for beta. The signed mod blocklist is separate so it can work with telemetry off.</li>
+<li><strong>Keystone settings screen</strong> (17 Nov 2026): see the section above. A dedicated in-game page, also reachable from the title screen and the Mods screen, with the same options in config and on servers. Planned for alpha.</li>
+</ol>
+<div class="pager"><a class="prev" href="versions-26x.html"><small>&larr; Previous</small>Minecraft 26.x notes</a><a class="next" href="testing.html"><small>Next &rarr;</small>Testing log</a></div></article><aside class="toc"><h4>On this page</h4><a class="l2" href="#release-stages">Release stages</a><a class="l3" href="#alpha-v010-alphan">Alpha (v0.1.0-alpha.N)</a><a class="l3" href="#beta-v0n0-betan">Beta (v0.N.0-beta.N)</a><a class="l2" href="#mod-failure-isolation-planned-alpha">Mod failure isolation (planned, alpha)</a><a class="l2" href="#ai-porting-tool-planned-late-alpha">AI porting tool (planned, late alpha)</a><a class="l2" href="#telemetry-and-mod-blocklist-planned">Telemetry and mod blocklist (planned)</a><a class="l2" href="#keystone-settings-screen-planned-alpha">Keystone settings screen (planned, alpha)</a><a class="l2" href="#risks">Risks</a><a class="l2" href="#testing-strategy">Testing strategy</a><a class="l2" href="#licensing-and-eula-notes">Licensing and EULA notes</a><a class="l2" href="#decisions-nov-2026">Decisions (Nov 2026)</a></aside></div>
+</main>
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div>
+        <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lgf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd08a"/><stop offset="1" stop-color="#ff8f26"/></linearGradient></defs><polygon points="16,2 28,9 16,16 4,9" fill="url(#lgf)"/><polygon points="4,9 16,16 16,30 4,23" fill="#2c3340"/><polygon points="16,16 28,9 28,23 16,30" fill="#434c5e"/><polygon points="16,5.4 22,8.9 16,12.4 10,8.9" fill="#b86a14" opacity=".55"/><path d="M4 9 16 16 28 9M16 16v14" stroke="#0b0d11" stroke-opacity=".5" stroke-width=".8" fill="none"/></svg><span>Keystone</span></a>
+        <p>A Minecraft mod loader written from scratch. Native mods run unchanged on every supported version; many Fabric, NeoForge and Forge mods load in a compatibility mode.</p>
+      </div>
+      <div><h4>Project</h4><ul>
+        <li><a href="../features.html">Features</a></li><li><a href="../downloads.html">Downloads</a></li>
+        <li><a href="../roadmap.html">Roadmap</a></li><li><a href="../about.html">About</a></li></ul></div>
+      <div><h4>Docs</h4><ul>
+        <li><a href="../docs/players.html">Player guide</a></li><li><a href="../docs/first-mod.html">Your first mod</a></li>
+        <li><a href="../docs/api.html">Keystone API</a></li><li><a href="../docs/compat.html">Compatibility</a></li>
+        <li><a href="../docs/faq.html">FAQ &amp; troubleshooting</a></li></ul></div>
+      <div><h4>Source</h4><ul>
+        <li><a href="https://github.com/Oscarletics/Keystone-Loader" rel="noopener">Repository</a> <small style="color:var(--muted)">(private for now)</small></li>
+        <li><a href="https://github.com/Oscarletics/Keystone-Loader/releases" rel="noopener">Releases</a></li>
+        <li><a href="https://github.com/Oscarletics/Keystone-Loader/blob/main/LICENSE" rel="noopener">LGPL-3.0 licence</a></li></ul></div>
+    </div>
+    <div class="legal">
+      <p>Keystone is licensed under the GNU LGPL v3.0. Developed by Oscar (Oscarletics) with Grok Bot. Minecraft is not affiliated with this project; Keystone never redistributes Minecraft code, mappings or third-party mods.</p>
+      <p>Proof-of-concept site &middot; content from the repo docs (v0.1.0-dev7, 7 Nov 2026)</p>
+    </div>
+  </div>
+</footer>
+<div class="search-modal" id="search" hidden role="dialog" aria-modal="true" aria-label="Search the docs">
+  <div class="search-box">
+    <div class="search-input"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input id="q" type="search" placeholder="Search the docs: install, Sodium, Python, config…" autocomplete="off" spellcheck="false" aria-label="Search query"><kbd>Esc</kbd></div>
+    <div class="search-results" id="results" aria-live="polite"></div>
+  </div>
+</div>
+<script>window.KS_ROOT="../"</script>
+<script src="../assets/js/search-index.js" defer></script>
+<script src="../assets/js/site.js" defer></script>
+</body>
+</html>

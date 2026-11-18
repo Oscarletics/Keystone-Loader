@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Design · Keystone docs</title>
+<meta name="description" content="Design: Keystone Loader documentation.">
+<meta name="theme-color" content="#0b0d11">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/css/site.css">
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body class="">
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="../index.html" aria-label="Keystone Loader, home"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lgn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd08a"/><stop offset="1" stop-color="#ff8f26"/></linearGradient></defs><polygon points="16,2 28,9 16,16 4,9" fill="url(#lgn)"/><polygon points="4,9 16,16 16,30 4,23" fill="#2c3340"/><polygon points="16,16 28,9 28,23 16,30" fill="#434c5e"/><polygon points="16,5.4 22,8.9 16,12.4 10,8.9" fill="#b86a14" opacity=".55"/><path d="M4 9 16 16 28 9M16 16v14" stroke="#0b0d11" stroke-opacity=".5" stroke-width=".8" fill="none"/></svg><span>Keystone</span><small>dev7</small></a>
+    <nav class="nav-links" aria-label="Main"><a href="../index.html">Home</a><a href="../features.html">Features</a><a href="../downloads.html">Downloads</a><a href="../docs/index.html" aria-current="page">Docs</a><a href="../roadmap.html">Roadmap</a><a href="../about.html">About</a></nav>
+    <div class="nav-end">
+      <button class="search-btn" type="button" data-search aria-label="Search the docs"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span>Search</span><kbd>Ctrl K</kbd></button>
+      <a class="pill-gh" href="https://github.com/Oscarletics/Keystone-Loader" rel="noopener"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg><span>GitHub</span></a>
+    </div>
+  </div>
+</header>
+<main id="main">
+<div class="wrap docs"><aside class="side"><nav aria-label="Documentation"><h4>Start here</h4><a href="overview.html">Overview</a><a href="index.html">Docs home</a><h4>Players</h4><a href="players.html">Player guide</a><a href="compat.html">Compatibility layer</a><a href="configuration.html">Configuration &amp; files</a><a href="faq.html">FAQ &amp; troubleshooting</a><h4>Mod developers</h4><a href="first-mod.html">Your first mod</a><a href="api.html">Keystone API</a><a href="mod-format.html">Mod format</a><a href="python-mods.html">Python mods</a><h4>Contributors</h4><a href="developing.html">Developing Keystone</a><a href="design.html" aria-current="page">Design</a><a href="versions-26x.html">Minecraft 26.x notes</a><a href="roadmap-full.html">Full roadmap document</a><a href="testing.html">Testing log</a></nav></aside><article class="prose"><div class="note-bar"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span>Rendered from <code>docs/DESIGN.md</code> in the repository. Links to source files point at the private GitHub repo.</span></div><h1 id="architecture">Architecture</h1>
+<h2 id="layers">Layers<a class="anchor" href="#layers" aria-label="Link to this section">#</a></h2>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>text</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-text"> ┌──────────── Mods (Java / Python) ────────────┐
+ │  API mods │ mixed mods │ converted Forge mods │
+ ├──────────────────────────────────────────────┤
+ │  Keystone API (stable, versioned, abstract)   │  ← the &quot;intermediate language&quot;
+ ├──────────────────────────────────────────────┤
+ │  Version adapter  (1.12.2 … 1.21.x, one each)  │
+ ├──────────────────────────────────────────────┤
+ │  Loader core: classloading, transformers,     │
+ │  Mixin, dependency resolution, mappings       │
+ ├──────────────────────────────────────────────┤
+ │  Minecraft (vanilla jar, remapped locally)    │
+ └──────────────────────────────────────────────┘</code></pre></div>
+<h2 id="the-intermediary-language-decision">The &quot;intermediary language&quot; decision<a class="anchor" href="#the-intermediary-language-decision" aria-label="Link to this section">#</a></h2>
+<p>Oscar&#39;s idea was an intermediary language that every mod compiles to. We get that property without inventing a new language: <strong>the intermediate form is ordinary JVM bytecode that calls only the stable Keystone API, plus a metadata manifest.</strong></p>
+<p>Why not a custom language or IR?</p>
+<ul>
+<li><strong>Tooling:</strong> Java IDEs, debuggers, profilers and Gradle all work unchanged.</li>
+<li><strong>Speed:</strong> the JIT already optimises bytecode, whereas a custom IR needs an interpreter or our own compiler backend.</li>
+<li><strong>Effort:</strong> a new IR means writing compilers into it from Java, Python and Forge bytecode, then a runtime for it. That is years of extra work.</li>
+<li><strong>What actually makes mods cross-version is the API boundary, not the bytecode format.</strong> If a mod never names a Minecraft class, an adapter can serve it on any version.</li>
+</ul>
+<p>The Forge converter (see COMPAT.md) rewrites bytecode into calls on a compatibility layer built on this same API.</p>
+<h2 id="loader-core">Loader core<a class="anchor" href="#loader-core" aria-label="Link to this section">#</a></h2>
+<ul>
+<li><strong>Bootstrap:</strong> a launcher profile starts <code>keystone.loader.launch.KeystoneLauncher</code> (the &quot;Keystone Launch&quot; bootstrap; <code>KeystoneServerLauncher</code> for dedicated servers). It builds a layered classloader (game, loader, per-mod), reads manifests, resolves dependencies with semantic versioning, and selects a version adapter.</li>
+<li><strong>Mappings:</strong> Mojang published official obfuscation maps for 1.14.4 (19w36a) through 1.21.11; from <strong>26.1 the game ships unobfuscated</strong>, so no mappings are needed there. For 1.14.4–1.21.11 the vanilla jar is remapped to Mojang names locally at install time. For 1.12.2–1.14.3 we use community/MCP-derived mappings (licence checked per source). API mods never see these names, since only adapters and direct-access modules do.</li>
+<li><strong>Transformation:</strong> we embed SpongePowered Mixin (MIT licence), plus a small ASM transformer API for loader-internal hooks. The game is not patched at the source level (unlike Forge); everything is done with runtime injection.</li>
+<li><strong>Adapters:</strong> one module per game version, for example <code>adapter-1.21.1</code>. Each adapter implements every API service interface with Mixins and glue code. Adapters are bundled in the loader, not in mods. A mod checks <code>api &gt;= X</code>, and the adapter declares which API version and which optional features it supports.</li>
+<li><strong>Feature flags:</strong> some features don&#39;t exist on old versions (for example data components, or the 1.13 &quot;flattening&quot; block states). The API exposes <code>Features.has(...)</code>, and adapters degrade gracefully, e.g. by mapping item components onto NBT on versions before 1.20.5.</li>
+<li><strong>Java versions (verified, minecraft.wiki):</strong> 1.12–1.16.5 need Java 8; 1.17–1.17.1 Java 16; 1.18–1.20.4 Java 17; 1.20.5–1.21.11 Java 21; 26.1+ Java 25. The 26.x adapter itself is compiled for Java 25. Mod jars compile to a <strong>Java 8 bytecode target</strong> (<code>--release 8</code>, which also blocks newer JDK APIs), and the API uses only Java 8 types.</li>
+<li><strong>Rendering:</strong> versions up to 1.12.2 use LWJGL2 and fixed-function OpenGL; 1.13+ use LWJGL3; 1.17+ use core-profile shaders. The rendering API is high-level (models, render layers, simple immediate drawing) with a version-specific escape hatch.</li>
+</ul>
+<h2 id="player-experience">Player experience<a class="anchor" href="#player-experience" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>An installer jar (and later a native exe/app) detects the official launcher, Prism, MultiMC and CurseForge, and adds a profile in one click.</li>
+<li>An in-game mod list with config screens, update checks (opt-in) and dependency views.</li>
+<li><strong>Error screens instead of crash logs:</strong> &quot;Mod X needs Mod Y ≥ 2.0&quot;, &quot;Mod Z&#39;s direct-access part does not support 1.20.1&quot;, and so on. Every error has a &quot;Copy report&quot; button.</li>
+<li>A conversion progress screen when Forge mods are converted on first run.</li>
+</ul>
+<h2 id="developer-experience">Developer experience<a class="anchor" href="#developer-experience" aria-label="Link to this section">#</a></h2>
+<ul>
+<li><strong>Gradle plugin <code>keystone-gradle</code>:</strong> <code>runClient</code> / <code>runServer</code> for any adapter version, plus <code>runMatrix</code> to launch the same jar on all of them.</li>
+<li>Project templates for Java, Python and mixed mods; a <code>keystone new</code> command-line tool.</li>
+<li>Javadoc and a docs site with tutorials.</li>
+<li>Hot reload of Python mods and resources in development.</li>
+</ul>
+<h2 id="python-runtime">Python runtime<a class="anchor" href="#python-runtime" aria-label="Link to this section">#</a></h2>
+<p>See API.md §Python. The proposal is <strong>GraalPy</strong> (Python 3.13-compliant as of GraalPy 25.3/25.4, UPL licence for the Community build, polyglot Java embedding). Embedding needs a modern JDK (17+), so <strong>Python mods are only available on game versions that run on Java 17+ (1.18+)</strong>, unless the player runs an old version on a newer JVM. It is downloaded as an optional runtime component so that Java-only installs stay small.</p>
+<div class="pager"><a class="prev" href="developing.html"><small>&larr; Previous</small>Developing Keystone</a><a class="next" href="versions-26x.html"><small>Next &rarr;</small>Minecraft 26.x notes</a></div></article><aside class="toc"><h4>On this page</h4><a class="l2" href="#layers">Layers</a><a class="l2" href="#the-intermediary-language-decision">The &quot;intermediary language&quot; decision</a><a class="l2" href="#loader-core">Loader core</a><a class="l2" href="#player-experience">Player experience</a><a class="l2" href="#developer-experience">Developer experience</a><a class="l2" href="#python-runtime">Python runtime</a></aside></div>
+</main>
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div>
+        <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lgf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd08a"/><stop offset="1" stop-color="#ff8f26"/></linearGradient></defs><polygon points="16,2 28,9 16,16 4,9" fill="url(#lgf)"/><polygon points="4,9 16,16 16,30 4,23" fill="#2c3340"/><polygon points="16,16 28,9 28,23 16,30" fill="#434c5e"/><polygon points="16,5.4 22,8.9 16,12.4 10,8.9" fill="#b86a14" opacity=".55"/><path d="M4 9 16 16 28 9M16 16v14" stroke="#0b0d11" stroke-opacity=".5" stroke-width=".8" fill="none"/></svg><span>Keystone</span></a>
+        <p>A Minecraft mod loader written from scratch. Native mods run unchanged on every supported version; many Fabric, NeoForge and Forge mods load in a compatibility mode.</p>
+      </div>
+      <div><h4>Project</h4><ul>
+        <li><a href="../features.html">Features</a></li><li><a href="../downloads.html">Downloads</a></li>
+        <li><a href="../roadmap.html">Roadmap</a></li><li><a href="../about.html">About</a></li></ul></div>
+      <div><h4>Docs</h4><ul>
+        <li><a href="../docs/players.html">Player guide</a></li><li><a href="../docs/first-mod.html">Your first mod</a></li>
+        <li><a href="../docs/api.html">Keystone API</a></li><li><a href="../docs/compat.html">Compatibility</a></li>
+        <li><a href="../docs/faq.html">FAQ &amp; troubleshooting</a></li></ul></div>
+      <div><h4>Source</h4><ul>
+        <li><a href="https://github.com/Oscarletics/Keystone-Loader" rel="noopener">Repository</a> <small style="color:var(--muted)">(private for now)</small></li>
+        <li><a href="https://github.com/Oscarletics/Keystone-Loader/releases" rel="noopener">Releases</a></li>
+        <li><a href="https://github.com/Oscarletics/Keystone-Loader/blob/main/LICENSE" rel="noopener">LGPL-3.0 licence</a></li></ul></div>
+    </div>
+    <div class="legal">
+      <p>Keystone is licensed under the GNU LGPL v3.0. Developed by Oscar (Oscarletics) with Grok Bot. Minecraft is not affiliated with this project; Keystone never redistributes Minecraft code, mappings or third-party mods.</p>
+      <p>Proof-of-concept site &middot; content from the repo docs (v0.1.0-dev7, 7 Nov 2026)</p>
+    </div>
+  </div>
+</footer>
+<div class="search-modal" id="search" hidden role="dialog" aria-modal="true" aria-label="Search the docs">
+  <div class="search-box">
+    <div class="search-input"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input id="q" type="search" placeholder="Search the docs: install, Sodium, Python, config…" autocomplete="off" spellcheck="false" aria-label="Search query"><kbd>Esc</kbd></div>
+    <div class="search-results" id="results" aria-live="polite"></div>
+  </div>
+</div>
+<script>window.KS_ROOT="../"</script>
+<script src="../assets/js/search-index.js" defer></script>
+<script src="../assets/js/site.js" defer></script>
+</body>
+</html>
