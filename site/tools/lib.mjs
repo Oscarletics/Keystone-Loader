@@ -55,7 +55,7 @@ export const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').r
 
 const NAV = [
   ['index.html', 'Home', 'home'], ['features.html', 'Features', 'features'], ['downloads.html', 'Downloads', 'downloads'],
-  ['docs/index.html', 'Docs', 'docs'], ['roadmap.html', 'Roadmap', 'roadmap'], ['about.html', 'About', 'about'],
+  ['docs/index.html', 'Docs', 'docs'], ['roadmap.html', 'Roadmap', 'roadmap'], ['insights.html', 'Insights', 'insights'], ['about.html', 'About', 'about'],
 ];
 
 export function layout({ title, desc, root = '', active = '', body, cls = '' }) {
@@ -96,7 +96,7 @@ ${body}
       </div>
       <div><h4>Project</h4><ul>
         <li><a href="${root}features.html">Features</a></li><li><a href="${root}downloads.html">Downloads</a></li>
-        <li><a href="${root}roadmap.html">Roadmap</a></li><li><a href="${root}about.html">About</a></li></ul></div>
+        <li><a href="${root}roadmap.html">Roadmap</a></li><li><a href="${root}insights.html">Insights <small style="color:var(--muted)">(prototype)</small></a></li><li><a href="${root}about.html">About</a></li></ul></div>
       <div><h4>Docs</h4><ul>
         <li><a href="${root}docs/players.html">Player guide</a></li><li><a href="${root}docs/first-mod.html">Your first mod</a></li>
         <li><a href="${root}docs/api.html">Keystone API</a></li><li><a href="${root}docs/compat.html">Compatibility</a></li>

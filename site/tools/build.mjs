@@ -8,6 +8,7 @@ import { home } from './pages-home.mjs';
 import { features } from './pages-features.mjs';
 import { downloads } from './pages-downloads.mjs';
 import { roadmap } from './pages-roadmap.mjs';
+import { insights } from './pages-insights.mjs';
 import { about, configurationHtml, faqHtml, docsHub, FAQ } from './pages-misc.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -44,7 +45,7 @@ for (const p of PAGES) {
 }
 
 // ---- top-level pages ----
-const top = { 'index.html': ['Home', home()], 'features.html': ['Features', features()], 'downloads.html': ['Downloads', downloads()], 'roadmap.html': ['Roadmap', roadmap()], 'about.html': ['About', about()] };
+const top = { 'index.html': ['Home', home()], 'features.html': ['Features', features()], 'downloads.html': ['Downloads', downloads()], 'roadmap.html': ['Roadmap', roadmap()], 'insights.html': ['Insights', insights()], 'about.html': ['About', about()] };
 for (const [f, [t, html]] of Object.entries(top)) {
   write(f, html);
   if (f === 'index.html') continue;
