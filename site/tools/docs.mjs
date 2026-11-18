@@ -55,6 +55,26 @@ function resolveLink(href, srcFile) {
 }
 const resolveImg = h => '../assets/img/docs/' + path.posix.basename(h).replace(/\.png$/, '.webp');
 
+// Source markdown keeps its readable ASCII diagrams; known ones are swapped for styled HTML at build time.
+const layer = (cls, title, sub, chips, tag) => `<div class="dg-layer ${cls}"><div class="dg-main"><b>${title}</b>${sub ? `<span>${sub}</span>` : ''}</div>${chips ? `<div class="dg-chips">${chips.map(c => `<i${c[1] ? ` class="${c[1]}"` : ''}>${c[0]}</i>`).join('')}</div>` : ''}${tag ? `<em class="dg-tag">${tag}</em>` : ''}</div>`;
+const arrow = lbl => `<div class="dg-arrow" aria-hidden="true"><svg viewBox="0 0 24 28"><path d="M12 2v20M5 15l7 8 7-8"/></svg>${lbl ? `<span>${lbl}</span>` : ''}</div>`;
+const DIAGRAMS = [{
+  test: /Version adapter/,
+  render: () => `<figure class="dg" role="img" aria-label="Architecture layers, top to bottom: mods (API mods, mixed mods, converted mods); the stable Keystone API; a version adapter per game version; the loader core; Minecraft, remapped locally.">
+${layer('mods', 'Mods <small>Java / Python</small>', '', [['API mods', 'a'], ['Mixed mods'], ['Converted Forge / NeoForge / Fabric mods']], '')}
+${arrow('calls only the API (converted mods via the compatibility layer)')}
+${layer('api', 'Keystone API', 'stable, versioned, abstract', null, 'the \u201Cintermediate language\u201D')}
+${arrow('implemented by')}
+${layer('adapter', 'Version adapter', '1.12.2 \u2026 1.21.x, one each (design target)', [['26.x', 'a'], ['1.21.1', 'a'], ['1.20.1', 'a'], ['older versions: planned', 'p']], 'bundled in the loader, not in mods')}
+${arrow('built on')}
+${layer('core', 'Loader core', '', [['classloading'], ['transformers'], ['Mixin'], ['dependency resolution'], ['mappings']], '')}
+${arrow('injects at runtime')}
+${layer('mc', 'Minecraft', 'vanilla jar, remapped locally', null, 'never redistributed')}
+<figcaption>Keystone architecture. Chips in amber are the adapters that exist today; the dashed chip is planned.</figcaption>
+</figure>
+`,
+}];
+
 export function renderMarkdown(md, srcFile) {
   const seen = new Set(); const toc = []; let title = '';
   const r = new Renderer();
@@ -75,6 +95,7 @@ export function renderMarkdown(md, srcFile) {
   r.image = t => `<img src="${resolveImg(t.href)}" alt="${esc(t.text || '')}" loading="lazy" decoding="async">`;
   r.table = function (t) { return `<div class="table-wrap">${base.table.call(this, t)}</div>`; };
   r.code = t => {
+    const dg = !t.lang && DIAGRAMS.find(x => x.test.test(t.text)); if (dg) return dg.render();
     let lang = (t.lang || '').trim().split(/\s/)[0].toLowerCase(); lang = ALIAS[lang] || lang;
     const html = hl(t.text, lang);
     const label = t.lang ? t.lang : 'text';

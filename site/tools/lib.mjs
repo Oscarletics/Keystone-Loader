@@ -69,7 +69,6 @@ export function layout({ title, desc, root = '', active = '', body, cls = '' }) 
 <meta name="description" content="${esc(desc)}">
 <meta name="theme-color" content="#0b0d11">
 <link rel="icon" href="${root}assets/img/favicon.svg" type="image/svg+xml">
-<link rel="preload" href="${root}assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${root}assets/css/site.css">
 <script>document.documentElement.classList.add('js')</script>
 </head>

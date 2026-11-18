@@ -9,8 +9,8 @@ export function roadmap() {
   const planned = badge('todo', 'Planned'), done = badge('ok', 'Done'), prog = badge('warn', 'In progress');
   const legend = `<div class="legend">${done}${prog}${planned}<span>Status as stated in the repo\u2019s roadmap document</span></div>`;
 
-  const phases = `<section class="s" id="phases"><div class="wrap">
-  ${head('Phases', 'Six phases to a <span class="grad">full loader</span>', 'Keystone uses <code>-dev</code> builds until Phase 5 is finished.')}
+  const phases = `<section class="s alt" id="phases"><div class="wrap">
+  ${head('Phase details', 'Six phases to a <span class="grad">full loader</span>', 'The detail behind the first stage of the track above.')}
   ${legend}
   <ol class="tl">
     ${phase(1, 'done', 'API design &amp; format', done, 'Module list, core/events/registries/items/blocks API, manifest schema, design reviews.', '<p class="crit"><b>Exit:</b> javadoc\u2019d API stubs; sample mods compile; manifest validator. <i>Done Nov 2026.</i></p>')}
@@ -23,20 +23,56 @@ export function roadmap() {
   <p class="note-p">An <b>ongoing</b> track fills out the API (gui, rendering, networking, worldgen, data, sounds, particles, entities), tracked by a coverage list: \u201Ccan a mod author do X?\u201D</p>
 </div></section>`;
 
-  const stages = `<section class="s alt stone-tex" id="stages"><div class="wrap">
-  ${head('Release stages', 'Alpha and beta, <span class="grad-ice">defined by what you can rely on</span>', 'The next stages are defined by what a player or mod developer can rely on, not just by how much exists.', false, true)}
-  <div class="stages">
-    <article class="stage alpha reveal"><h3>Alpha</h3><div class="code-name">v0.1.0-alpha.N</div>
-      <h4>Starts when Phase 5 is finished, including 26.x</h4>
-      ${checks(['Fabric and basic NeoForge content mods work on the <b>26.x client and server</b>, as well as on 1.21.1 (NeoForge) and 1.20.1 (Forge, which stays 1.20.1-only for now).', 'Farmer\u2019s Delight and Sodium (Fabric build) work pretty well.', 'Project Tester has passed the release candidate with real-input QA.'])}
+  const seg = (n, k, label) => `<li class="${k}"><span>${n}</span><small>${label}</small></li>`;
+  const stages = `<section class="s rt-sec" id="stages"><div class="wrap">
+  ${head('The road to release', 'From today\u2019s dev builds to a <span class="grad">stable release</span>', 'One track: where Keystone is now, then what alpha, beta and a stable release each require. Alpha and beta are defined by what a player or mod developer can rely on, not just by how much exists.')}
+  <ol class="rt">
+    <li class="rt-stage cur reveal">
+      <div class="rt-node">${icon('route')}</div>
+      <span class="rt-tag">Now &middot; v0.1.0-dev7</span>
+      <h3>Current dev state</h3>
+      <p class="rt-sum"><b>4 of 6</b> phases done &middot; phase 5 in progress</p>
+      <div class="phbar" role="img" aria-label="Phases 1 to 4 done, phase 5 in progress, phase 6 planned">
+        <div class="here"><span>You are here</span></div>
+        <ol>${seg(1, 'done', 'API')}${seg(2, 'done', 'Core')}${seg(3, 'done', 'Adapt.')}${seg(4, 'done', 'Python')}${seg(5, 'prog', 'Compat')}${seg(6, 'plan', 'Older')}</ol>
+      </div>
+      <h4>Phase 5 so far (dev7, 7 Nov 2026)</h4>
+      ${checks(['JEI and Farmer\u2019s Delight pass probes and real-input QA on NeoForge 1.21.1', 'Sodium works via its Fabric build', '26.x compat mode runs Fabric 26.3 mods'])}
+      <h4>Still open</h4>
+      ${bl(['Farmer\u2019s Delight gaps (villager trades, some events only emulated, tooltip details)', 'NeoForge on 26.x (deferred)'])}
+    </li>
+    <li class="rt-stage alpha reveal" style="--rd:.08s">
+      <div class="rt-node">${icon('layers')}</div>
+      <span class="rt-tag">Next &middot; v0.1.0-alpha.N</span>
+      <h3>Alpha</h3>
+      <p class="rt-sum">Starts when <b>Phase 5 is finished, including 26.x</b></p>
+      <h4>Criteria</h4>
+      ${checks(['Fabric and basic NeoForge content mods work on the <b>26.x client and server</b>, plus 1.21.1 (NeoForge) and 1.20.1 (Forge, which stays 1.20.1-only)', 'Farmer\u2019s Delight and Sodium (Fabric build) work pretty well', 'Project Tester has passed the release candidate with real-input QA'])}
       <h4>Planned during alpha</h4>
-      ${bl(['<a href="#isolation">Mod failure isolation</a>', 'API docs good enough for outside developers to write mods without help', '<a href="#ai">AI porting tool</a> (late alpha)', '<a href="#settings">Keystone settings screen</a>', 'Local crash reports: opt-in, with an export button'])}</article>
-    <article class="stage beta reveal" style="--rd:.1s"><h3>Beta</h3><div class="code-name">v0.N.0-beta.N</div>
-      <h4>Starts when all of these hold</h4>
-      ${checks(['<b>More Minecraft versions:</b> at least the versions most people play (currently 1.20.1, 1.21.1 and the latest 26.x) plus each new release soon after it ships.', '<b>Superb, frozen API:</b> no breaking changes to Keystone\u2019s own API between betas; complete, well-documented guides and javadoc.', '<b>Broader compatibility:</b> most ordinary content mods on NeoForge and Fabric work, plus an agreed list of popular mods via specialist patches.', '<b>Stability:</b> no known crashes or data-loss bugs in the tested set; updates keep existing worlds, configs and installs working.'])}
-      <h4>Planned during beta (once a small backend exists)</h4>
-      ${bl(['Opt-in crash-report upload', 'Usage and compatibility stats', '<a href="#dashboard">Public insights dashboard</a>', 'Signed <a href="#telemetry">mod blocklist</a>'])}</article>
-  </div>
+      ${bl(['<a href="#isolation">Mod failure isolation</a>', 'API docs good enough to write mods without help', '<a href="#settings">Settings screen</a>', '<a href="#ai">AI porting tool</a> (late alpha)', 'Local crash reports (opt-in, export button)'])}
+    </li>
+    <li class="rt-stage beta reveal" style="--rd:.16s">
+      <div class="rt-node">${icon('shield')}</div>
+      <span class="rt-tag">Later &middot; v0.N.0-beta.N</span>
+      <h3>Beta</h3>
+      <p class="rt-sum">Starts when <b>all four</b> of these hold</p>
+      <h4>Criteria</h4>
+      ${checks(['<b>More Minecraft versions:</b> the versions most people play, plus each new release soon after it ships', '<b>Superb, frozen API:</b> no breaking changes between betas; complete guides and javadoc', '<b>Broader compatibility:</b> most ordinary NeoForge and Fabric content mods, plus an agreed list of popular mods', '<b>Stability:</b> no known crashes or data-loss bugs in the tested set; updates keep worlds and configs working'])}
+      <h4>Planned during beta</h4>
+      ${bl(['Opt-in crash-report upload and usage stats', '<a href="#dashboard">Public insights dashboard</a>', 'Signed <a href="#telemetry">mod blocklist</a>'])}
+    </li>
+    <li class="rt-stage rel reveal" style="--rd:.24s">
+      <div class="rt-node">${icon('check')}</div>
+      <span class="rt-tag">Goal &middot; 1.0</span>
+      <h3>Stable release</h3>
+      <p class="rt-sum">Exit criteria <b>not yet defined</b> in the roadmap</p>
+      <h4>What the docs already say</h4>
+      ${bl(['The API can still change before 1.0', 'From then on: semver, with breaking changes only in a new major version and older majors kept through shim modules', 'The frozen beta API is the foundation for that promise'])}
+      <h4>Alongside</h4>
+      ${bl(['Phase 6: older versions (1.19.x, 1.18.2, 1.16.5, 1.12.2), planned', 'Ongoing: filling out the API (gui, rendering, worldgen\u2026)'])}
+    </li>
+  </ol>
+  <p class="note-p">Keystone uses <code>-dev</code> builds until Phase 5 is finished. Everything right of \u201CCurrent dev state\u201D is planned, not built. Phase details are below.</p>
 </div></section>`;
 
   const features = `<section class="s" id="planned"><div class="wrap">
@@ -65,5 +101,5 @@ export function roadmap() {
 </div></section>`;
 
   return layout({ title: 'Roadmap · Keystone Loader', desc: 'Keystone roadmap: six phases, alpha and beta release criteria, mod failure isolation, the AI porting tool, telemetry and blocklist, the settings screen and a public dashboard.', active: 'roadmap',
-    body: pageHead('Roadmap', 'Where Keystone is <span class="grad">headed</span>', 'Phases and their honest status, what alpha and beta will require, and everything that is planned but not built yet.') + phases + stages + features + risks });
+    body: pageHead('Roadmap', 'Where Keystone is <span class="grad">headed</span>', 'Phases and their honest status, what alpha and beta will require, and everything that is planned but not built yet.') + stages + phases + features + risks });
 }

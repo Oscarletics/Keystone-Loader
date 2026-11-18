@@ -7,7 +7,6 @@
 <meta name="description" content="Keystone roadmap: six phases, alpha and beta release criteria, mod failure isolation, the AI porting tool, telemetry and blocklist, the settings screen and a public dashboard.">
 <meta name="theme-color" content="#0b0d11">
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
-<link rel="preload" href="assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/site.css">
 <script>document.documentElement.classList.add('js')</script>
 </head>
@@ -24,8 +23,57 @@
   </div>
 </header>
 <main id="main">
-<section class="phead"><div class="hero-bg"><div class="grid-px"></div></div><div class="wrap"><span class="kicker">Roadmap</span><h1>Where Keystone is <span class="grad">headed</span></h1><p>Phases and their honest status, what alpha and beta will require, and everything that is planned but not built yet.</p></div></section><section class="s" id="phases"><div class="wrap">
-  <div class="head reveal "><span class="kicker ">Phases</span><h2 class="title">Six phases to a <span class="grad">full loader</span></h2><p class="sub">Keystone uses <code>-dev</code> builds until Phase 5 is finished.</p></div>
+<section class="phead"><div class="hero-bg"><div class="grid-px"></div></div><div class="wrap"><span class="kicker">Roadmap</span><h1>Where Keystone is <span class="grad">headed</span></h1><p>Phases and their honest status, what alpha and beta will require, and everything that is planned but not built yet.</p></div></section><section class="s rt-sec" id="stages"><div class="wrap">
+  <div class="head reveal "><span class="kicker ">The road to release</span><h2 class="title">From today’s dev builds to a <span class="grad">stable release</span></h2><p class="sub">One track: where Keystone is now, then what alpha, beta and a stable release each require. Alpha and beta are defined by what a player or mod developer can rely on, not just by how much exists.</p></div>
+  <ol class="rt">
+    <li class="rt-stage cur reveal">
+      <div class="rt-node"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg></div>
+      <span class="rt-tag">Now &middot; v0.1.0-dev7</span>
+      <h3>Current dev state</h3>
+      <p class="rt-sum"><b>4 of 6</b> phases done &middot; phase 5 in progress</p>
+      <div class="phbar" role="img" aria-label="Phases 1 to 4 done, phase 5 in progress, phase 6 planned">
+        <div class="here"><span>You are here</span></div>
+        <ol><li class="done"><span>1</span><small>API</small></li><li class="done"><span>2</span><small>Core</small></li><li class="done"><span>3</span><small>Adapt.</small></li><li class="done"><span>4</span><small>Python</small></li><li class="prog"><span>5</span><small>Compat</small></li><li class="plan"><span>6</span><small>Older</small></li></ol>
+      </div>
+      <h4>Phase 5 so far (dev7, 7 Nov 2026)</h4>
+      <ul class="checks"><li>JEI and Farmer’s Delight pass probes and real-input QA on NeoForge 1.21.1</li><li>Sodium works via its Fabric build</li><li>26.x compat mode runs Fabric 26.3 mods</li></ul>
+      <h4>Still open</h4>
+      <ul class="plan-list"><li>Farmer’s Delight gaps (villager trades, some events only emulated, tooltip details)</li><li>NeoForge on 26.x (deferred)</li></ul>
+    </li>
+    <li class="rt-stage alpha reveal" style="--rd:.08s">
+      <div class="rt-node"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg></div>
+      <span class="rt-tag">Next &middot; v0.1.0-alpha.N</span>
+      <h3>Alpha</h3>
+      <p class="rt-sum">Starts when <b>Phase 5 is finished, including 26.x</b></p>
+      <h4>Criteria</h4>
+      <ul class="checks"><li>Fabric and basic NeoForge content mods work on the <b>26.x client and server</b>, plus 1.21.1 (NeoForge) and 1.20.1 (Forge, which stays 1.20.1-only)</li><li>Farmer’s Delight and Sodium (Fabric build) work pretty well</li><li>Project Tester has passed the release candidate with real-input QA</li></ul>
+      <h4>Planned during alpha</h4>
+      <ul class="plan-list"><li><a href="#isolation">Mod failure isolation</a></li><li>API docs good enough to write mods without help</li><li><a href="#settings">Settings screen</a></li><li><a href="#ai">AI porting tool</a> (late alpha)</li><li>Local crash reports (opt-in, export button)</li></ul>
+    </li>
+    <li class="rt-stage beta reveal" style="--rd:.16s">
+      <div class="rt-node"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></div>
+      <span class="rt-tag">Later &middot; v0.N.0-beta.N</span>
+      <h3>Beta</h3>
+      <p class="rt-sum">Starts when <b>all four</b> of these hold</p>
+      <h4>Criteria</h4>
+      <ul class="checks"><li><b>More Minecraft versions:</b> the versions most people play, plus each new release soon after it ships</li><li><b>Superb, frozen API:</b> no breaking changes between betas; complete guides and javadoc</li><li><b>Broader compatibility:</b> most ordinary NeoForge and Fabric content mods, plus an agreed list of popular mods</li><li><b>Stability:</b> no known crashes or data-loss bugs in the tested set; updates keep worlds and configs working</li></ul>
+      <h4>Planned during beta</h4>
+      <ul class="plan-list"><li>Opt-in crash-report upload and usage stats</li><li><a href="#dashboard">Public insights dashboard</a></li><li>Signed <a href="#telemetry">mod blocklist</a></li></ul>
+    </li>
+    <li class="rt-stage rel reveal" style="--rd:.24s">
+      <div class="rt-node"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg></div>
+      <span class="rt-tag">Goal &middot; 1.0</span>
+      <h3>Stable release</h3>
+      <p class="rt-sum">Exit criteria <b>not yet defined</b> in the roadmap</p>
+      <h4>What the docs already say</h4>
+      <ul class="plan-list"><li>The API can still change before 1.0</li><li>From then on: semver, with breaking changes only in a new major version and older majors kept through shim modules</li><li>The frozen beta API is the foundation for that promise</li></ul>
+      <h4>Alongside</h4>
+      <ul class="plan-list"><li>Phase 6: older versions (1.19.x, 1.18.2, 1.16.5, 1.12.2), planned</li><li>Ongoing: filling out the API (gui, rendering, worldgen…)</li></ul>
+    </li>
+  </ol>
+  <p class="note-p">Keystone uses <code>-dev</code> builds until Phase 5 is finished. Everything right of “Current dev state” is planned, not built. Phase details are below.</p>
+</div></section><section class="s alt" id="phases"><div class="wrap">
+  <div class="head reveal "><span class="kicker ">Phase details</span><h2 class="title">Six phases to a <span class="grad">full loader</span></h2><p class="sub">The detail behind the first stage of the track above.</p></div>
   <div class="legend"><span class="status ok">Done</span><span class="status warn">In progress</span><span class="status todo">Planned</span><span>Status as stated in the repo’s roadmap document</span></div>
   <ol class="tl">
     <li class="done"><span class="node">1</span><div class="ph reveal"><header><h3>API design &amp; format</h3><span class="status ok">Done</span></header><p>Module list, core/events/registries/items/blocks API, manifest schema, design reviews.</p><p class="crit"><b>Exit:</b> javadoc’d API stubs; sample mods compile; manifest validator. <i>Done Nov 2026.</i></p></div></li>
@@ -36,20 +84,6 @@
     <li class="plan"><span class="node">6</span><div class="ph reveal"><header><h3>Older versions</h3><span class="status todo">Planned</span></header><p>Adapters for 1.19.x, 1.18.2, 1.16.5 and 1.12.2 (LWJGL2, pre-flattening).</p><p class="crit"><b>Exit:</b> API mods run on 1.12.2–1.21.x.</p></div></li>
   </ol>
   <p class="note-p">An <b>ongoing</b> track fills out the API (gui, rendering, networking, worldgen, data, sounds, particles, entities), tracked by a coverage list: “can a mod author do X?”</p>
-</div></section><section class="s alt stone-tex" id="stages"><div class="wrap">
-  <div class="head reveal "><span class="kicker ice">Release stages</span><h2 class="title">Alpha and beta, <span class="grad-ice">defined by what you can rely on</span></h2><p class="sub">The next stages are defined by what a player or mod developer can rely on, not just by how much exists.</p></div>
-  <div class="stages">
-    <article class="stage alpha reveal"><h3>Alpha</h3><div class="code-name">v0.1.0-alpha.N</div>
-      <h4>Starts when Phase 5 is finished, including 26.x</h4>
-      <ul class="checks"><li>Fabric and basic NeoForge content mods work on the <b>26.x client and server</b>, as well as on 1.21.1 (NeoForge) and 1.20.1 (Forge, which stays 1.20.1-only for now).</li><li>Farmer’s Delight and Sodium (Fabric build) work pretty well.</li><li>Project Tester has passed the release candidate with real-input QA.</li></ul>
-      <h4>Planned during alpha</h4>
-      <ul class="plan-list"><li><a href="#isolation">Mod failure isolation</a></li><li>API docs good enough for outside developers to write mods without help</li><li><a href="#ai">AI porting tool</a> (late alpha)</li><li><a href="#settings">Keystone settings screen</a></li><li>Local crash reports: opt-in, with an export button</li></ul></article>
-    <article class="stage beta reveal" style="--rd:.1s"><h3>Beta</h3><div class="code-name">v0.N.0-beta.N</div>
-      <h4>Starts when all of these hold</h4>
-      <ul class="checks"><li><b>More Minecraft versions:</b> at least the versions most people play (currently 1.20.1, 1.21.1 and the latest 26.x) plus each new release soon after it ships.</li><li><b>Superb, frozen API:</b> no breaking changes to Keystone’s own API between betas; complete, well-documented guides and javadoc.</li><li><b>Broader compatibility:</b> most ordinary content mods on NeoForge and Fabric work, plus an agreed list of popular mods via specialist patches.</li><li><b>Stability:</b> no known crashes or data-loss bugs in the tested set; updates keep existing worlds, configs and installs working.</li></ul>
-      <h4>Planned during beta (once a small backend exists)</h4>
-      <ul class="plan-list"><li>Opt-in crash-report upload</li><li>Usage and compatibility stats</li><li><a href="#dashboard">Public insights dashboard</a></li><li>Signed <a href="#telemetry">mod blocklist</a></li></ul></article>
-  </div>
 </div></section><section class="s" id="planned"><div class="wrap">
   <div class="head reveal "><span class="kicker ">Planned work</span><h2 class="title">What’s <span class="grad">coming</span></h2><p class="sub">Everything on this page below the phases is <b>planned</b>, not part of the current pre-release.</p></div>
   <div class="rgrid">
