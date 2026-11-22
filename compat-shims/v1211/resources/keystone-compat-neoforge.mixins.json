@@ -4,6 +4,7 @@
   "package": "dev.keystone.compat.mixin.neo",
   "compatibilityLevel": "JAVA_17",
   "mixins": [
+    "ItemDisplayContextMixin",
     "HolderReferenceMixin",
     "ItemTooltipEventMixin",
     "LivingEventsMixin",

@@ -4,6 +4,7 @@
   "package": "dev.keystone.compat.mixin.neo",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "ItemDisplayContextMixin",
     "HolderReferenceMixin",
     "LootTableMixin",
     "RegistryBindMixin",
@@ -33,6 +34,17 @@
     "RecipeMapAccessor"
   ],
   "client": [
+    "ItemTransformMixin",
+    "BakedQuadMaterialInfoMixin",
+    "ResolvedModelMixin",
+    "UnbakedModelExtMixin",
+    "UnbakedGeometryMixin",
+    "ItemTransformDeserializerMixin",
+    "ItemTransformsMixin",
+    "ItemTransformsDeserializerMixin",
+    "CuboidModelMixin",
+    "ModelManagerMixin",
+    "ModelDiscoveryMixin",
     "ScreenLifecycleMixin",
     "KeyMappingExtMixin",
     "FluidStateModelSetMixin",

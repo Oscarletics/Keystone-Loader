@@ -70,7 +70,20 @@ final class ClientSmoke {
             if (titleTicks == 170) finish(mc);
             return;
         }
-        if (mc.player == null || mc.level == null) return;
+        if (mc.player == null || mc.level == null) {
+            // World smoke joins through vanilla --quickPlaySingleplayer, not by clicking the title screen.
+            // If resource reload fails, vanilla drops the player on TitleScreen and this used to hang forever.
+            if (Boolean.getBoolean("keystone.clientSmokeWorld") && mc.gui.screen() instanceof TitleScreen) {
+                if (++titleTicks == 100) {
+                    KeystoneLoader.log("CLIENT-SMOKE Quick Play did not join a world (still on TitleScreen after resource load)");
+                    Screenshot.grab(mc, false);
+                    KeystoneLoader.log("CLIENT-SMOKE screenshot taken (title, join failed)");
+                    check("singleplayer world joined (Quick Play)", false);
+                }
+                if (titleTicks == 120) finish(mc);
+            }
+            return;
+        }
         worldTicks++;
         if (worldTicks == 60) {
             KeystoneLoader.log("CLIENT-SMOKE in world as " + mc.player.getName().getString());

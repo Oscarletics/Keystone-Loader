@@ -57,3 +57,4 @@ accessible method net/minecraft/client/particle/ParticleResources register (Lnet
 accessible method net/minecraft/client/particle/ParticleResources register (Lnet/minecraft/core/particles/ParticleType;Lnet/minecraft/client/particle/ParticleResources$SpriteParticleRegistration;)V
 accessible field net/minecraft/client/particle/ParticleEngine resourceManager Lnet/minecraft/client/particle/ParticleResources;
 accessible field net/minecraft/client/gui/screens/MenuScreens SCREENS Ljava/util/Map;
+accessible class net/minecraft/client/resources/model/ModelDiscovery$ModelWrapper

@@ -18,11 +18,13 @@ import org.objectweb.asm.tree.*;
  * mutation afterwards. Same input and the same deterministic order (owning mod id, then field name) on client and
  * dedicated server, so networked enums such as RecipeBookType get identical ordinals on both sides.
  *
- * <p>Supported targets: enums implementing the shim IExtensibleEnum, plus the vanilla enums NeoForge 1.21.1 makes
- * extensible that Keystone backs ({@link #VANILLA}). Anything else (unknown vanilla enum, ECJ-compiled enum without
- * {@code $values}, @IndexedEnum/@NamedEnum, missing or reserved constructor, bad parameter, duplicate or unprefixed
- * name) is rejected per entry with a logged reason and a compat failure for the owning mod; the class is otherwise
- * left untouched, so a rejected entry fails at the mod's own lookup, not inside class loading.
+ * <p>Supported targets: enums implementing the shim IExtensibleEnum, plus the vanilla enums NeoForge makes
+ * extensible that Keystone backs ({@link #VANILLA}): {@code RecipeBookType}, {@code RecipeBookCategories},
+ * {@code HumanoidModel.ArmPose}, and {@code ItemDisplayContext}. Anything else (unknown vanilla enum, ECJ-compiled
+ * enum without {@code $values}, @IndexedEnum/@NamedEnum on a target Keystone does not back, missing or reserved
+ * constructor, bad parameter, duplicate or unprefixed name) is rejected per entry with a logged reason and a compat
+ * failure for the owning mod; the class is otherwise left untouched, so a rejected entry fails at the mod's own
+ * lookup, not inside class loading.
  */
 public final class EnumExtender implements ClassTransformer {
     private static final String PROXY = "net/neoforged/fml/common/asm/enumextension/EnumProxy";
@@ -33,7 +35,7 @@ public final class EnumExtender implements ClassTransformer {
     record Vanilla(Set<String> reserved, List<Bridge> bridges) {}
     /** A constructor NeoForge adds; Keystone emits it as: delegate to a vanilla constructor, then call a hook. */
     record Bridge(String desc, String delegateDesc, int kind) {}
-    static final int ICONS = 0, ARM_POSE = 1;
+    static final int ICONS = 0, ARM_POSE = 1, DISPLAY_CONTEXT = 2;
 
     static final Map<String, Vanilla> VANILLA = Map.of(
             "net/minecraft/world/inventory/RecipeBookType", new Vanilla(Set.of(), List.of()),
@@ -42,7 +44,11 @@ public final class EnumExtender implements ClassTransformer {
                     List.of(new Bridge("(Ljava/lang/String;ILjava/util/function/Supplier;)V", "(Ljava/lang/String;I[Lnet/minecraft/world/item/ItemStack;)V", ICONS))),
             "net/minecraft/client/model/HumanoidModel$ArmPose", new Vanilla(
                     Set.of("(Ljava/lang/String;IZ)V"),
-                    List.of(new Bridge("(Ljava/lang/String;IZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V", "(Ljava/lang/String;IZ)V", ARM_POSE))));
+                    List.of(new Bridge("(Ljava/lang/String;IZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V", "(Ljava/lang/String;IZ)V", ARM_POSE))),
+            // Official constructor is (int id, String name, String fallbackName); id -1 becomes the generated ordinal.
+            "net/minecraft/world/item/ItemDisplayContext", new Vanilla(
+                    Set.of("(Ljava/lang/String;IILjava/lang/String;)V"),
+                    List.of(new Bridge("(Ljava/lang/String;IILjava/lang/String;Ljava/lang/String;)V", "(Ljava/lang/String;IILjava/lang/String;)V", DISPLAY_CONTEXT))));
 
     record Proto(String mod, String enumName, String field, String ctorDesc, Object params, String source) {}
 
@@ -362,6 +368,15 @@ public final class EnumExtender implements ClassTransformer {
             c.add(new VarInsnNode(Opcodes.ALOAD, 0));
             c.add(new VarInsnNode(Opcodes.ALOAD, 3));
             c.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "recipeBookIcons", "(Ljava/lang/Object;Ljava/util/function/Supplier;)V", false));
+        } else if (b.kind() == DISPLAY_CONTEXT) {
+            c.add(new VarInsnNode(Opcodes.ILOAD, 3));
+            c.add(new VarInsnNode(Opcodes.ILOAD, 2));
+            c.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "displayContextId", "(II)I", false));
+            c.add(new VarInsnNode(Opcodes.ALOAD, 4));
+            c.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, cn.name, "<init>", b.delegateDesc(), false));
+            c.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            c.add(new VarInsnNode(Opcodes.ALOAD, 5));
+            c.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "displayContext", "(Ljava/lang/Object;Ljava/lang/String;)V", false));
         } else {
             c.add(new VarInsnNode(Opcodes.ILOAD, 3));
             c.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, cn.name, "<init>", b.delegateDesc(), false));
