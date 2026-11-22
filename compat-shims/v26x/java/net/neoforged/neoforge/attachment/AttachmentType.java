@@ -14,14 +14,14 @@ import net.neoforged.neoforge.common.util.ValueIOSerializable;
 
 /**
  * Data attached to entities, block entities, levels and chunks; saved with entities and block entities.
- * Keystone's implementation of NeoForge 26.x's attachment API (client sync is accepted but not performed yet).
+ * Keystone's implementation of NeoForge 26.x's attachment API (synced types are sent with SyncAttachmentsPayload).
  */
 public final class AttachmentType<T> {
     final Function<IAttachmentHolder, T> defaultValueSupplier;
     final IAttachmentSerializer<T> serializer;
     final boolean copyOnDeath;
     final IAttachmentCopyHandler<T> copyHandler;
-    Object syncHandler;
+    AttachmentSyncHandler<T> syncHandler;
 
     private AttachmentType(Builder<T> b) {
         defaultValueSupplier = b.def; serializer = b.ser; copyOnDeath = b.copyOnDeath; syncHandler = b.sync;
@@ -42,13 +42,14 @@ public final class AttachmentType<T> {
     public IAttachmentSerializer<T> keystone$serializer() { return serializer; }
     public boolean keystone$copyOnDeath() { return copyOnDeath; }
     public IAttachmentCopyHandler<T> keystone$copyHandler() { return copyHandler; }
+    public AttachmentSyncHandler<T> keystone$syncHandler() { return syncHandler; }
 
     public static class Builder<T> {
         final Function<IAttachmentHolder, T> def;
         IAttachmentSerializer<T> ser;
         boolean copyOnDeath;
         IAttachmentCopyHandler<T> copy;
-        Object sync;
+        AttachmentSyncHandler<T> sync;
         Builder(Function<IAttachmentHolder, T> d) { def = d; }
         public Builder<T> serialize(IAttachmentSerializer<T> s) { ser = s; return this; }
         public Builder<T> serialize(MapCodec<T> c) { return serialize(c, t -> true); }
@@ -61,8 +62,19 @@ public final class AttachmentType<T> {
         public Builder<T> copyOnDeath() { copyOnDeath = true; return this; }
         public Builder<T> copyHandler(IAttachmentCopyHandler<T> h) { copy = h; return this; }
         public Builder<T> sync(AttachmentSyncHandler<T> h) { sync = h; return this; }
-        public Builder<T> sync(StreamCodec<? super RegistryFriendlyByteBuf, T> c) { sync = c; return this; }
-        public Builder<T> sync(BiPredicate<IAttachmentHolder, ServerPlayer> to, StreamCodec<? super RegistryFriendlyByteBuf, T> c) { sync = c; return this; }
+        public Builder<T> sync(StreamCodec<? super RegistryFriendlyByteBuf, T> c) {
+            return sync(new AttachmentSyncHandler<T>() {
+                public void write(RegistryFriendlyByteBuf buf, T attachment, boolean initialSync) { c.encode(buf, attachment); }
+                public T read(IAttachmentHolder holder, RegistryFriendlyByteBuf buf, T previous) { return c.decode(buf); }
+            });
+        }
+        public Builder<T> sync(BiPredicate<IAttachmentHolder, ServerPlayer> to, StreamCodec<? super RegistryFriendlyByteBuf, T> c) {
+            return sync(new AttachmentSyncHandler<T>() {
+                public boolean sendToPlayer(IAttachmentHolder holder, ServerPlayer player) { return to.test(holder, player); }
+                public void write(RegistryFriendlyByteBuf buf, T attachment, boolean initialSync) { c.encode(buf, attachment); }
+                public T read(IAttachmentHolder holder, RegistryFriendlyByteBuf buf, T previous) { return c.decode(buf); }
+            });
+        }
         public AttachmentType<T> build() { return new AttachmentType<>(this); }
     }
 }

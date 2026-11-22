@@ -18,7 +18,7 @@ public interface IAttachmentHolder {
     default <T> T setData(Supplier<AttachmentType<T>> t, T data) { return setData(t.get(), data); }
     <T> T removeData(AttachmentType<T> type);
     default <T> T removeData(Supplier<AttachmentType<T>> t) { return removeData(t.get()); }
-    /** Keystone does not sync attachments to clients yet; values stay server-side. */
-    default void syncData(AttachmentType<?> type) {}
-    default void syncData(Supplier<? extends AttachmentType<?>> t) {}
+    /** Sends this attachment to tracking clients when the type has a sync handler. */
+    default void syncData(AttachmentType<?> type) { AttachmentSync.sync(this, type); }
+    default void syncData(Supplier<? extends AttachmentType<?>> t) { syncData(t.get()); }
 }

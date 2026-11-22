@@ -18,6 +18,7 @@ import net.minecraft.world.level.storage.loot.LootTable;
  */
 final class ClientSmoke {
     static final boolean ENABLED = Boolean.getBoolean("keystone.clientSmokeTest");
+    static final boolean REMOTE = System.getProperty("keystone.clientSmokeServer") != null;
     private static int otherTicks, allTicks, titleTicks, worldTicks, failures;
 
     private static int onboardingTicks; private static boolean onboardingSeen;
@@ -78,7 +79,7 @@ final class ClientSmoke {
                     KeystoneLoader.log("CLIENT-SMOKE Quick Play did not join a world (still on TitleScreen after resource load)");
                     Screenshot.grab(mc, false);
                     KeystoneLoader.log("CLIENT-SMOKE screenshot taken (title, join failed)");
-                    check("singleplayer world joined (Quick Play)", false);
+                    check((REMOTE ? "multiplayer" : "singleplayer") + " world joined (Quick Play)", false);
                 }
                 if (titleTicks == 120) finish(mc);
             }
@@ -92,10 +93,7 @@ final class ClientSmoke {
                     "tp @s ~ ~ ~ -90 15", "setblock ~3 ~ ~ glowberries:glow_lamp", "setblock ~3 ~1 ~ glowberries:glow_lamp",
                     "setblock ~3 ~ ~1 glowberries:glow_lamp"})) {
                 KeystoneLoader.log("CLIENT-SMOKE /" + c);
-                MinecraftServer srv = mc.getSingleplayerServer();
-                var id = mc.player.getUUID();
-                // run server-side as the player (sending many chat commands at once races the client command tree)
-                srv.execute(() -> srv.getCommands().performPrefixedCommand(srv.getPlayerList().getPlayer(id).createCommandSourceStack().withPermission(net.minecraft.server.permissions.PermissionSet.ALL_PERMISSIONS), c));
+                runWorldCommand(mc, c);
             }
         }
         if (worldTicks == 70) {
@@ -105,7 +103,7 @@ final class ClientSmoke {
             } catch (ReflectiveOperationException e) { check("ping sent: " + e, false); }
         }
         if (worldTicks == 120) {
-            check("Keystone handshake passed (integrated server)", Net26.HANDSHAKES_PASSED.get() > 0);
+            if (!REMOTE) check("Keystone handshake passed (integrated server)", Net26.HANDSHAKES_PASSED.get() > 0);
             String st = null;
             try { st = (String) Class.forName("com.example.glowberries.GlowBerriesClient", true, ClientSmoke.class.getClassLoader()).getField("lastStatus").get(null); }
             catch (ReflectiveOperationException e) { st = e.toString(); }
@@ -239,9 +237,13 @@ final class ClientSmoke {
     /** Put {@code item} in the player's selected hotbar slot so a later {@link #useHeld} can open it. */
     private static void holdItem(Minecraft mc, String mod, String item) {
         if (!hasMod(mod)) return;
-        MinecraftServer srv = mc.getSingleplayerServer();
-        var id = mc.player.getUUID();
         KeystoneLoader.log("CLIENT-SMOKE hold " + item);
+        MinecraftServer srv = mc.getSingleplayerServer();
+        if (srv == null) {
+            runWorldCommand(mc, "item replace entity @s weapon.mainhand with " + item);
+            return;
+        }
+        var id = mc.player.getUUID();
         srv.execute(() -> {
             var pl = srv.getPlayerList().getPlayer(id);
             if (pl == null) { KeystoneLoader.log("CLIENT-SMOKE hold: no player"); return; }
@@ -261,6 +263,27 @@ final class ClientSmoke {
         } catch (Throwable t) {
             KeystoneLoader.log("CLIENT-SMOKE useItem " + item + ": " + t);
         }
+    }
+
+
+    /** Runs a command as the local player on the integrated server, or sends it to a dedicated server. */
+    private static void runWorldCommand(Minecraft mc, String command) {
+        MinecraftServer srv = mc.getSingleplayerServer();
+        if (srv != null) {
+            var id = mc.player.getUUID();
+            srv.execute(() -> {
+                var pl = srv.getPlayerList().getPlayer(id);
+                if (pl == null) return;
+                srv.getCommands().performPrefixedCommand(pl.createCommandSourceStack().withPermission(net.minecraft.server.permissions.PermissionSet.ALL_PERMISSIONS), command);
+            });
+            return;
+        }
+        var connection = mc.getConnection();
+        if (connection == null) {
+            KeystoneLoader.log("CLIENT-SMOKE no connection to send /" + command);
+            return;
+        }
+        connection.sendCommand(command);
     }
 
     private static void finish(Minecraft mc) {

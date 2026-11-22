@@ -106,13 +106,15 @@ public final class NeoForgeRuntime implements CompatRuntime {
     private static void postMod(java.util.function.Function<Container, ? extends Event> f) {
         for (Container c : CONTAINERS.values()) {
             if (FAILED.contains(c.getModId())) continue;
+            // Official NeoForge sets the active container while dispatching each mod-bus event.
+            ModLoadingContext.keystone$setActive(c);
             try { c.bus.post(f.apply(c)); }
             catch (VirtualMachineError t) { throw t; }
             catch (RuntimeException | Error t) {
                 // this mod fails (the server refuses to start, the client lists it); the others still load
                 FAILED.add(c.getModId());
                 dev.keystone.loader.KeystoneLoader.compatFailure(c.getModId(), c.getModId(), "", "run its NeoForge setup events", t);
-            }
+            } finally { ModLoadingContext.keystone$setActive(null); }
         }
     }
 
@@ -145,6 +147,7 @@ public final class NeoForgeRuntime implements CompatRuntime {
             { net.neoforged.neoforge.event.ModifyDefaultComponentsEvent mdc = new net.neoforged.neoforge.event.ModifyDefaultComponentsEvent(); postMod(c -> mdc); }
             if (dist().isClient()) loadConfigs(ModConfig.Type.CLIENT);
             postMod(c -> new net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent());
+            //26x dev.keystone.compat.neoforge.NeoForgePayloads.registerCodecs();
             MenuData.register();
             postMod(c -> new net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent());
             postMod(c -> new net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent());
@@ -185,9 +188,10 @@ public final class NeoForgeRuntime implements CompatRuntime {
             dev.keystone.compat.ScreenHooks.neo = true; // not26x
             //26x net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
             //26x postMod(c -> new net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent());
+            //26x dev.keystone.compat.neoforge.NeoForgePayloads.registerClientHandlers();
             //26x postMod(c -> new net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent());
             //26x postMod(c -> new net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent(mc.options));
-            //26x postMod(c -> new net.neoforged.neoforge.client.event.RegisterGuiLayersEvent(NeoClientHooks.pending()));
+            //26x if (mc.gui.hud instanceof dev.keystone.compat.neoforge.HudAccess hud) hud.initModdedOverlays();
             //26x postMod(c -> new net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent(dev.keystone.compat.neoforge.TooltipFactories.MAP));
             //26x postMod(c -> new net.neoforged.neoforge.client.event.RegisterMenuScreensEvent(net.minecraft.client.gui.screens.MenuScreens.SCREENS));
             //26x postMod(c -> new net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterLayerDefinitions());
@@ -259,6 +263,7 @@ public final class NeoForgeRuntime implements CompatRuntime {
         //26x     net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
         //26x     net.minecraft.network.Connection c = mc.getConnection() != null ? mc.getConnection().getConnection() : null;
         //26x     B.post(new net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut(mc.gameMode, mc.player, c));
+        //26x     dev.keystone.compat.neoforge.NeoRecipeClient.onLogout();
         //26x }
     }
 }

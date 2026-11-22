@@ -31,7 +31,8 @@
     "ServerCommonListenerExtMixin",
     "FireBlockAccessor",
     "SlotDisplaysMixin",
-    "RecipeMapAccessor"
+    "RecipeMapAccessor",
+    "DatapackSyncPlayerListMixin"
   ],
   "client": [
     "ItemTransformMixin",
@@ -57,7 +58,9 @@
     "SpecialModelRenderersMixin",
     "MinecraftBlockModelResolverMixin",
     "EntityModelSetMixin",
-    "AbstractContainerScreenAccessMixin"
+    "AbstractContainerScreenAccessMixin",
+    "HudMixin",
+    "GuiGraphicsExtractorTooltipMixin"
   ],
   "injectors": {
     "defaultRequire": 1

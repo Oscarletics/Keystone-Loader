@@ -31,12 +31,23 @@ public final class Attachments {
         return (T) v;
     }
     @SuppressWarnings("unchecked") public <T> T existing(AttachmentType<T> t) { return data == null ? null : (T) data.get(t); }
-    @SuppressWarnings("unchecked") public <T> T set(AttachmentType<T> t, T v) {
+    @SuppressWarnings("unchecked") public <T> T set(AttachmentType<T> t, T v) { return set(t, v, true); }
+    @SuppressWarnings("unchecked") public <T> T set(AttachmentType<T> t, T v, boolean sync) {
         if (v == null) throw new NullPointerException("Attachment value must not be null (use removeData)");
         if (data == null) data = new IdentityHashMap<>();
-        return (T) data.put(t, v);
+        T prev = (T) data.put(t, v);
+        if (sync) net.neoforged.neoforge.attachment.AttachmentSync.sync(owner, t);
+        return prev;
     }
-    @SuppressWarnings("unchecked") public <T> T remove(AttachmentType<T> t) { return data == null ? null : (T) data.remove(t); }
+    @SuppressWarnings("unchecked") public <T> T remove(AttachmentType<T> t) { return remove(t, true); }
+    @SuppressWarnings("unchecked") public <T> T remove(AttachmentType<T> t, boolean sync) {
+        T prev = data == null ? null : (T) data.remove(t);
+        if (sync && prev != null) net.neoforged.neoforge.attachment.AttachmentSync.sync(owner, t);
+        return prev;
+    }
+    public void forEachType(java.util.function.Consumer<AttachmentType<?>> c) {
+        if (data != null) data.keySet().forEach(c);
+    }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     public void save(ValueOutput parent) {
@@ -62,7 +73,7 @@ public final class Attachments {
             Identifier id = registryId(t);
             ValueInput c = id == null ? null : in.child(id.toString()).orElse(null);
             if (c == null) continue;
-            try { Object v = ((IAttachmentSerializer) t.keystone$serializer()).read(owner, c); if (v != null) set((AttachmentType) t, v); }
+            try { Object v = ((IAttachmentSerializer) t.keystone$serializer()).read(owner, c); if (v != null) set((AttachmentType) t, v, false); }
             catch (RuntimeException x) { dev.keystone.loader.KeystoneLoader.logError("Could not load attachment " + id + ": " + x); }
         }
     }
@@ -76,7 +87,7 @@ public final class Attachments {
             if (!all && !t.keystone$copyOnDeath()) continue;
             IAttachmentCopyHandler h = t.keystone$copyHandler();
             if (h == null) continue;
-            try { Object v = h.copy(e.getValue(), to.owner, p); if (v != null) to.set(t, v); }
+            try { Object v = h.copy(e.getValue(), to.owner, p); if (v != null) to.set(t, v, false); }
             catch (RuntimeException x) { dev.keystone.loader.KeystoneLoader.logError("Could not copy attachment " + registryId(t) + ": " + x); }
         }
     }

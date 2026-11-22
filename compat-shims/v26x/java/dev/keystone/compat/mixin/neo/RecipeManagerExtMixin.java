@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.Shadow;
 
 /** NeoForge's RecipeManager.recipeMap(): the server's loaded recipes. */
 @Mixin(RecipeManager.class)
-abstract class RecipeManagerExtMixin {
+abstract class RecipeManagerExtMixin implements dev.keystone.compat.neoforge.RecipeManagerAccess {
     @Shadow private RecipeMap recipes;
     public RecipeMap recipeMap() { return recipes; }
 }

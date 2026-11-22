@@ -396,7 +396,9 @@ tasks.register('runClient', JavaExec) {
         }
         // -Pkeystone.onboarding=true: fresh options.txt so the first-boot accessibility onboarding screen opens (regression smoke)
         if (findProperty('keystone.onboarding') == 'true') { new File(runDir, 'options.txt').delete() /* true first boot: no options.txt */; systemProperty 'keystone.clientSmokeOnboarding', 'true' }
-        if (findProperty('keystone.clientWorld') == 'true') {
+        if (findProperty('keystone.clientServer')) {
+            // join a separately started dedicated server instead of copying the runServer world
+        } else if (findProperty('keystone.clientWorld') == 'true') {
             def serverWorld = rootProject.file("run/${mcVersion}/world")
             if (!serverWorld.isDirectory()) throw new GradleException("Run runServer first: the client opens a copy of its world")
             def world = new File(runDir, 'saves/world')
@@ -411,9 +413,11 @@ tasks.register('runClient', JavaExec) {
         systemProperty 'keystone.modsDir', mods.absolutePath
         systemProperty 'keystone.cacheDir', rootProject.file('.cache/keystone').absolutePath
         if (findProperty('keystone.clientSmokeTest') == 'true') systemProperty 'keystone.clientSmokeTest', 'true'
-        if (findProperty('keystone.clientWorld') == 'true') systemProperty 'keystone.clientSmokeWorld', 'true'
+        if (findProperty('keystone.clientWorld') == 'true' || findProperty('keystone.clientServer')) systemProperty 'keystone.clientSmokeWorld', 'true'
+        if (findProperty('keystone.clientServer')) systemProperty 'keystone.clientSmokeServer', findProperty('keystone.clientServer')
         args '--username', 'KeystoneDev', '--version', mcVersion, '--gameDir', runDir.absolutePath, '--assetsDir', rootProject.file('.cache/assets').absolutePath,
                 '--assetIndex', 'keystone-empty', '--accessToken', '0', '--uuid', '00000000000000000000000000000001', '--userType', 'legacy', '--width', '1100', '--height', '700'
-        if (findProperty('keystone.clientWorld') == 'true') args '--quickPlaySingleplayer', 'world'
+        if (findProperty('keystone.clientServer')) args '--quickPlayMultiplayer', findProperty('keystone.clientServer')
+        else if (findProperty('keystone.clientWorld') == 'true') args '--quickPlaySingleplayer', 'world'
     }
 }
