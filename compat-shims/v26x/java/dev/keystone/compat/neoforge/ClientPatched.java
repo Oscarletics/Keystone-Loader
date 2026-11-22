@@ -42,4 +42,14 @@ public final class ClientPatched {
         }
         return k;
     }
+
+
+    /** NeoForge's FluidModel.Unbaked constructor: FluidTintSource is a BlockTintSource. */
+    public static net.minecraft.client.renderer.block.FluidModel.Unbaked fluidModelUnbaked(
+            net.minecraft.client.resources.model.sprite.Material still,
+            net.minecraft.client.resources.model.sprite.Material flowing,
+            net.minecraft.client.resources.model.sprite.Material overlay,
+            net.neoforged.neoforge.client.fluid.FluidTintSource tint) {
+        return new net.minecraft.client.renderer.block.FluidModel.Unbaked(still, flowing, overlay, tint);
+    }
 }

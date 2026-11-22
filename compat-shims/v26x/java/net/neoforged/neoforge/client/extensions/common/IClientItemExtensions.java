@@ -12,4 +12,8 @@ public interface IClientItemExtensions {
 
     static IClientItemExtensions of(ItemStack stack) { return of(stack.getItem()); }
     static IClientItemExtensions of(Item item) { return KEYSTONE$BY_ITEM.getOrDefault(item, DEFAULT); }
+
+    default net.minecraft.client.gui.Font getFont(ItemStack stack, FontContext context) { return null; }
+
+    enum FontContext { ITEM_COUNT, TOOLTIP, SELECTED_ITEM_NAME }
 }

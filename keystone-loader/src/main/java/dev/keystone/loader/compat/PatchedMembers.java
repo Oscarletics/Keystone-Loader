@@ -173,6 +173,10 @@ final class PatchedMembers {
         // NeoForge 26.x keeps the varargs BlockEntityType constructor (vanilla takes a Set)
         CTORS.put("net/minecraft/world/level/saveddata/SavedDataType.(Lnet/minecraft/resources/Identifier;Ljava/util/function/Supplier;Lcom/mojang/serialization/Codec;)V", "dev/keystone/compat/neoforge/Patched.savedDataType");
         CTORS.put("net/minecraft/world/level/block/entity/BlockEntityType.(Lnet/minecraft/world/level/block/entity/BlockEntityType$BlockEntitySupplier;[Lnet/minecraft/world/level/block/Block;)V", "dev/keystone/compat/neoforge/Patched.blockEntityType");
+        // 26.x: NeoForge's FluidModel.Unbaked last argument is FluidTintSource (a BlockTintSource)
+        String mat = "Lnet/minecraft/client/resources/model/sprite/Material;";
+        CTORS.put("net/minecraft/client/renderer/block/FluidModel$Unbaked.(" + mat + mat + mat + "Lnet/neoforged/neoforge/client/fluid/FluidTintSource;)V",
+                "dev/keystone/compat/neoforge/ClientPatched.fluidModelUnbaked");
     }
     /**
      * NeoForge constructors that also work as super() calls: a static adapter consumes the trailing NeoForge-only

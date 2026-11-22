@@ -95,6 +95,19 @@ public final class FluidStack implements FluidInstance {
     }
     public Component getHoverName() { return Component.translatable(getDescriptionId()); }
 
+    public java.util.List<Component> getTooltipLines(net.minecraft.world.item.Item.TooltipContext context, net.minecraft.world.entity.player.Player player, net.minecraft.world.item.TooltipFlag flag) {
+        var display = getOrDefault(net.minecraft.core.component.DataComponents.TOOLTIP_DISPLAY, net.minecraft.world.item.component.TooltipDisplay.DEFAULT);
+        if (!flag.isCreative() && display.hideTooltip()) return java.util.List.of();
+        java.util.List<Component> list = new java.util.ArrayList<>();
+        list.add(getHoverName());
+        if (flag.isAdvanced()) {
+            list.add(Component.literal(BuiltInRegistries.FLUID.getKey(getFluid()).toString()).withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+            int n = components.size();
+            if (n > 0) list.add(Component.translatable("item.components", n).withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+        }
+        return list;
+    }
+
     public static boolean isSameFluid(FluidStack a, FluidStack b) { return a.getFluid() == b.getFluid(); }
     public static boolean isSameFluidSameComponents(FluidStack a, FluidStack b) { return isSameFluid(a, b) && Objects.equals(a.components, b.components); }
     public static boolean matches(FluidStack a, FluidStack b) { return a == b || a.getAmount() == b.getAmount() && isSameFluidSameComponents(a, b); }

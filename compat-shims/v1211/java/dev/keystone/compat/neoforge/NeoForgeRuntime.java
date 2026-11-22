@@ -100,6 +100,9 @@ public final class NeoForgeRuntime implements CompatRuntime {
 
     private static final java.util.Set<String> FAILED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
+    /** Posts the same event instance to every loaded NeoForge mod bus. */
+    public static void postAll(Event e) { postMod(c -> e); }
+
     private static void postMod(java.util.function.Function<Container, ? extends Event> f) {
         for (Container c : CONTAINERS.values()) {
             if (FAILED.contains(c.getModId())) continue;
@@ -249,6 +252,7 @@ public final class NeoForgeRuntime implements CompatRuntime {
         //26x     net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
         //26x     net.minecraft.network.Connection c = mc.getConnection() != null ? mc.getConnection().getConnection() : null;
         //26x     B.post(new net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn(mc.gameMode, mc.player, c));
+        //26x     dev.keystone.compat.neoforge.NeoRecipeClient.onLogin();
         //26x }
         //26x public void clientLogout() {
         //26x     net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();

@@ -28,11 +28,24 @@
     "ReloadableServerResourcesExtMixin",
     "ReloadListenerContextMixin",
     "ServerCommonListenerExtMixin",
-    "FireBlockAccessor"
+    "FireBlockAccessor",
+    "SlotDisplaysMixin",
+    "RecipeMapAccessor"
   ],
   "client": [
     "ScreenLifecycleMixin",
-    "KeyMappingExtMixin"
+    "KeyMappingExtMixin",
+    "FluidStateModelSetMixin",
+    "ItemModelsMixin",
+    "SpriteSourcesMixin",
+    "ItemTintSourcesMixin",
+    "ConditionalItemModelPropertiesMixin",
+    "RangeSelectItemModelPropertiesMixin",
+    "SelectItemModelPropertiesMixin",
+    "SpecialModelRenderersMixin",
+    "MinecraftBlockModelResolverMixin",
+    "EntityModelSetMixin",
+    "AbstractContainerScreenAccessMixin"
   ],
   "injectors": {
     "defaultRequire": 1

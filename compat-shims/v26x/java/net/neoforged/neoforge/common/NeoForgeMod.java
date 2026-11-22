@@ -31,6 +31,29 @@ public class NeoForgeMod {
     public static final DeferredHolder<Fluid, Fluid> MILK = DeferredHolder.create(Registries.FLUID, id("milk"));
     public static final DeferredHolder<Fluid, Fluid> FLOWING_MILK = DeferredHolder.create(Registries.FLUID, id("flowing_milk"));
 
+    public static final DeferredHolder<net.minecraft.world.item.crafting.display.SlotDisplay.Type<?>, net.minecraft.world.item.crafting.display.SlotDisplay.Type<net.neoforged.neoforge.fluids.crafting.display.FluidSlotDisplay>> FLUID_SLOT_DISPLAY =
+        DeferredHolder.create(Registries.SLOT_DISPLAY, id("fluid"));
+    public static final DeferredHolder<net.minecraft.world.item.crafting.display.SlotDisplay.Type<?>, net.minecraft.world.item.crafting.display.SlotDisplay.Type<net.neoforged.neoforge.fluids.crafting.display.FluidStackSlotDisplay>> FLUID_STACK_SLOT_DISPLAY =
+        DeferredHolder.create(Registries.SLOT_DISPLAY, id("fluid_stack"));
+    public static final DeferredHolder<net.minecraft.world.item.crafting.display.SlotDisplay.Type<?>, net.minecraft.world.item.crafting.display.SlotDisplay.Type<net.neoforged.neoforge.fluids.crafting.display.FluidTagSlotDisplay>> FLUID_TAG_SLOT_DISPLAY =
+        DeferredHolder.create(Registries.SLOT_DISPLAY, id("fluid_tag"));
+
+    /** Called from SlotDisplays.bootstrap while the registry is open. */
+    public static void keystone$registerFluidSlotDisplays(net.minecraft.core.Registry<net.minecraft.world.item.crafting.display.SlotDisplay.Type<?>> reg) {
+        var fluid = new net.minecraft.world.item.crafting.display.SlotDisplay.Type<>(
+            net.neoforged.neoforge.fluids.crafting.display.FluidSlotDisplay.MAP_CODEC,
+            net.neoforged.neoforge.fluids.crafting.display.FluidSlotDisplay.STREAM_CODEC);
+        var stack = new net.minecraft.world.item.crafting.display.SlotDisplay.Type<>(
+            net.neoforged.neoforge.fluids.crafting.display.FluidStackSlotDisplay.MAP_CODEC,
+            net.neoforged.neoforge.fluids.crafting.display.FluidStackSlotDisplay.STREAM_CODEC);
+        var tag = new net.minecraft.world.item.crafting.display.SlotDisplay.Type<>(
+            net.neoforged.neoforge.fluids.crafting.display.FluidTagSlotDisplay.MAP_CODEC,
+            net.neoforged.neoforge.fluids.crafting.display.FluidTagSlotDisplay.STREAM_CODEC);
+        net.minecraft.core.Registry.register(reg, id("fluid"), fluid);
+        net.minecraft.core.Registry.register(reg, id("fluid_stack"), stack);
+        net.minecraft.core.Registry.register(reg, id("fluid_tag"), tag);
+    }
+
     private static boolean milk, mergedAttributeTooltips, properFilenameValidation;
 
     /** Registers NeoForge's milk fluid (neoforge:milk / flowing_milk, bucket = the milk bucket); call from a mod constructor. */
