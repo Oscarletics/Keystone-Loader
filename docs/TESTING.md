@@ -556,7 +556,13 @@ in that set, including Sophisticated Core and Sophisticated Backpacks, initializ
 rewrites, a `KeyMapping.getKeyModifier()` mixin, `ClientHooks.registerLayerDefinition`, `StandaloneModelKey`, and
 `ObfuscationReflectionHelper` (official-name reflection; 26.3 NeoForge no longer ships that FML helper).
 
+### Official recipe/attachment payloads and dedicated content join (batch/neo-26x, 22 Nov 2026)
+`runServer` plus `runClient -Pkeystone.headless=true -Pkeystone.clientSmokeTest=true -Pkeystone.clientServer=localhost:25599` with `t-neo26-content`. Official `neoforge:recipe_content` and `neoforge:sync_attachments` codecs are registered. After `OnDatapackSyncEvent`, the dedicated server sent `RecipeContentPayload` (3476 recipes / 5 types) and the client posted `RecipesReceivedEvent`. CLIENT-SMOKE ALL PASSED (Europe/London 14:40): world, inventory, ping, both backpack GUIs. Screenshots under `/workspace/qa/neo26-client/` (`*-dedicated.png`). Adding JEI 31.17.0.109 to the same world is not yet passing: the server sends 3954 recipes / 11 types and the client disconnects (`Failed to decode packet 'clientbound/minecraft:custom_payload'`). Sophisticated Backpacks' JEI plugin also hits the `ICustomIngredient.toVanilla` stub.
+
+`RenderTooltipEvent`, `ClientChatEvent` and HUD layer compositing (26 layers after `RegisterGuiLayersEvent`) are wired; `FluidUtil` interact/pickup is implemented. Advanced Netherite 2.4.4 title + mods smoke is ALL PASSED after `ModLoadingContext` keeps an active container during `postMod`. Hopper prepare/verify on `t-neo26-content` in `run/26.3` was re-run after the payload/attachment wiring and is ALL PASSED (Europe/London 14:30:37 and 14:31:09).
+
 ### Own access rules instead of the NeoForge AT file (batch/neo-26x, 15 Nov 2026)
+
 The adapters no longer bundle `keystone/neoforge_at.cfg` (copied from the reference jar); access is derived from the
 mods (`AccessNeeds`). Server smoke ALL PASSED: 26.3 `t-neo26-content` (100 rules), `t-neo-26`, `t-neo26-an`,
 `t-neo26-jei`, `t-ncr-26`, `t-fabric-26`; 1.21.1 `t-neoforge-1.21.1`, `t-fd`, `t-fabric-1.21.1`; 1.20.1
