@@ -51,7 +51,8 @@ const P = {
 };
 export const icon = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${P[n]}</svg>`;
 
-export const logo = (id = 'a') => `<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd08a"/><stop offset="1" stop-color="#ff8f26"/></linearGradient></defs><polygon class="logo-top" points="16,2 28,9 16,16 4,9" fill="url(#lg${id})"/><polygon class="logo-l" points="4,9 16,16 16,30 4,23" fill="#2c3340"/><polygon class="logo-r" points="16,16 28,9 28,23 16,30" fill="#434c5e"/><polygon class="logo-inset" points="16,5.4 22,8.9 16,12.4 10,8.9" fill="#b86a14" opacity=".55"/><path class="logo-stroke" d="M4 9 16 16 28 9M16 16v14" stroke="#0b0d11" stroke-opacity=".5" stroke-width=".8" fill="none"/></svg>`;
+export const brandWordmark = (root = '') => `<span class="brand-mark wordmark" aria-hidden="true"><img class="brand-img light" src="${root}assets/brand/keystone-wordmark.svg" width="107" height="32" alt=""><img class="brand-img dark" src="${root}assets/brand/keystone-wordmark-dark.svg" width="107" height="32" alt=""></span>`;
+export const brandSymbol = (root = '') => `<span class="brand-mark symbol" aria-hidden="true"><img class="brand-img light" src="${root}assets/brand/keystone-symbol.svg" width="30" height="30" alt=""><img class="brand-img dark" src="${root}assets/brand/keystone-symbol-dark.svg" width="30" height="30" alt=""></span>`;
 
 export const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -70,7 +71,14 @@ export function layout({ title, desc, root = '', active = '', body, cls = '' }) 
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
 <meta name="theme-color" content="#0b0d11" id="theme-color">
-<link rel="icon" href="${root}assets/img/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="${root}assets/brand/favicon.ico" sizes="any">
+<link rel="icon" href="${root}assets/brand/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="${root}assets/brand/apple-touch-icon.png">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(desc)}">
+<meta property="og:image" content="${root}assets/brand/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="${root}assets/brand/og-image.png">
 <script>(function(){try{var t=localStorage.getItem('ks-theme');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);document.documentElement.style.colorScheme=t;var m=document.getElementById('theme-color')||document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',t==='light'?'#faf6f1':'#0b0d11');}catch(e){document.documentElement.setAttribute('data-theme','dark');}document.documentElement.classList.add('js');})();</script>
 <link rel="stylesheet" href="${root}assets/css/site.css">
 </head>
@@ -78,7 +86,7 @@ export function layout({ title, desc, root = '', active = '', body, cls = '' }) 
 <a class="skip" href="#main">Skip to content</a>
 <header class="nav">
   <div class="wrap">
-    <a class="brand" href="${root}index.html" aria-label="Keystone Loader, home">${logo('n')}<span>Keystone</span><small>dev7</small></a>
+    <a class="brand" href="${root}index.html" aria-label="Keystone Loader, home">${brandWordmark(root)}<small>dev7</small></a>
     <nav class="nav-links" aria-label="Main">${nav}</nav>
     <div class="nav-end">
       <button class="search-btn" type="button" data-search aria-label="Search the docs"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P.search}</svg><span>Search</span><kbd>Ctrl K</kbd></button>
@@ -94,7 +102,7 @@ ${body}
   <div class="wrap">
     <div class="foot">
       <div>
-        <a class="brand" href="${root}index.html">${logo('f')}<span>Keystone</span></a>
+        <a class="brand" href="${root}index.html">${brandSymbol(root)}<span>Keystone</span></a>
         <p>A Minecraft mod loader written from scratch. Native mods run unchanged on every supported version; many Fabric, NeoForge and Forge mods load in a compatibility mode.</p>
       </div>
       <div><h4>Project</h4><ul>

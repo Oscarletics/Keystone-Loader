@@ -29,7 +29,22 @@ export function about() {
     <div class="card reveal"><div class="ico ice">${icon('scale')}</div><h3>Licence</h3><p>Keystone is licensed under the <b>GNU Lesser General Public License v3.0</b>. The licence is in a single <code>LICENSE</code> at the repo root; the GPL-3.0 text it builds on is in <code>LICENSES/GPL-3.0.txt</code>. Mods that only use the Keystone API can use any licence; changes to Keystone itself must be shared under the LGPL.</p></div>
     <div class="card reveal" style="--rd:.08s"><div class="ico">${icon('info')}</div><h3>Status</h3><p>${BUILD.version} is a development pre-release (${BUILD.date}); version <code>0.1.0-SNAPSHOT</code>. The repository is private for now. See the <a href="roadmap.html">roadmap</a> for what comes next.</p></div>
   </div>
-  <p class="note-p" style="margin-top:36px">Minecraft is not affiliated with this project. Keystone depends on SpongePowered Mixin (MIT), ASM (BSD) and GraalPy Community (UPL). This site\u2019s fonts (Inter, Space Grotesk, JetBrains Mono) are bundled under the SIL Open Font License; icons are from Lucide (ISC).</p>
+  <p class="note-p" style="margin-top:36px">Minecraft is not affiliated with this project. Keystone depends on SpongePowered Mixin (MIT), ASM (BSD) and GraalPy Community (UPL). This site\u2019s fonts (Inter, Space Grotesk, JetBrains Mono) are bundled under the SIL Open Font License; icons are from Lucide (ISC). The wordmark uses Inter Bold converted to paths.</p>
+</div></section>
+<section class="s alt" id="brand"><div class="wrap">
+  ${head('Brand', 'The Keystone mark', 'The symbol is a five-stone arch: a gradient keystone holding four side stones together. Use the symbol for icons and tight spaces, and the wordmark for the site and other landscape layouts.')}
+  <div class="brand-kit">
+    <figure class="bk light"><img src="assets/brand/keystone-symbol.svg" alt="Keystone symbol on a light background"><figcaption>Symbol \u00b7 light</figcaption></figure>
+    <figure class="bk dark"><img src="assets/brand/keystone-symbol-dark.svg" alt="Keystone symbol on a dark background"><figcaption>Symbol \u00b7 dark</figcaption></figure>
+    <figure class="bk light wide"><img src="assets/brand/keystone-wordmark.svg" alt="Keystone wordmark on a light background"><figcaption>Wordmark \u00b7 light</figcaption></figure>
+    <figure class="bk dark wide"><img src="assets/brand/keystone-wordmark-dark.svg" alt="Keystone wordmark on a dark background"><figcaption>Wordmark \u00b7 dark</figcaption></figure>
+  </div>
+  <p class="brand-dl">Download the SVGs:
+    <a href="assets/brand/keystone-symbol.svg" download>Symbol, light</a>
+    <a href="assets/brand/keystone-symbol-dark.svg" download>Symbol, dark</a>
+    <a href="assets/brand/keystone-wordmark.svg" download>Wordmark, light</a>
+    <a href="assets/brand/keystone-wordmark-dark.svg" download>Wordmark, dark</a>
+  </p>
 </div></section>`;
   return layout({ title: 'About · Keystone Loader', desc: 'About Keystone Loader: a Minecraft mod loader written from scratch by Oscar (Oscarletics) with Grok Bot, licensed under the LGPL-3.0.', active: 'about', body });
 }
