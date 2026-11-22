@@ -10,6 +10,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.neoforged.neoforge.client.model.UnbakedModelParser;
+import net.neoforged.neoforge.client.model.block.BlockStateModelHooks;
 import org.slf4j.Logger;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -27,9 +28,16 @@ abstract class ModelManagerMixin {
     @Shadow @Final private static Logger LOGGER;
     @Shadow @Final private static FileToIdConverter MODEL_LISTER;
 
+    @Inject(method = "reload", at = @At("HEAD"))
+    private void keystone$initBeforeReload(CallbackInfoReturnable<?> cir) {
+        UnbakedModelParser.init();
+        BlockStateModelHooks.init();
+    }
+
     @Inject(method = "loadBlockModels", at = @At("HEAD"))
     private static void keystone$initLoaders(ResourceManager resources, java.util.concurrent.Executor executor, CallbackInfoReturnable<?> cir) {
         UnbakedModelParser.init();
+        BlockStateModelHooks.init();
     }
 
     @Inject(method = "lambda$loadBlockModels$2", at = @At("HEAD"), cancellable = true)

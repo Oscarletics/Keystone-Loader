@@ -37,5 +37,19 @@ public final class NeoClientHooks {
             if (LAYERS.isEmpty()) return;
             draw(g, Minecraft.getInstance().getDeltaTracker());
         };
+        // RegisterRenderers / RegisterLayerDefinitions run at the end of Minecraft.<init>,
+        // after the first resource reload already snapshotted BlockEntityRenderDispatcher
+        // and EntityRenderDispatcher. Rebuild so newly registered renderers are used.
+        try {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc != null && mc.getResourceManager() != null) {
+                var rm = mc.getResourceManager();
+                mc.getBlockEntityRenderDispatcher().onResourceManagerReload(rm);
+                mc.getEntityRenderDispatcher().onResourceManagerReload(rm);
+                dev.keystone.loader.KeystoneLoader.log("Compat: rebuilt entity and block-entity renderers after RegisterRenderers");
+            }
+        } catch (Throwable t) {
+            dev.keystone.loader.KeystoneLoader.logError("Compat: failed to rebuild renderers after RegisterRenderers: " + t);
+        }
     }
 }

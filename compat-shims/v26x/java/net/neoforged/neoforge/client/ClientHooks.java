@@ -1,6 +1,7 @@
 package net.neoforged.neoforge.client;
 
 import com.google.common.collect.ImmutableMap;
+import dev.keystone.compat.neoforge.TooltipFactories;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -95,7 +96,7 @@ public final class ClientHooks {
                 if (text instanceof net.minecraft.network.chat.Component c) components.add(ClientTooltipComponent.create(c.getVisualOrderText()));
                 else components.add(ClientTooltipComponent.create(net.minecraft.util.FormattedCharSequence.forward(text.getString(), net.minecraft.network.chat.Style.EMPTY)));
             });
-            either.ifRight(image -> components.add(ClientTooltipComponent.create(image)));
+            either.ifRight(image -> components.add(TooltipFactories.create(image)));
         }
         return components;
     }

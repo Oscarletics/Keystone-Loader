@@ -17,6 +17,7 @@
     "ItemStackExtMixin",
     "ItemStackTemplateExtMixin",
     "BlockExtMixin",
+    "BlockGetterExtMixin",
     "BlockStateExtMixin",
     "PlayerExtMixin",
     "ServerPlayerOpenMenuMixin",
@@ -46,6 +47,10 @@
     "CuboidModelMixin",
     "ModelManagerMixin",
     "ModelDiscoveryMixin",
+    "BlockStateModelUnbakedMixin",
+    "BlockStateModelLoaderMixin",
+    "BlockStateModelExtMixin",
+    "ModelBlockRendererMixin",
     "ScreenLifecycleMixin",
     "KeyMappingExtMixin",
     "FluidStateModelSetMixin",
@@ -60,6 +65,7 @@
     "EntityModelSetMixin",
     "AbstractContainerScreenAccessMixin",
     "HudMixin",
+    "ClientTooltipComponentMixin",
     "GuiGraphicsExtractorTooltipMixin"
   ],
   "injectors": {
