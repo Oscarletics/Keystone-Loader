@@ -2,7 +2,9 @@ package net.neoforged.neoforge.common;
 
 import java.util.Set;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeMap;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
@@ -28,8 +30,16 @@ public final class CommonHooks {
      */
     public static void sendRecipes(ServerPlayer player, Set<RecipeType<?>> recipeTypesToSend, RecipeMap recipeMap) {
         var payload = RecipeContentPayload.create(recipeTypesToSend, recipeMap);
+        StringBuilder types = new StringBuilder();
+        for (RecipeType<?> type : payload.recipeTypes()) {
+            int n = 0;
+            for (RecipeHolder<?> h : payload.recipes()) if (h.value().getType() == type) n++;
+            if (types.length() > 0) types.append(", ");
+            types.append(BuiltInRegistries.RECIPE_TYPE.getKey(type)).append('=').append(n);
+        }
         dev.keystone.loader.KeystoneLoader.log("Sending RecipeContentPayload (" + payload.recipes().size()
-                + " recipes, " + payload.recipeTypes().size() + " types) to " + player.getScoreboardName());
+                + " recipes, " + payload.recipeTypes().size() + " types) to " + player.getScoreboardName()
+                + (types.length() == 0 ? "" : ": " + types));
         PacketDistributor.sendToPlayer(player, payload);
     }
 }

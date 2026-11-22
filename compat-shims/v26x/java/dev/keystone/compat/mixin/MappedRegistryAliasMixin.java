@@ -1,7 +1,13 @@
 package dev.keystone.compat.mixin;
 
 import dev.keystone.compat.neoforge.RegistryAliases;
+import dev.keystone.compat.neoforge.RegistryIdRemap;
+import it.unimi.dsi.fastutil.objects.ObjectList;
+import it.unimi.dsi.fastutil.objects.Reference2IntMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.core.Holder;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.Registry;
@@ -15,8 +21,10 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 /** Lookups of an unknown id fall back to a registered NeoForge alias (DeferredRegister/Registry.addAlias). */
 @Mixin(MappedRegistry.class)
-public abstract class MappedRegistryAliasMixin<T> {
+public abstract class MappedRegistryAliasMixin<T> implements RegistryIdRemap {
     @Shadow @Final private Map<Identifier, Holder.Reference<T>> byLocation;
+    @Shadow @Final private ObjectList<Holder.Reference<T>> byId;
+    @Shadow @Final private Reference2IntMap<T> toId;
     @Shadow public abstract ResourceKey<? extends Registry<T>> key();
 
     private Identifier keystone$alias(Identifier id) {
@@ -43,4 +51,25 @@ public abstract class MappedRegistryAliasMixin<T> {
     private ResourceKey<T> keystone$getValueKey(ResourceKey<T> k) { return keystone$alias(k); }
     @ModifyVariable(method = "containsKey(Lnet/minecraft/resources/ResourceKey;)Z", at = @At("HEAD"), argsOnly = true)
     private ResourceKey<T> keystone$containsKey(ResourceKey<T> k) { return keystone$alias(k); }
+
+    @Override
+    public void keystone$applyServerIds(List<Identifier> serverOrder) {
+        List<Holder.Reference<T>> next = new java.util.ArrayList<>(serverOrder.size());
+        Set<Identifier> used = new HashSet<>();
+        for (Identifier id : serverOrder) {
+            Holder.Reference<T> holder = id == null ? null : byLocation.get(id);
+            next.add(holder);
+            if (id != null) used.add(id);
+        }
+        for (var entry : byLocation.entrySet()) {
+            if (!used.contains(entry.getKey())) next.add(entry.getValue());
+        }
+        byId.clear();
+        byId.addAll(next);
+        toId.clear();
+        for (int i = 0; i < next.size(); i++) {
+            Holder.Reference<T> holder = next.get(i);
+            if (holder != null && holder.isBound()) toId.put(holder.value(), i);
+        }
+    }
 }
