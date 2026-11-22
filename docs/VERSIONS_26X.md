@@ -47,6 +47,10 @@ Proof (26.3, 1 Nov 2026):
     [12:09:33] [Server thread/INFO]: Stopping server
 ```
 
+## NeoForge 26.x client (started, 22 Nov 2026)
+
+The 26.3 client runs headless here with `-Pkeystone.headless=true` (SDL offscreen + Mesa software GL). Native and Fabric client work was already in place; this pass starts the NeoForge client compatibility layer: setup events, screen events, key-mapping constructors for `KeyMapping.Category`, and `Screen.getMinecraft()`. Headless title-screen and singleplayer-world smokes with the NeoForge 26.3 Chunky/Clumps/NCR/AppleSkin/Cloth Config/JEI set (`t-neo-26`) are CLIENT-SMOKE ALL PASSED. Still open: JEI overlay and backpack GUIs, attachment and recipe sync to clients, fluid sprites, and the rest of the client event surface. See [COMPAT.md](COMPAT.md).
+
 ## Next steps
 1. **Real registry injection:** register recorded blocks/items into `BuiltInRegistries` before they freeze (hook in `Bootstrap`/registry freeze), and create `Item`/`Block` with `ResourceKey`-based properties.
 2. Brigadier bridge for commands; a block-break event hook; config files on disk.

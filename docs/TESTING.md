@@ -508,7 +508,7 @@ its HUD overlay), so no Comfort tooltip line is expected.
 
 ### NeoForge 26.x server probes (batch/neo-26x, 9 Nov 2026)
 `:keystone-adapter-26x:runServer -Pkeystone.smokeTest=true -Pkeystone.extraMods=<dir>` on a 26.3 dedicated server
-(the 26.3 client cannot run on the test box). When Advanced Netherite 2.4.4 (NeoForge 26.3, local test jar) is
+(the 26.3 client can now run headless with `-Pkeystone.headless=true`; this probe is still the dedicated-server smoke). When Advanced Netherite 2.4.4 (NeoForge 26.3, local test jar) is
 loaded, the server smoke adds: 48 items / 4 blocks registered through `DeferredRegister`; the iron pickaxe is in
 `minecraft:pickaxes` and mines iron ore; block item for `netherite_iron_block`; `setblock` places it and its state has
 a network id; 53 recipes load, including ones using `c:ingots/iron` (convention tags from the compat-data pack);
@@ -539,8 +539,22 @@ JEI), `t-neo26-an`, `t-neo26-jei`, `t-ncr-26` ALL PASSED.
 Added Fabric 26.x `RecipeSynchronization` / `SynchronizedRecipes` / `ClientRecipeSynchronizedEvent` (singleplayer path),
 `KeyMappingHelper`, `ResourceLoader` (v1, on top of `ResourceManagerHelper`; no listener ordering, built-in packs or
 shared-state keys yet), `FabricTooltipFlag`, `EnchantingContext`, and NeoForge client `KeyModifier`,
-`KeyConflictContext`, `ClientTooltipFlag` (compile-checked only: the 26.x client cannot run on the test box).
+`KeyConflictContext`, `ClientTooltipFlag` (those first shims were compile-checked only; the 26.x client now runs headless, see below).
 Server smoke: `t-fabric-26` (12 mods incl. JEI), `t-neo-26`, `t-neo26-content` ALL PASSED.
+
+### NeoForge 26.x client (batch/neo-26x, 22 Nov 2026)
+Headless `runClient -Pkeystone.headless=true` with the NeoForge 26.3 set `t-neo-26` (Chunky, Clumps, No Chat Reports,
+AppleSkin, Cloth Config, Fast IP Ping, JEI + MezzConfig; FerriteCore and Lithium NeoForge builds blocked as designed).
+Converter format 83 adds rewrites for `KeyMapping` constructors that take `KeyMapping.Category` and for
+`Screen.getMinecraft()`. Title-screen smoke and singleplayer world smoke (`-Pkeystone.clientWorld=true`) both
+CLIENT-SMOKE ALL PASSED: title and mods screens render (9 loaded mods), Glow Berries textures and item models draw in
+the world, handshake and recipe/loot checks pass. JEI runs NeoForge client setup events with no error; its overlay and
+recipe GUI have not been opened yet.
+A title-screen smoke of `t-neo26-content` then reaches the Keystone error screen because Traveler's Backpack fails to
+initialize (`FluidModel.Unbaked` constructor with `FluidTintSource`; fluid models are not ported yet). The other mods
+in that set, including Sophisticated Core and Sophisticated Backpacks, initialize after KeyMapping.Category constructor
+rewrites, a `KeyMapping.getKeyModifier()` mixin, `ClientHooks.registerLayerDefinition`, `StandaloneModelKey`, and
+`ObfuscationReflectionHelper` (official-name reflection; 26.3 NeoForge no longer ships that FML helper).
 
 ### Own access rules instead of the NeoForge AT file (batch/neo-26x, 15 Nov 2026)
 The adapters no longer bundle `keystone/neoforge_at.cfg` (copied from the reference jar); access is derived from the
