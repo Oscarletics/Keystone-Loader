@@ -26,7 +26,7 @@ export function about() {
   ${head('Under the hood', 'What\u2019s in the repository', 'A multi-module Gradle project. Full layout in the <a href="docs/developing.html">developer docs</a>.')}
   <div class="table-wrap reveal"><table><thead><tr><th>Module</th><th>What it is</th></tr></thead><tbody>${stack.map(([m, d]) => `<tr><td><code>${m}</code></td><td>${d}</td></tr>`).join('')}</tbody></table></div>
   <div class="two" style="margin-top:36px">
-    <div class="card reveal"><div class="ico ice">${icon('scale')}</div><h3>Licence</h3><p>Keystone is licensed under the <b>GNU Lesser General Public License v3.0</b> (LICENSE; the GPL-3.0 text it builds on is in COPYING). Mods that only use the Keystone API can use any licence; changes to Keystone itself must be shared under the LGPL.</p></div>
+    <div class="card reveal"><div class="ico ice">${icon('scale')}</div><h3>Licence</h3><p>Keystone is licensed under the <b>GNU Lesser General Public License v3.0</b>. The licence is in a single <code>LICENSE</code> at the repo root; the GPL-3.0 text it builds on is in <code>LICENSES/GPL-3.0.txt</code>. Mods that only use the Keystone API can use any licence; changes to Keystone itself must be shared under the LGPL.</p></div>
     <div class="card reveal" style="--rd:.08s"><div class="ico">${icon('info')}</div><h3>Status</h3><p>${BUILD.version} is a development pre-release (${BUILD.date}); version <code>0.1.0-SNAPSHOT</code>. The repository is private for now. See the <a href="roadmap.html">roadmap</a> for what comes next.</p></div>
   </div>
   <p class="note-p" style="margin-top:36px">Minecraft is not affiliated with this project. Keystone depends on SpongePowered Mixin (MIT), ASM (BSD) and GraalPy Community (UPL). This site\u2019s fonts (Inter, Space Grotesk, JetBrains Mono) are bundled under the SIL Open Font License; icons are from Lucide (ISC).</p>
@@ -79,7 +79,7 @@ export const FAQ = [
     ['What is Keystone?', 'A Minecraft mod loader written from scratch. Its own mods (built on the Keystone API, in Java or Python) run unchanged on every Minecraft version Keystone supports. It can also load many Fabric, NeoForge and Forge mods in a compatibility mode.'],
     ['Which Minecraft versions are supported?', '26.3 (Java 25), 1.21.1 (Java 21) and 1.20.1 (Java 17). Older versions (1.19.x, 1.18.2, 1.16.5, 1.12.2) are planned for Phase 6.'],
     ['Is it ready for everyday play?', 'No. v0.1.0-dev7 is a development pre-release (version 0.1.0-SNAPSHOT); the API can still change before 1.0. Back up your worlds before using it.'],
-    ['What licence is it under?', 'LGPL-3.0. Mods that only use the Keystone API can use any licence; changes to Keystone itself must be shared under the LGPL.'],
+    ['What licence is it under?', 'LGPL-3.0. The licence is in <code>LICENSE</code> at the repo root; the GPL-3.0 text it builds on is in <code>LICENSES/GPL-3.0.txt</code>. Mods that only use the Keystone API can use any licence; changes to Keystone itself must be shared under the LGPL.'],
     ['Does Keystone redistribute Minecraft or other people\u2019s mods?', 'No. It never redistributes Minecraft code, mappings or third-party mods. The installer downloads the vanilla jar from Mojang and remaps it locally; you supply your own mod jars.'],
     ['Is there telemetry?', 'Telemetry is planned, not something the docs describe as shipped. When it exists it will be off by default, opt-in, anonymous and switchable at any time; see the roadmap.'],
   ]],

@@ -36,6 +36,18 @@ Starts when all of these hold:
 
 Planned during beta (once a small backend exists): opt-in crash-report upload, usage and compatibility stats, a public insights dashboard, and the signed mod blocklist (see Telemetry and mod blocklist below).
 
+### Release (`v1.0.0`)
+Starts when all of these hold (on top of the beta criteria):
+- **Compatibility across the board:** small and medium NeoForge and Fabric mods work pretty well on Keystone without changes. Very large mods that change the engine deeply (for example Create) are expected to need conversion to Keystone's native API, helped by the AI porting tool, rather than running through the compatibility layer.
+- **Fast adapters for new Minecraft releases:** tooling and generated glue code are good enough that an adapter for a new Minecraft release can be built and tested quickly after it ships.
+- **More Minecraft versions:** in addition to 1.20.1, 1.21.1 and the latest 26.x, add older versions people still play: 1.18 and 1.16, and potentially 1.12.2.
+- **Proven in public:** a beta period with real players and no open crash or data-loss bugs in the supported mod set.
+- **API locked under semver:** breaking changes only in a new major version, with shims so older mods keep running.
+- **Safety and trust in production:** failure isolation, the signed blocklist and opt-in telemetry all running; releases are signed.
+- **Docs and tools:** complete player and developer docs, and the AI porting tool working on real mods.
+
+**Launcher integration (goal, not a gate):** Prism Launcher integration as a loader option would be great, but Keystone first needs to be proven good and widely used enough for the Prism team to want to add it.
+
 ## Mod failure isolation (planned, alpha)
 Goal: one broken mod is disabled while the game keeps running, for Keystone mods, Python mods and compatibility-layer mods alike.
 - **Load time:** a mod that fails to load is reported and skipped; the rest keep loading. Dedicated servers start with the mod disabled (a server setting can make them stop instead).
@@ -174,3 +186,4 @@ Goal: a dedicated in-game Keystone settings page, so players and server operator
 4. **Release stages, failure isolation and the AI porting tool** (15 Nov 2026): see the sections above. Forge stays 1.20.1-only for now; compatibility fixes are made generically so they help many mods.
 5. **Telemetry and mod blocklist** (17 Nov 2026): see the section above. Anonymous, off by default, and can be turned on or off at any time from the Keystone settings screen, the config file, or server config. Changes take effect immediately; opting out deletes pending unsent reports. A public insights dashboard (aggregates only, with a minimum install threshold) is planned for beta. The signed mod blocklist is separate so it can work with telemetry off.
 6. **Keystone settings screen** (17 Nov 2026): see the section above. A dedicated in-game page, also reachable from the title screen and the Mods screen, with the same options in config and on servers. Planned for alpha.
+7. **Release (1.0) criteria** (22 Nov 2026): see the section above. Small and medium mods work without changes, while very large mods such as Create need conversion; new Minecraft releases get adapters quickly; 1.18, 1.16 and possibly 1.12.2 are added; Prism integration is a goal once Keystone is proven.

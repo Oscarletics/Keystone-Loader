@@ -4,6 +4,34 @@
   var d = document, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   var $ = function (s, r) { return (r || d).querySelector(s); }, $$ = function (s, r) { return Array.prototype.slice.call((r || d).querySelectorAll(s)); };
 
+  /* colour theme: stored choice wins; otherwise follow prefers-color-scheme */
+  var THEME_KEY = 'ks-theme';
+  function systemTheme() { return matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; }
+  function storedTheme() { try { var t = localStorage.getItem(THEME_KEY); return (t === 'light' || t === 'dark') ? t : null; } catch (e) { return null; } }
+  function applyTheme(theme, persist) {
+    d.documentElement.setAttribute('data-theme', theme);
+    d.documentElement.style.colorScheme = theme;
+    var meta = $('#theme-color') || $('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', theme === 'light' ? '#faf6f1' : '#0b0d11');
+    $$('[data-theme-toggle]').forEach(function (btn) {
+      var next = theme === 'light' ? 'dark' : 'light';
+      btn.setAttribute('aria-label', 'Switch to ' + next + ' theme');
+      btn.setAttribute('title', 'Switch to ' + next + ' theme');
+      btn.setAttribute('aria-pressed', String(theme === 'light'));
+    });
+    if (persist) try { localStorage.setItem(THEME_KEY, theme); } catch (e) {}
+    d.dispatchEvent(new CustomEvent('ks-theme', { detail: theme }));
+  }
+  applyTheme(storedTheme() || systemTheme(), false);
+  $$('[data-theme-toggle]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      applyTheme((d.documentElement.getAttribute('data-theme') === 'light') ? 'dark' : 'light', true);
+    });
+  });
+  var mq = matchMedia('(prefers-color-scheme: light)');
+  var onSys = function () { if (!storedTheme()) applyTheme(systemTheme(), false); };
+  if (mq.addEventListener) mq.addEventListener('change', onSys); else if (mq.addListener) mq.addListener(onSys);
+
   /* reveal on scroll */
   var rev = $$('.reveal');
   if ('IntersectionObserver' in window && !reduce) {

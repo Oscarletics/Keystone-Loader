@@ -50,7 +50,7 @@
     var pts = trend.map(function (v, i) { return [p + i * (w - 2 * p) / (trend.length - 1), h - p - (v - mn) / span * (h - 2 * p)]; });
     var line = pts.map(function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' ');
     var a = trend.slice(0, 4).reduce(function (x, y) { return x + y; }, 0), b = trend.slice(-4).reduce(function (x, y) { return x + y; }, 0);
-    var ch = Math.round((b - a) / a * 100), up = ch >= 0, col = up ? '#7ddb94' : '#ff8a80', last = pts[pts.length - 1];
+    var ch = Math.round((b - a) / a * 100), up = ch >= 0, light = document.documentElement.getAttribute('data-theme') === 'light', col = up ? (light ? '#15803d' : '#7ddb94') : (light ? '#be123c' : '#ff8a80'), last = pts[pts.length - 1];
     var id = 'g' + Math.random().toString(36).slice(2, 7);
     return '<span class="spark"><svg viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" role="img" aria-label="12-week trend, ' + (up ? 'up ' : 'down ') + Math.abs(ch) + ' percent">' +
       '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + col + '" stop-opacity=".35"/><stop offset="1" stop-color="' + col + '" stop-opacity="0"/></linearGradient></defs>' +
@@ -107,7 +107,7 @@
     var max = rs.reduce(function (a, r) { return Math.max(a, r.installs); }, 1);
     var body = rs.map(function (r) {
       var succ = r.success == null ? '<span class="muted">\u2014 blocked</span>' :
-        '<span class="sbar"><i style="width:' + Math.round(r.success) + '%;background:' + (r.success >= 85 ? 'var(--ok)' : r.success >= 60 ? 'var(--warn)' : '#ff8a80') + '"></i></span><b>' + pct(r.success) + '</b>';
+        '<span class="sbar"><i style="width:' + Math.round(r.success) + '%;background:' + (r.success >= 85 ? 'var(--ok)' : r.success >= 60 ? 'var(--warn)' : 'var(--danger)') + '"></i></span><b>' + pct(r.success) + '</b>';
       return '<tr><th scope="row"' + (r.m.note ? ' title="' + esc(r.m.note) + '"' : '') + '>' + esc(r.m.name) + (r.m.note ? ' <span class="info-i" aria-label="' + esc(r.m.note) + '">i</span>' : '') + '</th>' +
         '<td><span class="lbadge" style="--c:' + COLORS[r.m.loader] + '">' + esc(LOADER[r.m.loader].name) + '</span></td>' +
         '<td class="num"><span class="ibar"><i style="width:' + Math.max(3, Math.round(r.installs / max * 100)) + '%"></i></span>' + fmt(r.installs) + '</td>' +
@@ -132,7 +132,7 @@
     var ctr = sel ? Math.round((all ? tot[sel] / all : 0) * 100) + '%' : fmt(all);
     var sub = sel ? LOADER[sel].name : 'installs';
     $('#donut').innerHTML = '<div class="donut"><svg viewBox="0 0 200 200" role="img" aria-label="Share of installs by original loader">' +
-      '<circle r="' + R + '" cx="100" cy="100" fill="none" stroke="rgba(255,255,255,.05)" stroke-width="26"/>' + segs +
+      '<circle r="' + R + '" cx="100" cy="100" fill="none" stroke="var(--chart-track)" stroke-width="26"/>' + segs +
       '<text x="100" y="98" text-anchor="middle" class="d-big">' + ctr + '</text><text x="100" y="118" text-anchor="middle" class="d-sub">' + sub + '</text></svg>' +
       '<ul class="legend-l">' + D.loaders.map(function (l) {
         var f = all ? tot[l.id] / all : 0, dim = F.loader !== 'all' && F.loader !== l.id;
@@ -145,7 +145,7 @@
     var mx = Math.max.apply(null, vals.concat([1])), tot = vals.reduce(function (a, b) { return a + b; }, 0);
     var W = 420, H = 230, pb = 34, pt = 24, bw = 74, gap = (W - 3 * bw) / 4;
     var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Installs by Minecraft version">';
-    [0, .5, 1].forEach(function (g) { var y = H - pb - g * (H - pb - pt); svg += '<line x1="10" x2="' + (W - 10) + '" y1="' + y + '" y2="' + y + '" stroke="rgba(255,255,255,.07)" stroke-dasharray="3 5"/>'; });
+    [0, .5, 1].forEach(function (g) { var y = H - pb - g * (H - pb - pt); svg += '<line x1="10" x2="' + (W - 10) + '" y1="' + y + '" y2="' + y + '" stroke="var(--chart-grid)" stroke-dasharray="3 5"/>'; });
     D.versions.forEach(function (v, i) {
       var h = vals[i] / mx * (H - pb - pt), x = gap + i * (bw + gap), y = H - pb - h, dim = F.version !== 'all' && F.version !== v;
       svg += '<g class="bar' + (dim ? ' dim' : '') + '"><rect x="' + x + '" y="' + y + '" width="' + bw + '" height="' + Math.max(h, 2) + '" rx="8" fill="url(#bg' + i + ')" style="transform-origin:' + (x + bw / 2) + 'px ' + (H - pb) + 'px"><title>' + v + ': ' + fmt(vals[i]) + '</title></rect>' +
@@ -159,9 +159,11 @@
   }
 
   function heatColor(v) {
-    // red (low) -> amber -> green (high)
-    var t = Math.max(0, Math.min(1, (v - 78) / 20)), c = t < .5 ? [255, 138 + (171 - 138) * (t / .5), 128 - (128 - 64) * (t / .5)] : [255 - (255 - 125) * ((t - .5) / .5), 171 + (219 - 171) * ((t - .5) / .5), 64 + (148 - 64) * ((t - .5) / .5)];
-    return 'rgba(' + c.map(Math.round).join(',') + ',' + (0.2 + t * 0.35).toFixed(2) + ')';
+    // red (low) -> amber -> green (high); stronger fill in the light theme so cells stay readable
+    var t = Math.max(0, Math.min(1, (v - 78) / 20)), light = document.documentElement.getAttribute('data-theme') === 'light';
+    var c = t < .5 ? [255, 138 + (171 - 138) * (t / .5), 128 - (128 - 64) * (t / .5)] : [255 - (255 - 125) * ((t - .5) / .5), 171 + (219 - 171) * ((t - .5) / .5), 64 + (148 - 64) * ((t - .5) / .5)];
+    if (light) c = t < .5 ? [190, 18 + (180 - 18) * (t / .5), 60] : [180 - (180 - 21) * ((t - .5) / .5), 83 + (128 - 83) * ((t - .5) / .5), 9 + (61 - 9) * ((t - .5) / .5)];
+    return 'rgba(' + c.map(Math.round).join(',') + ',' + (light ? (0.28 + t * 0.42) : (0.2 + t * 0.35)).toFixed(2) + ')';
   }
   function renderHeat() {
     var save = { l: F.loader, v: F.version }; F.loader = 'all'; F.version = 'all';
@@ -239,6 +241,7 @@
   $('#min-n').textContent = D.minInstalls;
   renderBlocklist();
   setRange('all');
+  document.addEventListener('ks-theme', function () { renderAll(); });
   // keep the sticky banner below the real header height (the header wraps on small screens)
   function navH() { var h = document.querySelector('.nav'); if (h) document.documentElement.style.setProperty('--navh', h.offsetHeight + 'px'); var b = $('.proto-banner'); if (b) document.documentElement.style.setProperty('--banh', b.offsetHeight + 'px'); }
   navH(); window.addEventListener('resize', navH);

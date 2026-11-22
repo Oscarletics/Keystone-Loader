@@ -39,11 +39,11 @@ const feat = (ic, tone, h, p, bullets, href) => `<article class="card reveal"><d
 export function home() {
   const cells = Array.from({ length: 16 }, (_, i) => {
     const x = (i * 7 + 3) % 22, y = (i * 5 + 1) % 8;
-    const c = i % 4 === 0 ? 'rgba(98,214,228,.14)' : 'rgba(255,171,64,.17)';
-    return `<i style="left:${x * 56}px;top:${y * 56}px;--c:${c};--d:${6 + (i % 5)}s;--delay:${-(i * 1.3).toFixed(1)}s"></i>`;
+    const kind = i % 4 === 0 ? 'ice' : (i % 5 === 0 ? 'pop' : 'ember');
+    return `<i class="${kind}" style="left:${x * 56}px;top:${y * 56}px;--d:${6 + (i % 5)}s;--delay:${-(i * 1.3).toFixed(1)}s"></i>`;
   }).join('');
   const hero = `<section class="hero">
-  <div class="hero-bg"><div class="grid-px"></div><div class="cells" aria-hidden="true">${cells}</div><div class="fade"></div></div>
+  <div class="hero-bg"><div class="grid-px"></div><i class="orb-3" aria-hidden="true"></i><div class="cells" aria-hidden="true">${cells}</div><div class="fade"></div></div>
   <div class="wrap hero-inner">
     <div>
       <a class="eyebrow" href="${TAG}" rel="noopener"><b>PRE-RELEASE</b> ${BUILD.version} &middot; ${BUILD.date} ${icon('arrow')}</a>
@@ -140,8 +140,15 @@ export function home() {
 </div></section>`;
 
   const phases = [['1', 'API design &amp; format', 'ok', 'Done'], ['2', 'Core on 26.x &amp; dev kit', 'ok', 'Done'], ['3', 'Adapters 1.21.1 &amp; 1.20.1', 'ok', 'Done'], ['4', 'Python mods', 'ok', 'Done'], ['5', 'Fabric / NeoForge / Forge loading', 'warn', 'In progress'], ['6', 'Older versions', 'todo', 'Planned']];
+  const release = [
+    ['now', 'Now &middot; v0.1.0-dev7', 'Current dev', 'Four of six phases done. Phase 5 (compatibility) is in progress.'],
+    ['alpha', 'Next &middot; v0.1.0-alpha.N', 'Alpha', 'Starts when Phase 5 is finished, including 26.x, and the Project Tester has passed the release candidate.'],
+    ['beta', 'Later &middot; v0.N.0-beta.N', 'Beta', 'A frozen API, broader compatibility, and no known crashes or data-loss bugs in the tested set.'],
+    ['rel', 'Goal &middot; v1.0.0', 'Release', 'Small and medium mods work pretty well; large mods like Create need conversion. Adapters ship quickly. 1.18, 1.16 and possibly 1.12.2 are added.'],
+  ];
   const road = `<section class="s" id="roadmap"><div class="wrap">
-  ${head('Roadmap', 'Where it is, <span class="grad">where it\u2019s going</span>', 'Keystone uses <code>-dev</code> builds until Phase 5 is finished. Alpha and beta are defined by what a player or mod developer can rely on, not just by how much exists.')}
+  ${head('Roadmap', 'Where it is, <span class="grad">where it\u2019s going</span>', 'Keystone uses <code>-dev</code> builds until Phase 5 is finished. Alpha, beta and the 1.0 release are defined by what a player or mod developer can rely on, not just by how much exists.')}
+  <ol class="stage-strip reveal">${release.map(([k, tag, t, p]) => `<li class="${k}"><span class="stag">${tag}</span><b>${t}</b><p>${p}</p></li>`).join('')}</ol>
   <ol class="track reveal">${phases.map(([n, t, k, s]) => `<li class="${k === 'ok' ? 'done' : k === 'warn' ? 'prog' : 'plan'}"><span class="n">${n}</span><b>${t}</b>${badge(k, s)}</li>`).join('')}</ol>
   <div style="margin-top:36px" class="reveal"><a class="btn ghost" href="roadmap.html">See the full roadmap ${icon('arrow')}</a></div>
 </div></section>`;

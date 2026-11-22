@@ -4,27 +4,28 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Roadmap · Keystone Loader</title>
-<meta name="description" content="Keystone roadmap: six phases, alpha and beta release criteria, mod failure isolation, the AI porting tool, telemetry and blocklist, the settings screen and a public dashboard.">
-<meta name="theme-color" content="#0b0d11">
+<meta name="description" content="Keystone roadmap: six phases, alpha, beta and 1.0 release criteria, mod failure isolation, the AI porting tool, telemetry and blocklist, the settings screen and a public dashboard.">
+<meta name="theme-color" content="#0b0d11" id="theme-color">
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script>(function(){try{var t=localStorage.getItem('ks-theme');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);document.documentElement.style.colorScheme=t;var m=document.getElementById('theme-color')||document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',t==='light'?'#faf6f1':'#0b0d11');}catch(e){document.documentElement.setAttribute('data-theme','dark');}document.documentElement.classList.add('js');})();</script>
 <link rel="stylesheet" href="assets/css/site.css">
-<script>document.documentElement.classList.add('js')</script>
 </head>
 <body class="">
 <a class="skip" href="#main">Skip to content</a>
 <header class="nav">
   <div class="wrap">
-    <a class="brand" href="index.html" aria-label="Keystone Loader, home"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lgn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd08a"/><stop offset="1" stop-color="#ff8f26"/></linearGradient></defs><polygon points="16,2 28,9 16,16 4,9" fill="url(#lgn)"/><polygon points="4,9 16,16 16,30 4,23" fill="#2c3340"/><polygon points="16,16 28,9 28,23 16,30" fill="#434c5e"/><polygon points="16,5.4 22,8.9 16,12.4 10,8.9" fill="#b86a14" opacity=".55"/><path d="M4 9 16 16 28 9M16 16v14" stroke="#0b0d11" stroke-opacity=".5" stroke-width=".8" fill="none"/></svg><span>Keystone</span><small>dev7</small></a>
+    <a class="brand" href="index.html" aria-label="Keystone Loader, home"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lgn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd08a"/><stop offset="1" stop-color="#ff8f26"/></linearGradient></defs><polygon class="logo-top" points="16,2 28,9 16,16 4,9" fill="url(#lgn)"/><polygon class="logo-l" points="4,9 16,16 16,30 4,23" fill="#2c3340"/><polygon class="logo-r" points="16,16 28,9 28,23 16,30" fill="#434c5e"/><polygon class="logo-inset" points="16,5.4 22,8.9 16,12.4 10,8.9" fill="#b86a14" opacity=".55"/><path class="logo-stroke" d="M4 9 16 16 28 9M16 16v14" stroke="#0b0d11" stroke-opacity=".5" stroke-width=".8" fill="none"/></svg><span>Keystone</span><small>dev7</small></a>
     <nav class="nav-links" aria-label="Main"><a href="index.html">Home</a><a href="features.html">Features</a><a href="downloads.html">Downloads</a><a href="docs/index.html">Docs</a><a href="roadmap.html" aria-current="page">Roadmap</a><a href="insights.html">Insights</a><a href="about.html">About</a></nav>
     <div class="nav-end">
       <button class="search-btn" type="button" data-search aria-label="Search the docs"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span>Search</span><kbd>Ctrl K</kbd></button>
+      <button class="theme-btn" type="button" data-theme-toggle aria-label="Switch to light theme" title="Switch theme"><svg class="i sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg> <svg class="i moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><span class="visually-hidden">Toggle colour theme</span></button>
       <a class="pill-gh" href="https://github.com/Oscarletics/Keystone-Loader" rel="noopener"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg><span>GitHub</span></a>
     </div>
   </div>
 </header>
 <main id="main">
-<section class="phead"><div class="hero-bg"><div class="grid-px"></div></div><div class="wrap"><span class="kicker">Roadmap</span><h1>Where Keystone is <span class="grad">headed</span></h1><p>Phases and their honest status, what alpha and beta will require, and everything that is planned but not built yet.</p></div></section><section class="s rt-sec" id="stages"><div class="wrap">
-  <div class="head reveal "><span class="kicker ">The road to release</span><h2 class="title">From today’s dev builds to a <span class="grad">stable release</span></h2><p class="sub">One track: where Keystone is now, then what alpha, beta and a stable release each require. Alpha and beta are defined by what a player or mod developer can rely on, not just by how much exists.</p></div>
+<section class="phead"><div class="hero-bg"><div class="grid-px"></div></div><div class="wrap"><span class="kicker">Roadmap</span><h1>Where Keystone is <span class="grad">headed</span></h1><p>Phases and their honest status, what alpha, beta and the 1.0 release will require, and everything that is planned but not built yet.</p></div></section><section class="s rt-sec" id="stages"><div class="wrap">
+  <div class="head reveal "><span class="kicker ">The road to release</span><h2 class="title">From today’s dev builds to a <span class="grad">stable release</span></h2><p class="sub">One track: where Keystone is now, then what alpha, beta and the 1.0 release each require. Those stages are defined by what a player or mod developer can rely on, not just by how much exists.</p></div>
   <ol class="rt">
     <li class="rt-stage cur reveal">
       <div class="rt-node"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg></div>
@@ -36,9 +37,9 @@
         <ol><li class="done"><span>1</span><small>API</small></li><li class="done"><span>2</span><small>Core</small></li><li class="done"><span>3</span><small>Adapt.</small></li><li class="done"><span>4</span><small>Python</small></li><li class="prog"><span>5</span><small>Compat</small></li><li class="plan"><span>6</span><small>Older</small></li></ol>
       </div>
       <h4>Phase 5 so far (dev7, 7 Nov 2026)</h4>
-      <ul class="checks"><li>JEI and Farmer’s Delight pass probes and real-input QA on NeoForge 1.21.1</li><li>Sodium works via its Fabric build</li><li>26.x compat mode runs Fabric 26.3 mods</li></ul>
+      <ul class="checks"><li>JEI and Farmer’s Delight pass probes and real-input QA on NeoForge 1.21.1</li><li>Sodium works via its Fabric build (alone and mixed with NeoForge mods)</li><li>26.x compat mode runs Fabric 26.3 mods</li></ul>
       <h4>Still open</h4>
-      <ul class="plan-list"><li>Farmer’s Delight gaps (villager trades, some events only emulated, tooltip details)</li><li>NeoForge on 26.x (deferred)</li></ul>
+      <ul class="plan-list"><li>Farmer’s Delight gaps (villager trades, some events only emulated, tooltip details)</li><li>An occasional missing or displaced drop after breaking a filled cooking pot (accepted risk for dev7)</li><li>NeoForge content mods on 26.x (needed before alpha)</li></ul>
     </li>
     <li class="rt-stage alpha reveal" style="--rd:.08s">
       <div class="rt-node"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg></div>
@@ -62,13 +63,13 @@
     </li>
     <li class="rt-stage rel reveal" style="--rd:.24s">
       <div class="rt-node"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg></div>
-      <span class="rt-tag">Goal &middot; 1.0</span>
-      <h3>Stable release</h3>
-      <p class="rt-sum">Exit criteria <b>not yet defined</b> in the roadmap</p>
-      <h4>What the docs already say</h4>
-      <ul class="plan-list"><li>The API can still change before 1.0</li><li>From then on: semver, with breaking changes only in a new major version and older majors kept through shim modules</li><li>The frozen beta API is the foundation for that promise</li></ul>
-      <h4>Alongside</h4>
-      <ul class="plan-list"><li>Phase 6: older versions (1.19.x, 1.18.2, 1.16.5, 1.12.2), planned</li><li>Ongoing: filling out the API (gui, rendering, worldgen…)</li></ul>
+      <span class="rt-tag">Goal &middot; v1.0.0</span>
+      <h3>Release</h3>
+      <p class="rt-sum">Starts when <b>all of these</b> hold, on top of the beta criteria</p>
+      <h4>Criteria</h4>
+      <ul class="checks"><li><b>Compatibility across the board:</b> small and medium NeoForge and Fabric mods work pretty well without changes. Very large mods that change the engine deeply (for example Create) need conversion to the native API, helped by the <a href="#ai">AI porting tool</a></li><li><b>Fast adapters:</b> a new Minecraft release gets an adapter built and tested quickly after it ships</li><li><b>More Minecraft versions:</b> 1.18 and 1.16, and potentially 1.12.2, alongside 1.20.1, 1.21.1 and the latest 26.x</li><li><b>Proven in public:</b> a beta period with real players and no open crash or data-loss bugs in the supported mod set</li><li><b>API locked under semver:</b> breaking changes only in a new major version, with shims so older mods keep running</li><li><b>Safety and trust in production:</b> failure isolation, the signed blocklist and opt-in telemetry all running; releases are signed</li><li><b>Docs and tools:</b> complete player and developer docs, and the AI porting tool working on real mods</li></ul>
+      <h4>Goal, not a gate</h4>
+      <ul class="plan-list"><li><b>Prism Launcher integration</b> as a loader option would be great, but Keystone first needs to be proven good and widely used enough for the Prism team to want to add it</li></ul>
     </li>
   </ol>
   <p class="note-p">Keystone uses <code>-dev</code> builds until Phase 5 is finished. Everything right of “Current dev state” is planned, not built. Phase details are below.</p>
@@ -80,7 +81,7 @@
     <li class="done"><span class="node">2</span><div class="ph reveal"><header><h3>Core on 26.x &amp; dev kit</h3><span class="status ok">Done</span></header><p>Bootstrap, classloading, Mixin, remapping, the 26.x adapter, installer (GUI/CLI, native Windows .exe, universal jar), mod list, error screens, Gradle plugin, templates, javadoc. Client + server, networking and handshake.</p><p class="crit"><b>Exit:</b> a sample mod runs in client + dedicated server; the installer creates a working profile. <i>Done for 26.3, Nov 2026.</i></p></div></li>
     <li class="done"><span class="node">3</span><div class="ph reveal"><header><h3>More adapters: 1.21.1 &amp; 1.20.1</h3><span class="status ok">Done</span></header><p>Runtime remapping to Mojang names, adapter selection by game version, version overlays.</p><p class="crit"><b>Exit:</b> <b>the same jar runs on 26.3, 1.21.1 and 1.20.1</b>; the Glow Berries jar passes server and client smoke tests on all three. <i>Done Nov 2026.</i></p></div></li>
     <li class="done"><span class="node">4</span><div class="ph reveal"><header><h3>Python mods</h3><span class="status ok">Done</span></header><p>GraalPy 24.2.2 downloaded on demand with SHA-256 checks, <code>py:</code> entrypoints, a Pythonic <code>keystone</code> package, tracebacks, Python Berries on all three versions.</p><p class="crit"><b>Not done yet:</b> type stubs and hot reload.</p></div></li>
-    <li class="prog"><span class="node">5</span><div class="ph reveal"><header><h3>Fabric, NeoForge &amp; Forge loading</h3><span class="status warn">In progress</span></header><p>Remapper and compatibility layers for Forge 1.20.1 / NeoForge 1.21.1 and Fabric, with a cache and reports. Priority: NeoForge, then Fabric polish, then Forge, then API expansion. Status at dev7 (7 Nov 2026): JEI and Farmer’s Delight on NeoForge 1.21.1 pass automated probes and real-input QA; Sodium works via its Fabric build; 26.x compat mode runs Fabric 26.3 mods.</p><p class="crit"><b>Finish criteria (narrowed Nov 2026):</b> Farmer’s Delight and Sodium work pretty well, plus basic NeoForge / Forge / Fabric mods. Exhaustive popular-mod coverage is out of scope.</p><p class="crit"><b>Not declared finished:</b> known Farmer’s Delight gaps remain (villager trades, some events only emulated, tooltip details), and NeoForge on 26.x is deferred.</p></div></li>
+    <li class="prog"><span class="node">5</span><div class="ph reveal"><header><h3>Fabric, NeoForge &amp; Forge loading</h3><span class="status warn">In progress</span></header><p>Remapper and compatibility layers for Forge 1.20.1 / NeoForge 1.21.1 and Fabric, with a cache and reports. Priority: NeoForge, then Fabric polish, then Forge, then API expansion. Status at dev7 (7 Nov 2026): JEI and Farmer’s Delight on NeoForge 1.21.1 pass automated probes and real-input QA; Sodium works via its Fabric build (alone and mixed with NeoForge mods); the native NeoForge Sodium build stays blocked; 26.x compat mode runs Fabric 26.3 mods.</p><p class="crit"><b>Finish criteria (narrowed Nov 2026):</b> Farmer’s Delight and Sodium work pretty well, plus basic NeoForge / Forge / Fabric mods. Exhaustive popular-mod coverage is out of scope.</p><p class="crit"><b>Not declared finished:</b> known Farmer’s Delight gaps remain (villager trades, some events only emulated, tooltip details), and an occasional unexplained missing or displaced drop after breaking a filled cooking pot was accepted as a risk for dev7. NeoForge content mods on 26.x are still required before alpha.</p></div></li>
     <li class="plan"><span class="node">6</span><div class="ph reveal"><header><h3>Older versions</h3><span class="status todo">Planned</span></header><p>Adapters for 1.19.x, 1.18.2, 1.16.5 and 1.12.2 (LWJGL2, pre-flattening).</p><p class="crit"><b>Exit:</b> API mods run on 1.12.2–1.21.x.</p></div></li>
   </ol>
   <p class="note-p">An <b>ongoing</b> track fills out the API (gui, rendering, networking, worldgen, data, sounds, particles, entities), tracked by a coverage list: “can a mod author do X?”</p>
@@ -111,7 +112,7 @@
   <div class="wrap">
     <div class="foot">
       <div>
-        <a class="brand" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lgf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd08a"/><stop offset="1" stop-color="#ff8f26"/></linearGradient></defs><polygon points="16,2 28,9 16,16 4,9" fill="url(#lgf)"/><polygon points="4,9 16,16 16,30 4,23" fill="#2c3340"/><polygon points="16,16 28,9 28,23 16,30" fill="#434c5e"/><polygon points="16,5.4 22,8.9 16,12.4 10,8.9" fill="#b86a14" opacity=".55"/><path d="M4 9 16 16 28 9M16 16v14" stroke="#0b0d11" stroke-opacity=".5" stroke-width=".8" fill="none"/></svg><span>Keystone</span></a>
+        <a class="brand" href="index.html"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lgf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd08a"/><stop offset="1" stop-color="#ff8f26"/></linearGradient></defs><polygon class="logo-top" points="16,2 28,9 16,16 4,9" fill="url(#lgf)"/><polygon class="logo-l" points="4,9 16,16 16,30 4,23" fill="#2c3340"/><polygon class="logo-r" points="16,16 28,9 28,23 16,30" fill="#434c5e"/><polygon class="logo-inset" points="16,5.4 22,8.9 16,12.4 10,8.9" fill="#b86a14" opacity=".55"/><path class="logo-stroke" d="M4 9 16 16 28 9M16 16v14" stroke="#0b0d11" stroke-opacity=".5" stroke-width=".8" fill="none"/></svg><span>Keystone</span></a>
         <p>A Minecraft mod loader written from scratch. Native mods run unchanged on every supported version; many Fabric, NeoForge and Forge mods load in a compatibility mode.</p>
       </div>
       <div><h4>Project</h4><ul>

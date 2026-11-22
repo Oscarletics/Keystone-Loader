@@ -46,10 +46,12 @@ const P = {
   file: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/>',
   refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
   cpu: '<rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+  moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
 };
 export const icon = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${P[n]}</svg>`;
 
-export const logo = (id = 'a') => `<svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd08a"/><stop offset="1" stop-color="#ff8f26"/></linearGradient></defs><polygon points="16,2 28,9 16,16 4,9" fill="url(#lg${id})"/><polygon points="4,9 16,16 16,30 4,23" fill="#2c3340"/><polygon points="16,16 28,9 28,23 16,30" fill="#434c5e"/><polygon points="16,5.4 22,8.9 16,12.4 10,8.9" fill="#b86a14" opacity=".55"/><path d="M4 9 16 16 28 9M16 16v14" stroke="#0b0d11" stroke-opacity=".5" stroke-width=".8" fill="none"/></svg>`;
+export const logo = (id = 'a') => `<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd08a"/><stop offset="1" stop-color="#ff8f26"/></linearGradient></defs><polygon class="logo-top" points="16,2 28,9 16,16 4,9" fill="url(#lg${id})"/><polygon class="logo-l" points="4,9 16,16 16,30 4,23" fill="#2c3340"/><polygon class="logo-r" points="16,16 28,9 28,23 16,30" fill="#434c5e"/><polygon class="logo-inset" points="16,5.4 22,8.9 16,12.4 10,8.9" fill="#b86a14" opacity=".55"/><path class="logo-stroke" d="M4 9 16 16 28 9M16 16v14" stroke="#0b0d11" stroke-opacity=".5" stroke-width=".8" fill="none"/></svg>`;
 
 export const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -67,10 +69,10 @@ export function layout({ title, desc, root = '', active = '', body, cls = '' }) 
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
-<meta name="theme-color" content="#0b0d11">
+<meta name="theme-color" content="#0b0d11" id="theme-color">
 <link rel="icon" href="${root}assets/img/favicon.svg" type="image/svg+xml">
+<script>(function(){try{var t=localStorage.getItem('ks-theme');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);document.documentElement.style.colorScheme=t;var m=document.getElementById('theme-color')||document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',t==='light'?'#faf6f1':'#0b0d11');}catch(e){document.documentElement.setAttribute('data-theme','dark');}document.documentElement.classList.add('js');})();</script>
 <link rel="stylesheet" href="${root}assets/css/site.css">
-<script>document.documentElement.classList.add('js')</script>
 </head>
 <body class="${cls}">
 <a class="skip" href="#main">Skip to content</a>
@@ -80,6 +82,7 @@ export function layout({ title, desc, root = '', active = '', body, cls = '' }) 
     <nav class="nav-links" aria-label="Main">${nav}</nav>
     <div class="nav-end">
       <button class="search-btn" type="button" data-search aria-label="Search the docs"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P.search}</svg><span>Search</span><kbd>Ctrl K</kbd></button>
+      <button class="theme-btn" type="button" data-theme-toggle aria-label="Switch to light theme" title="Switch theme">${icon('sun', 'sun')} ${icon('moon', 'moon')}<span class="visually-hidden">Toggle colour theme</span></button>
       <a class="pill-gh" href="${REPO}" rel="noopener">${icon('github')}<span>GitHub</span></a>
     </div>
   </div>

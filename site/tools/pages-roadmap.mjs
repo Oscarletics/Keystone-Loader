@@ -17,7 +17,7 @@ export function roadmap() {
     ${phase(2, 'done', 'Core on 26.x &amp; dev kit', done, 'Bootstrap, classloading, Mixin, remapping, the 26.x adapter, installer (GUI/CLI, native Windows .exe, universal jar), mod list, error screens, Gradle plugin, templates, javadoc. Client + server, networking and handshake.', '<p class="crit"><b>Exit:</b> a sample mod runs in client + dedicated server; the installer creates a working profile. <i>Done for 26.3, Nov 2026.</i></p>')}
     ${phase(3, 'done', 'More adapters: 1.21.1 &amp; 1.20.1', done, 'Runtime remapping to Mojang names, adapter selection by game version, version overlays.', '<p class="crit"><b>Exit:</b> <b>the same jar runs on 26.3, 1.21.1 and 1.20.1</b>; the Glow Berries jar passes server and client smoke tests on all three. <i>Done Nov 2026.</i></p>')}
     ${phase(4, 'done', 'Python mods', done, 'GraalPy 24.2.2 downloaded on demand with SHA-256 checks, <code>py:</code> entrypoints, a Pythonic <code>keystone</code> package, tracebacks, Python Berries on all three versions.', '<p class="crit"><b>Not done yet:</b> type stubs and hot reload.</p>')}
-    ${phase(5, 'prog', 'Fabric, NeoForge &amp; Forge loading', prog, 'Remapper and compatibility layers for Forge 1.20.1 / NeoForge 1.21.1 and Fabric, with a cache and reports. Priority: NeoForge, then Fabric polish, then Forge, then API expansion. Status at dev7 (7 Nov 2026): JEI and Farmer\u2019s Delight on NeoForge 1.21.1 pass automated probes and real-input QA; Sodium works via its Fabric build; 26.x compat mode runs Fabric 26.3 mods.', '<p class="crit"><b>Finish criteria (narrowed Nov 2026):</b> Farmer\u2019s Delight and Sodium work pretty well, plus basic NeoForge / Forge / Fabric mods. Exhaustive popular-mod coverage is out of scope.</p><p class="crit"><b>Not declared finished:</b> known Farmer\u2019s Delight gaps remain (villager trades, some events only emulated, tooltip details), and NeoForge on 26.x is deferred.</p>')}
+    ${phase(5, 'prog', 'Fabric, NeoForge &amp; Forge loading', prog, 'Remapper and compatibility layers for Forge 1.20.1 / NeoForge 1.21.1 and Fabric, with a cache and reports. Priority: NeoForge, then Fabric polish, then Forge, then API expansion. Status at dev7 (7 Nov 2026): JEI and Farmer\u2019s Delight on NeoForge 1.21.1 pass automated probes and real-input QA; Sodium works via its Fabric build (alone and mixed with NeoForge mods); the native NeoForge Sodium build stays blocked; 26.x compat mode runs Fabric 26.3 mods.', '<p class="crit"><b>Finish criteria (narrowed Nov 2026):</b> Farmer\u2019s Delight and Sodium work pretty well, plus basic NeoForge / Forge / Fabric mods. Exhaustive popular-mod coverage is out of scope.</p><p class="crit"><b>Not declared finished:</b> known Farmer\u2019s Delight gaps remain (villager trades, some events only emulated, tooltip details), and an occasional unexplained missing or displaced drop after breaking a filled cooking pot was accepted as a risk for dev7. NeoForge content mods on 26.x are still required before alpha.</p>')}
     ${phase(6, 'plan', 'Older versions', planned, 'Adapters for 1.19.x, 1.18.2, 1.16.5 and 1.12.2 (LWJGL2, pre-flattening).', '<p class="crit"><b>Exit:</b> API mods run on 1.12.2\u20131.21.x.</p>')}
   </ol>
   <p class="note-p">An <b>ongoing</b> track fills out the API (gui, rendering, networking, worldgen, data, sounds, particles, entities), tracked by a coverage list: \u201Ccan a mod author do X?\u201D</p>
@@ -25,7 +25,7 @@ export function roadmap() {
 
   const seg = (n, k, label) => `<li class="${k}"><span>${n}</span><small>${label}</small></li>`;
   const stages = `<section class="s rt-sec" id="stages"><div class="wrap">
-  ${head('The road to release', 'From today\u2019s dev builds to a <span class="grad">stable release</span>', 'One track: where Keystone is now, then what alpha, beta and a stable release each require. Alpha and beta are defined by what a player or mod developer can rely on, not just by how much exists.')}
+  ${head('The road to release', 'From today\u2019s dev builds to a <span class="grad">stable release</span>', 'One track: where Keystone is now, then what alpha, beta and the 1.0 release each require. Those stages are defined by what a player or mod developer can rely on, not just by how much exists.')}
   <ol class="rt">
     <li class="rt-stage cur reveal">
       <div class="rt-node">${icon('route')}</div>
@@ -37,9 +37,9 @@ export function roadmap() {
         <ol>${seg(1, 'done', 'API')}${seg(2, 'done', 'Core')}${seg(3, 'done', 'Adapt.')}${seg(4, 'done', 'Python')}${seg(5, 'prog', 'Compat')}${seg(6, 'plan', 'Older')}</ol>
       </div>
       <h4>Phase 5 so far (dev7, 7 Nov 2026)</h4>
-      ${checks(['JEI and Farmer\u2019s Delight pass probes and real-input QA on NeoForge 1.21.1', 'Sodium works via its Fabric build', '26.x compat mode runs Fabric 26.3 mods'])}
+      ${checks(['JEI and Farmer\u2019s Delight pass probes and real-input QA on NeoForge 1.21.1', 'Sodium works via its Fabric build (alone and mixed with NeoForge mods)', '26.x compat mode runs Fabric 26.3 mods'])}
       <h4>Still open</h4>
-      ${bl(['Farmer\u2019s Delight gaps (villager trades, some events only emulated, tooltip details)', 'NeoForge on 26.x (deferred)'])}
+      ${bl(['Farmer\u2019s Delight gaps (villager trades, some events only emulated, tooltip details)', 'An occasional missing or displaced drop after breaking a filled cooking pot (accepted risk for dev7)', 'NeoForge content mods on 26.x (needed before alpha)'])}
     </li>
     <li class="rt-stage alpha reveal" style="--rd:.08s">
       <div class="rt-node">${icon('layers')}</div>
@@ -63,13 +63,13 @@ export function roadmap() {
     </li>
     <li class="rt-stage rel reveal" style="--rd:.24s">
       <div class="rt-node">${icon('check')}</div>
-      <span class="rt-tag">Goal &middot; 1.0</span>
-      <h3>Stable release</h3>
-      <p class="rt-sum">Exit criteria <b>not yet defined</b> in the roadmap</p>
-      <h4>What the docs already say</h4>
-      ${bl(['The API can still change before 1.0', 'From then on: semver, with breaking changes only in a new major version and older majors kept through shim modules', 'The frozen beta API is the foundation for that promise'])}
-      <h4>Alongside</h4>
-      ${bl(['Phase 6: older versions (1.19.x, 1.18.2, 1.16.5, 1.12.2), planned', 'Ongoing: filling out the API (gui, rendering, worldgen\u2026)'])}
+      <span class="rt-tag">Goal &middot; v1.0.0</span>
+      <h3>Release</h3>
+      <p class="rt-sum">Starts when <b>all of these</b> hold, on top of the beta criteria</p>
+      <h4>Criteria</h4>
+      ${checks(['<b>Compatibility across the board:</b> small and medium NeoForge and Fabric mods work pretty well without changes. Very large mods that change the engine deeply (for example Create) need conversion to the native API, helped by the <a href="#ai">AI porting tool</a>', '<b>Fast adapters:</b> a new Minecraft release gets an adapter built and tested quickly after it ships', '<b>More Minecraft versions:</b> 1.18 and 1.16, and potentially 1.12.2, alongside 1.20.1, 1.21.1 and the latest 26.x', '<b>Proven in public:</b> a beta period with real players and no open crash or data-loss bugs in the supported mod set', '<b>API locked under semver:</b> breaking changes only in a new major version, with shims so older mods keep running', '<b>Safety and trust in production:</b> failure isolation, the signed blocklist and opt-in telemetry all running; releases are signed', '<b>Docs and tools:</b> complete player and developer docs, and the AI porting tool working on real mods'])}
+      <h4>Goal, not a gate</h4>
+      ${bl(['<b>Prism Launcher integration</b> as a loader option would be great, but Keystone first needs to be proven good and widely used enough for the Prism team to want to add it'])}
     </li>
   </ol>
   <p class="note-p">Keystone uses <code>-dev</code> builds until Phase 5 is finished. Everything right of \u201CCurrent dev state\u201D is planned, not built. Phase details are below.</p>
@@ -100,6 +100,6 @@ export function roadmap() {
   <p class="note-p">The complete roadmap, including testing strategy and licensing notes, is in the <a href="docs/roadmap-full.html">full roadmap document</a>.</p>
 </div></section>`;
 
-  return layout({ title: 'Roadmap · Keystone Loader', desc: 'Keystone roadmap: six phases, alpha and beta release criteria, mod failure isolation, the AI porting tool, telemetry and blocklist, the settings screen and a public dashboard.', active: 'roadmap',
-    body: pageHead('Roadmap', 'Where Keystone is <span class="grad">headed</span>', 'Phases and their honest status, what alpha and beta will require, and everything that is planned but not built yet.') + stages + phases + features + risks });
+  return layout({ title: 'Roadmap · Keystone Loader', desc: 'Keystone roadmap: six phases, alpha, beta and 1.0 release criteria, mod failure isolation, the AI porting tool, telemetry and blocklist, the settings screen and a public dashboard.', active: 'roadmap',
+    body: pageHead('Roadmap', 'Where Keystone is <span class="grad">headed</span>', 'Phases and their honest status, what alpha, beta and the 1.0 release will require, and everything that is planned but not built yet.') + stages + phases + features + risks });
 }
