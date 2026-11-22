@@ -180,6 +180,24 @@ public final class NeoForgeRuntime implements CompatRuntime {
             postMod(FMLClientSetupEvent::new); // not26x
             NeoClientHooks.install(); // not26x
             dev.keystone.compat.ScreenHooks.neo = true; // not26x
+            //26x net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+            //26x postMod(c -> new net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent());
+            //26x postMod(c -> new net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent(mc.options));
+            //26x postMod(c -> new net.neoforged.neoforge.client.event.RegisterGuiLayersEvent(NeoClientHooks.pending()));
+            //26x postMod(c -> new net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent(dev.keystone.compat.neoforge.TooltipFactories.MAP));
+            //26x postMod(c -> new net.neoforged.neoforge.client.event.RegisterMenuScreensEvent(net.minecraft.client.gui.screens.MenuScreens.SCREENS));
+            //26x postMod(c -> new net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterLayerDefinitions());
+            //26x postMod(c -> new net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers());
+            //26x postMod(c -> new net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent(mc.particleEngine.resourceManager));
+            //26x if (mc.getBlockColors() != null) postMod(c -> new net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.BlockTintSources(mc.getBlockColors()));
+            //26x if (mc.getResourceManager() instanceof net.minecraft.server.packs.resources.ReloadableResourceManager rrm) {
+            //26x     var ev = new net.neoforged.neoforge.client.event.AddClientReloadListenersEvent(rrm);
+            //26x     postMod(c -> ev);
+            //26x     ev.keystone$sorted().forEach(rrm::registerReloadListener);
+            //26x }
+            //26x postMod(FMLClientSetupEvent::new);
+            //26x NeoClientHooks.install();
+            //26x dev.keystone.compat.ScreenHooks.neo = true;
         }
     }
 
@@ -226,5 +244,16 @@ public final class NeoForgeRuntime implements CompatRuntime {
         public void clientTick(boolean start) { if (start) ClientPatched.bindPendingParticleSprites(); B.post(start ? new net.neoforged.neoforge.client.event.ClientTickEvent.Pre() : new net.neoforged.neoforge.client.event.ClientTickEvent.Post()); } // not26x
         public void clientLogin() { B.post(new net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn()); } // not26x
         public void clientLogout() { B.post(new net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut()); } // not26x
+        //26x public void clientTick(boolean start) { B.post(start ? new net.neoforged.neoforge.client.event.ClientTickEvent.Pre() : new net.neoforged.neoforge.client.event.ClientTickEvent.Post()); }
+        //26x public void clientLogin() {
+        //26x     net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        //26x     net.minecraft.network.Connection c = mc.getConnection() != null ? mc.getConnection().getConnection() : null;
+        //26x     B.post(new net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn(mc.gameMode, mc.player, c));
+        //26x }
+        //26x public void clientLogout() {
+        //26x     net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        //26x     net.minecraft.network.Connection c = mc.getConnection() != null ? mc.getConnection().getConnection() : null;
+        //26x     B.post(new net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut(mc.gameMode, mc.player, c));
+        //26x }
     }
 }

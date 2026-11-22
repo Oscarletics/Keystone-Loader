@@ -30,7 +30,10 @@
     "ServerCommonListenerExtMixin",
     "FireBlockAccessor"
   ],
-  "client": [],
+  "client": [
+    "ScreenLifecycleMixin",
+    "KeyMappingExtMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   }

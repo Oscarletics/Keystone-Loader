@@ -148,6 +148,8 @@ final class PatchedMembers {
         VIRTUALS.put("net/minecraft/network/protocol/PacketFlow.isClientbound()Z", p26 + "isClientbound");
         VIRTUALS.put("net/minecraft/network/protocol/PacketFlow.isServerbound()Z", p26 + "isServerbound");
         VIRTUALS.put("net/minecraft/tags/TagKey.getName()Lnet/minecraft/network/chat/Component;", p26 + "tagName");
+        VIRTUALS.put("net/minecraft/client/gui/screens/Screen.getMinecraft()Lnet/minecraft/client/Minecraft;", "dev/keystone/compat/neoforge/ClientPatched.screenMinecraft");
+
         VIRTUALS.put("net/minecraft/world/item/Item$TooltipContext.level()Lnet/minecraft/world/level/Level;", p26 + "tooltipLevel");
         for (String o : new String[] {"net/minecraft/world/level/storage/ValueOutput", "net/minecraft/world/level/storage/TagValueOutput"})
             VIRTUALS.put(o + ".store(Lnet/minecraft/nbt/CompoundTag;)V", p26 + "valueOutputStore@net/minecraft/world/level/storage/ValueOutput");
@@ -163,8 +165,11 @@ final class PatchedMembers {
     static {
         String km = "net/minecraft/client/KeyMapping", ctx = "Lnet/neoforged/neoforge/client/settings/IKeyConflictContext;", mod = "Lnet/neoforged/neoforge/client/settings/KeyModifier;";
         String type = "Lcom/mojang/blaze3d/platform/InputConstants$Type;I", key = "Lcom/mojang/blaze3d/platform/InputConstants$Key;";
-        for (String args : new String[] {ctx + type, ctx + key, ctx + mod + type, ctx + mod + key})
+        for (String args : new String[] {ctx + type, ctx + key, ctx + mod + type, ctx + mod + key}) {
             CTORS.put(km + ".(Ljava/lang/String;" + args + "Ljava/lang/String;)V", "dev/keystone/compat/neoforge/ClientPatched.keyMapping");
+            // 26.x: the last argument is KeyMapping.Category, not a category string
+            CTORS.put(km + ".(Ljava/lang/String;" + args + "Lnet/minecraft/client/KeyMapping$Category;)V", "dev/keystone/compat/neoforge/ClientPatched.keyMapping");
+        }
         // NeoForge 26.x keeps the varargs BlockEntityType constructor (vanilla takes a Set)
         CTORS.put("net/minecraft/world/level/saveddata/SavedDataType.(Lnet/minecraft/resources/Identifier;Ljava/util/function/Supplier;Lcom/mojang/serialization/Codec;)V", "dev/keystone/compat/neoforge/Patched.savedDataType");
         CTORS.put("net/minecraft/world/level/block/entity/BlockEntityType.(Lnet/minecraft/world/level/block/entity/BlockEntityType$BlockEntitySupplier;[Lnet/minecraft/world/level/block/Block;)V", "dev/keystone/compat/neoforge/Patched.blockEntityType");
