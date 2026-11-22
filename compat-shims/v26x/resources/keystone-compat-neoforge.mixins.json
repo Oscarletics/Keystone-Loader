@@ -33,7 +33,8 @@
     "FireBlockAccessor",
     "SlotDisplaysMixin",
     "RecipeMapAccessor",
-    "DatapackSyncPlayerListMixin"
+    "DatapackSyncPlayerListMixin",
+    "CreativeSlotDiagMixin"
   ],
   "client": [
     "ItemTransformMixin",
@@ -66,7 +67,9 @@
     "AbstractContainerScreenAccessMixin",
     "HudMixin",
     "ClientTooltipComponentMixin",
-    "GuiGraphicsExtractorTooltipMixin"
+    "GuiGraphicsExtractorTooltipMixin",
+    "LoadingOverlayAccessor",
+    "CreativeSlotClientDiagMixin"
   ],
   "injectors": {
     "defaultRequire": 1

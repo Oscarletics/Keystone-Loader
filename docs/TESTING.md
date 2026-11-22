@@ -557,7 +557,7 @@ rewrites, a `KeyMapping.getKeyModifier()` mixin, `ClientHooks.registerLayerDefin
 `ObfuscationReflectionHelper` (official-name reflection; 26.3 NeoForge no longer ships that FML helper).
 
 ### Official recipe/attachment payloads and dedicated content join (batch/neo-26x, 22 Nov 2026)
-`runServer` plus `runClient -Pkeystone.headless=true -Pkeystone.clientSmokeTest=true -Pkeystone.clientServer=localhost:25599` with `t-neo26-content`. Official `neoforge:recipe_content` and `neoforge:sync_attachments` codecs are registered. After `OnDatapackSyncEvent`, the dedicated server sent `RecipeContentPayload` (3476 recipes / 5 types) and the client posted `RecipesReceivedEvent`. CLIENT-SMOKE ALL PASSED (Europe/London 14:40): world, inventory, ping, both backpack GUIs. Screenshots under `/workspace/qa/neo26-client/` (`*-dedicated.png`). Adding JEI 31.17.0.109 to the same world is CLIENT-SMOKE ALL PASSED (Europe/London 15:15): `keystone:registry_ids` remaps built-in registry raw ids during configuration, official `RecipeContentPayload` decodes (3954 recipes / 11 types), and JEI overlay/crafting plus both backpack GUIs open. Sophisticated Backpacks' JEI plugin can still hit the `ICustomIngredient.toVanilla` stub after payload decode.
+`runServer` plus `runClient -Pkeystone.headless=true -Pkeystone.clientSmokeTest=true -Pkeystone.clientServer=localhost:25599` with `t-neo26-content`. Official `neoforge:recipe_content` and `neoforge:sync_attachments` codecs are registered. After `OnDatapackSyncEvent`, the dedicated server sent `RecipeContentPayload` (3476 recipes / 5 types) and the client posted `RecipesReceivedEvent`. CLIENT-SMOKE ALL PASSED (Europe/London 14:40): world, inventory, ping, both backpack GUIs. Screenshots under `/workspace/qa/neo26-client/` (`*-dedicated.png`). Adding JEI 31.17.0.109 to the same world is CLIENT-SMOKE ALL PASSED (Europe/London 15:15): `keystone:registry_ids` remaps built-in registry raw ids during configuration, official `RecipeContentPayload` decodes (3954 recipes / 11 types), and JEI overlay/crafting plus both backpack GUIs open. Sophisticated Backpacks' JEI plugin used to hit the `ICustomIngredient.toVanilla` stub after payload decode; that is fixed (see the visible-client note below).
 
 `RenderTooltipEvent`, `ClientChatEvent` and HUD layer compositing (26 layers after `RegisterGuiLayersEvent`) are wired; `FluidUtil` interact/pickup is implemented. Advanced Netherite 2.4.4 title + mods smoke is ALL PASSED after `ModLoadingContext` keeps an active container during `postMod`. Hopper prepare/verify on `t-neo26-content` in `run/26.3` was re-run after the payload/attachment wiring and is ALL PASSED (Europe/London 14:30:37 and 14:31:09).
 
@@ -618,3 +618,26 @@ Server smoke ALL PASSED: 26.3 `t-neo26-content`, `t-neo-26`, `t-neo26-an`, `t-ne
   the main loop, `EntrypointException`, `FabricItem`/`FabricItemStack`), CLIENT-SMOKE ALL PASSED.
 Server smoke ALL PASSED after this: 26.3 `t-neo26-content`, `t-fabric-26`; 1.21.1 `t-fd`; 1.20.1 `t-forge-1.20.1`.
 
+
+### 26.3 visible-client fixes after the 810a5d9 real-input pass (22 Nov 2026)
+
+Visible SP client under Xvfb (`LD_PRELOAD=.../libno-srgb-glx.so`), tester's content + JEI set; evidence under
+`/workspace/qa/keystone-s1fix/` (`shots/`, `client-sp*.log`).
+
+- Renderer rebuild after `RegisterRenderers` ran at the end of `Minecraft.<init>` while the first resource reload was
+  still loading models, so a vanilla block-entity renderer could fail to bake (`Failed to create model for
+  minecraft:enchanting_table`, or `trapped_chest` here; it is a race). The rebuild now waits for the loading overlay's
+  reload to finish. Check: log `Compat: rebuilt entity and block-entity renderers after the startup resource reload`,
+  no `failed to rebuild`, enchanting table book renders (`shots/l2a.png`).
+- Custom ingredients: `ICustomIngredient`, `IngredientType`, `Ingredient.getCustomIngredient()/isCustom()` and
+  `new Ingredient(ICustomIngredient)` are real (an `Ingredient` mixin delegates `test`/`items`/`display`/`isEmpty`/
+  `equals`/`hashCode` to the custom ingredient). Check: no `Caught an error from mod plugin` for
+  `BackpackJeiPlugin`/`CoreJeiPlugin`, no `Recipe registry plugin crashed`; JEI shows the stack-upgrade and backpack
+  dye recipes (`shots/l1c.png`, `shots/l1e.png`). Not yet: custom ingredients through `Ingredient.CODEC` /
+  `CONTENTS_STREAM_CODEC`.
+- Creative slot diagnostics: the server logs `Compat: server ignored creative slot ...` with the reason when it drops a
+  creative inventory packet, and the client logs `Compat: client did not send creative slot ...`. Traveler's
+  Backpack click-placed into the hotbar stays through closing the inventory and save/reload (`shots/f2.png`,
+  `shots/f5.png`); a dropped one stays as an entity. Press-drag-release from the creative list leaves the item on the
+  cursor (vanilla does the same with stone), so it is not placed.
+- JEI overlay starting hidden is JEI's own toggle (Ctrl+O, not saved; defaults to on). Fresh run: on (`shots/inv1.png`).

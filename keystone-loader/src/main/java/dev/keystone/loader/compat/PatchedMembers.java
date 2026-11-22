@@ -156,8 +156,7 @@ final class PatchedMembers {
         VIRTUALS.put("net/minecraft/world/level/storage/loot/LootContext.getQueriedLootTableId()Lnet/minecraft/resources/Identifier;", p26 + "queriedLootTableId");
         VIRTUALS.put("net/minecraft/world/level/storage/loot/LootPool$Builder.name(Ljava/lang/String;)Lnet/minecraft/world/level/storage/loot/LootPool$Builder;", p26 + "lootPoolName");
         VIRTUALS.put("net/minecraft/world/item/ItemStack.update(Ljava/util/function/Supplier;Ljava/lang/Object;Ljava/util/function/UnaryOperator;)Ljava/lang/Object;", p26 + "itemUpdate");
-        // NeoForge custom ingredients: Keystone has none on 26.x, every ingredient is vanilla (NeoForge answers null for those)
-        VIRTUALS.put("net/minecraft/world/item/crafting/Ingredient.getCustomIngredient()Lnet/neoforged/neoforge/common/crafting/ICustomIngredient;", NULL_RESULT);
+        // NeoForge custom ingredients on 26.x: Ingredient.getCustomIngredient() is added by IngredientExtMixin (no rewrite)
     }
 
     /** Constructors NeoForge adds to vanilla classes: {@code new X(..)} becomes a static factory call. */
@@ -170,6 +169,8 @@ final class PatchedMembers {
             // 26.x: the last argument is KeyMapping.Category, not a category string
             CTORS.put(km + ".(Ljava/lang/String;" + args + "Lnet/minecraft/client/KeyMapping$Category;)V", "dev/keystone/compat/neoforge/ClientPatched.keyMapping");
         }
+        // NeoForge 26.x: new Ingredient(ICustomIngredient) (what ICustomIngredient.toVanilla() does)
+        CTORS.put("net/minecraft/world/item/crafting/Ingredient.(Lnet/neoforged/neoforge/common/crafting/ICustomIngredient;)V", "dev/keystone/compat/neoforge/Patched26.customIngredient");
         // NeoForge 26.x keeps the varargs BlockEntityType constructor (vanilla takes a Set)
         CTORS.put("net/minecraft/world/level/saveddata/SavedDataType.(Lnet/minecraft/resources/Identifier;Ljava/util/function/Supplier;Lcom/mojang/serialization/Codec;)V", "dev/keystone/compat/neoforge/Patched.savedDataType");
         CTORS.put("net/minecraft/world/level/block/entity/BlockEntityType.(Lnet/minecraft/world/level/block/entity/BlockEntityType$BlockEntitySupplier;[Lnet/minecraft/world/level/block/Block;)V", "dev/keystone/compat/neoforge/Patched.blockEntityType");

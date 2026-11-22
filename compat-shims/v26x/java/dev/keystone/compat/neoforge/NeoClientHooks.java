@@ -37,19 +37,31 @@ public final class NeoClientHooks {
             if (LAYERS.isEmpty()) return;
             draw(g, Minecraft.getInstance().getDeltaTracker());
         };
-        // RegisterRenderers / RegisterLayerDefinitions run at the end of Minecraft.<init>,
-        // after the first resource reload already snapshotted BlockEntityRenderDispatcher
-        // and EntityRenderDispatcher. Rebuild so newly registered renderers are used.
+        // RegisterRenderers / RegisterLayerDefinitions run at the end of Minecraft.<init>, while the first resource
+        // reload is usually still loading models in the background. Rebuilding then fails (vanilla renderers such as
+        // the enchanting table or chests bake model layers that are not loaded yet). Wait for that reload: its own
+        // BlockEntityRenderDispatcher / EntityRenderDispatcher pass already sees the new providers, and rebuilding once
+        // it is done also covers a dispatcher that ran before RegisterRenderers.
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null) return;
+        if (mc.gui != null && mc.gui.overlay() instanceof dev.keystone.compat.mixin.neo.LoadingOverlayAccessor lo && lo.keystone$reload() != null
+                && !lo.keystone$reload().isDone()) {
+            lo.keystone$reload().done().whenComplete((r, err) -> mc.execute(() -> rebuildRenderers(mc, "after the startup resource reload")));
+        } else {
+            rebuildRenderers(mc, "after RegisterRenderers");
+        }
+    }
+
+    private static void rebuildRenderers(Minecraft mc, String when) {
         try {
-            Minecraft mc = Minecraft.getInstance();
-            if (mc != null && mc.getResourceManager() != null) {
+            if (mc.getResourceManager() != null) {
                 var rm = mc.getResourceManager();
                 mc.getBlockEntityRenderDispatcher().onResourceManagerReload(rm);
                 mc.getEntityRenderDispatcher().onResourceManagerReload(rm);
-                dev.keystone.loader.KeystoneLoader.log("Compat: rebuilt entity and block-entity renderers after RegisterRenderers");
+                dev.keystone.loader.KeystoneLoader.log("Compat: rebuilt entity and block-entity renderers " + when);
             }
         } catch (Throwable t) {
-            dev.keystone.loader.KeystoneLoader.logError("Compat: failed to rebuild renderers after RegisterRenderers: " + t);
+            dev.keystone.loader.KeystoneLoader.logError("Compat: failed to rebuild renderers " + when + ": " + t);
         }
     }
 }

@@ -36,6 +36,9 @@ import net.neoforged.neoforge.common.ItemAbility;
  * PatchedMembers, "Patched26." targets are 26.x only). Plus helpers for the 26.x extension interfaces.
  */
 public final class Patched26 {
+    /** NeoForge's {@code new Ingredient(ICustomIngredient)}. */
+    public static net.minecraft.world.item.crafting.Ingredient customIngredient(net.neoforged.neoforge.common.crafting.ICustomIngredient c) { return CustomIngredients.wrap(c); }
+
     private Patched26() {}
 
     /** NeoForge's BlockItem.getPlaceSound(state, level, pos, player), added to BlockItem by BlockItemExtMixin. */
