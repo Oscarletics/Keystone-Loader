@@ -136,8 +136,9 @@ final class ClientSmoke {
         }
         if (worldTicks == 210) {
             mc.gui.setScreen(null);
-            openBackpack(mc, "sophisticatedbackpacks", "sophisticatedbackpacks:backpack");
+            holdItem(mc, "sophisticatedbackpacks", "sophisticatedbackpacks:backpack");
         }
+        if (worldTicks == 220) useHeld(mc, "sophisticatedbackpacks:backpack");
         if (worldTicks == 230) {
             check("Sophisticated Backpack GUI: " + screenName(mc), hasMod("sophisticatedbackpacks") && screenName(mc).toLowerCase().contains("backpack"));
             Screenshot.grab(mc, false);
@@ -145,8 +146,9 @@ final class ClientSmoke {
         }
         if (worldTicks == 240) {
             mc.gui.setScreen(null);
-            openBackpack(mc, "travelersbackpack", "travelersbackpack:standard");
+            holdItem(mc, "travelersbackpack", "travelersbackpack:standard");
         }
+        if (worldTicks == 250) useHeld(mc, "travelersbackpack:standard");
         if (worldTicks == 260) {
             check("Traveler's Backpack GUI: " + screenName(mc), hasMod("travelersbackpack") && screenName(mc).toLowerCase().contains("backpack"));
             Screenshot.grab(mc, false);
@@ -221,22 +223,31 @@ final class ClientSmoke {
         }
     }
 
-    private static void openBackpack(Minecraft mc, String mod, String item) {
+    /** Put {@code item} in the player's selected hotbar slot so a later {@link #useHeld} can open it. */
+    private static void holdItem(Minecraft mc, String mod, String item) {
         if (!hasMod(mod)) return;
         MinecraftServer srv = mc.getSingleplayerServer();
         var id = mc.player.getUUID();
-        String cmd = "give @s " + item;
-        KeystoneLoader.log("CLIENT-SMOKE /" + cmd);
-        srv.execute(() -> srv.getCommands().performPrefixedCommand(
-                srv.getPlayerList().getPlayer(id).createCommandSourceStack().withPermission(net.minecraft.server.permissions.PermissionSet.ALL_PERMISSIONS), cmd));
-        // use the item on the next ticks once the give has applied
-        srv.execute(() -> mc.execute(() -> {
-            try {
-                mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
-            } catch (Throwable t) {
-                KeystoneLoader.log("CLIENT-SMOKE useItem " + item + ": " + t);
-            }
-        }));
+        KeystoneLoader.log("CLIENT-SMOKE hold " + item);
+        srv.execute(() -> {
+            var pl = srv.getPlayerList().getPlayer(id);
+            if (pl == null) { KeystoneLoader.log("CLIENT-SMOKE hold: no player"); return; }
+            var itemObj = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(Identifier.parse(item));
+            if (itemObj == net.minecraft.world.item.Items.AIR) { KeystoneLoader.log("CLIENT-SMOKE unknown item " + item); return; }
+            pl.getInventory().setItem(pl.getInventory().getSelectedSlot(), new net.minecraft.world.item.ItemStack(itemObj));
+            pl.inventoryMenu.broadcastChanges();
+        });
+    }
+
+    private static void useHeld(Minecraft mc, String item) {
+        try {
+            String held = String.valueOf(mc.player.getMainHandItem().getItem());
+            KeystoneLoader.log("CLIENT-SMOKE useItem " + item + " (held " + held + " / " + mc.player.getMainHandItem() + ")");
+            if (!held.contains(item) && !held.contains(item.substring(item.indexOf(':') + 1))) return;
+            mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
+        } catch (Throwable t) {
+            KeystoneLoader.log("CLIENT-SMOKE useItem " + item + ": " + t);
+        }
     }
 
     private static void finish(Minecraft mc) {

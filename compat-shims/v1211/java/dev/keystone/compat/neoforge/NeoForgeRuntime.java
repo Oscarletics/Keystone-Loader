@@ -184,6 +184,7 @@ public final class NeoForgeRuntime implements CompatRuntime {
             NeoClientHooks.install(); // not26x
             dev.keystone.compat.ScreenHooks.neo = true; // not26x
             //26x net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+            //26x postMod(c -> new net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent());
             //26x postMod(c -> new net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent());
             //26x postMod(c -> new net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent(mc.options));
             //26x postMod(c -> new net.neoforged.neoforge.client.event.RegisterGuiLayersEvent(NeoClientHooks.pending()));

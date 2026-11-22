@@ -19,5 +19,9 @@ final class NeoClient {
             public void disconnect(Component r) { if (Minecraft.getInstance().getConnection() != null) Minecraft.getInstance().getConnection().getConnection().disconnect(r); }
         }));
     }
+    static <T extends CustomPacketPayload> void replaceReceiver(CustomPacketPayload.Type<T> type, IPayloadHandler<T> h) {
+        ClientPlayNetworking.unregisterGlobalReceiver(type.id());
+        receiver(type, h);
+    }
     static void send(CustomPacketPayload p) { ClientPlayNetworking.send(p); }
 }
