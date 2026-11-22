@@ -156,6 +156,6 @@ Walkthrough: [docs/FIRST_MOD.md](docs/FIRST_MOD.md). Building Keystone itself: [
 Keystone is developed by **Oscar (Oscarletics)** with **Grok Bot**.
 
 Keystone is licensed under the **GNU Lesser General Public License v3.0** ([LICENSE](LICENSE); the GPL-3.0 text it
-builds on is in [COPYING](COPYING)). Mods that only use the Keystone API can use any licence; changes to Keystone itself
+builds on is in [LICENSES/GPL-3.0.txt](LICENSES/GPL-3.0.txt)). Mods that only use the Keystone API can use any licence; changes to Keystone itself
 must be shared under the LGPL. Minecraft is not affiliated with this project; Keystone never redistributes Minecraft
 code, mappings or third-party mods.
