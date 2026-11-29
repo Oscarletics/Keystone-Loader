@@ -1,8 +1,18 @@
 # Supporting Minecraft 26.x
 
-**Current support (v0.1.0-alpha.1):** Keystone, including the Fabric and NeoForge compatibility layer, works on **Minecraft 26.3** only. It does **not** run on 26.1, 26.1.1, 26.1.2 or 26.2. The 26.3-built adapter fails on those releases because of API differences (for example `Ingredient.getSingleItem()`, `RegistryDataLoader` field names, the 26.2 `Gui`/`Hud` rewrite, and the 26.3 switch from GLFW to SDL). The notes below are about the 26 year-line and the 26.3 work; they do not mean every 26.x release is supported.
+The 26.x adapter is compiled against **Minecraft 26.3** and, by runtime version gating (mixin config plugin, reflection, and small shims), also runs **native Keystone mods** on earlier 26.x releases. The Fabric and NeoForge compatibility layer is **26.3 only** for now.
 
-Decision (Nov 2026): the 26.x adapter is built in **phase 2, alongside 1.21.1**, and it comes first because it needs no remapping. It is compiled and tested against **26.3**.
+| Minecraft | Native Keystone mods (Java + Python) | Fabric / NeoForge compatibility layer |
+|---|---|---|
+| **26.3** | yes (client + server) | yes (client + server; known gaps in COMPAT.md) |
+| **26.2** | yes (client + server) | not yet |
+| **26.1.2** | yes (client + server) | not yet |
+| **26.1.1** | yes (client + server) | not yet |
+| **26.1** | yes (client + server) | not yet |
+
+Evidence (29 Nov 2026, `batch/mc26-multi`): example-mod server smokes and visible client title + world smokes (Glow Berries and Python Berries) passed on 26.1, 26.1.1, 26.1.2, 26.2 and 26.3. Earlier 26.x clients use GLFW (26.3 uses SDL). API differences that are gated include `Ingredient.getSingleItem()`, `RegistryDataLoader` field names, the 26.2 `Gui`/`Hud` rewrite, `ItemContainerContents.size()`, `Prediction` / `placeItemBackInInventory`, tooltip method descriptors, and custom-payload codec registration (NeoForge recipe/registry sync payloads are only sent after NeoForgePayloads.registerCodecs(), which runs when converted NeoForge mods are present).
+
+Decision (Nov 2026): the 26.x adapter is built in **phase 2, alongside 1.21.1**, and it comes first because it needs no remapping. It is compiled against **26.3** and tested on the 26.x releases in the table above.
 
 ## Facts (checked 1 Nov 2026)
 | Item | Value | Source |
@@ -30,9 +40,9 @@ Decision (Nov 2026): the 26.x adapter is built in **phase 2, alongside 1.21.1**,
 - `keystone-loader`: `KeystoneLauncher` → child-first `KeystoneClassLoader` (game, libraries, adapter and mods) with a `ClassTransformer` pipeline (ServiceLoader), and `ModDiscovery` using `keystone-manifest` (manifest errors, load checks, Forge/Fabric jars reported and skipped).
 - `keystone-adapter-26x`:
   - `downloadMinecraft` fetches the server from Mojang's version manifest, verifies its SHA-1 and unpacks the bundler into `.cache/` (git-ignored, never committed).
-  - Compiles against the real **26.3** jar.
+  - Compiles against the real **26.3** jar, and runs that same binary against earlier 26.x game jars via `-Pkeystone.mc26.version`.
   - An ASM transformer injects hooks into `DedicatedServer.initServer()` (mod init) and `MinecraftServer.tickServer()` (server started/tick events).
-  - `runServer` boots a headless dedicated server with the example mod: `./gradlew :keystone-adapter-26x:runServer -Pkeystone.acceptEula=true -Pkeystone.smokeTest=true` (the EULA flag means you agree to the Minecraft EULA). This is tested on **26.3** only; `-Pkeystone.mc26.version` can download another 26.x jar but those releases are not supported yet.
+  - `runServer` boots a headless dedicated server with the example mod: `./gradlew :keystone-adapter-26x:runServer -Pkeystone.acceptEula=true -Pkeystone.smokeTest=true` (the EULA flag means you agree to the Minecraft EULA). Native Keystone example-mod smokes pass on 26.1, 26.1.1, 26.1.2, 26.2 and 26.3 (`-Pkeystone.mc26.version=<v>`).
 
 Proof (26.3, 1 Nov 2026):
 ```

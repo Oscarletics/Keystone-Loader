@@ -18,16 +18,20 @@ Version `0.1.0-alpha.1` (Gradle artifacts still use `0.1.0-SNAPSHOT`, as on the 
 | Minecraft | Java | Native Keystone mods | Compatibility mode |
 |---|---|---|---|
 | 26.3 | 25 | yes (client + server) | Fabric 26.3 and NeoForge 26.3 mods (client + server; known gaps below) |
+| 26.2 | 25 | yes (client + server) | not yet (26.3 only for now) |
+| 26.1.2 | 25 | yes (client + server) | not yet (26.3 only for now) |
+| 26.1.1 | 25 | yes (client + server) | not yet (26.3 only for now) |
+| 26.1 | 25 | yes (client + server) | not yet (26.3 only for now) |
 | 1.21.1 | 21 | yes | Fabric 1.21.1 and NeoForge 1.21.1 mods |
 | 1.20.1 | 17 | yes | Fabric 1.20.1 and Forge 1.20.1 mods (basic) |
 
-In the 26 line, only **Minecraft 26.3** is supported. Keystone (including the Fabric and NeoForge compatibility layer) does **not** currently run on 26.1, 26.1.1, 26.1.2 or 26.2.
+Native Keystone mods (Java and Python) run on **26.1, 26.1.1, 26.1.2, 26.2 and 26.3** (client and server). The Fabric and NeoForge compatibility layer on the 26 line is **26.3 only** for now.
 
 Clients run on Windows, macOS and Linux through the Minecraft Launcher or Prism Launcher; dedicated servers on any OS
 with the right Java. The Minecraft Launcher brings its own Java and Prism can download it. On 1.21.1 and 1.20.1 the first
 launch downloads Mojang's mappings and remaps the game locally (cached); nothing from Minecraft is redistributed.
 
-**Cross-version guarantee:** only mods written against the stable Keystone API run on all three versions.
+**Cross-version guarantee:** only mods written against the stable Keystone API run on every supported version.
 Mods using Minecraft classes directly (direct-access modules) work on the versions they declare. Converted Fabric /
 NeoForge / Forge mods run only on their original game version.
 
@@ -43,7 +47,7 @@ One jar, three game versions (the byte-identical `glowberries` jar, in a singlep
 
 **For players**
 - Loads many **Fabric**, **NeoForge 26.3 / 1.21.1** and **Forge 1.20.1** mods in a compatibility mode, each on its original game version (see [Compatibility](#compatibility-status-alpha1)).
-- Supports **Minecraft 26.3, 1.21.1 and 1.20.1** only (not 26.1, 26.1.1, 26.1.2 or 26.2). Keystone picks the right adapter for the game version, so mods don't ship per-version builds.
+- Supports **Minecraft 26.1–26.3** (native Keystone mods, client and server), plus **1.21.1 and 1.20.1**. Fabric/NeoForge compatibility on the 26 line is 26.3 only for now. Keystone picks the right adapter for the game version, so Keystone API mods don't ship per-version builds.
 - An installer for the Minecraft Launcher (adds a "Keystone <version>" profile), Prism Launcher (creates an instance or an importable zip) and dedicated servers (downloads the server from Mojang and checks its SHA-1).
 - A **Mods** button on the title screen and a mod list, with a "Keystone <version> (N mods)" line on the title screen.
 - If a mod fails while the game starts, the game still opens and shows which mod failed and why. A crash report goes to `crash-reports/keystone-<date>.txt`, and a dedicated server stops cleanly instead of running half-loaded.
@@ -73,8 +77,8 @@ Short version; details, evidence and the full table are in [docs/COMPAT.md](docs
 
 | What | Status |
 |---|---|
-| Native Keystone mods (Java, Python) on 26.3 / 1.21.1 / 1.20.1 | works (example mods tested on all three) |
-| Minecraft 26.1, 26.1.1, 26.1.2 and 26.2 | **not supported** (native Keystone mods and the Fabric/NeoForge layer; the adapter is built and tested for 26.3) |
+| Native Keystone mods (Java, Python) on 26.1 / 26.1.1 / 26.1.2 / 26.2 / 26.3 / 1.21.1 / 1.20.1 | works (example mods tested on client and server) |
+| Fabric / NeoForge compatibility on 26.1, 26.1.1, 26.1.2 and 26.2 | **not yet** (compat layer is 26.3 only for now) |
 | Fabric mods on 26.3 | works (client + server); see the COMPAT.md 26.3 rows |
 | NeoForge content mods on 26.3 | implemented (client + server). Project Tester PASS of `b832415`: JEI, Traveler's Backpack, Sophisticated Backpacks, Advanced Netherite and the 27-mod content set. Open: Sophisticated Backpacks Alchemy / Advanced Alchemy Upgrade icons are missing textures (names are correct); custom ingredients are not yet serialized through `Ingredient.CODEC` / `CONTENTS_STREAM_CODEC`; leftover `particle` texture-slot warnings on custom backpack models |
 | JEI (NeoForge 1.21.1) | mostly works: automated probes and real-input QA |
@@ -122,7 +126,7 @@ Walkthrough: [docs/FIRST_MOD.md](docs/FIRST_MOD.md). Building Keystone itself: [
 | `keystone-api/` | The stable modding API (Java 8) |
 | `keystone-manifest/` | `keystone.mod.json` model, parser, validator, version ranges and load checks |
 | `keystone-loader/` | Loader core: `KeystoneLauncher`, adapter selection, runtime remapping to Mojang names, transforming class loader, mod discovery, Mixin service, config files |
-| `keystone-adapter-26x/` | Minecraft **26.3** adapter (Java 25; the module is named 26x, but other 26.x releases are not supported yet): hooks, registries, networking, client UI; builds the Prism instance zip |
+| `keystone-adapter-26x/` | Minecraft **26.x** adapter (Java 25; compiled against 26.3, runs native Keystone mods on 26.1–26.3): hooks, registries, networking, client UI; builds the Prism instance zip |
 | `keystone-adapter-1211/` | Minecraft 1.21.1 adapter (Java 21), compiled against Mojang-mapped names |
 | `keystone-adapter-1201/` | Minecraft 1.20.1 adapter (Java 17), compiled against Mojang-mapped names |
 | `keystone-checker/` | The `keystone-check` CLI |
@@ -140,15 +144,15 @@ Walkthrough: [docs/FIRST_MOD.md](docs/FIRST_MOD.md). Building Keystone itself: [
 | Phase | Scope | Status |
 |---|---|---|
 | 1 | API design and mod format | done |
-| 2 | Loader core on 26.3 and dev kit | done (26.3 only; not 26.1 / 26.2) |
+| 2 | Loader core on 26.x and dev kit | done (native Keystone mods on 26.1–26.3; Fabric/NeoForge compat is 26.3 only for now) |
 | 3 | 1.21.1 and 1.20.1 adapters: the same jar runs on all three | done |
 | 4 | Python mods (GraalPy) | done (type stubs, hot reload not yet) |
-| 5 | Loading Fabric, NeoForge and Forge mods | Fabric + NeoForge on **26.3** (not 26.1 / 26.2) client/server implemented (alpha.1); some finish-criteria gaps remain ([details](docs/ROADMAP.md)) |
+| 5 | Loading Fabric, NeoForge and Forge mods | Fabric + NeoForge on **26.3** client/server implemented (alpha.1); not on earlier 26.x yet; some finish-criteria gaps remain ([details](docs/ROADMAP.md)) |
 | 6 | Older versions (1.19.x, 1.18.2, 1.16.5, 1.12.2) | planned |
 
 ## Known limitations
 
-- Three Minecraft versions: **26.3**, 1.21.1 and 1.20.1. Earlier 26.x releases (26.1, 26.1.1, 26.1.2, 26.2) are not supported.
+- Native Keystone mods run on **26.1, 26.1.1, 26.1.2, 26.2, 26.3**, 1.21.1 and 1.20.1 (client and server). Fabric/NeoForge compatibility on the 26 line is **26.3 only** for now.
 - The API has no GUI, rendering or worldgen modules yet; use Mixins (direct access) for those.
 - Compatibility mode is partial: see [COMPAT.md](docs/COMPAT.md) and [PLAYERS.md](docs/PLAYERS.md#known-caveats). Open on 26.3 include missing Alchemy Upgrade icons and custom-ingredient codecs.
 - Python mods: first use downloads about 198 MB (GraalPy); about 3 s extra startup; no native packages (numpy).

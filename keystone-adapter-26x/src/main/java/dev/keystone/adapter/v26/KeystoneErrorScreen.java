@@ -20,7 +20,7 @@ public final class KeystoneErrorScreen extends Screen {
     protected void init() {
         int y = height - 28;
         addRenderableWidget(Button.builder(Component.literal("Continue without them"), b -> onClose()).bounds(width / 2 - 154, y, 150, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Mods"), b -> minecraft.gui.setScreen(new ModsScreen(this))).bounds(width / 2 + 4, y, 70, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Mods"), b -> ClientGui.setScreen(minecraft, new ModsScreen(this))).bounds(width / 2 + 4, y, 70, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Quit Game"), b -> minecraft.stop()).bounds(width / 2 + 80, y, 74, 20).build());
     }
 
@@ -41,10 +41,10 @@ public final class KeystoneErrorScreen extends Screen {
     }
 
     @Override public boolean shouldCloseOnEsc() { return false; }
-    @Override public void onClose() { minecraft.gui.setScreen(parent); }
+    @Override public void onClose() { ClientGui.setScreen(minecraft, parent); }
 
     private int wrap(GuiGraphicsExtractor g, Component c, int x, int y, int w, int color) {
-        g.textWithWordWrap(font, c, x, y, w, color);
+        ClientGui.textWithWordWrap(g, font, c, x, y, w, color);
         return font.split(c, w).size() * font.lineHeight;
     }
 }

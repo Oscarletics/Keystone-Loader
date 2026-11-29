@@ -23,9 +23,9 @@ public final class ClientHooks {
      * @param mc the client
      */
     public static void onClientTick(Minecraft mc) {
-        if (!errorsShown && !KeystoneLoader.failures().isEmpty() && mc.gui.screen() instanceof net.minecraft.client.gui.screens.TitleScreen t) {
+        if (!errorsShown && !KeystoneLoader.failures().isEmpty() && ClientGui.screen(mc) instanceof net.minecraft.client.gui.screens.TitleScreen t) {
             errorsShown = true;
-            mc.gui.setScreen(new KeystoneErrorScreen(t));
+            ClientGui.setScreen(mc, new KeystoneErrorScreen(t));
         }
         if (ClientSmoke.ENABLED) ClientSmoke.tick(mc);
     }

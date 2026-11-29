@@ -82,7 +82,33 @@ final class Wrappers {
         public void give(dev.keystone.api.item.ItemStack s) {
             net.minecraft.world.item.ItemStack st = ((StackW) s).mc().copy();
             if (mc.connection == null) mc.getInventory().add(st); // offline/fake player: no packets
-            else mc.getInventory().placeItemBackInInventory(st, true, net.minecraft.util.Prediction.SERVER_ONLY);
+            else placeBack(mc.getInventory(), st);
+        }
+    }
+
+    /**
+     * 26.3 added {@code net.minecraft.util.Prediction} and changed
+     * {@code placeItemBackInInventory} to take it. 26.1/26.2 still have
+     * {@code (ItemStack, boolean)}. Resolve at runtime so this class loads on both.
+     */
+    private static void placeBack(net.minecraft.world.entity.player.Inventory inv, net.minecraft.world.item.ItemStack st) {
+        Class<?> stack = net.minecraft.world.item.ItemStack.class;
+        try {
+            Class<?> pred = Class.forName("net.minecraft.util.Prediction");
+            @SuppressWarnings({"unchecked", "rawtypes"})
+            Object serverOnly = Enum.valueOf((Class) pred, "SERVER_ONLY");
+            inv.getClass().getMethod("placeItemBackInInventory", stack, boolean.class, pred)
+                    .invoke(inv, st, true, serverOnly);
+            return;
+        } catch (ClassNotFoundException | NoSuchMethodException ignored) {
+            // 26.1 / 26.2
+        } catch (ReflectiveOperationException e) {
+            throw new RuntimeException(e);
+        }
+        try {
+            inv.getClass().getMethod("placeItemBackInInventory", stack, boolean.class).invoke(inv, st, true);
+        } catch (ReflectiveOperationException e) {
+            throw new RuntimeException(e);
         }
     }
 }

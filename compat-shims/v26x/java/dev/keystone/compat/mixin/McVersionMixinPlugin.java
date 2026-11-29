@@ -11,8 +11,67 @@ import java.util.Set;
 /**
  * Applies 26.3-only (or 26.2-only) mixins only when the running game version has the target.
  * The adapter is always compiled against 26.3.
+ *
+ * Client NeoForge/Fabric compat mixins are 26.3-only: earlier 26.x is native Keystone mods
+ * only for now. Skipping them avoids MixinApplyError on older client signatures without
+ * carrying a legacy compat layer.
  */
 public final class McVersionMixinPlugin implements IMixinConfigPlugin {
+    /**
+     * Simple names of every mixin listed in the {@code client} arrays of
+     * {@code keystone-compat-neoforge.mixins.json} and {@code keystone-compat.mixins.json}.
+     * Keep in sync when those lists change.
+     */
+    private static final Set<String> CLIENT_COMPAT = Set.of(
+            // keystone-compat-neoforge.mixins.json client
+            "ItemTransformMixin",
+            "BakedQuadMaterialInfoMixin",
+            "ResolvedModelMixin",
+            "UnbakedModelExtMixin",
+            "UnbakedGeometryMixin",
+            "ItemTransformDeserializerMixin",
+            "ItemTransformsMixin",
+            "ItemTransformsDeserializerMixin",
+            "CuboidModelMixin",
+            "ModelManagerMixin",
+            "ModelDiscoveryMixin",
+            "BlockStateModelUnbakedMixin",
+            "BlockStateModelLoaderMixin",
+            "BlockStateModelExtMixin",
+            "ModelBlockRendererMixin",
+            "ScreenLifecycleMixin",
+            "KeyMappingExtMixin",
+            "FluidStateModelSetMixin",
+            "FluidModelExtMixin",
+            "FluidModelUnbakedExtMixin",
+            "ItemModelsMixin",
+            "SpriteSourcesMixin",
+            "ItemTintSourcesMixin",
+            "ConditionalItemModelPropertiesMixin",
+            "RangeSelectItemModelPropertiesMixin",
+            "SelectItemModelPropertiesMixin",
+            "SpecialModelRenderersMixin",
+            "MinecraftBlockModelResolverMixin",
+            "EntityModelSetMixin",
+            "AbstractContainerScreenAccessMixin",
+            "HudMixin",
+            "ClientTooltipComponentMixin",
+            "GuiGraphicsExtractorTooltipMixin",
+            "LoadingOverlayAccessor",
+            "CreativeSlotClientDiagMixin",
+            // keystone-compat.mixins.json client
+            "MinecraftClientMixin",
+            "LayerDefinitionsMixin",
+            "ClientVersionMixin",
+            "FabricScreenMixin",
+            "FabricGuiScreenMixin",
+            "FabricScreenInputMixin",
+            "FabricScreenKeyMixin",
+            "FabricClientCommandsMixin",
+            "FabricClientCommandSourceMixin",
+            "FabricChatReceiveMixin"
+    );
+
     public static boolean atLeast(int major, int minor, int patch) {
         String v = KeystoneLoader.gameVersion();
         if (v == null || v.isEmpty()) return true; // compile-time / unset: keep 26.3 behaviour
@@ -34,8 +93,9 @@ public final class McVersionMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        // net.minecraft.client.gui.Hud exists from 26.2; applying this mixin on 26.1.x fails in PREPARE.
-        if (mixinClassName.endsWith(".HudMixin")) return atLeast(26, 2, 0);
+        String simple = mixinClassName.substring(mixinClassName.lastIndexOf('.') + 1);
+        // Client compat layer: 26.3 only. Native Keystone clients on 26.1/26.2 skip these.
+        if (CLIENT_COMPAT.contains(simple) && !atLeast(26, 3, 0)) return false;
         // Ingredient.getSingleItem() exists only on 26.3. The inject also has require=0 as a belt-and-braces.
         if (mixinClassName.endsWith(".IngredientExtSingleMixin")) return atLeast(26, 3, 0);
         return true;

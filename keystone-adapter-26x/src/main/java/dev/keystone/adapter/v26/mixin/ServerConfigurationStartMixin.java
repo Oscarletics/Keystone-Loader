@@ -13,6 +13,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class ServerConfigurationStartMixin {
     @Inject(method = "startConfiguration", at = @At("TAIL"))
     private void keystone$syncRegistryIds(CallbackInfo ci) {
+        // The codec is installed by NeoForgePayloads.registerCodecs() (26.3 compat
+        // runtime). Sending without it uses the unknown-id DiscardedPayload codec and
+        // disconnects the client. Native-only runs (any 26.x) do not need this sync.
+        if (!dev.keystone.compat.neoforge.NeoForgePayloads.codecsRegistered()) return;
         ((net.minecraft.server.network.ServerCommonPacketListenerImpl) (Object) this)
                 .send(new ClientboundCustomPayloadPacket(RegistryIdSyncPayload.capture()));
     }

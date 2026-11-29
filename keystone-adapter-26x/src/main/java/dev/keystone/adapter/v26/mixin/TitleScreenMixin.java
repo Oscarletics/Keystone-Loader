@@ -1,6 +1,7 @@
 package dev.keystone.adapter.v26.mixin;
 
 import dev.keystone.adapter.v26.ModsScreen;
+import dev.keystone.adapter.v26.ClientGui;
 import dev.keystone.loader.KeystoneLoader;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -29,10 +30,10 @@ abstract class TitleScreenMixin extends Screen {
         if (realms != null) { // split the Realms row in two, like other loaders do
             int half = (realms.getWidth() - 4) / 2;
             realms.setWidth(half);
-            mods = Button.builder(Component.literal("Mods"), b -> minecraft.gui.setScreen(new ModsScreen(this)))
+            mods = Button.builder(Component.literal("Mods"), b -> ClientGui.setScreen(minecraft, new ModsScreen(this)))
                     .bounds(realms.getX() + half + 4, realms.getY(), realms.getWidth(), 20).build();
         } else {
-            mods = Button.builder(Component.literal("Mods"), b -> minecraft.gui.setScreen(new ModsScreen(this))).bounds(width / 2 - 100, height / 4 + 120, 200, 20).build();
+            mods = Button.builder(Component.literal("Mods"), b -> ClientGui.setScreen(minecraft, new ModsScreen(this))).bounds(width / 2 - 100, height / 4 + 120, 200, 20).build();
         }
         addRenderableWidget(mods);
     }
