@@ -71,7 +71,8 @@ abstract class IngredientExtMixin implements CustomIngredients.Holder26 {
         if (keystone$custom != null) cir.setReturnValue(keystone$custom.display());
     }
 
-    @Inject(method = "getSingleItem", at = @At("HEAD"), cancellable = true)
+    /** 26.3 only; require=0 so the rest of this mixin still applies on 26.1 / 26.2. */
+    @Inject(method = "getSingleItem", at = @At("HEAD"), cancellable = true, require = 0)
     private void keystone$customSingle(CallbackInfoReturnable<Optional<Holder<Item>>> cir) {
         if (keystone$custom != null) {
             List<Holder<Item>> l = keystone$custom.items().toList();
@@ -85,7 +86,8 @@ abstract class IngredientExtMixin implements CustomIngredients.Holder26 {
         if (keystone$custom != null || other != null) cir.setReturnValue(java.util.Objects.equals(keystone$custom, other));
     }
 
-    @Inject(method = "hashCode", at = @At("HEAD"), cancellable = true)
+    /** hashCode() is declared on Ingredient from 26.2; require=0 so 26.1.x still loads this mixin. */
+    @Inject(method = "hashCode", at = @At("HEAD"), cancellable = true, require = 0)
     private void keystone$customHash(CallbackInfoReturnable<Integer> cir) {
         if (keystone$custom != null) cir.setReturnValue(keystone$custom.hashCode());
     }

@@ -29,6 +29,7 @@ public final class CommonHooks {
      * requested on {@link net.neoforged.neoforge.event.OnDatapackSyncEvent}.
      */
     public static void sendRecipes(ServerPlayer player, Set<RecipeType<?>> recipeTypesToSend, RecipeMap recipeMap) {
+        if (!dev.keystone.compat.neoforge.NeoForgePayloads.codecsRegistered()) return;
         var payload = RecipeContentPayload.create(recipeTypesToSend, recipeMap);
         StringBuilder types = new StringBuilder();
         for (RecipeType<?> type : payload.recipeTypes()) {

@@ -29,6 +29,8 @@ abstract class DatapackSyncPlayerListMixin {
 
     @Inject(method = "placeNewPlayer", at = @At("TAIL"))
     private void keystone$datapackSync(Connection connection, ServerPlayer player, CommonListenerCookie cookie, CallbackInfo ci) {
+        // Official NeoForge payloads are only safe to send after registerCodecs().
+        if (!dev.keystone.compat.neoforge.NeoForgePayloads.codecsRegistered()) return;
         OnDatapackSyncEvent event = NeoForge.EVENT_BUS.post(new OnDatapackSyncEvent((PlayerList) (Object) this, player));
         CommonHooks.sendRecipes(player, event.getRecipeTypesToSend(), recipeMap());
         AttachmentSync.syncInitialForPlayer(player);
@@ -36,6 +38,7 @@ abstract class DatapackSyncPlayerListMixin {
 
     @Inject(method = "reloadResources", at = @At("TAIL"))
     private void keystone$datapackReload(CallbackInfo ci) {
+        if (!dev.keystone.compat.neoforge.NeoForgePayloads.codecsRegistered()) return;
         OnDatapackSyncEvent event = NeoForge.EVENT_BUS.post(new OnDatapackSyncEvent((PlayerList) (Object) this, null));
         RecipeMap map = recipeMap();
         for (ServerPlayer player : ((PlayerList) (Object) this).getPlayers()) {

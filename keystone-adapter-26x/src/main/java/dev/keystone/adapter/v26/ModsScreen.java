@@ -7,7 +7,6 @@ import dev.keystone.loader.compat.CompatSupport;
 import dev.keystone.loader.compat.ConvertedMod;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -102,7 +101,7 @@ public final class ModsScreen extends Screen {
         g.centeredText(font, Component.literal("Mods (" + (entries.size() - 1) + ")"), width / 2, 14, 0xFFFFFFFF);
         Entry e = entries.get(selected);
         int x = LIST_W + 24, y = TOP;
-        if (e.icon() != null) g.blit(RenderPipelines.GUI_TEXTURED, e.icon(), x, y, 0f, 0f, 32, 32, 32, 32);
+        if (e.icon() != null) ClientGui.blitGuiTextured(g, e.icon(), x, y, 0f, 0f, 32, 32, 32, 32);
         else {
             g.fill(x, y, x + 32, y + 32, e.id().equals("keystone") ? 0xFF3D6FB6 : 0xFF555555);
             g.centeredText(font, e.name().isEmpty() ? "?" : e.name().substring(0, 1), x + 16, y + 12, 0xFFFFFFFF);
@@ -118,10 +117,10 @@ public final class ModsScreen extends Screen {
         if (e.license() != null) g.text(font, Component.literal("License: " + e.license()), x, y, 0xFFA0A0A0);
     }
 
-    @Override public void onClose() { minecraft.gui.setScreen(parent); }
+    @Override public void onClose() { ClientGui.setScreen(minecraft, parent); }
 
     private int wrap(GuiGraphicsExtractor g, Component c, int x, int y, int w, int color) {
-        g.textWithWordWrap(font, c, x, y, w, color);
+        ClientGui.textWithWordWrap(g, font, c, x, y, w, color);
         return font.split(c, w).size() * font.lineHeight;
     }
 }

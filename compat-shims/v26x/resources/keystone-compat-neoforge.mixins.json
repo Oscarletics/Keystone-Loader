@@ -2,6 +2,7 @@
   "required": true,
   "minVersion": "0.8",
   "package": "dev.keystone.compat.mixin.neo",
+  "plugin": "dev.keystone.compat.mixin.McVersionMixinPlugin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "ItemDisplayContextMixin",

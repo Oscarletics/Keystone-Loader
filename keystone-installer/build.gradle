@@ -1,10 +1,16 @@
 description = 'Keystone installer: Swing GUI + CLI for the official Minecraft Launcher and Prism Launcher'
-def mcVersion = project(':keystone-adapter-26x').ext.mcVersion
 evaluationDependsOn(':keystone-adapter-26x')
 evaluationDependsOn(':keystone-adapter-1211')
 evaluationDependsOn(':keystone-adapter-1201')
 // Minecraft versions -> Java they need. The loader picks the adapter matching the game, so every install ships all adapters.
-def targets = [(mcVersion): 25, '1.21.1': 21, '1.20.1': 17]
+// 26.3 is the default; earlier 26.x are listed so the installer (and per-version Prism/server zips) can pick them.
+def defaultMc = '26.3'
+def mc26Versions = project(':keystone-adapter-26x').ext.mc26Versions
+def targets = new LinkedHashMap()
+targets.put(defaultMc, 25)
+mc26Versions.findAll { it != defaultMc }.each { targets.put(it, 25) }
+targets.put('1.21.1', 21)
+targets.put('1.20.1', 17)
 def obfAdapters = [':keystone-adapter-1211', ':keystone-adapter-1201']
 // Embed the same Keystone libraries the Prism instance ships, plus the adapters for older versions.
 tasks.named('processResources') {
@@ -20,7 +26,7 @@ tasks.named('processResources') {
     doLast {
         def names = new File(destinationDir, 'keystone-install/libraries').list().findAll { it.endsWith('.jar') }.sort()
         new File(destinationDir, 'keystone-install/index.properties').text =
-                "version=${v}\nminecraft=${mcVersion}\nsupported=${targets.keySet().join(',')}\nlibraries=${names.join(',')}\n" +
+                "version=${v}\nminecraft=${defaultMc}\nsupported=${targets.keySet().join(',')}\nlibraries=${names.join(',')}\n" +
                 targets.collect { k, j -> "java.${k}=${j}\n" }.join('')
     }
 }
@@ -84,7 +90,7 @@ tasks.register('windowsExe') {
         java.nio.file.Files.copy(raw.toPath(), exe.toPath())
     }
 }
-tasks.named('assemble') { dependsOn 'windowsExe' }
+tasks.named('assemble') { dependsOn 'windowsExe', 'serverZip' }
 
 // Dedicated-server package: build/distributions/Keystone-<mc>-server.zip (start.sh / start.bat fetch the server from Mojang on first run)
 // One server zip per Minecraft version: Keystone-<mc>-server.zip (scripts pass --minecraft <mc>).

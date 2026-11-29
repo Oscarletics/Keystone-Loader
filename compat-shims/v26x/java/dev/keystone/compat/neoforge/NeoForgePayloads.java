@@ -21,7 +21,11 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  * and their client handlers. Mod codecs are registered earlier on {@link RegisterPayloadHandlersEvent}.
  */
 public final class NeoForgePayloads {
+    private static volatile boolean codecsRegistered;
     private NeoForgePayloads() {}
+
+    /** True after {@link #registerCodecs()} (26.3 NeoForge runtime). Sending those payloads earlier disconnects native-only clients. */
+    public static boolean codecsRegistered() { return codecsRegistered; }
 
     public static void registerCodecs() {
         new PayloadRegistrar("1")
@@ -29,6 +33,7 @@ public final class NeoForgePayloads {
                 .playToClient(RecipeContentPayload.TYPE, recipeContentCodec())
                 .playToClient(SyncAttachmentsPayload.TYPE, SyncAttachmentsPayload.STREAM_CODEC)
                 .configurationToClient(RegistryIdSyncPayload.TYPE, RegistryIdSyncPayload.STREAM_CODEC, (payload, ctx) -> {});
+        codecsRegistered = true;
         KeystoneLoader.log("Registered official neoforge:recipe_content and neoforge:sync_attachments codecs");
         KeystoneLoader.log("Registered keystone:registry_ids configuration codec");
     }

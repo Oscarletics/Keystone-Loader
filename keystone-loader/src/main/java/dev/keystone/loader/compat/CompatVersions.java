@@ -7,6 +7,16 @@ import java.util.List;
 final class CompatVersions {
     private CompatVersions() {}
 
+    /**
+     * Fabric and NeoForge compatibility on the 26 year-line is 26.3 only for now.
+     * Mods that declare a wider range (for example Fabric {@code >=26.1}) are still refused on 26.1–26.2.
+     */
+    static boolean compatLayerSupported(String loader, String mc) {
+        if (!"fabric".equals(loader) && !"neoforge".equals(loader)) return true;
+        if (!mc.startsWith("26.")) return true;
+        return cmp(mc, "26.3") >= 0;
+    }
+
     static boolean matches(String loader, String range, String version) {
         range = range.trim();
         if (range.isEmpty() || range.equals("*")) return true;

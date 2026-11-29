@@ -12,6 +12,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
 import java.util.UUID;
@@ -72,9 +73,13 @@ final class SmokeTest {
         for (String r : new String[]{"glowberries:glow_pie", "glowberries:glow_lamp"})
             check("recipe " + r + " loaded from the mod jar", server.getRecipeManager().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, Identifier.parse(r))).isPresent());
         check("pack keystone/glowberries enabled: " + server.getPackRepository().getSelectedIds(), server.getPackRepository().getSelectedIds().contains("keystone/glowberries"));
+        // Prefer Block.getDrops (the vanilla break path) over ItemEntity lookup: on a reused world the
+        // first server tick has not yet made entity sections accessible, so getEntitiesOfClass can be empty.
+        var lampState = level.getBlockState(base);
+        var dropStacks = Block.getDrops(lampState, level, base, null);
         cmd(server, asPlayer, "setblock 0 200 0 air destroy");
-        var drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(base).inflate(2));
-        check("breaking glow_lamp drops it (loot table): " + drops.stream().map(e -> e.getItem().toString()).toList(), drops.stream().anyMatch(e -> e.getItem().is(BuiltInRegistries.ITEM.getValue(lamp))));
+        var dropped = dropStacks.stream().anyMatch(s -> s.is(BuiltInRegistries.ITEM.getValue(lamp)));
+        check("breaking glow_lamp drops it (loot table): " + dropStacks, dropped);
         try {
             Object ticks = Class.forName("com.example.glowberries.GlowStats", true, SmokeTest.class.getClassLoader()).getField("SERVER_TICKS").get(null);
             check("Mixin from the example mod ran (server ticks seen: " + ticks + ")", ((java.util.concurrent.atomic.AtomicInteger) ticks).get() > 0);

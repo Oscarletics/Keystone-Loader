@@ -19,7 +19,7 @@ public class ItemAccessItemHandler extends ItemAccessResourceHandler<ItemResourc
     }
     protected ItemContainerContents getContents(ItemResource r) { return r.getOrDefault(component, ItemContainerContents.EMPTY); }
     protected Optional<ItemStackTemplate> getTemplateFromContents(ItemContainerContents contents, int index) {
-        NonNullList<ItemStack> l = NonNullList.withSize(Math.max(size, contents.size()), ItemStack.EMPTY);
+        NonNullList<ItemStack> l = NonNullList.withSize(Math.max(size, contentsSize(contents)), ItemStack.EMPTY);
         contents.copyInto(l);
         ItemStack s = index < l.size() ? l.get(index) : ItemStack.EMPTY;
         return s.isEmpty() ? Optional.empty() : Optional.of(ItemStackTemplate.fromNonEmptyStack(s));
@@ -35,4 +35,15 @@ public class ItemAccessItemHandler extends ItemAccessResourceHandler<ItemResourc
     }
     @Override public boolean isValid(int index, ItemResource r) { return r.getItem().canFitInsideContainerItems(); }
     @Override protected int getCapacity(int index, ItemResource r) { return r.isEmpty() ? Item.ABSOLUTE_MAX_STACK_SIZE : r.getMaxStackSize(); }
+
+    /** {@code ItemContainerContents.size()} exists only on 26.3; fall back to the mixin {@code getSlots()} or the copy length. */
+    private static int contentsSize(ItemContainerContents contents) {
+        try {
+            return (int) ItemContainerContents.class.getMethod("size").invoke(contents);
+        } catch (ReflectiveOperationException ignored) {}
+        try {
+            return (int) contents.getClass().getMethod("getSlots").invoke(contents);
+        } catch (ReflectiveOperationException ignored) {}
+        return 0;
+    }
 }
