@@ -6,9 +6,13 @@ import dev.keystone.api.ModContext;
 import dev.keystone.api.ModInitializer;
 import dev.keystone.api.block.Block;
 import dev.keystone.api.block.BlockDefinition;
+import dev.keystone.api.block.BlockEntityDefinition;
+import dev.keystone.api.block.BooleanProperty;
 import dev.keystone.api.config.ConfigSpec;
 import dev.keystone.api.config.ModConfig;
+import dev.keystone.api.event.LifecycleEvents;
 import dev.keystone.api.event.PlayerEvents;
+import dev.keystone.api.event.WorldEvents;
 import dev.keystone.api.item.CreativeTabs;
 import dev.keystone.api.item.Food;
 import dev.keystone.api.item.Item;
@@ -18,6 +22,7 @@ import dev.keystone.api.registry.Registries;
 import dev.keystone.api.registry.RegistryRef;
 import dev.keystone.api.text.Color;
 import dev.keystone.api.text.Text;
+import dev.keystone.api.world.Interaction;
 
 /**
  * Example mod. It touches only the Keystone API, so the same jar is meant to run on every
@@ -32,6 +37,9 @@ public final class GlowBerries implements ModInitializer {
     /** Created during init, once a runtime exists. */
     static RegistryRef<Item> glowPie;
     static RegistryRef<Block> glowLamp;
+    static RegistryRef<Block> glowJar;
+    /** Shared {@code lit} property for {@code glow_jar}. */
+    public static final BooleanProperty LIT = BooleanProperty.of("lit");
 
     @Override
     public void init(ModContext ctx) {
@@ -41,6 +49,18 @@ public final class GlowBerries implements ModInitializer {
                 ItemDefinition.builder().food(Food.of(8, 0.6f)).tab(CreativeTabs.FOOD).build());
         glowLamp = Registries.blocks().register("glow_lamp",
                 BlockDefinition.builder().material(BlockDefinition.Material.GLASS).light(15).strength(0.3f).withItem().build());
+        glowJar = Registries.blocks().register("glow_jar",
+                BlockDefinition.builder().material(BlockDefinition.Material.GLASS).light(12).strength(0.3f).withItem()
+                        .property(LIT)
+                        .onUse((world, pos, state, player, hand, stack) -> {
+                            world.setBlock(pos, state.with(LIT, !Boolean.TRUE.equals(state.get(LIT))));
+                            return Interaction.SUCCESS;
+                        })
+                        .blockEntity(BlockEntityDefinition.builder().ticking(be -> {
+                            be.data().putInt("ticks", be.data().getInt("ticks", 0) + 1);
+                            GlowStats.JAR_TICKS.incrementAndGet();
+                        }).build())
+                        .build());
 
         final Identifier berryBush = Identifier.parse("minecraft:sweet_berry_bush");
         ctx.events().on(PlayerEvents.JOIN, e -> ctx.logger().info("Glow Berries: {} joined", e.player().name()));
@@ -49,6 +69,10 @@ public final class GlowBerries implements ModInitializer {
             if (config.get(CHAT) && e.state().is(berryBush))
                 e.player().sendMessage(Text.literal("Berries!").color(Color.GOLD));
         });
+        ctx.events().on(PlayerEvents.USE_ITEM, e -> GlowStats.USE_ITEM.incrementAndGet());
+        ctx.events().on(PlayerEvents.BLOCK_INTERACT, e -> GlowStats.BLOCK_INTERACT.incrementAndGet());
+        ctx.events().on(PlayerEvents.DAMAGE, e -> GlowStats.DAMAGE.incrementAndGet());
+        ctx.events().on(WorldEvents.CHUNK_LOAD, e -> GlowStats.CHUNK_LOAD.incrementAndGet());
 
         ctx.commands().register("glow", (source, args) -> {
             if (source.player() == null) { source.reply(Text.literal("Players only")); return 0; }

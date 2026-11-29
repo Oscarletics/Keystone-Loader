@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "lit=false": { "model": "glowberries:block/glow_jar" },
+    "lit=true": { "model": "glowberries:block/glow_jar" }
+  }
+}

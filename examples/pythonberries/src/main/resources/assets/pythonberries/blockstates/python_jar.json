@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "lit=false": { "model": "pythonberries:block/python_jar" },
+    "lit=true": { "model": "pythonberries:block/python_jar" }
+  }
+}

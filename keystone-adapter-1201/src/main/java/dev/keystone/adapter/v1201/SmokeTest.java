@@ -78,6 +78,7 @@ final class SmokeTest {
             Object ticks = Class.forName("com.example.glowberries.GlowStats", true, SmokeTest.class.getClassLoader()).getField("SERVER_TICKS").get(null);
             check("Mixin from the example mod ran (server ticks seen: " + ticks + ")", ((java.util.concurrent.atomic.AtomicInteger) ticks).get() > 0);
         } catch (ReflectiveOperationException e) { check("Mixin counter readable: " + e, false); }
+        stage1Checks(server, level, fake, pieItem);
         var stack = new Wrappers.StackW(new ItemStack(pieItem, 5));
         check("ItemStack wrapper: " + stack + " item.id=" + stack.item().id() + " maxStack=" + stack.item().maxStackSize(), stack.count() == 5 && stack.item().id().toString().equals("glowberries:glow_pie"));
         if (hasMod("pythonberries")) pythonChecks(server, level, fake, asPlayer);
@@ -109,6 +110,15 @@ final class SmokeTest {
         check("pack keystone/pythonberries enabled", server.getPackRepository().getSelectedIds().contains("keystone/pythonberries"));
         cmd(server, asPlayer, "give @s pythonberries:snake_lamp 1");
         check("vanilla /give of the Python mod's block item works", fake.getInventory().countItem(pyLamp.asItem()) == 1);
+            pythonJarChecks(level, fake);
+    }
+
+
+
+    private static int glowStat(String field) {
+        try {
+            return ((java.util.concurrent.atomic.AtomicInteger) Class.forName("com.example.glowberries.GlowStats", true, SmokeTest.class.getClassLoader()).getField(field).get(null)).get();
+        } catch (ReflectiveOperationException e) { return -1; }
     }
 
     private static boolean hasMod(String id) {
@@ -118,5 +128,69 @@ final class SmokeTest {
     private static void cmd(MinecraftServer server, CommandSourceStack src, String c) {
         KeystoneLoader.log("SMOKE console> /" + c);
         server.getCommands().performPrefixedCommand(src, c);
+    }
+
+    private static void pythonJarChecks(ServerLevel level, ServerPlayer fake) {
+        var jar = new ResourceLocation("pythonberries:python_jar");
+        var jarBlock = BuiltInRegistries.BLOCK.get(jar);
+        check("vanilla registry has pythonberries:python_jar", BuiltInRegistries.BLOCK.containsKey(jar));
+        BlockPos at = new BlockPos(1, 202, 0);
+        level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+        cmd(level.getServer(), level.getServer().createCommandSourceStack(), "setblock 1 202 0 pythonberries:python_jar");
+        var st = level.getBlockState(at);
+        check("python_jar placed unlit light=" + st.getLightEmission(), st.is(jarBlock) && st.getLightEmission() == 0);
+        check("python_jar has a block entity", level.getBlockEntity(at) != null);
+        fake.gameMode.useItemOn(fake, level, net.minecraft.world.item.ItemStack.EMPTY, net.minecraft.world.InteractionHand.MAIN_HAND,
+                new net.minecraft.world.phys.BlockHitResult(new net.minecraft.world.phys.Vec3(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5), net.minecraft.core.Direction.UP, at, false));
+        st = level.getBlockState(at);
+        check("python_jar toggled lit light=" + st.getLightEmission(), st.getLightEmission() == 12);
+    }
+
+    private static void stage1Checks(MinecraftServer server, ServerLevel level, ServerPlayer fake, net.minecraft.world.item.Item pieItem) {
+        var jar = new ResourceLocation("glowberries:glow_jar");
+        var jarBlock = BuiltInRegistries.BLOCK.get(jar);
+        check("BuiltInRegistries.BLOCK glowberries:glow_jar light=" + jarBlock.defaultBlockState().getLightEmission(),
+                BuiltInRegistries.BLOCK.containsKey(jar) && jarBlock.defaultBlockState().getLightEmission() == 0);
+        check("block entity type glowberries:glow_jar registered", BuiltInRegistries.BLOCK_ENTITY_TYPE.containsKey(jar));
+        BlockPos at = new BlockPos(1, 200, 0);
+        level.getChunk(1, 0);
+        level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+        cmd(server, server.createCommandSourceStack(), "setblock 1 200 0 glowberries:glow_jar");
+        var st = level.getBlockState(at);
+        check("setblock placed unlit glow_jar light=" + st.getLightEmission() + " state=" + st, st.is(jarBlock) && st.getLightEmission() == 0);
+        var be = level.getBlockEntity(at);
+        check("glow_jar has a Keystone block entity", be != null);
+        if (be != null && jarBlock instanceof net.minecraft.world.level.block.EntityBlock eb) {
+            var ticker = eb.getTicker(level, st, be.getType());
+            check("glow_jar has a ticker", ticker != null);
+            if (ticker != null) {
+                int before = glowStat("JAR_TICKS");
+                @SuppressWarnings("unchecked")
+                var raw = (net.minecraft.world.level.block.entity.BlockEntityTicker) ticker;
+                raw.tick(level, at, level.getBlockState(at), be);
+                raw.tick(level, at, level.getBlockState(at), be);
+                check("glow_jar ticked (JAR_TICKS " + before + " -> " + glowStat("JAR_TICKS") + ")",
+                        glowStat("JAR_TICKS") >= before + 2);
+            }
+        }
+        int interacts = glowStat("BLOCK_INTERACT");
+        fake.gameMode.useItemOn(fake, level, net.minecraft.world.item.ItemStack.EMPTY, net.minecraft.world.InteractionHand.MAIN_HAND,
+                new net.minecraft.world.phys.BlockHitResult(new net.minecraft.world.phys.Vec3(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5), net.minecraft.core.Direction.UP, at, false));
+        st = level.getBlockState(at);
+        check("using glow_jar toggles lit light=" + st.getLightEmission() + " state=" + st, st.getLightEmission() == 12);
+        check("BLOCK_INTERACT fired (" + glowStat("BLOCK_INTERACT") + ")", glowStat("BLOCK_INTERACT") > interacts);
+        int uses = glowStat("USE_ITEM");
+        fake.gameMode.useItem(fake, level, new ItemStack(pieItem), net.minecraft.world.InteractionHand.MAIN_HAND);
+        check("USE_ITEM fired (" + glowStat("USE_ITEM") + ")", glowStat("USE_ITEM") > uses);
+        int dmg = glowStat("DAMAGE");
+        var victim = net.minecraft.world.entity.EntityType.COW.spawn(level, at.offset(2, 0, 0), net.minecraft.world.entity.MobSpawnType.COMMAND);
+        check("spawned a cow to test DAMAGE", victim != null);
+        if (victim != null) {
+            victim.hurt(level.damageSources().generic(), 1.0f);
+            victim.discard();
+        }
+        check("DAMAGE fired (" + glowStat("DAMAGE") + ")", glowStat("DAMAGE") > dmg);
+        level.tickChunk(level.getChunk(0, 0), 1);
+        check("CHUNK_LOAD fired (" + glowStat("CHUNK_LOAD") + ")", glowStat("CHUNK_LOAD") > 0);
     }
 }

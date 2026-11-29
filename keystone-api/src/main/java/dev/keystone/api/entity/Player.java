@@ -4,7 +4,7 @@ import dev.keystone.api.item.ItemStack;
 import dev.keystone.api.text.Text;
 
 /** A player. */
-public interface Player extends Entity {
+public interface Player extends LivingEntity {
     /**
      * @return the player's name
      */ String name();

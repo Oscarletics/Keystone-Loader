@@ -3,7 +3,7 @@
   "minVersion": "0.8",
   "package": "dev.keystone.adapter.v1211.mixin",
   "compatibilityLevel": "JAVA_17",
-  "mixins": ["DiscardedPayloadMixin", "ServerGamePacketListenerMixin", "PlayerListMixin", "ServerBrandMixin"],
+  "mixins": ["DiscardedPayloadMixin", "ServerGamePacketListenerMixin", "PlayerListMixin", "ServerBrandMixin", "ServerPlayerGameModeMixin", "PlayerInteractMixin", "LivingHurtMixin", "ChatEventMixin", "ResultSlotMixin", "ServerLevelChunkMixin"],
   "client": ["ClientBrandMixin", "ClientPacketListenerMixin", "TitleScreenMixin"],
   "injectors": { "defaultRequire": 1 }
 }

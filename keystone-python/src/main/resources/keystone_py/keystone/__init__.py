@@ -20,7 +20,8 @@ import traceback as _traceback
 import java as _java
 
 __all__ = ["Mod", "Food", "Text", "Color", "Bool", "Int", "Str", "events", "tabs", "materials",
-           "Player", "World", "BlockState", "ItemRef", "BlockRef", "CommandSource", "item", "block"]
+           "Player", "World", "BlockState", "ItemRef", "BlockRef", "CommandSource", "item", "block",
+           "BooleanProperty", "IntProperty", "BlockEntityDef", "Interaction"]
 
 _J = _java.type
 _Identifier = _J("dev.keystone.api.Identifier")
@@ -28,6 +29,11 @@ _Registries = _J("dev.keystone.api.registry.Registries")
 _ItemDefinition = _J("dev.keystone.api.item.ItemDefinition")
 _BlockDefinition = _J("dev.keystone.api.block.BlockDefinition")
 _Material = _J("dev.keystone.api.block.BlockDefinition$Material")
+_BooleanProperty = _J("dev.keystone.api.block.BooleanProperty")
+_IntProperty = _J("dev.keystone.api.block.IntProperty")
+_BlockEntityDefinition = _J("dev.keystone.api.block.BlockEntityDefinition")
+_Interaction = _J("dev.keystone.api.world.Interaction")
+_WorldEvents = _J("dev.keystone.api.event.WorldEvents")
 _JFood = _J("dev.keystone.api.item.Food")
 _CreativeTabs = _J("dev.keystone.api.item.CreativeTabs")
 _JText = _J("dev.keystone.api.text.Text")
@@ -164,7 +170,8 @@ class _Items:
 
 
 class _Blocks:
-    def register(self, path, *, material=materials.STONE, strength=None, light=0, item=True, requires_tool=False):
+    def register(self, path, *, material=materials.STONE, strength=None, light=0, item=True, requires_tool=False,
+                 properties=None, on_use=None, block_entity=None):
         """Registers <modid>:<path> (and its block item unless item=False). Returns a BlockRef."""
         b = _BlockDefinition.builder().material(_Material.valueOf(str(material).upper())).light(int(light))
         if strength is not None:
@@ -173,6 +180,19 @@ class _Blocks:
             b = b.withItem()
         if requires_tool:
             b = b.requiresTool()
+        if properties:
+            for prop in properties:
+                b = b.property(prop)
+        if on_use is not None:
+            def _use(world, pos, state, player, hand, stack):
+                r = on_use(World(world), (int(pos.x()), int(pos.y()), int(pos.z())), BlockState(state),
+                           Player(player), hand, stack)
+                if r is None:
+                    return _Interaction.SUCCESS
+                return r
+            b = b.onUse(_use)
+        if block_entity is not None:
+            b = b.blockEntity(block_entity)
         return BlockRef(_Registries.blocks().register(path, b.build()))
 
     def get(self, block_id):
@@ -182,6 +202,38 @@ class _Blocks:
 
 item = _Items()
 block = _Blocks()
+
+
+
+class BooleanProperty:
+    """A boolean block-state property, e.g. BooleanProperty.of('lit')."""
+    @staticmethod
+    def of(name):
+        return _BooleanProperty.of(str(name))
+
+
+class IntProperty:
+    """An integer block-state property (inclusive range)."""
+    @staticmethod
+    def of(name, minimum, maximum):
+        return _IntProperty.of(str(name), int(minimum), int(maximum))
+
+
+class BlockEntityDef:
+    """Block-entity definition. Pass ticking=fn to run fn(block_entity) each tick."""
+    def __new__(cls, ticking=None):
+        b = _BlockEntityDefinition.builder()
+        if ticking is not None:
+            b = b.ticking(ticking)
+        return b.build()
+
+
+class Interaction:
+    """Return values for block on_use handlers."""
+    PASS = _Interaction.PASS
+    SUCCESS = _Interaction.SUCCESS
+    FAIL = _Interaction.FAIL
+    CONSUME = _Interaction.CONSUME
 
 
 # ---------------------------------------------------------------- game objects
@@ -200,6 +252,17 @@ class BlockState:
 
     def is_(self, block_id):
         return bool(self.java.block().id().equals(_id(block_id)))
+
+    def get(self, property):
+        """Value of a BooleanProperty / IntProperty on this state."""
+        return self.java.get(property)
+
+    def with_(self, property, value):
+        """A copy of this state with the property changed."""
+        return BlockState(getattr(self.java, 'with')(property, value))
+
+    def has(self, property):
+        return bool(self.java.has(property))
 
     def __repr__(self):
         return "BlockState(%s)" % self.id
@@ -229,6 +292,20 @@ class World:
         st = block_id.default_state() if isinstance(block_id, BlockRef) else _Registries.blocks().get(_id(block_id)).get().defaultState()
         return bool(self.java.setBlock(_BlockPos(int(x), int(y), int(z)), st))
 
+    def set_state(self, pos, state):
+        """Places a BlockState. pos is (x,y,z) or a Java BlockPos."""
+        if isinstance(pos, (tuple, list)):
+            bp = _BlockPos(int(pos[0]), int(pos[1]), int(pos[2]))
+        else:
+            bp = pos
+        st = state.java if isinstance(state, BlockState) else state
+        return bool(self.java.setBlock(bp, st))
+
+    def block_entity_at(self, x, y, z):
+        """The Keystone block entity at the position, or None."""
+        be = self.java.getBlockEntity(_BlockPos(int(x), int(y), int(z)))
+        return be
+
 
 class Player:
     def __init__(self, j):
@@ -240,6 +317,8 @@ class Player:
     y = property(lambda self: float(self.java.y()))
     z = property(lambda self: float(self.java.z()))
     world = property(lambda self: World(self.java.world()))
+    health = property(lambda self: float(self.java.health()))
+    max_health = property(lambda self: float(self.java.maxHealth()))
 
     @property
     def pos(self):
@@ -299,6 +378,8 @@ class _Event:
 class BlockBreakEvent(_Event):
     player = property(lambda self: Player(self.java.player()))
     world = property(lambda self: World(self.java.world()))
+    health = property(lambda self: float(self.java.health()))
+    max_health = property(lambda self: float(self.java.maxHealth()))
     state = property(lambda self: BlockState(self.java.state()))
 
     @property
@@ -326,6 +407,80 @@ class ServerStartedEvent(_Event):
     pass
 
 
+class ClientTickEvent(_Event):
+    tick = property(lambda self: int(self.java.tick()))
+
+
+class _Cancellable(_Event):
+    @property
+    def cancelled(self):
+        return bool(self.java.isCancelled())
+
+    def cancel(self):
+        self.java.setCancelled(True)
+
+
+class UseItemEvent(_Cancellable):
+    player = property(lambda self: Player(self.java.player()))
+    world = property(lambda self: World(self.java.world()))
+    stack = property(lambda self: self.java.stack())
+    hand = property(lambda self: self.java.hand())
+
+
+class BlockInteractEvent(_Cancellable):
+    player = property(lambda self: Player(self.java.player()))
+    world = property(lambda self: World(self.java.world()))
+    state = property(lambda self: BlockState(self.java.state()))
+    stack = property(lambda self: self.java.stack())
+    hand = property(lambda self: self.java.hand())
+
+    @property
+    def pos(self):
+        p = self.java.pos()
+        return (int(p.x()), int(p.y()), int(p.z()))
+
+
+class EntityInteractEvent(_Cancellable):
+    player = property(lambda self: Player(self.java.player()))
+    world = property(lambda self: World(self.java.world()))
+    target = property(lambda self: self.java.target())
+    stack = property(lambda self: self.java.stack())
+    hand = property(lambda self: self.java.hand())
+
+
+class DamageEvent(_Cancellable):
+    entity = property(lambda self: self.java.entity())
+    source = property(lambda self: self.java.source())
+    amount = property(lambda self: float(self.java.amount()))
+
+    def set_amount(self, value):
+        self.java.setAmount(float(value))
+
+
+class DeathEvent(_Event):
+    entity = property(lambda self: self.java.entity())
+    source = property(lambda self: self.java.source())
+
+
+class ChatEvent(_Cancellable):
+    player = property(lambda self: Player(self.java.player()))
+    message = property(lambda self: str(self.java.message()))
+
+    def set_message(self, value):
+        self.java.setMessage(str(value))
+
+
+class CraftEvent(_Event):
+    player = property(lambda self: Player(self.java.player()))
+    result = property(lambda self: self.java.result())
+
+
+class ChunkLoadEvent(_Event):
+    world = property(lambda self: World(self.java.world()))
+    chunk_x = property(lambda self: int(self.java.chunkX()))
+    chunk_z = property(lambda self: int(self.java.chunkZ()))
+
+
 class _EventType:
     def __init__(self, key, wrapper, name):
         self.key, self.wrapper, self.name = key, wrapper, name
@@ -341,6 +496,16 @@ class events:
     PLAYER_LEAVE = _EventType(_PlayerEvents.LEAVE, JoinEvent, "PLAYER_LEAVE")
     SERVER_TICK = _EventType(_LifecycleEvents.SERVER_TICK, ServerTickEvent, "SERVER_TICK")
     SERVER_STARTED = _EventType(_LifecycleEvents.SERVER_STARTED, ServerStartedEvent, "SERVER_STARTED")
+    CLIENT_TICK = _EventType(_LifecycleEvents.CLIENT_TICK, ClientTickEvent, "CLIENT_TICK")
+    USE_ITEM = _EventType(_PlayerEvents.USE_ITEM, UseItemEvent, "USE_ITEM")
+    BLOCK_INTERACT = _EventType(_PlayerEvents.BLOCK_INTERACT, BlockInteractEvent, "BLOCK_INTERACT")
+    ENTITY_INTERACT = _EventType(_PlayerEvents.ENTITY_INTERACT, EntityInteractEvent, "ENTITY_INTERACT")
+    DAMAGE = _EventType(_PlayerEvents.DAMAGE, DamageEvent, "DAMAGE")
+    DEATH = _EventType(_PlayerEvents.DEATH, DeathEvent, "DEATH")
+    CHAT = _EventType(_PlayerEvents.CHAT, ChatEvent, "CHAT")
+    CRAFT = _EventType(_PlayerEvents.CRAFT, CraftEvent, "CRAFT")
+    CHUNK_LOAD = _EventType(_WorldEvents.CHUNK_LOAD, ChunkLoadEvent, "CHUNK_LOAD")
+    CHUNK_UNLOAD = _EventType(_WorldEvents.CHUNK_UNLOAD, ChunkLoadEvent, "CHUNK_UNLOAD")
 
 
 # ---------------------------------------------------------------- config

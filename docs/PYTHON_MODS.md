@@ -37,8 +37,11 @@ def init(mod: ks.Mod):
     cfg = mod.config(bonus=ks.Bool(True, "comment"), count=ks.Int(2, 1, 64, "comment"), name=ks.Str("x", "comment"))
     pie = mod.items.register("python_pie", food=ks.Food(6, 0.6), tab=ks.tabs.FOOD)     # also max_stack=, durability=
     lamp = mod.blocks.register("snake_lamp", material=ks.materials.GLASS, light=12, strength=0.3)  # item=True, requires_tool=False
+    # also properties=[ks.BooleanProperty.of("lit")], on_use=fn, block_entity=ks.BlockEntityDef(ticking=fn)
 
-    @mod.on(ks.events.BLOCK_BREAK)        # also PLAYER_JOIN, SERVER_TICK, SERVER_STARTED
+    @mod.on(ks.events.BLOCK_BREAK)        # also PLAYER_JOIN, PLAYER_LEAVE, SERVER_TICK, SERVER_STARTED,
+                                       # USE_ITEM, BLOCK_INTERACT, ENTITY_INTERACT, DAMAGE, DEATH, CHAT, CRAFT,
+                                       # CLIENT_TICK, CHUNK_LOAD, CHUNK_UNLOAD
     def on_break(e):
         if e.state.is_("minecraft:sweet_berry_bush") and cfg.bonus:
             e.player.give(pie)
@@ -63,11 +66,11 @@ def init(mod):
     def got(data, player): player.send("server says %s" % data)
 ```
 
-Wrappers: `Player` (`name`, `pos`, `world`, `send`, `give`), `World` (`dimension`, `is_client`, `time`, `block_at`, `set_block`), `BlockState` (`id`, `is_air`, `is_`), `CommandSource` (`player`, `reply`, `has_permission`). Each one has `.java` for the underlying Keystone API object, and Python code can call any Java API directly (`import java`).
+Wrappers: `Player` (`name`, `pos`, `world`, `health`, `send`, `give`), `World` (`dimension`, `is_client`, `time`, `block_at`, `set_block`, `set_state`, `block_entity_at`), `BlockState` (`id`, `is_air`, `is_`, `get`, `with_`, `has`), `CommandSource` (`player`, `reply`, `has_permission`). Block helpers: `ks.BooleanProperty.of`, `ks.IntProperty.of`, `ks.BlockEntityDef`, `ks.Interaction`. Each wrapper has `.java` for the underlying Keystone API object, and Python code can call any Java API directly (`import java`).
 
 Errors in event handlers are logged with the mod id and a Python traceback and don't crash the game. A failing command replies in red.
 
-The full example is [examples/pythonberries](../examples/pythonberries): an item, a light-emitting block, a command, a config file, a block-break event and a server→client packet. Its assets and recipes use the same version overlays as Java mods.
+The full example is [examples/pythonberries](../examples/pythonberries): an item, a light-emitting block, a toggling `python_jar` with a ticking block entity, a command, a config file, block-break and Stage 1 events, and a server→client packet. Its assets and recipes use the same version overlays as Java mods.
 
 ## Errors
 

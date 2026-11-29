@@ -1,6 +1,7 @@
 package dev.keystone.api.world;
 
 import dev.keystone.api.Identifier;
+import dev.keystone.api.block.BlockEntity;
 import dev.keystone.api.block.BlockState;
 
 /** A loaded dimension. Methods must be called on that world's thread. */
@@ -41,4 +42,9 @@ public interface World {
      * @return one above the highest buildable y
      */
     int maxY();
+    /**
+     * @param pos position
+     * @return the block entity there, or {@code null}
+     */
+    BlockEntity getBlockEntity(BlockPos pos);
 }

@@ -62,8 +62,19 @@ Registration takes a version-independent *definition* (`ItemDefinition`, `BlockD
 | Player breaks a block (cancellable) | `PlayerEvents.BLOCK_BREAK` | `events.BLOCK_BREAK` | dev1 |
 | Player joined | `PlayerEvents.JOIN` | `events.PLAYER_JOIN` | dev4 (declared earlier but never fired; now fired on all adapters) |
 | Player leaving | `PlayerEvents.LEAVE` | `events.PLAYER_LEAVE` | dev4 |
+| Player uses an item (cancellable) | `PlayerEvents.USE_ITEM` | `events.USE_ITEM` | api-expansion stage 1 |
+| Player right-clicks a block (cancellable) | `PlayerEvents.BLOCK_INTERACT` | `events.BLOCK_INTERACT` | api-expansion stage 1 |
+| Player right-clicks an entity (cancellable) | `PlayerEvents.ENTITY_INTERACT` | `events.ENTITY_INTERACT` | api-expansion stage 1 |
+| Living entity takes damage (cancellable; `setAmount`) | `PlayerEvents.DAMAGE` | `events.DAMAGE` | api-expansion stage 1 |
+| Living entity dies | `PlayerEvents.DEATH` | `events.DEATH` | api-expansion stage 1 |
+| Player chat (cancellable; `setMessage` is experimental) | `PlayerEvents.CHAT` | `events.CHAT` | api-expansion stage 1 |
+| Player takes a crafted result | `PlayerEvents.CRAFT` | `events.CRAFT` | api-expansion stage 1 |
+| Client tick | `LifecycleEvents.CLIENT_TICK` | `events.CLIENT_TICK` | api-expansion stage 1 |
+| Chunk first-ticked / unloaded | `WorldEvents.CHUNK_LOAD` / `CHUNK_UNLOAD` | `events.CHUNK_LOAD` / `CHUNK_UNLOAD` | api-expansion stage 1 |
 
-All events fire identically on 1.20.1, 1.21.1 and 26.x; the client smoke test checks join/leave through the Glow Berries (Java) and Python Berries examples.
+All events fire identically on 1.20.1, 1.21.1 and 26.x. The Glow Berries example (`glow_jar`) shows a `BooleanProperty` (`lit`), an `onUse` toggle, a ticking block entity with `PersistentData`, and counters on the new events. `Features.Feature.BLOCK_ENTITIES` is available on every supported version. `GUI_MENUS`, `HUD`, `EQUIPMENT`, `SOUNDS`, `PARTICLES`, `MOB_EFFECTS` and `KEY_INPUT` are declared but not implemented until later stages; `has()` returns false for those. `KEY_INPUT` is experimental (GLFW vs SDL on 26.x).
+
+Blocks may declare `property(...)`, `onUse(...)` and `blockEntity(BlockEntityDefinition)` on `BlockDefinition`. `World.getBlockEntity` returns Keystone block entities only. `Player` extends `LivingEntity` (`health`, `addEffect`, `hasEffect`).
 
 ## Python mods
 Python mods are implemented (phase 4). They use a Pythonic `keystone` package (`mod.items.register`, `@mod.on(...)`, `@mod.command`, `mod.channel`, `mod.config`) rather than the Java API directly. See [PYTHON_MODS.md](PYTHON_MODS.md) and [examples/pythonberries](../examples/pythonberries).

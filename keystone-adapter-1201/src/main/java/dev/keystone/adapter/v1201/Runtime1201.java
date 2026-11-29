@@ -103,11 +103,23 @@ public final class Runtime1201 implements KeystoneRuntime {
             ResourceKey<net.minecraft.world.level.block.Block> key = ResourceKey.create(Registries.BLOCK, Wrappers.mc(e.getKey()));
             BlockBehaviour.Properties p = BlockBehaviour.Properties.of()
                     .strength(d.hardness(), d.resistance()).sound(sound(d.material()));
-            final int light = d.light();
-            if (light > 0) p.lightLevel(s -> light);
             if (d.requiresTool()) p.requiresCorrectToolForDrops();
             if (d.material() == BlockDefinition.Material.GLASS) p.noOcclusion();
-            net.minecraft.world.level.block.Block b = net.minecraft.core.Registry.register(BuiltInRegistries.BLOCK, key, new net.minecraft.world.level.block.Block(p));
+            java.util.Map<dev.keystone.api.block.StateProperty<?>, net.minecraft.world.level.block.state.properties.Property<?>> props = KeystoneBlock.prepareProps(d);
+            KeystoneBlock.applyLight(p, d, props);
+            KeystoneBlock kb = KeystoneBlock.create(p, d, e.getKey(), props);
+            net.minecraft.world.level.block.Block b = net.minecraft.core.Registry.register(BuiltInRegistries.BLOCK, key, kb);
+            if (d.blockEntity() != null) {
+                class TypeHold { net.minecraft.world.level.block.entity.BlockEntityType<KeystoneBlockEntity> type; }
+                TypeHold hold = new TypeHold();
+                hold.type = createBlockEntityType(
+                        (pos, st) -> new KeystoneBlockEntity(hold.type, pos, st, d.blockEntity(), e.getKey()),
+                        kb);
+                net.minecraft.resources.ResourceKey<net.minecraft.world.level.block.entity.BlockEntityType<?>> bek =
+                        net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK_ENTITY_TYPE, Wrappers.mc(e.getKey()));
+                net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE, bek, hold.type);
+                kb.blockEntityType = hold.type;
+            }
             for (net.minecraft.world.level.block.state.BlockState s : b.getStateDefinition().getPossibleStates()) {
                 if (net.minecraft.world.level.block.Block.BLOCK_STATE_REGISTRY.getId(s) == -1) net.minecraft.world.level.block.Block.BLOCK_STATE_REGISTRY.add(s);
                 s.initCache();
@@ -169,4 +181,32 @@ public final class Runtime1201 implements KeystoneRuntime {
             KeystoneLoader.log("WARN could not add items to creative tab " + tabId + ": " + ex);
         }
     }
+
+    /**
+     * {@code BlockEntitySupplier} is package-private on 1.20.1 / 1.21.1, so a lambda compiled
+     * into this class cannot implement it. Build the type through a reflective proxy instead.
+     */
+    @SuppressWarnings("unchecked")
+    static <T extends net.minecraft.world.level.block.entity.BlockEntity> net.minecraft.world.level.block.entity.BlockEntityType<T> createBlockEntityType(
+            java.util.function.BiFunction<net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState, T> factory,
+            net.minecraft.world.level.block.Block... valid) {
+        try {
+            Class<?> supplier = Class.forName("net.minecraft.world.level.block.entity.BlockEntityType$BlockEntitySupplier");
+            Object proxy = java.lang.reflect.Proxy.newProxyInstance(supplier.getClassLoader(), new Class<?>[]{supplier}, (pxy, m, args) -> {
+                if ("create".equals(m.getName()) && args != null && args.length == 2)
+                    return factory.apply((net.minecraft.core.BlockPos) args[0], (net.minecraft.world.level.block.state.BlockState) args[1]);
+                if ("equals".equals(m.getName())) return pxy == args[0];
+                if ("hashCode".equals(m.getName())) return System.identityHashCode(pxy);
+                if ("toString".equals(m.getName())) return "KeystoneBlockEntitySupplier";
+                throw new UnsupportedOperationException(m.toString());
+            });
+            var of = net.minecraft.world.level.block.entity.BlockEntityType.Builder.class.getMethod("of", supplier, net.minecraft.world.level.block.Block[].class);
+            Object builder = of.invoke(null, proxy, valid);
+            var build = builder.getClass().getMethod("build", com.mojang.datafixers.types.Type.class);
+            return (net.minecraft.world.level.block.entity.BlockEntityType<T>) build.invoke(builder, new Object[]{null});
+        } catch (ReflectiveOperationException e) {
+            throw new RuntimeException("Could not create a block entity type", e);
+        }
+    }
+
 }

@@ -2,6 +2,9 @@ package dev.keystone.adapter.v1201;
 
 import dev.keystone.api.Identifier;
 import dev.keystone.api.block.BlockDefinition;
+import dev.keystone.api.block.BlockEntity;
+import dev.keystone.api.block.StateProperty;
+import dev.keystone.api.entity.LivingEntity;
 import dev.keystone.api.entity.Player;
 import dev.keystone.api.text.Text;
 import dev.keystone.api.world.BlockPos;
@@ -53,6 +56,20 @@ final class Wrappers {
     record StateW(net.minecraft.world.level.block.state.BlockState mc) implements dev.keystone.api.block.BlockState {
         public dev.keystone.api.block.Block block() { return new BlockW(mc.getBlock()); }
         public boolean isAir() { return mc.isAir(); }
+        public <T extends Comparable<T>> T get(StateProperty<T> property) {
+            net.minecraft.world.level.block.state.properties.Property<T> vp = KeystoneBlock.vanilla(mc, property);
+            if (vp == null || !mc.hasProperty(vp)) throw new IllegalArgumentException("Property " + property.name() + " is not on " + mc.getBlock());
+            return mc.getValue(vp);
+        }
+        public <T extends Comparable<T>> dev.keystone.api.block.BlockState with(StateProperty<T> property, T value) {
+            net.minecraft.world.level.block.state.properties.Property<T> vp = KeystoneBlock.vanilla(mc, property);
+            if (vp == null || !mc.hasProperty(vp)) throw new IllegalArgumentException("Property " + property.name() + " is not on " + mc.getBlock());
+            return new StateW(mc.setValue(vp, value));
+        }
+        public boolean has(StateProperty<?> property) {
+            net.minecraft.world.level.block.state.properties.Property<?> vp = KeystoneBlock.vanilla(mc, property);
+            return vp != null && mc.hasProperty(vp);
+        }
     }
 
     static net.minecraft.core.BlockPos pos(BlockPos p) { return new net.minecraft.core.BlockPos(p.x(), p.y(), p.z()); }
@@ -66,6 +83,10 @@ final class Wrappers {
         public long time() { return mc.getGameTime(); }
         public int minY() { return mc.getMinBuildHeight(); }
         public int maxY() { return mc.getMaxBuildHeight(); }
+        public BlockEntity getBlockEntity(BlockPos p) {
+            net.minecraft.world.level.block.entity.BlockEntity be = mc.getBlockEntity(pos(p));
+            return be instanceof KeystoneBlockEntity k ? k : null;
+        }
     }
 
     record PlayerW(ServerPlayer mc) implements Player {
@@ -83,6 +104,52 @@ final class Wrappers {
             net.minecraft.world.item.ItemStack st = ((StackW) s).mc().copy();
             if (mc.connection == null) mc.getInventory().add(st); // offline/fake player: no packets
             else mc.getInventory().placeItemBackInInventory(st);
+        }
+
+        public float health() { return mc.getHealth(); }
+        public float maxHealth() { return mc.getMaxHealth(); }
+        public void addEffect(Identifier effect, int durationTicks, int amplifier) { LivingW.add(mc, effect, durationTicks, amplifier); }
+        public boolean hasEffect(Identifier effect) { return LivingW.has(mc, effect); }
+    }
+
+    static final class LivingW implements LivingEntity {
+        final net.minecraft.world.entity.LivingEntity mc;
+        LivingW(net.minecraft.world.entity.LivingEntity mc) { this.mc = mc; }
+        public java.util.UUID uuid() { return mc.getUUID(); }
+        public World world() {
+            return mc.level() instanceof net.minecraft.server.level.ServerLevel sl ? new WorldW(sl) : null;
+        }
+        public double x() { return mc.getX(); }
+        public double y() { return mc.getY(); }
+        public double z() { return mc.getZ(); }
+        public float health() { return mc.getHealth(); }
+        public float maxHealth() { return mc.getMaxHealth(); }
+        public void addEffect(Identifier effect, int durationTicks, int amplifier) { add(mc, effect, durationTicks, amplifier); }
+        public boolean hasEffect(Identifier effect) { return has(mc, effect); }
+
+        static void add(net.minecraft.world.entity.LivingEntity e, Identifier effect, int duration, int amp) {
+            var opt = BuiltInRegistries.MOB_EFFECT.getOptional(mc(effect));
+            if (opt.isEmpty()) return;
+            e.addEffect(new net.minecraft.world.effect.MobEffectInstance(opt.get(), duration, amp));
+        }
+        static boolean has(net.minecraft.world.entity.LivingEntity e, Identifier effect) {
+            var opt = BuiltInRegistries.MOB_EFFECT.getOptional(mc(effect));
+            return opt.isPresent() && e.hasEffect(opt.get());
+        }
+    }
+
+    record DamageW(net.minecraft.world.damagesource.DamageSource mc) implements dev.keystone.api.entity.DamageSource {
+        public Identifier type() {
+            String msg = mc.getMsgId();
+            int dot = msg.indexOf('.');
+            String path = dot < 0 ? msg : msg.substring(dot + 1);
+            return Identifier.of("minecraft", path.replace(':', '_'));
+        }
+        public dev.keystone.api.entity.Entity attacker() {
+            net.minecraft.world.entity.Entity e = mc.getEntity();
+            if (e instanceof ServerPlayer p) return new PlayerW(p);
+            if (e instanceof net.minecraft.world.entity.LivingEntity l) return new LivingW(l);
+            return null;
         }
     }
 }

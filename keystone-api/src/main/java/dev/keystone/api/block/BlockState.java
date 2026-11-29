@@ -17,4 +17,23 @@ public interface BlockState {
      * @return whether this is air
      */
     boolean isAir();
+    /**
+     * @param property a property of this block
+     * @param <T> value type
+     * @return the value
+     * @throws IllegalArgumentException if the property is not on this block
+     */
+    <T extends Comparable<T>> T get(StateProperty<T> property);
+    /**
+     * @param property a property of this block
+     * @param value new value
+     * @param <T> value type
+     * @return a state with that value (this is unchanged)
+     */
+    <T extends Comparable<T>> BlockState with(StateProperty<T> property, T value);
+    /**
+     * @param property a property
+     * @return whether this block has it
+     */
+    boolean has(StateProperty<?> property);
 }

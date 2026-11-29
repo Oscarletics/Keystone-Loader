@@ -1,5 +1,6 @@
 package dev.keystone.adapter.v1201;
 
+import dev.keystone.api.event.LifecycleEvents;
 import dev.keystone.loader.KeystoneLoader;
 import net.minecraft.client.Minecraft;
 
@@ -30,6 +31,9 @@ public final class ClientHooks {
             errorsShown = true;
             mc.setScreen(new KeystoneErrorScreen(t));
         }
+        final long n = ++clientTicks;
+        Hooks.EVENTS.post(LifecycleEvents.CLIENT_TICK, () -> n);
         if (ClientSmoke.ENABLED) ClientSmoke.tick(mc);
     }
+    private static long clientTicks;
 }

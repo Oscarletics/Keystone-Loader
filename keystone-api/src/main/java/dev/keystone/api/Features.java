@@ -16,7 +16,26 @@ public interface Features {
         /** Core-profile shader rendering (1.17+). */
         CORE_SHADERS,
         /** Python mods (needs a Java 17+ game runtime). */
-        PYTHON
+        PYTHON,
+        /** Block entities and custom block state properties. */
+        BLOCK_ENTITIES,
+        /** Menu/container and screen API. Experimental: layout helpers may change. */
+        GUI_MENUS,
+        /** HUD overlay callbacks. */
+        HUD,
+        /** Tool and armour item definitions. */
+        EQUIPMENT,
+        /** Registered sounds and playback. */
+        SOUNDS,
+        /** Particle spawn. Custom particle types are experimental. */
+        PARTICLES,
+        /** Custom mob effects. Experimental. */
+        MOB_EFFECTS,
+        /**
+         * Client key-input events. Experimental: 26.1–26.2 use GLFW, 26.3 uses SDL,
+         * so key names are best-effort.
+         */
+        KEY_INPUT
     }
     /**
      * @param feature the feature to test

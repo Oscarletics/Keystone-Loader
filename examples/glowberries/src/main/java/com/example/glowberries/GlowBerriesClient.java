@@ -2,6 +2,7 @@ package com.example.glowberries;
 
 import dev.keystone.api.ClientModInitializer;
 import dev.keystone.api.ModContext;
+import dev.keystone.api.event.LifecycleEvents;
 import dev.keystone.api.entity.Player;
 import dev.keystone.api.text.Color;
 import dev.keystone.api.text.Text;
@@ -15,6 +16,7 @@ public final class GlowBerriesClient implements ClientModInitializer {
     @Override
     public void initClient(ModContext context) {
         ctx = context;
+        ctx.events().on(LifecycleEvents.CLIENT_TICK, e -> GlowStats.CLIENT_TICKS.incrementAndGet());
         ctx.logger().info("Glow Berries client ready (side={}, textures/models/lang come from this jar's assets/)", ctx.side());
     }
 

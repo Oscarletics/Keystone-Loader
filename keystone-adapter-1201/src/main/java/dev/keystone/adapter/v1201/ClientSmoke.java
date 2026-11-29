@@ -90,6 +90,7 @@ final class ClientSmoke {
             check("client brand is '" + net.minecraft.client.ClientBrandRetriever.getClientModName() + "'", "keystone".equals(net.minecraft.client.ClientBrandRetriever.getClientModName()));
             check("lang item.glowberries.glow_pie = '" + I18n.get("item.glowberries.glow_pie") + "'", I18n.get("item.glowberries.glow_pie").equals("Glow Pie"));
             check("lang block.glowberries.glow_lamp = '" + I18n.get("block.glowberries.glow_lamp") + "'", I18n.get("block.glowberries.glow_lamp").equals("Glow Lamp"));
+            check("lang block.glowberries.glow_jar = '" + I18n.get("block.glowberries.glow_jar") + "'", I18n.get("block.glowberries.glow_jar").equals("Glow Jar"));
             pythonClientChecks();
             for (String m : itemIds()) {
                 Object model = mc.getItemRenderer().getItemModelShaper().getItemModel(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(new ResourceLocation(m)));
@@ -123,8 +124,8 @@ final class ClientSmoke {
     }
 
     private static String[] itemIds() {
-        return hasMod("pythonberries") ? new String[]{"glowberries:glow_pie", "glowberries:glow_lamp", "pythonberries:python_pie", "pythonberries:snake_lamp"}
-                : new String[]{"glowberries:glow_pie", "glowberries:glow_lamp"};
+        return hasMod("pythonberries") ? new String[]{"glowberries:glow_pie", "glowberries:glow_lamp", "glowberries:glow_jar", "pythonberries:python_pie", "pythonberries:snake_lamp", "pythonberries:python_jar"}
+                : new String[]{"glowberries:glow_pie", "glowberries:glow_lamp", "glowberries:glow_jar"};
     }
 
     /** Client-side checks for the pure-Python example (its client entrypoint received a packet from /pyberries). */
