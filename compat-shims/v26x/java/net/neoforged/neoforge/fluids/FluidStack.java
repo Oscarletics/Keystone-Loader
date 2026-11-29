@@ -89,11 +89,8 @@ public final class FluidStack implements FluidInstance {
     public <T> T remove(DataComponentType<? extends T> t) { return components.remove(t); }
     public void applyComponents(DataComponentPatch p) { components.applyPatch(p); }
 
-    public String getDescriptionId() {
-        net.minecraft.resources.Identifier id = BuiltInRegistries.FLUID.getKey(getFluid());
-        return "block." + id.getNamespace() + "." + id.getPath().replace("flowing_", "");
-    }
-    public Component getHoverName() { return Component.translatable(getDescriptionId()); }
+    public String getDescriptionId() { return getFluidType().getDescriptionId(this); }
+    public Component getHoverName() { return getFluidType().getDescription(this); }
 
     public java.util.List<Component> getTooltipLines(net.minecraft.world.item.Item.TooltipContext context, net.minecraft.world.entity.player.Player player, net.minecraft.world.item.TooltipFlag flag) {
         var display = getOrDefault(net.minecraft.core.component.DataComponents.TOOLTIP_DISPLAY, net.minecraft.world.item.component.TooltipDisplay.DEFAULT);

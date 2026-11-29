@@ -647,4 +647,10 @@ Visible SP client under Xvfb (`LD_PRELOAD=.../libno-srgb-glx.so`), tester's cont
 - `FluidModel.fluidTintSource()` is provided on 26.x (vanilla only has `tintSource()`). JEI's FluidHelper calls it when
   rendering fluid ingredients; without the method, `travelersbackpack:potion_fluid` threw `NoSuchMethodError` and JEI
   drew a red ERR. Check: search 'backpack' in JEI, hover the potion fluid, no NSME, the still-texture icon renders.
+- Fluid names go through `FluidType` as on official NeoForge: `FluidStack.getHoverName()` /
+  `getDescriptionId()` delegate to `getFluidType().getDescription(this)` / `getDescriptionId(this)`, and
+  `FluidType.getDescriptionId()` uses `Properties.descriptionId` or lazily `Util.makeDescriptionId("fluid_type",
+  registry key)`. The old `block.<ns>.<path>` fallback showed raw keys such as `block.travelersbackpack.potion_fluid`
+  (TB's lang has `fluid_type.travelersbackpack.potion`, and `PotionFluidType` overrides the id to
+  `item.minecraft.potion.effect.*`). Check: JEI hover of the potion fluid shows a translated name, not the raw key.
 - JEI overlay starting hidden is JEI's own toggle (Ctrl+O, not saved; defaults to on). Fresh run: on (`shots/inv1.png`).

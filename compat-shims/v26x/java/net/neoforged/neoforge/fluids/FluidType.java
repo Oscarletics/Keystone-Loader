@@ -26,7 +26,7 @@ import net.neoforged.neoforge.common.SoundAction;
 @dev.keystone.compat.StubRest
 public class FluidType {
     public static final int BUCKET_VOLUME = 1000;
-    private final String descriptionId;
+    private String descriptionId;
     private final double motionScale;
     private final boolean canPushEntity, canSwim, canDrown, canExtinguish, canConvertToSource, supportsBoating, canHydrate, isWaterLike;
     private final float fallDistanceModifier;
@@ -46,7 +46,13 @@ public class FluidType {
     }
 
     public Component getDescription() { return Component.translatable(getDescriptionId()); }
-    public String getDescriptionId() { return descriptionId; }
+    public String getDescriptionId() {
+        if (descriptionId == null) {
+            descriptionId = net.minecraft.util.Util.makeDescriptionId("fluid_type",
+                net.neoforged.neoforge.registries.NeoForgeRegistries.FLUID_TYPES.getKey(this));
+        }
+        return descriptionId;
+    }
     public int getLightLevel() { return lightLevel; }
     public int getDensity() { return density; }
     public int getTemperature() { return temperature; }
