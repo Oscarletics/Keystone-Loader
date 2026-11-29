@@ -12,11 +12,17 @@ For Keystone **v0.1.0-alpha.1** ([release](https://github.com/Oscarletics/Keysto
 - [What was tested, and how](#what-was-tested-and-how)
 
 ## Requirements
-| Minecraft | Java | Compatibility mode |
-|---|---|---|
-| 26.3 | 25 | Fabric 26.3 and NeoForge 26.3 mods (client + server). Earlier 26.x releases (26.1, 26.1.1, 26.1.2, 26.2) are **not supported**. Known gaps on 26.3: Sophisticated Backpacks Alchemy / Advanced Alchemy Upgrade missing-texture icons; custom ingredient codecs; leftover `particle` texture-slot warnings |
-| 1.21.1 | 21 | Fabric and NeoForge 1.21.1 mods |
-| 1.20.1 | 17 | Fabric and Forge 1.20.1 mods (basic) |
+| Minecraft | Java | Native Keystone mods | Compatibility mode |
+|---|---|---|---|
+| 26.3 | 25 | yes (client + server) | Fabric 26.3 and NeoForge 26.3 mods (client + server). Known gaps on 26.3: Sophisticated Backpacks Alchemy / Advanced Alchemy Upgrade missing-texture icons; custom ingredient codecs; leftover `particle` texture-slot warnings |
+| 26.2 | 25 | yes (client + server) | not yet (26.3 only for now) |
+| 26.1.2 | 25 | yes (client + server) | not yet (26.3 only for now) |
+| 26.1.1 | 25 | yes (client + server) | not yet (26.3 only for now) |
+| 26.1 | 25 | yes (client + server) | not yet (26.3 only for now) |
+| 1.21.1 | 21 | yes | Fabric and NeoForge 1.21.1 mods |
+| 1.20.1 | 17 | yes | Fabric and Forge 1.20.1 mods (basic) |
+
+Native Keystone mods (Java and Python) run on **26.1, 26.1.1, 26.1.2, 26.2, 26.3**, 1.21.1 and 1.20.1 (client and server). The Fabric and NeoForge compatibility layer on the 26 line is **26.3 only** for now.
 
 The Minecraft Launcher brings its own Java; Prism can download it. A dedicated server needs that Java installed. On
 1.21.1 and 1.20.1 the first launch downloads Mojang's mappings and remaps the game locally (a few seconds, cached in
@@ -31,7 +37,7 @@ The Minecraft Launcher brings its own Java; Prism can download it. A dedicated s
 
 The Windows exe isn't code-signed; SmartScreen or antivirus tools may warn. The installer logs to `%LOCALAPPDATA%\Keystone\installer.log` on Windows.
 
-Command line: `java -jar keystone-installer-0.1.0-SNAPSHOT.jar --official | --prism | --prism-zip | --server [--minecraft 26.3|1.21.1|1.20.1] [--dir PATH] [--example] [--python-example]`; `--help` lists everything.
+Command line: `java -jar keystone-installer-0.1.0-SNAPSHOT.jar --official | --prism | --prism-zip | --server [--minecraft 26.3|26.2|26.1.2|26.1.1|26.1|1.21.1|1.20.1] [--dir PATH] [--example] [--python-example]`; `--help` lists everything. The installer GUI also has a version picker; the default is 26.3.
 
 ### Prism zip
 In Prism Launcher: **Add Instance > Import**, choose `Keystone-<mc>-prism.zip` (or `-prism-python.zip`), launch it, and add mods to the instance's `mods` folder.
@@ -88,14 +94,14 @@ the converter format version. So:
   accepted this risk (first noted for dev7). Avoid breaking a pot holding something valuable in a world you care about.
 
 **General**
-- NeoForge and Fabric compatibility is implemented on **Minecraft 26.3** only (client + dedicated server; Project Tester PASS of `b832415`). Earlier 26.x releases (26.1, 26.1.1, 26.1.2, 26.2) are **not supported**. A 26.3 server plus a Keystone client can join the 27-mod content set (Biomes O' Plenty, TerraBlender, Waystones, Sophisticated Backpacks, Traveler's Backpack and others); official recipe packets arrive, both backpack GUIs open, and a dedicated join with JEI works after `keystone:registry_ids` remaps built-in registry ids. Still open: Sophisticated Backpacks Alchemy / Advanced Alchemy Upgrade icons show a missing texture (names are correct); custom ingredients are not yet serialized through `Ingredient.CODEC` / `CONTENTS_STREAM_CODEC`; leftover `particle` texture-slot warnings on custom backpack models; attachment sync is wired but not fully proven. Forge 1.20.1 supports basic mods only (Forge Farmer's Delight 1.20.1 does not load: 85 missing Forge APIs).
+- NeoForge and Fabric compatibility is implemented on **Minecraft 26.3** only (client + dedicated server; Project Tester PASS of `b832415`). Native Keystone mods also run on 26.1, 26.1.1, 26.1.2 and 26.2 (client and server); converted Fabric/NeoForge mods on those versions are refused with a clear BLOCKED message. A 26.3 server plus a Keystone client can join the 27-mod content set (Biomes O' Plenty, TerraBlender, Waystones, Sophisticated Backpacks, Traveler's Backpack and others); official recipe packets arrive, both backpack GUIs open, and a dedicated join with JEI works after `keystone:registry_ids` remaps built-in registry ids. Still open: Sophisticated Backpacks Alchemy / Advanced Alchemy Upgrade icons show a missing texture (names are correct); custom ingredients are not yet serialized through `Ingredient.CODEC` / `CONTENTS_STREAM_CODEC`; leftover `particle` texture-slot warnings on custom backpack models; attachment sync is wired but not fully proven. Forge 1.20.1 supports basic mods only (Forge Farmer's Delight 1.20.1 does not load: 85 missing Forge APIs).
 - Only `IExtensibleEnum` enums plus `RecipeBookType`, `RecipeBookCategories` and `ArmPose` can be extended.
 - Nothing about chat or messaging mods implies any security or privacy guarantee.
 
 ## What was tested, and how
 | Area | Status | Evidence |
 |---|---|---|
-| Native Keystone mods on 26.3, 1.21.1 and 1.20.1 | tested | example mods: automated client + server smoke, and Oscar's own game. Not tested or supported on 26.1 / 26.2 |
+| Native Keystone mods on 26.1, 26.1.1, 26.1.2, 26.2, 26.3, 1.21.1 and 1.20.1 | tested | example mods: automated client + server smoke (and Oscar's own game on 26.1 / 26.3 / 1.21.1 / 1.20.1) |
 | JEI 1.21.1 | mostly works | probes + real-input QA (lookups, search, tooltips, key binds) |
 | Farmer's Delight 1.21.1 | mostly works, caveats above | probes on integrated and dedicated server; real-input QA of cooking pot, recipe book, cutting board, break/pickup/place |
 | Sodium (Fabric build), alone and mixed | works (experimental) | client smoke tests |

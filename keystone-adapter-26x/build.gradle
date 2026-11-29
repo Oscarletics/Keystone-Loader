@@ -12,6 +12,8 @@ def compileMcDir = rootProject.file(".cache/minecraft/${compileMcVersion}")
 def mcDir = rootProject.file(".cache/minecraft/${mcVersion}")
 ext.mcVersion = mcVersion
 ext.compileMcVersion = compileMcVersion
+// Every 26.x release Keystone ships native support for (installer + Prism/server zips).
+ext.mc26Versions = ['26.1', '26.1.1', '26.1.2', '26.2', '26.3']
 
 java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }
 tasks.withType(JavaCompile).configureEach { options.release = 25; options.compilerArgs += ['-Xlint:-classfile,-processing', '-Xmaxerrs', '2000'] }
@@ -405,23 +407,92 @@ JvmArgs=-Dkeystone.gameVersion=${mcVersion} --enable-native-access=ALL-UNNAMED -
         project.copy { from project(':examples:glowberries').tasks.jar; into new File(stage, 'minecraft/mods') }
     }
 }
-tasks.register('prismInstance', Zip) {
-    group = 'keystone'
-    description = "Packages a Prism Launcher instance for Minecraft ${mcVersion} with Keystone and the example mod"
-    archiveFileName = "Keystone-${mcVersion}-prism.zip"
-    destinationDirectory = layout.buildDirectory.dir('distributions')
-    from(prismStage)
+// Per-version Prism zips: same Keystone jars, version-specific instance metadata and -Dkeystone.gameVersion.
+def writePrismMeta = { File stage, String gameVer, List libs, String ksVer ->
+    def patch = [formatVersion: 1, uid: 'dev.keystone.loader', name: 'Keystone Loader', version: ksVer,
+                 requires: [[uid: 'net.minecraft', equals: gameVer]],
+                 mainClass: 'dev.keystone.loader.launch.KeystoneLauncher', libraries: libs]
+    new File(stage, 'patches').mkdirs()
+    new File(stage, 'patches/dev.keystone.loader.json').text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(patch))
+    new File(stage, 'mmc-pack.json').text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([formatVersion: 1, components: [
+            [uid: 'net.minecraft', version: gameVer, important: true],
+            [uid: 'dev.keystone.loader', version: ksVer, cachedName: 'Keystone Loader', cachedVersion: ksVer,
+             cachedRequires: [[uid: 'net.minecraft', equals: gameVer]]]]]))
+    new File(stage, 'instance.cfg').text = """[General]
+ConfigVersion=1.2
+InstanceType=OneSix
+name=Keystone ${gameVer}
+iconKey=default
+notes=Keystone ${ksVer} test instance with the Glow Berries example mod. Needs Java 25.
+OverrideJavaArgs=true
+JvmArgs=-Dkeystone.gameVersion=${gameVer} --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow
+"""
 }
-// Same instance plus the Python Berries example (GraalPy, ~200 MB, downloads on first launch).
-tasks.register('prismInstancePython', Zip) {
-    group = 'keystone'
-    description = "Packages a Prism Launcher instance for Minecraft ${mcVersion} with Keystone and both example mods (Java + Python)"
-    archiveFileName = "Keystone-${mcVersion}-prism-python.zip"
-    destinationDirectory = layout.buildDirectory.dir('distributions')
-    from(prismStage)
-    from(project(':examples:pythonberries').tasks.named('jar')) { into 'minecraft/mods' }
+
+def prismInstanceTasks = []
+ext.mc26Versions.each { String gameVer ->
+    def token = gameVer.replace('.', '')
+    def stageDir = layout.buildDirectory.dir("prism-instance-${gameVer}")
+    def stageTask = tasks.register("prismStage${token}") {
+        dependsOn prismStage
+        outputs.dir(stageDir)
+        outputs.upToDateWhen { false }
+        doLast {
+            def dest = stageDir.get().asFile
+            def src = layout.buildDirectory.dir('prism-stage').get().asFile
+            project.delete(dest)
+            project.copy { from src; into dest }
+            def patchFile = new File(dest, 'patches/dev.keystone.loader.json')
+            def parsed = new groovy.json.JsonSlurper().parse(patchFile)
+            writePrismMeta(dest, gameVer, parsed.libraries, parsed.version as String)
+        }
+    }
+    def zipTask = tasks.register("prismInstance${token}", Zip) {
+        group = 'keystone'
+        description = "Packages a Prism Launcher instance for Minecraft ${gameVer} with Keystone and the example mod"
+        archiveFileName = "Keystone-${gameVer}-prism.zip"
+        destinationDirectory = layout.buildDirectory.dir('distributions')
+        from(stageTask)
+    }
+    def zipPyTask = tasks.register("prismInstancePython${token}", Zip) {
+        group = 'keystone'
+        description = "Packages a Prism Launcher instance for Minecraft ${gameVer} with Keystone and both example mods (Java + Python)"
+        archiveFileName = "Keystone-${gameVer}-prism-python.zip"
+        destinationDirectory = layout.buildDirectory.dir('distributions')
+        from(stageTask)
+        from(project(':examples:pythonberries').tasks.named('jar')) { into 'minecraft/mods' }
+    }
+    prismInstanceTasks.add(zipTask)
+    prismInstanceTasks.add(zipPyTask)
 }
-tasks.named('assemble') { dependsOn 'prismInstancePython' }
+tasks.register('prismInstances') {
+    group = 'keystone'
+    description = 'Packages Prism Launcher instances for every supported 26.x version (plain and Python)'
+    dependsOn prismInstanceTasks
+}
+// Keep the historical task names: they package the runtime -Pkeystone.mc26.version (default 26.3).
+def currentToken = mcVersion.replace('.', '')
+if (tasks.names.contains("prismInstance${currentToken}")) {
+    tasks.register('prismInstance') { group = 'keystone'; dependsOn "prismInstance${currentToken}" }
+    tasks.register('prismInstancePython') { group = 'keystone'; dependsOn "prismInstancePython${currentToken}" }
+} else {
+    tasks.register('prismInstance', Zip) {
+        group = 'keystone'
+        description = "Packages a Prism Launcher instance for Minecraft ${mcVersion} with Keystone and the example mod"
+        archiveFileName = "Keystone-${mcVersion}-prism.zip"
+        destinationDirectory = layout.buildDirectory.dir('distributions')
+        from(prismStage)
+    }
+    tasks.register('prismInstancePython', Zip) {
+        group = 'keystone'
+        description = "Packages a Prism Launcher instance for Minecraft ${mcVersion} with Keystone and both example mods (Java + Python)"
+        archiveFileName = "Keystone-${mcVersion}-prism-python.zip"
+        destinationDirectory = layout.buildDirectory.dir('distributions')
+        from(prismStage)
+        from(project(':examples:pythonberries').tasks.named('jar')) { into 'minecraft/mods' }
+    }
+}
+tasks.named('assemble') { dependsOn 'prismInstances', 'prismInstancePython' }
 tasks.named('jar') { manifest { attributes('Keystone-Adapter-For': '26.*') } }
 
 // Headless-friendly client run (same harness as the 1.21.1 / 1.20.1 adapters):

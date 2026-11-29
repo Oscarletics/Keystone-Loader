@@ -95,11 +95,11 @@ From the [v0.1.0-alpha.1 release](https://github.com/Oscarletics/Keystone-Loader
 
 | File | Use |
 |---|---|
-| `Keystone-Installer-0.1.0-SNAPSHOT.exe` | Windows installer (native, needs no Java to install; not code-signed) |
-| `keystone-installer-0.1.0-SNAPSHOT.jar` | The same installer for macOS, Linux or Windows with Java 8+ |
-| `Keystone-<mc>-prism.zip` | Prism Launcher instance (Add Instance > Import) for 26.3, 1.21.1 or 1.20.1 |
+| `Keystone-Installer-0.1.0-SNAPSHOT.exe` | Windows installer (native, needs no Java to install; not code-signed). Pick 26.1, 26.1.1, 26.1.2, 26.2, 26.3, 1.21.1 or 1.20.1 (default 26.3) |
+| `keystone-installer-0.1.0-SNAPSHOT.jar` | The same installer for macOS, Linux or Windows with Java 8+ (`--minecraft` or the version picker) |
+| `Keystone-<mc>-prism.zip` | Prism Launcher instance (Add Instance > Import) for 26.1, 26.1.1, 26.1.2, 26.2, 26.3, 1.21.1 or 1.20.1 |
 | `Keystone-<mc>-prism-python.zip` | The same plus the Python Berries example (downloads GraalPy, about 198 MB, on first launch) |
-| `Keystone-<mc>-server.zip` | Dedicated server folder with `start.sh` / `start.bat` and both example mods |
+| `Keystone-<mc>-server.zip` | Dedicated server folder with `start.sh` / `start.bat` and both example mods, one zip per version above |
 | `glowberries-…jar`, `pythonberries-…jar` | The example mods |
 
 No third-party mods are distributed; put your own mod jars in the `mods` folder. Install, upgrade and troubleshooting

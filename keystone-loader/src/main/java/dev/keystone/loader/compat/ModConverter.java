@@ -85,7 +85,7 @@ public final class ModConverter {
                         java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.WRITE);
                      java.nio.channels.FileLock lock = ch.lock()) {
                     ConvertedMod cached = meta.isFile() ? loadCached(jar, meta, out) : null;
-                    if (cached != null) return cached;
+                    if (cached != null) return gateCompatLayer(cached);
                     long t = System.currentTimeMillis();
                     ConvertedMod m;
                     try (ZipFile z = new ZipFile(jar)) { m = convert(jar, readAll(z), key, false); }
@@ -101,6 +101,19 @@ public final class ModConverter {
             KeystoneLoader.logError("Could not convert " + jar.getName() + ": " + e);
             return m;
         }
+    }
+
+    /**
+     * Refuses Fabric/NeoForge mods on 26.x below 26.3, including results already in the conversion cache.
+     * The reason matches the usual "built for Minecraft 26.3, but this is …" blocked-mod message.
+     */
+    private ConvertedMod gateCompatLayer(ConvertedMod m) {
+        if ((m.status == ConvertedMod.Status.CONVERTED || m.status == ConvertedMod.Status.WARNINGS)
+                && !CompatVersions.compatLayerSupported(m.loader, mc)) {
+            m.status = ConvertedMod.Status.BLOCKED;
+            m.reason = "built for Minecraft 26.3, but this is " + mc + ". Converted mods only run on the version they were made for.";
+        }
+        return m;
     }
 
     /**
@@ -212,6 +225,11 @@ public final class ModConverter {
                 m.reason = "built for Minecraft " + mcRange + ", but this is " + mc + ". Converted mods only run on the version they were made for.";
                 return m;
             }
+        }
+        if (!CompatVersions.compatLayerSupported(m.loader, mc)) {
+            m.status = ConvertedMod.Status.BLOCKED;
+            m.reason = "built for Minecraft 26.3, but this is " + mc + ". Converted mods only run on the version they were made for.";
+            return m;
         }
         CompatPatches.apply(m);
         if (m.status == ConvertedMod.Status.BLOCKED || m.status == ConvertedMod.Status.SKIPPED) return m;
