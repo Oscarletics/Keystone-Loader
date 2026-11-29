@@ -5,6 +5,7 @@ import net.minecraft.resources.*;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import dev.keystone.compat.neoforge.ModRegistries;
 /** NeoForge's own registries; Keystone keeps them server-local (not synced). */
+//26x @dev.keystone.compat.StubRest
 public class NeoForgeRegistries {
     public static final class Keys {
         private Keys() {}

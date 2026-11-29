@@ -25,7 +25,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  * registers {@code @EventBusSubscriber} classes, performs DeferredRegisters, loads configs and fires lifecycle events.
  */
 public final class NeoForgeRuntime implements CompatRuntime {
-    public static final String NEOFORGE_VERSION = "21.1.0";
+    public static final String NEOFORGE_VERSION = "21.1.0"; // not26x
+    //26x public static final String NEOFORGE_VERSION = "26.3.0.102";
     private static final Map<String, Container> CONTAINERS = new LinkedHashMap<>();
     private static final List<ModConfig> CONFIGS = new ArrayList<>();
     private static boolean hooked;
@@ -45,10 +46,14 @@ public final class NeoForgeRuntime implements CompatRuntime {
     public static boolean isLoaded(String id) { return CONTAINERS.containsKey(id) || id.equals("neoforge") || FabricLoaderImpl.INSTANCE.isModLoaded(id); }
     public static List<ModFileInfo> files() { List<ModFileInfo> r = new ArrayList<>(); for (Container c : CONTAINERS.values()) r.add(((ModInfo) c.getModInfo()).getOwningFile()); return r; }
     public static void addConfig(ModConfig c) { synchronized (CONFIGS) { CONFIGS.add(c); } if (c.getType() == ModConfig.Type.STARTUP) load(c); }
-    private static Dist dist() { return FMLLoader.getDist(); }
+    private static Dist dist() { return FMLLoader.getDist(); } // not26x
+    //26x private static Dist dist() { return net.neoforged.fml.loading.FMLEnvironment.getDist(); }
 
     @Override public void init(ConvertedMod mod, String phase) throws Throwable {
-        if (!hooked) { hooked = true; GameHooks.loader = new Events(); CustomIngredients.registerBuiltins(); Conditions.registerBuiltins(); GlobalLoot.registerBuiltins(); BiomeModifierLoader.registerBuiltins(); }
+        if (!hooked) { hooked = true; GameHooks.loader = new Events(); Conditions.registerBuiltins(); GlobalLoot.registerBuiltins();
+            CustomIngredients.registerBuiltins(); // not26x
+            BiomeModifierLoader.registerBuiltins(); // not26x
+        }
         if (!phase.equals("main")) return;
         String id = mod.originalId;
         ModInfo info = new ModInfo(id, mod.name, mod.version, mod.description);
@@ -95,16 +100,21 @@ public final class NeoForgeRuntime implements CompatRuntime {
 
     private static final java.util.Set<String> FAILED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
+    /** Posts the same event instance to every loaded NeoForge mod bus. */
+    public static void postAll(Event e) { postMod(c -> e); }
+
     private static void postMod(java.util.function.Function<Container, ? extends Event> f) {
         for (Container c : CONTAINERS.values()) {
             if (FAILED.contains(c.getModId())) continue;
+            // Official NeoForge sets the active container while dispatching each mod-bus event.
+            ModLoadingContext.keystone$setActive(c);
             try { c.bus.post(f.apply(c)); }
             catch (VirtualMachineError t) { throw t; }
             catch (RuntimeException | Error t) {
                 // this mod fails (the server refuses to start, the client lists it); the others still load
                 FAILED.add(c.getModId());
                 dev.keystone.loader.KeystoneLoader.compatFailure(c.getModId(), c.getModId(), "", "run its NeoForge setup events", t);
-            }
+            } finally { ModLoadingContext.keystone$setActive(null); }
         }
     }
 
@@ -125,14 +135,19 @@ public final class NeoForgeRuntime implements CompatRuntime {
     @Override public void afterPhase(String phase) {
         if (CONTAINERS.isEmpty()) return;
         if (phase.equals("main")) {
+            postMod(net.neoforged.fml.event.lifecycle.FMLConstructModEvent::new);
+//26x             postMod(c -> new net.neoforged.neoforge.registries.NewRegistryEvent());
+//26x             net.neoforged.neoforge.registries.NewDatapackRegistryEvent.keystone$fire(e -> postMod(c -> e));
             DeferredRegister.keystone$registerAll();
             for (net.minecraft.core.Registry<?> r : ModRegistries.builtInRegistries()) postMod(c -> new net.neoforged.neoforge.registries.RegisterEvent(r.key(), r));
-            loadConfigs(ModConfig.Type.COMMON, ModConfig.Type.STARTUP);
+            loadConfigs(ModConfig.Type.COMMON, ModConfig.Type.STARTUP); // not26x
+            //26x loadConfigs(ModConfig.Type.LOCAL, ModConfig.Type.STARTUP);
             // NeoForge posts this after registration (RegistrationEvents.modifyComponents), one event for all mods; after the
             // common configs load, since listeners read them (Farmer's Delight: stackable soups, rabbit stew buff)
             { net.neoforged.neoforge.event.ModifyDefaultComponentsEvent mdc = new net.neoforged.neoforge.event.ModifyDefaultComponentsEvent(); postMod(c -> mdc); }
             if (dist().isClient()) loadConfigs(ModConfig.Type.CLIENT);
             postMod(c -> new net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent());
+            //26x dev.keystone.compat.neoforge.NeoForgePayloads.registerCodecs();
             MenuData.register();
             postMod(c -> new net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent());
             postMod(c -> new net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent());
@@ -150,27 +165,47 @@ public final class NeoForgeRuntime implements CompatRuntime {
     /** Client setup, kept in its own class so the server never loads client types. */
     static final class NeoClientSetup {
         static void run() {
-            postMod(c -> new net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent());
-            { // NeoForge posts this from ClientHooks.initClientHooks via RecipeBookManager.init (one event, every mod in order).
-                net.neoforged.neoforge.client.RecipeBookManager.Pending books = net.neoforged.neoforge.client.RecipeBookManager.begin();
-                postMod(c -> books.event());
-                books.finish();
-            }
-            postMod(c -> new net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent());
-            postMod(c -> new net.neoforged.neoforge.client.event.RegisterGuiLayersEvent());
-            postMod(c -> new net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent());
-            postMod(c -> new net.neoforged.neoforge.client.event.RegisterMenuScreensEvent());
-            postMod(c -> new net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterLayerDefinitions());
-            postMod(c -> new net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers());
-            postMod(c -> new net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent());
-            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-            if (mc.getBlockColors() != null) postMod(c -> new net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Block(mc.getBlockColors()));
-            if (mc.itemColors != null) postMod(c -> new net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item(mc.itemColors, mc.getBlockColors()));
-            if (mc.getResourceManager() instanceof net.minecraft.server.packs.resources.ReloadableResourceManager rrm)
-                postMod(c -> new net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent(rrm));
-            postMod(FMLClientSetupEvent::new);
-            NeoClientHooks.install();
-            dev.keystone.compat.ScreenHooks.neo = true;
+            postMod(c -> new net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent()); // not26x
+            { // NeoForge posts this from ClientHooks.initClientHooks via RecipeBookManager.init (one event, every mod in order). // not26x
+                net.neoforged.neoforge.client.RecipeBookManager.Pending books = net.neoforged.neoforge.client.RecipeBookManager.begin(); // not26x
+                postMod(c -> books.event()); // not26x
+                books.finish(); // not26x
+            } // not26x
+            postMod(c -> new net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent()); // not26x
+            postMod(c -> new net.neoforged.neoforge.client.event.RegisterGuiLayersEvent()); // not26x
+            postMod(c -> new net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent()); // not26x
+            postMod(c -> new net.neoforged.neoforge.client.event.RegisterMenuScreensEvent()); // not26x
+            postMod(c -> new net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterLayerDefinitions()); // not26x
+            postMod(c -> new net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers()); // not26x
+            postMod(c -> new net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent()); // not26x
+            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance(); // not26x
+            if (mc.getBlockColors() != null) postMod(c -> new net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Block(mc.getBlockColors())); // not26x
+            if (mc.itemColors != null) postMod(c -> new net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item(mc.itemColors, mc.getBlockColors())); // not26x
+            if (mc.getResourceManager() instanceof net.minecraft.server.packs.resources.ReloadableResourceManager rrm) // not26x
+                postMod(c -> new net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent(rrm)); // not26x
+            postMod(FMLClientSetupEvent::new); // not26x
+            NeoClientHooks.install(); // not26x
+            dev.keystone.compat.ScreenHooks.neo = true; // not26x
+            //26x net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+            //26x postMod(c -> new net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent());
+            //26x dev.keystone.compat.neoforge.NeoForgePayloads.registerClientHandlers();
+            //26x postMod(c -> new net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent());
+            //26x postMod(c -> new net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent(mc.options));
+            //26x if (mc.gui.hud instanceof dev.keystone.compat.neoforge.HudAccess hud) hud.initModdedOverlays();
+            //26x postMod(c -> new net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent(dev.keystone.compat.neoforge.TooltipFactories.MAP));
+            //26x postMod(c -> new net.neoforged.neoforge.client.event.RegisterMenuScreensEvent(net.minecraft.client.gui.screens.MenuScreens.SCREENS));
+            //26x postMod(c -> new net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterLayerDefinitions());
+            //26x postMod(c -> new net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers());
+            //26x postMod(c -> new net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent(mc.particleEngine.resourceManager));
+            //26x if (mc.getBlockColors() != null) postMod(c -> new net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.BlockTintSources(mc.getBlockColors()));
+            //26x if (mc.getResourceManager() instanceof net.minecraft.server.packs.resources.ReloadableResourceManager rrm) {
+            //26x     var ev = new net.neoforged.neoforge.client.event.AddClientReloadListenersEvent(rrm);
+            //26x     postMod(c -> ev);
+            //26x     ev.keystone$sorted().forEach(rrm::registerReloadListener);
+            //26x }
+            //26x postMod(FMLClientSetupEvent::new);
+            //26x NeoClientHooks.install();
+            //26x dev.keystone.compat.ScreenHooks.neo = true;
         }
     }
 
@@ -178,10 +213,11 @@ public final class NeoForgeRuntime implements CompatRuntime {
     static final class Events implements LoaderEvents {
         private static final IEventBus B = NeoForge.EVENT_BUS;
         public void serverStarting(net.minecraft.server.MinecraftServer s) {
-            loadConfigs(ModConfig.Type.SERVER);
+            loadConfigs(ModConfig.Type.SERVER); // not26x
+            //26x loadConfigs(ModConfig.Type.SYNCED);
             // as NeoForge: biome modifiers run before ServerAboutToStartEvent, trades are rebuilt when server data loads
-            try { BiomeModifierLoader.apply(s); } catch (RuntimeException e) { org.slf4j.LoggerFactory.getLogger("Keystone").warn("NeoForge biome modifiers failed", e); }
-            try { Trades.load(s.registryAccess()); } catch (RuntimeException e) { org.slf4j.LoggerFactory.getLogger("Keystone").warn("NeoForge trade events failed", e); }
+            try { BiomeModifierLoader.apply(s); } catch (RuntimeException e) { org.slf4j.LoggerFactory.getLogger("Keystone").warn("NeoForge biome modifiers failed", e); } // not26x
+            try { Trades.load(s.registryAccess()); } catch (RuntimeException e) { org.slf4j.LoggerFactory.getLogger("Keystone").warn("NeoForge trade events failed", e); } // not26x
             B.post(new net.neoforged.neoforge.event.server.ServerAboutToStartEvent(s)); }
         public void serverStarted(net.minecraft.server.MinecraftServer s) { net.neoforged.neoforge.server.permission.PermissionAPI.initializePermissionAPI(); B.post(new net.neoforged.neoforge.event.server.ServerStartingEvent(s)); B.post(new net.neoforged.neoforge.event.server.ServerStartedEvent(s)); }
         public void serverStopping(net.minecraft.server.MinecraftServer s) { B.post(new net.neoforged.neoforge.event.server.ServerStoppingEvent(s)); }
@@ -207,13 +243,27 @@ public final class NeoForgeRuntime implements CompatRuntime {
         }
         public void death(net.minecraft.world.entity.LivingEntity e, net.minecraft.world.damagesource.DamageSource s) { B.post(new net.neoforged.neoforge.event.entity.living.LivingDeathEvent(e, s)); }
         public boolean chat(net.minecraft.server.level.ServerPlayer p, String m) { return B.post(new net.neoforged.neoforge.event.ServerChatEvent(p, m, net.minecraft.network.chat.Component.literal(m))).isCanceled(); }
-        public void reloadListeners(List<net.minecraft.server.packs.resources.PreparableReloadListener> out) { out.add(GlobalLoot.LISTENER); out.addAll(B.post(new net.neoforged.neoforge.event.AddReloadListenerEvent()).getListeners()); }
+        public void reloadListeners(List<net.minecraft.server.packs.resources.PreparableReloadListener> out) { out.add(GlobalLoot.LISTENER); out.addAll(B.post(new net.neoforged.neoforge.event.AddReloadListenerEvent()).getListeners()); } // not26x
+        //26x public void reloadListeners(List<net.minecraft.server.packs.resources.PreparableReloadListener> out) { out.add(GlobalLoot.LISTENER); ServerReloads.add(B, out); }
         public void tabContents(net.minecraft.world.item.CreativeModeTab tab, net.minecraft.resources.ResourceKey<net.minecraft.world.item.CreativeModeTab> key, net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroupEntries entries) {
             if (key == null) return;
             for (Container c : CONTAINERS.values()) c.bus.post(new net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent(tab, key, entries));
         }
-        public void clientTick(boolean start) { if (start) ClientPatched.bindPendingParticleSprites(); B.post(start ? new net.neoforged.neoforge.client.event.ClientTickEvent.Pre() : new net.neoforged.neoforge.client.event.ClientTickEvent.Post()); }
-        public void clientLogin() { B.post(new net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn()); }
-        public void clientLogout() { B.post(new net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut()); }
+        public void clientTick(boolean start) { if (start) ClientPatched.bindPendingParticleSprites(); B.post(start ? new net.neoforged.neoforge.client.event.ClientTickEvent.Pre() : new net.neoforged.neoforge.client.event.ClientTickEvent.Post()); } // not26x
+        public void clientLogin() { B.post(new net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn()); } // not26x
+        public void clientLogout() { B.post(new net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut()); } // not26x
+        //26x public void clientTick(boolean start) { B.post(start ? new net.neoforged.neoforge.client.event.ClientTickEvent.Pre() : new net.neoforged.neoforge.client.event.ClientTickEvent.Post()); }
+        //26x public void clientLogin() {
+        //26x     net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        //26x     net.minecraft.network.Connection c = mc.getConnection() != null ? mc.getConnection().getConnection() : null;
+        //26x     B.post(new net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn(mc.gameMode, mc.player, c));
+        //26x     dev.keystone.compat.neoforge.NeoRecipeClient.onLogin();
+        //26x }
+        //26x public void clientLogout() {
+        //26x     net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        //26x     net.minecraft.network.Connection c = mc.getConnection() != null ? mc.getConnection().getConnection() : null;
+        //26x     B.post(new net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut(mc.gameMode, mc.player, c));
+        //26x     dev.keystone.compat.neoforge.NeoRecipeClient.onLogout();
+        //26x }
     }
 }

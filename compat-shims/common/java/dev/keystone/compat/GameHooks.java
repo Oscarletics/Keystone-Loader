@@ -209,6 +209,7 @@ public final class GameHooks {
     /**
      * Gives block and fluid states of blocks/fluids registered after bootstrap their network ids (vanilla only numbers
      * its own; NeoForge and Fabric API do this for mods). Without it, placing a mod block disconnects clients.
+     * Also gives entity data serializers registered by mods a vanilla id.
      */
     public static void registered(net.minecraft.resources.ResourceKey<?> key, Object value) {
         String k = key.toString(); // "ResourceKey[registry / ns:path]" (same text on every version)
@@ -216,6 +217,9 @@ public final class GameHooks {
         if (value instanceof net.minecraft.world.level.block.Block b) {
             for (net.minecraft.world.level.block.state.BlockState s : b.getStateDefinition().getPossibleStates())
                 if (net.minecraft.world.level.block.Block.BLOCK_STATE_REGISTRY.getId(s) == -1) { net.minecraft.world.level.block.Block.BLOCK_STATE_REGISTRY.add(s); }
+        } else if (value instanceof net.minecraft.network.syncher.EntityDataSerializer<?> ser) {
+            // NeoForge's entity data serializer registry: vanilla only knows serializers in its own id map
+            if (net.minecraft.network.syncher.EntityDataSerializers.getSerializedId(ser) < 0) net.minecraft.network.syncher.EntityDataSerializers.registerSerializer(ser);
         } else if (value instanceof net.minecraft.world.level.material.Fluid f) {
             for (net.minecraft.world.level.material.FluidState s : f.getStateDefinition().getPossibleStates())
                 if (net.minecraft.world.level.material.Fluid.FLUID_STATE_REGISTRY.getId(s) == -1) net.minecraft.world.level.material.Fluid.FLUID_STATE_REGISTRY.add(s);

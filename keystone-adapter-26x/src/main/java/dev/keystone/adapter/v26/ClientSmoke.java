@@ -18,7 +18,11 @@ import net.minecraft.world.level.storage.loot.LootTable;
  */
 final class ClientSmoke {
     static final boolean ENABLED = Boolean.getBoolean("keystone.clientSmokeTest");
+    static final boolean REMOTE = System.getProperty("keystone.clientSmokeServer") != null;
     private static int otherTicks, allTicks, titleTicks, worldTicks, failures;
+    private static int hoverScanIdx = -1, jeiHoverAt = -1, backpackHoverAt = -1;
+    private static String jeiHovered, backpackHovered;
+    private static boolean clientGiveSent, tooltipPathChecked, commandTreeChecked;
 
     private static int onboardingTicks; private static boolean onboardingSeen;
     private ClientSmoke() {}
@@ -39,6 +43,7 @@ final class ClientSmoke {
                 KeystoneLoader.log("CLIENT-SMOKE disconnect screen: " + ds.getTitle().getString() + " / " + mc.gui.screen().getNarrationMessage().getString().replace('\n', ' '));
                 Screenshot.grab(mc, false);
                 KeystoneLoader.log("CLIENT-SMOKE screenshot taken (disconnect)");
+                check("player stayed connected (no disconnect)", false);
             }
             if (otherTicks == 60) finish(mc);
             return;
@@ -69,19 +74,32 @@ final class ClientSmoke {
             if (titleTicks == 170) finish(mc);
             return;
         }
-        if (mc.player == null || mc.level == null) return;
+        if (mc.player == null || mc.level == null) {
+            // World smoke joins through vanilla --quickPlaySingleplayer, not by clicking the title screen.
+            // If resource reload fails, vanilla drops the player on TitleScreen and this used to hang forever.
+            if (Boolean.getBoolean("keystone.clientSmokeWorld") && mc.gui.screen() instanceof TitleScreen) {
+                if (++titleTicks == 100) {
+                    KeystoneLoader.log("CLIENT-SMOKE Quick Play did not join a world (still on TitleScreen after resource load)");
+                    Screenshot.grab(mc, false);
+                    KeystoneLoader.log("CLIENT-SMOKE screenshot taken (title, join failed)");
+                    check((REMOTE ? "multiplayer" : "singleplayer") + " world joined (Quick Play)", false);
+                }
+                if (titleTicks == 120) finish(mc);
+            }
+            return;
+        }
         worldTicks++;
         if (worldTicks == 60) {
             KeystoneLoader.log("CLIENT-SMOKE in world as " + mc.player.getName().getString());
             for (String c : withPython(new String[]{"time set noon", "gamemode creative", "clear", "glow",
                     "give @s glowberries:glow_lamp 16", "give @s minecraft:glow_berries 8",
+                    "give @s sophisticatedbackpacks:backpack", "give @s travelersbackpack:standard",
                     "tp @s ~ ~ ~ -90 15", "setblock ~3 ~ ~ glowberries:glow_lamp", "setblock ~3 ~1 ~ glowberries:glow_lamp",
-                    "setblock ~3 ~ ~1 glowberries:glow_lamp"})) {
+                    "setblock ~3 ~ ~1 glowberries:glow_lamp",
+                    "setblock 3 -60 2 travelersbackpack:standard",
+                    "setblock 6 -60 2 sophisticatedbackpacks:backpack"})) {
                 KeystoneLoader.log("CLIENT-SMOKE /" + c);
-                MinecraftServer srv = mc.getSingleplayerServer();
-                var id = mc.player.getUUID();
-                // run server-side as the player (sending many chat commands at once races the client command tree)
-                srv.execute(() -> srv.getCommands().performPrefixedCommand(srv.getPlayerList().getPlayer(id).createCommandSourceStack().withPermission(net.minecraft.server.permissions.PermissionSet.ALL_PERMISSIONS), c));
+                runWorldCommand(mc, c);
             }
         }
         if (worldTicks == 70) {
@@ -91,7 +109,7 @@ final class ClientSmoke {
             } catch (ReflectiveOperationException e) { check("ping sent: " + e, false); }
         }
         if (worldTicks == 120) {
-            check("Keystone handshake passed (integrated server)", Net26.HANDSHAKES_PASSED.get() > 0);
+            if (!REMOTE) check("Keystone handshake passed (integrated server)", Net26.HANDSHAKES_PASSED.get() > 0);
             String st = null;
             try { st = (String) Class.forName("com.example.glowberries.GlowBerriesClient", true, ClientSmoke.class.getClassLoader()).getField("lastStatus").get(null); }
             catch (ReflectiveOperationException e) { st = e.toString(); }
@@ -117,7 +135,66 @@ final class ClientSmoke {
             Screenshot.grab(mc, false);
             KeystoneLoader.log("CLIENT-SMOKE screenshot taken (world)");
         }
-        if (worldTicks == 160) finish(mc);
+        if (worldTicks == 125) {
+            runWorldCommand(mc, "tp @s 4.5 -59 8 180 25");
+            KeystoneLoader.log("CLIENT-SMOKE looking at placed backpacks at 3,-60,2 and 6,-60,2");
+        }
+        if (worldTicks == 135) {
+            Screenshot.grab(mc, false);
+            KeystoneLoader.log("CLIENT-SMOKE screenshot taken (placed backpacks)");
+        }
+        if (worldTicks == 140) {
+            mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+            KeystoneLoader.log("CLIENT-SMOKE opened inventory");
+        }
+        if (worldTicks == 170) {
+            boolean inv = mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+            check("inventory screen is open (" + screenName(mc) + ")", inv);
+            Screenshot.grab(mc, false);
+            KeystoneLoader.log("CLIENT-SMOKE screenshot taken (inventory)");
+            jeiChecks(mc, false);
+            if (!tooltipPathChecked) { tooltipPathChecked = true; tooltipPathChecks(mc); }
+            if (!commandTreeChecked) { commandTreeChecked = true; commandTreeChecks(mc); }
+        }
+        if (worldTicks >= 171 && worldTicks <= 189) hoverJeiIngredient(mc, worldTicks);
+        if (worldTicks >= 190 && worldTicks <= 209) hoverBackpackInInventory(mc, worldTicks);
+        if (worldTicks == 215) {
+            if (clientGiveSent) {
+                boolean got = countItem(mc, "minecraft:diamond") > 0;
+                check("client /give diamond arrived in inventory", got);
+            }
+            check("no ERROR / ERR OR overlay on the current screen", !errorOverlayVisible(mc));
+        }
+        if (worldTicks == 220) jeiChecks(mc, true);
+        if (worldTicks == 240) {
+            Screenshot.grab(mc, false);
+            KeystoneLoader.log("CLIENT-SMOKE screenshot taken (jei recipes)");
+        }
+        if (worldTicks == 250) {
+            mc.gui.setScreen(null);
+            holdItem(mc, "sophisticatedbackpacks", "sophisticatedbackpacks:backpack");
+        }
+        if (worldTicks == 260) useHeld(mc, "sophisticatedbackpacks:backpack");
+        if (worldTicks == 270) {
+            check("Sophisticated Backpack GUI: " + screenName(mc), hasMod("sophisticatedbackpacks") && screenName(mc).toLowerCase().contains("backpack"));
+            Screenshot.grab(mc, false);
+            KeystoneLoader.log("CLIENT-SMOKE screenshot taken (sophisticated backpack)");
+        }
+        if (worldTicks == 280) {
+            mc.gui.setScreen(null);
+            holdItem(mc, "travelersbackpack", "travelersbackpack:standard");
+        }
+        if (worldTicks == 290) useHeld(mc, "travelersbackpack:standard");
+        if (worldTicks == 300) {
+            check("Traveler's Backpack GUI: " + screenName(mc), hasMod("travelersbackpack") && screenName(mc).toLowerCase().contains("backpack"));
+            Screenshot.grab(mc, false);
+            KeystoneLoader.log("CLIENT-SMOKE screenshot taken (travelers backpack)");
+        }
+        int end = 200;
+        if (hasMod("jei")) end = 250;
+        if (hasMod("sophisticatedbackpacks") || hasMod("travelersbackpack")) end = 320;
+        if (end < 230) end = 230;
+        if (worldTicks == end) finish(mc);
     }
 
     private static boolean hasMod(String id) { return KeystoneLoader.mods().stream().anyMatch(c -> c.manifest().id().equals(id)); }
@@ -146,6 +223,263 @@ final class ClientSmoke {
         catch (Exception e) { st = e.toString(); }
         check("Python client receiver got the server's packet: " + st, st.contains("'msg': 'hello from Python'"));
         check("Python started in " + dev.keystone.loader.python.PythonSupport.startupMillis() + " ms", dev.keystone.loader.python.PythonSupport.startupMillis() >= 0);
+    }
+
+    private static String screenName(Minecraft mc) {
+        return mc.gui.screen() == null ? "none" : mc.gui.screen().getClass().getName();
+    }
+
+    private static void jeiChecks(Minecraft mc, boolean openRecipes) {
+        if (!hasMod("jei")) return;
+        try {
+            Class<?> internal = Class.forName("mezz.jei.common.Internal", true, ClientSmoke.class.getClassLoader());
+            boolean recipes = (Boolean) internal.getMethod("hasClientRecipes").invoke(null);
+            if (!openRecipes) check("JEI has client recipes (sync or fallback)", recipes);
+            Object opt = internal.getMethod("getOptionalJeiRuntime").invoke(null);
+            boolean present = (Boolean) opt.getClass().getMethod("isPresent").invoke(opt);
+            if (!openRecipes) check("JEI runtime present", present);
+            if (!present) return;
+            Object rt = opt.getClass().getMethod("get").invoke(opt);
+            if (!openRecipes) {
+                Object overlay = rt.getClass().getMethod("getIngredientListOverlay").invoke(rt);
+                boolean shown = (Boolean) overlay.getClass().getMethod("isListDisplayed").invoke(overlay);
+                check("JEI ingredient overlay displayed", shown);
+                return;
+            }
+            Object gui = rt.getClass().getMethod("getRecipesGui").invoke(rt);
+            Object manager = rt.getClass().getMethod("getRecipeManager").invoke(rt);
+            Object lookup = manager.getClass().getMethod("createRecipeCategoryLookup").invoke(manager);
+            java.util.stream.Stream<?> stream = (java.util.stream.Stream<?>) lookup.getClass().getMethod("get").invoke(lookup);
+            Object first = stream.findFirst().orElse(null);
+            if (first == null) { check("JEI recipe types available", false); return; }
+            Object type = first.getClass().getMethod("getRecipeType").invoke(first);
+            gui.getClass().getMethod("showTypes", java.util.List.class).invoke(gui, java.util.List.of(type));
+            KeystoneLoader.log("CLIENT-SMOKE opened JEI recipes GUI for " + type);
+        } catch (Throwable t) {
+            check("JEI checks: " + t, false);
+        }
+    }
+
+
+    private static void tooltipPathChecks(Minecraft mc) {
+        try {
+            var method = net.minecraft.client.gui.GuiGraphicsExtractor.class.getMethod(
+                    "setComponentTooltipFromElementsForNextFrame",
+                    net.minecraft.client.gui.Font.class, java.util.List.class, int.class, int.class,
+                    net.minecraft.world.item.ItemStack.class, net.minecraft.resources.Identifier.class);
+            check("GuiGraphicsExtractor.setComponentTooltipFromElementsForNextFrame is present", method != null);
+            for (String id : new String[]{"sophisticatedbackpacks:backpack", "travelersbackpack:standard", "minecraft:diamond"}) {
+                var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(Identifier.parse(id));
+                if (item == null || item == net.minecraft.world.item.Items.AIR) continue;
+                var stack = new net.minecraft.world.item.ItemStack(item);
+                var lines = net.minecraft.client.gui.screens.Screen.getTooltipFromItem(mc, stack);
+                var image = stack.getTooltipImage();
+                var comps = net.neoforged.neoforge.client.ClientHooks.gatherTooltipComponents(
+                        stack, lines, image, 200, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight(), mc.font);
+                KeystoneLoader.log("CLIENT-SMOKE tooltip path " + id + ": " + lines.size() + " lines, image=" + image.isPresent()
+                        + ", " + comps.size() + " components, factories=" + dev.keystone.compat.neoforge.TooltipFactories.MAP.size());
+                check("tooltip gather for " + id + " did not crash (" + comps.size() + " components, image=" + image.isPresent() + ")", comps != null && !comps.isEmpty());
+            }
+        } catch (Throwable t) {
+            check("tooltip path: " + t, false);
+            t.printStackTrace();
+        }
+    }
+
+    private static void commandTreeChecks(Minecraft mc) {
+        try {
+            var connection = mc.getConnection();
+            if (connection == null) { check("client connection present for command tree", false); return; }
+            var dispatcher = connection.getCommands();
+            boolean hasGive = dispatcher != null && dispatcher.getRoot().getChild("give") != null;
+            String perms = String.valueOf(mc.player.permissions());
+            int nodes = dispatcher == null ? 0 : dispatcher.getRoot().getChildren().size();
+            KeystoneLoader.log("CLIENT-SMOKE command tree: " + nodes + " root nodes, has /give=" + hasGive + ", permissions=" + perms);
+            check("client command tree has /give (permissions=" + perms + ", " + nodes + " root commands)", hasGive);
+            if (hasGive) {
+                int before = countItem(mc, "minecraft:diamond");
+                connection.sendCommand("give @s minecraft:diamond 1");
+                clientGiveSent = true;
+                KeystoneLoader.log("CLIENT-SMOKE sent client /give diamond (had " + before + ")");
+            }
+        } catch (Throwable t) {
+            check("command tree: " + t, false);
+            t.printStackTrace();
+        }
+    }
+
+    private static int countItem(Minecraft mc, String id) {
+        if (mc.player == null) return 0;
+        var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(Identifier.parse(id));
+        int n = 0;
+        for (int i = 0; i < mc.player.getInventory().getContainerSize(); i++) {
+            var s = mc.player.getInventory().getItem(i);
+            if (!s.isEmpty() && s.getItem() == item) n += s.getCount();
+        }
+        return n;
+    }
+
+    private static boolean errorOverlayVisible(Minecraft mc) {
+        if (mc.gui.screen() instanceof KeystoneErrorScreen) return true;
+        String narr = mc.gui.screen() == null ? "" : mc.gui.screen().getNarrationMessage().getString();
+        String compact = narr.replaceAll("\\s+", "").toUpperCase();
+        if (compact.contains("ERROR") || narr.toUpperCase().contains("ERR OR")) {
+            KeystoneLoader.log("CLIENT-SMOKE possible error overlay in narration: " + narr.replace('\n', ' '));
+            return true;
+        }
+        return false;
+    }
+
+    /** Puts the real cursor at GUI coordinates (SDL + MouseHandler, which JEI reads). */
+    private static void cursor(Minecraft mc, double gx, double gy) throws Exception {
+        int sc = Math.max(1, mc.getWindow().getGuiScale());
+        float ax = (float) (gx * sc), ay = (float) (gy * sc);
+        org.lwjgl.sdl.SDLMouse.SDL_WarpMouseInWindow(mc.getWindow().handle(), ax, ay);
+        for (String n : new String[] {"xpos", "ypos"}) {
+            java.lang.reflect.Field f = net.minecraft.client.MouseHandler.class.getDeclaredField(n);
+            f.setAccessible(true);
+            f.setDouble(mc.mouseHandler, (n.equals("xpos") ? gx : gy) * sc);
+        }
+    }
+
+    private static void hoverJeiIngredient(Minecraft mc, int t) {
+        if (!hasMod("jei")) return;
+        try {
+            if (jeiHoverAt > 0) {
+                if (t == jeiHoverAt + 8) {
+                    check("hovered JEI ingredient " + jeiHovered + " without crash", true);
+                    Screenshot.grab(mc, false);
+                    KeystoneLoader.log("CLIENT-SMOKE screenshot taken (JEI hover tooltip)");
+                }
+                return;
+            }
+            if (!(mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen)) {
+                mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+            }
+            Class<?> internal = Class.forName("mezz.jei.common.Internal", true, ClientSmoke.class.getClassLoader());
+            Object opt = internal.getMethod("getOptionalJeiRuntime").invoke(null);
+            if (!(Boolean) opt.getClass().getMethod("isPresent").invoke(opt)) return;
+            Object rt = opt.getClass().getMethod("get").invoke(opt);
+            Object overlay = rt.getClass().getMethod("getIngredientListOverlay").invoke(rt);
+            if (!(Boolean) overlay.getClass().getMethod("isListDisplayed").invoke(overlay)) return;
+            java.util.Optional<?> under = (java.util.Optional<?>) overlay.getClass().getMethod("getIngredientUnderMouse").invoke(overlay);
+            if (under != null && under.isPresent()) {
+                jeiHoverAt = t;
+                Object ing = under.get();
+                try { jeiHovered = String.valueOf(ing.getClass().getMethod("getIngredient").invoke(ing)); }
+                catch (ReflectiveOperationException e) { jeiHovered = String.valueOf(ing); }
+                KeystoneLoader.log("CLIENT-SMOKE cursor is over JEI ingredient " + jeiHovered);
+                return;
+            }
+            int w = mc.getWindow().getGuiScaledWidth(), h = mc.getWindow().getGuiScaledHeight();
+            if (hoverScanIdx < 0) hoverScanIdx = 0;
+            // JEI list is typically on the right of the screen
+            int cols = 9, rows = 8;
+            int x0 = Math.max(8, w - 160), y0 = 16, dx = 16, dy = 16;
+            int total = cols * rows;
+            int i = hoverScanIdx++;
+            if (i < total) cursor(mc, x0 + (i % cols) * dx + 8, y0 + (i / cols) * dy + 8);
+            if (t == 189 && jeiHoverAt < 0) check("found a JEI ingredient under the cursor", false);
+        } catch (Throwable e) {
+            check("JEI hover: " + e, false);
+            e.printStackTrace();
+        }
+    }
+
+    private static void hoverBackpackInInventory(Minecraft mc, int t) {
+        if (!hasMod("sophisticatedbackpacks") && !hasMod("travelersbackpack")) return;
+        try {
+            if (backpackHoverAt > 0) {
+                if (t == backpackHoverAt + 8) {
+                    check("hovered backpack " + backpackHovered + " in inventory without crash", true);
+                    Screenshot.grab(mc, false);
+                    KeystoneLoader.log("CLIENT-SMOKE screenshot taken (backpack inventory tooltip)");
+                }
+                return;
+            }
+            if (!(mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> scr)) {
+                mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+                return;
+            }
+            int left = fieldInt(scr, "leftPos"), top = fieldInt(scr, "topPos");
+            for (var slot : scr.getMenu().slots) {
+                String item = slot.getItem().getItem().toString();
+                if (!item.contains("backpack")) continue;
+                cursor(mc, left + slot.x + 8, top + slot.y + 8);
+                backpackHoverAt = t;
+                backpackHovered = item + "@slot " + slot.index;
+                KeystoneLoader.log("CLIENT-SMOKE cursor is over inventory backpack " + backpackHovered);
+                return;
+            }
+            if (t == 209) check("found a backpack in the inventory to hover", false);
+        } catch (Throwable e) {
+            check("backpack inventory hover: " + e, false);
+            e.printStackTrace();
+        }
+    }
+
+    private static int fieldInt(Object o, String name) throws Exception {
+        for (Class<?> c = o.getClass(); c != null; c = c.getSuperclass()) {
+            try {
+                java.lang.reflect.Field f = c.getDeclaredField(name);
+                f.setAccessible(true);
+                return f.getInt(o);
+            } catch (NoSuchFieldException ignored) {}
+        }
+        throw new NoSuchFieldException(name);
+    }
+
+
+    /** Put {@code item} in the player's selected hotbar slot so a later {@link #useHeld} can open it. */
+    private static void holdItem(Minecraft mc, String mod, String item) {
+        if (!hasMod(mod)) return;
+        KeystoneLoader.log("CLIENT-SMOKE hold " + item);
+        MinecraftServer srv = mc.getSingleplayerServer();
+        if (srv == null) {
+            runWorldCommand(mc, "item replace entity @s weapon.mainhand with " + item);
+            return;
+        }
+        var id = mc.player.getUUID();
+        srv.execute(() -> {
+            var pl = srv.getPlayerList().getPlayer(id);
+            if (pl == null) { KeystoneLoader.log("CLIENT-SMOKE hold: no player"); return; }
+            var itemObj = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(Identifier.parse(item));
+            if (itemObj == net.minecraft.world.item.Items.AIR) { KeystoneLoader.log("CLIENT-SMOKE unknown item " + item); return; }
+            pl.getInventory().setItem(pl.getInventory().getSelectedSlot(), new net.minecraft.world.item.ItemStack(itemObj));
+            pl.inventoryMenu.broadcastChanges();
+        });
+    }
+
+    private static void useHeld(Minecraft mc, String item) {
+        try {
+            String held = String.valueOf(mc.player.getMainHandItem().getItem());
+            KeystoneLoader.log("CLIENT-SMOKE useItem " + item + " (held " + held + " / " + mc.player.getMainHandItem() + ")");
+            if (!held.contains(item) && !held.contains(item.substring(item.indexOf(':') + 1))) return;
+            mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
+        } catch (Throwable t) {
+            KeystoneLoader.log("CLIENT-SMOKE useItem " + item + ": " + t);
+        }
+    }
+
+
+    /** Runs a command as the local player on the integrated server, or sends it to a dedicated server. */
+    private static void runWorldCommand(Minecraft mc, String command) {
+        MinecraftServer srv = mc.getSingleplayerServer();
+        if (srv != null) {
+            var id = mc.player.getUUID();
+            srv.execute(() -> {
+                var pl = srv.getPlayerList().getPlayer(id);
+                if (pl == null) return;
+                srv.getCommands().performPrefixedCommand(pl.createCommandSourceStack().withPermission(net.minecraft.server.permissions.PermissionSet.ALL_PERMISSIONS), command);
+            });
+            return;
+        }
+        var connection = mc.getConnection();
+        if (connection == null) {
+            KeystoneLoader.log("CLIENT-SMOKE no connection to send /" + command);
+            return;
+        }
+        connection.sendCommand(command);
     }
 
     private static void finish(Minecraft mc) {

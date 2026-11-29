@@ -16,7 +16,7 @@ Version `0.1.0-SNAPSHOT`; the API can still change before 1.0.
 
 | Minecraft | Java | Native Keystone mods | Compatibility mode |
 |---|---|---|---|
-| 26.3 | 25 | yes (client + server) | Fabric 26.3 mods (NeoForge for 26.x deferred) |
+| 26.3 | 25 | yes (client + server) | Fabric 26.3 mods; NeoForge 26.3 content mods on servers (in progress) |
 | 1.21.1 | 21 | yes | Fabric 1.21.1 and NeoForge 1.21.1 mods |
 | 1.20.1 | 17 | yes | Fabric 1.20.1 and Forge 1.20.1 mods (basic) |
 

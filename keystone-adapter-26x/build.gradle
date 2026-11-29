@@ -13,6 +13,14 @@ tasks.withType(JavaCompile).configureEach { options.release = 25; options.compil
 // Fabric/NeoForge compatibility layer: the shared sources, translated to 26.x names at build time (see COMPAT.md),
 // plus the 26.x-only parts. Shared shims that need 1.20/1.21-only game code are left out (compat-shims/v26x/excluded.txt).
 def excluded26 = rootProject.file('compat-shims/v26x/excluded.txt')
+// Source translation 1.21.1 -> 26.x: renames, plus two line markers so shared files can hold version-specific lines
+// (line numbers are kept): a line ending in "// not26x" is blanked; a line "//26x <code>" becomes "<code>".
+def translate26 = { String line ->
+    if (line.trim().endsWith('// not26x')) return ''
+    def m = (line =~ /^(\s*)\/\/26x (.*)$/)
+    if (m.matches()) line = m.group(1) + m.group(2)
+    line.replace('ResourceLocation', 'Identifier').replaceAll(/\bGuiGraphics\b/, 'GuiGraphicsExtractor').replaceAll(/\.isClientSide\b(?!\()/, '.isClientSide()')
+}
 def shims26 = tasks.register('translateShims', Sync) {
     description = 'Translates the shared compatibility shims to Minecraft 26.x names'
     from(rootProject.file('compat-shims/common/java')) { exclude { e -> !e.directory && excluded26.exists() && excluded26.readLines().contains(e.relativePath.pathString) } }
@@ -23,12 +31,63 @@ def shims26 = tasks.register('translateShims', Sync) {
     into layout.buildDirectory.dir('generated/shims26')
     inputs.files(excluded26, from1211, buildFile)
     // renames between 1.21.1 and 26.x that the shared sources use
-    filter { String line -> line.replace('ResourceLocation', 'Identifier').replaceAll(/\bGuiGraphics\b/, 'GuiGraphicsExtractor').replaceAll(/\.isClientSide\b(?!\()/, '.isClientSide()') }
+    filter translate26
 }
 sourceSets.main.java.srcDir(shims26)
+// NeoForge compatibility layer: the 1.21.1 NeoForge shims and their glue, translated the same way. A file that has a
+// 26.x version in compat-shims/v26x/java (same path) is taken from there instead; compat-shims/v26x/neo-excluded.txt
+// lists 1.21.1 files left out on 26.x.
+def neoExcluded26 = rootProject.file('compat-shims/v26x/neo-excluded.txt')
+def v26java = rootProject.file('compat-shims/v26x/java')
+def neoShims26 = tasks.register('translateNeoShims', Sync) {
+    description = 'Translates the 1.21.1 NeoForge compatibility shims to Minecraft 26.x names'
+    def from1211 = rootProject.file('compat-shims/v26x/from-v1211.txt')
+    from(rootProject.file('compat-shims/v1211/java')) {
+        exclude 'net/fabricmc/**'
+        exclude { e -> !e.directory && (new File(v26java, e.relativePath.pathString).exists() || from1211.readLines().contains(e.relativePath.pathString)
+                || (neoExcluded26.exists() && neoExcluded26.readLines().any { l -> l.trim() && !l.startsWith('#') && (e.relativePath.pathString == l.trim() || (l.trim().endsWith('/') && e.relativePath.pathString.startsWith(l.trim()))) })) }
+    }
+    includeEmptyDirs = false
+    into layout.buildDirectory.dir('generated/neo26')
+    inputs.files(neoExcluded26, from1211, buildFile)
+    inputs.dir(v26java)
+    filter translate26
+    // ResourceKey.location() is identifier() on 26.x (TagKey.location() is unchanged; the shims name tag keys "tag")
+    filter { String line -> line.replaceAll(/\b(registryKey|key|key\(\)|registry\(\)|getKey\(\))\.location\(\)/, '$1.identifier()')
+            .replaceAll(/\bFarmBlock\b/, 'FarmlandBlock').replaceAll(/\bregistryOrThrow\(/, 'lookupOrThrow(') }
+}
+sourceSets.main.java.srcDir(neoShims26)
 sourceSets.main.java.srcDir(rootProject.file('compat-shims/v26x/java'))
 sourceSets.main.resources.srcDirs += [rootProject.file('compat-shims/v26x/resources')] // own mixin list: only the shared mixins
 tasks.withType(Javadoc).configureEach { exclude 'net/**', 'dev/keystone/compat/**' }
+
+// Signature-only stand-ins for the rest of NeoForge's 26.x API (see ApiStubs). The reference jar is downloaded at build
+// time and only its class shapes are read; method bodies are never copied and the jar is never redistributed.
+def neoRef = [repo: 'https://maven.neoforged.net/releases', coords: 'net.neoforged:neoforge:26.3.0.102:universal', loader: 'NeoForge', prefixes: ['net/neoforged/']]
+repositories { maven { url = neoRef.repo } }
+configurations { apiStubReference { transitive = false } }
+dependencies { apiStubReference neoRef.coords }
+def stubDir26 = layout.buildDirectory.dir('api-stubs')
+def genStubs26 = tasks.register('generateApiStubs', JavaExec) {
+    dependsOn tasks.named('compileJava'), ':keystone-loader:classes'
+    inputs.files(configurations.apiStubReference, sourceSets.main.output.classesDirs)
+    outputs.dir(stubDir26); outputs.file(layout.buildDirectory.file('api-stubs-partial.txt'))
+    classpath = project(':keystone-loader').sourceSets.main.runtimeClasspath
+    mainClass = 'dev.keystone.loader.compat.ApiStubs'
+    doFirst { delete stubDir26 }
+    argumentProviders.add({ [configurations.apiStubReference.singleFile.path, sourceSets.main.java.destinationDirectory.get().asFile.path, stubDir26.get().asFile.path, neoRef.loader] + neoRef.prefixes } as CommandLineArgumentProvider)
+}
+tasks.named('jar') {
+    dependsOn genStubs26; from(stubDir26)
+    // @StubRest classes: the stub generator wrote the completed class; leave out the compiled partial one
+    def partialList = layout.buildDirectory.file('api-stubs-partial.txt')
+    def classesDirs = sourceSets.main.output.classesDirs
+    exclude { e -> def f = partialList.get().asFile; !e.directory && f.exists() && f.readLines().contains(e.path) && classesDirs.any { d -> e.file.path.startsWith(d.path) } }
+    // Keystone's own c: convention tags (26.x recipes fail to load on a missing tag), generated from
+    // compat-shims/v26x/convention-tags.txt; served by ModPacks as the keystone/compat-data pack when converted mods load.
+    // NeoForge's and Fabric API's tag files are not copied.
+    dependsOn 'generateConventionTags'; from(tasks.named('generateConventionTags'))
+}
 
 // Downloads the official server from Mojang's version manifest into .cache/ (never committed)
 // and unpacks the bundler: game jar + libraries.
@@ -91,6 +150,85 @@ def downloadClient = tasks.register('downloadClient') {
 }
 def clientFiles = files({ new File(clientDir, 'client.jar') }, fileTree(new File(clientDir, 'libraries')) { include '**/*.jar' }).builtBy(downloadClient)
 
+// Keystone's own c: convention tags for 26.x (see compat-shims/v26x/convention-tags.txt for the format). Tag names come
+// from the convention (the Tags API names); contents are Keystone's, built from vanilla ids and tags, and every entry is
+// checked against the 26.x game jar. Tags NeoForge declares that the list does not fill are generated empty.
+def conventionSpec = rootProject.file('compat-shims/v26x/convention-tags.txt')
+def conventionTagsDir = layout.buildDirectory.dir('generated/convention-tags')
+def conventionTags26 = tasks.register('generateConventionTags') {
+    description = "Generates Keystone's c: convention tag pack for Minecraft ${mcVersion}"
+    dependsOn downloadMinecraft, downloadClient
+    def tagsApi = rootProject.file('compat-shims/v26x/java/net/neoforged/neoforge/common/Tags.java')
+    inputs.files(conventionSpec, tagsApi, buildFile)
+    outputs.dir(conventionTagsDir)
+    doLast {
+        def out = conventionTagsDir.get().asFile
+        project.delete(out)
+        def dirs = [item: 'item', block: 'block', biome: 'worldgen/biome', fluid: 'fluid', entity_type: 'entity_type', enchantment: 'enchantment',
+                    damage_type: 'damage_type', structure: 'worldgen/structure', potion: 'potion']
+        def colors = ['white', 'orange', 'magenta', 'light_blue', 'yellow', 'lime', 'pink', 'gray', 'light_gray', 'cyan', 'purple', 'blue', 'brown', 'green', 'red', 'black']
+        // what exists in this game version, for validation
+        def gameNames = new ZipFile(new File(mcDir, 'game.jar')).withCloseable { z -> z.entries().collect { it.name } } as Set
+        def clientNames = new ZipFile(new File(clientDir, 'client.jar')).withCloseable { z -> z.entries().collect { it.name } } as Set
+        def lang = new ZipFile(new File(clientDir, 'client.jar')).withCloseable { z -> z.getInputStream(z.getEntry('assets/minecraft/lang/en_us.json')).text }
+        def exists = [
+            item: { String id -> clientNames.contains("assets/minecraft/items/${id}.json".toString()) },
+            block: { String id -> clientNames.contains("assets/minecraft/blockstates/${id}.json".toString()) },
+            biome: { String id -> gameNames.contains("data/minecraft/worldgen/biome/${id}.json".toString()) },
+            enchantment: { String id -> gameNames.contains("data/minecraft/enchantment/${id}.json".toString()) },
+            entity_type: { String id -> lang.contains("\"entity.minecraft.${id}\"") },
+            fluid: { String id -> id in ['water', 'flowing_water', 'lava', 'flowing_lava', 'empty'] }]
+        def expand
+        expand = { String e -> def m = (e =~ /^(.*?)\{([^{}]*)\}(.*)$/); m.matches() ? m.group(2).split(',').collectMany { expand(m.group(1) + it + m.group(3)) } : [e] }
+        def tags = [:] // "kind:path" -> list of entries
+        def errors = []
+        conventionSpec.eachLine { raw, n ->
+            def line = raw.trim()
+            if (!line || line.startsWith('#')) return
+            def lines = line.contains('$color') ? colors.collect { line.replace('$color', it) } : [line]
+            lines.each { l ->
+                def m = (l =~ /^(\w+)\s+([a-z0-9_\/]+):\s*(.*)$/)
+                if (!m.matches()) { errors << "line ${n}: cannot parse '${l}'"; return }
+                def kinds = m.group(1) == 'blockitem' ? ['item', 'block'] : [m.group(1)]
+                kinds.each { k ->
+                    if (!dirs.containsKey(k)) { errors << "line ${n}: unknown kind ${k}"; return }
+                    def entries = m.group(3).split(/\s+/).findAll { it }.collectMany { expand(it) }
+                    tags.computeIfAbsent("${k}:${m.group(2)}".toString()) { [] }.addAll(entries)
+                }
+            }
+        }
+        // every c: tag the Tags API declares exists, empty unless listed (so recipes naming it load)
+        def apiKind = [Blocks: ['block'], Items: ['item'], BlockItems: ['item', 'block'], Biomes: ['biome'], Fluids: ['fluid'], EntityTypes: ['entity_type'],
+                       Enchantments: ['enchantment'], DamageTypes: ['damage_type'], Structures: ['structure'], Potions: ['potion']]
+        def cls = null
+        tagsApi.eachLine { l ->
+            def c = (l =~ /class (\w+)/); if (c.find()) cls = c.group(1)
+            (l =~ /"c", "([a-z0-9_\/]+)"/).each { mm -> (apiKind[cls] ?: []).each { k -> tags.computeIfAbsent("${k}:${mm[1]}".toString()) { [] } } }
+        }
+        int filled = 0
+        tags.each { key, entries ->
+            def (k, path) = key.split(':', 2)
+            def values = entries.unique().collect { String e ->
+                if (e.startsWith('#')) {
+                    def id = e.substring(1).contains(':') ? e.substring(1) : 'c:' + e.substring(1)
+                    def (ns, p) = id.split(':', 2)
+                    if (ns == 'c' && !tags.containsKey("${k}:${p}".toString())) errors << "${key}: #${id} is not defined"
+                    if (ns == 'minecraft' && !gameNames.contains("data/minecraft/tags/${dirs[k]}/${p}.json".toString())) errors << "${key}: #${id} is not a vanilla tag"
+                    return '#' + id
+                }
+                def id = e.contains(':') ? e : 'minecraft:' + e
+                if (id.startsWith('minecraft:') && exists[k] && !exists[k](id.substring(10))) errors << "${key}: ${id} does not exist in ${mcVersion}"
+                return id
+            }
+            if (values) filled++
+            def f = new File(out, "keystone-compat-data/data/c/tags/${dirs[k]}/${path}.json")
+            f.parentFile.mkdirs()
+            f.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([replace: false, values: values])) + '\n'
+        }
+        if (errors) throw new GradleException("convention-tags.txt:\n  " + errors.join('\n  '))
+        logger.lifecycle("Keystone convention tags: ${tags.size()} tags (${filled} with entries, ${tags.size() - filled} empty)")
+    }
+}
 def mcFiles = files({ new File(mcDir, 'game.jar') }, fileTree(new File(mcDir, 'libraries')) { include '**/*.jar' }).builtBy(downloadMinecraft)
 
 // Compile-time copy of the client with the access Fabric API's own access widener grants (Fabric API signatures need it).
@@ -149,6 +287,9 @@ tasks.register('runServer', JavaExec) {
         systemProperty 'keystone.gameVersion', mcVersion
         systemProperty 'keystone.modsDir', new File(runDir, 'mods').absolutePath
         if (findProperty('keystone.smokeTest') == 'true') systemProperty 'keystone.stopAfterStart', 'true'
+        // -Pkeystone.smokePhase=prepare, then a second run with =verify: smoke test across a real restart (RestartSmoke); =soak just ticks the world
+        if (findProperty('keystone.smokePhase')) systemProperty 'keystone.smokePhase', findProperty('keystone.smokePhase')
+        if (findProperty('keystone.smokeCommands')) systemProperty 'keystone.smokeCommands', findProperty('keystone.smokeCommands')
     }
 }
 
@@ -234,6 +375,9 @@ tasks.register('runClient', JavaExec) {
     workingDir = runDir
     maxHeapSize = '3G'
     jvmArgs '--enable-native-access=ALL-UNNAMED', '--sun-misc-unsafe-memory-access=allow'
+    // -Pkeystone.headless=true: SDL's offscreen video driver (EGL, no X server). The 26.x client finds no usable GLX
+    // visual under Xvfb, but runs on Mesa's software OpenGL 4.5 this way (see TESTING.md)
+    if (findProperty('keystone.headless') == 'true') environment 'SDL_VIDEO_DRIVER', 'offscreen'
     doFirst {
         runDir.mkdirs()
         def mods = new File(runDir, 'mods'); mods.mkdirs()
@@ -252,7 +396,9 @@ tasks.register('runClient', JavaExec) {
         }
         // -Pkeystone.onboarding=true: fresh options.txt so the first-boot accessibility onboarding screen opens (regression smoke)
         if (findProperty('keystone.onboarding') == 'true') { new File(runDir, 'options.txt').delete() /* true first boot: no options.txt */; systemProperty 'keystone.clientSmokeOnboarding', 'true' }
-        if (findProperty('keystone.clientWorld') == 'true') {
+        if (findProperty('keystone.clientServer')) {
+            // join a separately started dedicated server instead of copying the runServer world
+        } else if (findProperty('keystone.clientWorld') == 'true') {
             def serverWorld = rootProject.file("run/${mcVersion}/world")
             if (!serverWorld.isDirectory()) throw new GradleException("Run runServer first: the client opens a copy of its world")
             def world = new File(runDir, 'saves/world')
@@ -267,9 +413,11 @@ tasks.register('runClient', JavaExec) {
         systemProperty 'keystone.modsDir', mods.absolutePath
         systemProperty 'keystone.cacheDir', rootProject.file('.cache/keystone').absolutePath
         if (findProperty('keystone.clientSmokeTest') == 'true') systemProperty 'keystone.clientSmokeTest', 'true'
-        if (findProperty('keystone.clientWorld') == 'true') systemProperty 'keystone.clientSmokeWorld', 'true'
+        if (findProperty('keystone.clientWorld') == 'true' || findProperty('keystone.clientServer')) systemProperty 'keystone.clientSmokeWorld', 'true'
+        if (findProperty('keystone.clientServer')) systemProperty 'keystone.clientSmokeServer', findProperty('keystone.clientServer')
         args '--username', 'KeystoneDev', '--version', mcVersion, '--gameDir', runDir.absolutePath, '--assetsDir', rootProject.file('.cache/assets').absolutePath,
                 '--assetIndex', 'keystone-empty', '--accessToken', '0', '--uuid', '00000000000000000000000000000001', '--userType', 'legacy', '--width', '1100', '--height', '700'
-        if (findProperty('keystone.clientWorld') == 'true') args '--quickPlaySingleplayer', 'world'
+        if (findProperty('keystone.clientServer')) args '--quickPlayMultiplayer', findProperty('keystone.clientServer')
+        else if (findProperty('keystone.clientWorld') == 'true') args '--quickPlaySingleplayer', 'world'
     }
 }

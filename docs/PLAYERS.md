@@ -14,7 +14,7 @@ For Keystone **v0.1.0-dev7** ([release](https://github.com/Oscarletics/Keystone-
 ## Requirements
 | Minecraft | Java | Compatibility mode |
 |---|---|---|
-| 26.3 | 25 | Fabric 26.3 mods |
+| 26.3 | 25 | Fabric 26.3 mods; NeoForge 26.3 content mods on a dedicated server and a Keystone client (backpack GUIs and official recipe sync work; dedicated JEI still has a payload-decode gap) |
 | 1.21.1 | 21 | Fabric and NeoForge 1.21.1 mods |
 | 1.20.1 | 17 | Fabric and Forge 1.20.1 mods (basic) |
 
@@ -87,7 +87,7 @@ the converter format version. So:
   accepted this risk for dev7. Avoid breaking a pot holding something valuable in a world you care about.
 
 **General**
-- NeoForge on 26.x is not supported yet; Forge 1.20.1 supports basic mods only (Forge Farmer's Delight 1.20.1 does not load: 85 missing Forge APIs).
+- NeoForge on 26.x is in progress: a 26.3 dedicated server plus a Keystone client can join the 27-mod content set (Biomes O' Plenty, TerraBlender, Waystones, Sophisticated Backpacks, Traveler's Backpack and others), official recipe packets arrive, and both backpack GUIs open. Headless JEI on an integrated server works; a dedicated join with JEI added is not reliable yet (the official recipe packet can fail to decode). Attachment sync packets are registered but not fully proven. Forge 1.20.1 supports basic mods only (Forge Farmer's Delight 1.20.1 does not load: 85 missing Forge APIs).
 - Only `IExtensibleEnum` enums plus `RecipeBookType`, `RecipeBookCategories` and `ArmPose` can be extended.
 - Nothing about chat or messaging mods implies any security or privacy guarantee.
 

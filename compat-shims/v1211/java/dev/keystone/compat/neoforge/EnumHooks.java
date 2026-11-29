@@ -13,6 +13,8 @@ import java.util.function.Supplier;
 public final class EnumHooks {
     private static final Map<Object, Supplier<?>> RECIPE_BOOK_ICONS = Collections.synchronizedMap(new IdentityHashMap<>());
     private static final Map<Object, Object> ARM_POSE_TRANSFORMERS = Collections.synchronizedMap(new IdentityHashMap<>());
+    private static final Map<Object, Supplier<?>> DISPLAY_CONTEXT_FALLBACK = Collections.synchronizedMap(new IdentityHashMap<>());
+    private static final java.util.Set<Object> DISPLAY_CONTEXT_MODDED = Collections.synchronizedSet(java.util.Collections.newSetFromMap(new IdentityHashMap<>()));
 
     private EnumHooks() {}
 
@@ -33,5 +35,43 @@ public final class EnumHooks {
 
     public static Object armPoseTransformer(Object pose) {
         return ARM_POSE_TRANSFORMERS.get(pose);
+    }
+
+    /** Official {@code @IndexedEnum}: {@code id == -1} is replaced by the generated ordinal. */
+    public static int displayContextId(int id, int ordinal) {
+        return id == -1 ? ordinal : id;
+    }
+
+    /** Called by ItemDisplayContext(String, int, int, String, String) after the reserved vanilla constructor ran. */
+    public static void displayContext(Object context, String fallbackName) {
+        DISPLAY_CONTEXT_MODDED.add(context);
+        if (fallbackName == null) {
+            DISPLAY_CONTEXT_FALLBACK.put(context, () -> null);
+            return;
+        }
+        DISPLAY_CONTEXT_FALLBACK.put(context, new Supplier<Object>() {
+            private Object value;
+            private boolean resolved;
+            @Override public synchronized Object get() {
+                if (!resolved) {
+                    value = Enum.valueOf(enumClass(), fallbackName);
+                    resolved = true;
+                }
+                return value;
+            }
+            @SuppressWarnings({"unchecked", "rawtypes"})
+            private Class<? extends Enum> enumClass() {
+                return (Class<? extends Enum>) context.getClass();
+            }
+        });
+    }
+
+    public static boolean displayContextIsModded(Object context) {
+        return DISPLAY_CONTEXT_MODDED.contains(context);
+    }
+
+    public static Object displayContextFallback(Object context) {
+        Supplier<?> s = DISPLAY_CONTEXT_FALLBACK.get(context);
+        return s == null ? null : s.get();
     }
 }

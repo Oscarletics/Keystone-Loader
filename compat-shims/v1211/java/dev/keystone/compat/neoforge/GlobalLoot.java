@@ -34,11 +34,17 @@ public final class GlobalLoot {
     private static ReloadableServerRegistries.Holder idsFor;
     private static Map<LootTable, ResourceLocation> ids = new IdentityHashMap<>();
 
-    public static ResourceLocation currentTable() { ResourceLocation r = CURRENT.get(); return r == null ? LootTableIdCondition.UNKNOWN_LOOT_TABLE : r; }
+    public static ResourceLocation currentTable() { ResourceLocation r = CURRENT.get(); return r == null ? LootTableIdCondition.UNKNOWN_LOOT_TABLE : r; } // not26x
+    //26x public static ResourceLocation currentTable() { ResourceLocation r = CURRENT.get(); return r == null ? ResourceLocation.fromNamespaceAndPath("neoforge", "unknown_loot_table") : r; }
+
+    /** Number of global loot modifier definitions read at the last data reload. */
+    public static int definitions() { return raw.size(); }
 
     /** Data reload listener; Keystone adds it next to mods' listeners. */
     public static final PreparableReloadListener LISTENER = new SimplePreparableReloadListener<Map<ResourceLocation, JsonElement>>() {
         @Override protected Map<ResourceLocation, JsonElement> prepare(ResourceManager rm, ProfilerFiller p) {
+            // NeoForge 26.x loads every loot_modifiers/*.json (no global_loot_modifiers.json list) and sorts them by priority
+            //26x if (true) { Map<ResourceLocation, JsonElement> all = new TreeMap<>(); rm.listResources("loot_modifiers", f -> f.getPath().endsWith(".json")).forEach((f, r) -> { try (Reader in = r.openAsReader()) { all.put(f.withPath(x -> x.substring(15, x.length() - 5)), GsonHelper.parse(in)); } catch (Exception e) { LOG.error("Could not read global loot modifier {}: {}", f, e.toString()); } }); return all; }
             LinkedHashSet<ResourceLocation> order = new LinkedHashSet<>();
             for (String ns : rm.getNamespaces()) {
                 for (Resource r : rm.getResourceStack(ResourceLocation.fromNamespaceAndPath(ns, "loot_modifiers/global_loot_modifiers.json"))) {
@@ -77,6 +83,7 @@ public final class GlobalLoot {
             }
             IGlobalLootModifier.DIRECT_CODEC.parse(ops, j).resultOrPartial(err -> LOG.error("Could not decode global loot modifier {}: {}", e.getKey(), err)).ifPresent(out::add);
         }
+        //26x out.sort(Comparator.comparingInt(IGlobalLootModifier::priority));
         LOG.info("Global loot modifiers active: {}", out.size());
         decoded = out;
         return out;
@@ -86,8 +93,9 @@ public final class GlobalLoot {
         ReloadableServerRegistries.Holder h = ctx.getLevel().getServer().reloadableRegistries();
         if (h != idsFor) {
             Map<LootTable, ResourceLocation> m = new IdentityHashMap<>();
-            Registry<LootTable> reg = h.get().registryOrThrow(Registries.LOOT_TABLE);
-            for (var e : reg.entrySet()) m.put(e.getValue(), e.getKey().location());
+            Registry<LootTable> reg = h.get().registryOrThrow(Registries.LOOT_TABLE); // not26x
+            for (var e : reg.entrySet()) m.put(e.getValue(), e.getKey().location()); // not26x
+            //26x h.lookup().lookupOrThrow(Registries.LOOT_TABLE).listElements().forEach(r -> m.put(r.value(), r.key().identifier()));
             ids = m; idsFor = h;
         }
         return ids.get(t);
@@ -112,8 +120,10 @@ public final class GlobalLoot {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static synchronized void registerBuiltins() {
         if (registered) return; registered = true;
-        Registry.register(net.minecraft.core.registries.BuiltInRegistries.LOOT_CONDITION_TYPE, ResourceLocation.fromNamespaceAndPath("neoforge", "can_item_perform_ability"), CanItemPerformAbility.LOOT_CONDITION_TYPE);
-        Registry.register(net.minecraft.core.registries.BuiltInRegistries.LOOT_CONDITION_TYPE, ResourceLocation.fromNamespaceAndPath("neoforge", "loot_table_id"), LootTableIdCondition.LOOT_TABLE_ID);
+        Registry.register(net.minecraft.core.registries.BuiltInRegistries.LOOT_CONDITION_TYPE, ResourceLocation.fromNamespaceAndPath("neoforge", "can_item_perform_ability"), CanItemPerformAbility.LOOT_CONDITION_TYPE); // not26x
+        Registry.register(net.minecraft.core.registries.BuiltInRegistries.LOOT_CONDITION_TYPE, ResourceLocation.fromNamespaceAndPath("neoforge", "loot_table_id"), LootTableIdCondition.LOOT_TABLE_ID); // not26x
+        //26x Registry.register((Registry) net.minecraft.core.registries.BuiltInRegistries.LOOT_CONDITION_TYPE, ResourceLocation.fromNamespaceAndPath("neoforge", "can_item_perform_ability"), CanItemPerformAbility.CODEC);
+        //26x Registry.register((Registry) net.minecraft.core.registries.BuiltInRegistries.LOOT_CONDITION_TYPE, ResourceLocation.fromNamespaceAndPath("neoforge", "loot_table_id"), LootTableIdCondition.CODEC);
         Registry.register((Registry) net.neoforged.neoforge.registries.NeoForgeRegistries.GLOBAL_LOOT_MODIFIER_SERIALIZERS, ResourceLocation.fromNamespaceAndPath("neoforge", "add_table"), AddTableLootModifier.CODEC);
     }
 }

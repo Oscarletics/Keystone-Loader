@@ -23,5 +23,6 @@ public final class FabricRuntime implements CompatRuntime {
         }
     }
 
-    @Override public void afterPhase(String phase) { if (phase.equals("client")) dev.keystone.compat.GameHooks.clientStarted(); }
+    // CLIENT_STARTED fires when the client's main loop starts (MinecraftClientMixin.run), like Fabric API, not here:
+    // client entrypoints run early in the constructor, before options, resources and the window exist
 }

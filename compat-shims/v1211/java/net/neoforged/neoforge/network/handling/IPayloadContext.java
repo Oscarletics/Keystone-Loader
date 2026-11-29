@@ -16,5 +16,5 @@ public interface IPayloadContext {
     default ConnectionProtocol protocol() { return ConnectionProtocol.PLAY; }
     default CompletableFuture<Void> enqueueWork(Runnable r) { r.run(); return CompletableFuture.completedFuture(null); }
     default <T> CompletableFuture<T> enqueueWork(Supplier<T> s) { return CompletableFuture.completedFuture(s.get()); }
-    default void finishCurrentTask(Object type) {}
+    default void finishCurrentTask(net.minecraft.server.network.ConfigurationTask.Type type) {}
 }

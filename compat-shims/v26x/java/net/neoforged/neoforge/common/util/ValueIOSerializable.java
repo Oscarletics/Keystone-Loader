@@ -1,0 +1,10 @@
+package net.neoforged.neoforge.common.util;
+
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+
+/** Something saved to and loaded from a block entity's / entity's value storage. */
+public interface ValueIOSerializable {
+    void serialize(ValueOutput output);
+    void deserialize(ValueInput input);
+}

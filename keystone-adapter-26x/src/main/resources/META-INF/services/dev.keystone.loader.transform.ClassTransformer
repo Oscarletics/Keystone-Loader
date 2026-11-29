@@ -1,1 +1,4 @@
 dev.keystone.adapter.v26.ServerTransformer
+dev.keystone.compat.neoforge.EnumExtender
+dev.keystone.compat.neoforge.ItemTransformExtender
+dev.keystone.compat.neoforge.BakedQuadExtender

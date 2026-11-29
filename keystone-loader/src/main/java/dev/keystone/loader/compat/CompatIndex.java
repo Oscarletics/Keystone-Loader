@@ -103,6 +103,39 @@ public final class CompatIndex implements AutoCloseable {
         return false;
     }
 
+    private final Map<String, Map<String, Set<String>>> calls = new HashMap<String, Map<String, Set<String>>>();
+
+    /**
+     * @param method "name" or "name(desc)" @param target an @At INVOKE target "Lowner;name(desc)"
+     * @return whether a method of that name (and descriptor) in {@code owner} contains that call; null if unknown
+     */
+    public synchronized Boolean invokes(String owner, String method, String target) {
+        Map<String, Set<String>> m = calls.get(owner);
+        if (m == null && !calls.containsKey(owner)) {
+            ZipFile z = where().get(owner);
+            if (z != null) try (InputStream in = z.getInputStream(z.getEntry(owner + ".class"))) {
+                final Map<String, Set<String>> mm = m = new HashMap<String, Set<String>>();
+                new ClassReader(in).accept(new ClassVisitor(Opcodes.ASM9) {
+                    @Override public MethodVisitor visitMethod(int a, String n, String d, String s, String[] e) {
+                        final Set<String> set = new HashSet<String>();
+                        mm.put(n + d, set);
+                        final Set<String> byName = mm.computeIfAbsent(n, k -> new HashSet<String>());
+                        return new MethodVisitor(Opcodes.ASM9) {
+                            @Override public void visitMethodInsn(int op, String o, String nm, String ds, boolean itf) {
+                                String t = "L" + o + ";" + nm + ds; set.add(t); byName.add(t);
+                            }
+                        };
+                    }
+                }, ClassReader.SKIP_FRAMES);
+            } catch (IOException ignored) { }
+            calls.put(owner, m);
+        }
+        if (m == null) return null;
+        Set<String> in = m.get(method);
+        if (in == null) return null; // the method itself is judged elsewhere
+        return in.contains(target);
+    }
+
     private synchronized Info info(String c) {
         if (parsed.containsKey(c)) return parsed.get(c);
         Info info = null;

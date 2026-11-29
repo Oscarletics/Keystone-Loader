@@ -8,6 +8,10 @@ import net.minecraft.world.item.Item;
 
 /** Client-side members NeoForge patches into vanilla classes (see {@link Patched}). */
 public final class ClientPatched {
+    /** NeoForge Screen.getMinecraft(): the client that owns the screen. */
+    public static net.minecraft.client.Minecraft screenMinecraft(net.minecraft.client.gui.screens.Screen s) {
+        return net.minecraft.client.Minecraft.getInstance();
+    }
     /** NeoForge Minecraft.getItemColors() (JEI's ingredient colour lookup). */
     public static net.minecraft.client.color.item.ItemColors itemColors(net.minecraft.client.Minecraft mc) { return mc.itemColors; }
 

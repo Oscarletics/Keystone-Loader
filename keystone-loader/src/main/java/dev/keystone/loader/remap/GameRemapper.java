@@ -85,7 +85,7 @@ public final class GameRemapper {
         Matcher m = Pattern.compile("\"" + side + "_mappings\":\\s*\\{\"sha1\":\\s*\"(\\w+)\",\\s*\"size\":\\s*\\d+,\\s*\"url\":\\s*\"([^\"]+)\"").matcher(meta);
         if (!m.find()) throw new IOException("No " + side + " mappings published for Minecraft " + version);
         KeystoneLoader.log("Downloading Mojang " + side + " mappings for " + version);
-        File tmp = new File(dest.getPath() + ".part");
+        File tmp = new File(dest.getPath() + "." + java.util.UUID.randomUUID() + ".part"); // unique: instances may share the cache
         if (dest.getParentFile() != null) dest.getParentFile().mkdirs();
         try (InputStream in = open(m.group(2)); OutputStream o = new FileOutputStream(tmp)) {
             byte[] b = new byte[65536]; int k;

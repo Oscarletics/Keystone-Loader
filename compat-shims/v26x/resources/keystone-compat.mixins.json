@@ -4,6 +4,7 @@
   "package": "dev.keystone.compat.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "FabricItemMixin", "FabricItemStackMixin",
     "MinecraftServerMixin",
     "ServerLevelMixin",
     "CommandsMixin",
@@ -18,12 +19,32 @@
     "DefaultAttributesMixin",
     "CreativeModeTabsMixin",
     "WorldLifecycleMixin",
-    "ServerVersionMixin"
+    "ServerVersionMixin",
+    "EntityAttachMixin",
+    "BlockEntityAttachMixin",
+    "LevelAttachMixin",
+    "ChunkAccessAttachMixin",
+    "ServerPlayerAttachCopyMixin",
+    "LiquidBlockInteractionMixin",
+    "RegistryDataLoaderMixin",
+    "RegistrySynchronizationMixin",
+    "RegistriesDirPathMixin",
+    "MappedRegistryAliasMixin",
+    "RegistryLoadConditionsMixin",
+    "SavedDataStorageMixin",
+    "FabricRecipeSyncPlayerListMixin"
   ],
   "client": [
     "MinecraftClientMixin",
     "LayerDefinitionsMixin",
-    "ClientVersionMixin"
+    "ClientVersionMixin",
+    "FabricScreenMixin",
+    "FabricGuiScreenMixin",
+    "FabricScreenInputMixin",
+    "FabricScreenKeyMixin",
+    "FabricClientCommandsMixin",
+    "FabricClientCommandSourceMixin",
+    "FabricChatReceiveMixin"
   ],
   "injectors": {
     "defaultRequire": 1

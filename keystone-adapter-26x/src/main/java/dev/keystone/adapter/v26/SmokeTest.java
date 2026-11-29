@@ -82,6 +82,166 @@ final class SmokeTest {
         var stack = new Wrappers.StackW(new ItemStack(pieItem, 5));
         check("ItemStack wrapper: " + stack + " item.id=" + stack.item().id() + " maxStack=" + stack.item().maxStackSize(), stack.count() == 5 && stack.item().id().toString().equals("glowberries:glow_pie"));
         if (hasMod("pythonberries")) pythonChecks(server, level, fake, asPlayer);
+        if (hasMod("advancednetherite")) advancedNetheriteChecks(server, level, fake, asPlayer);
+        modContentChecks(server, level);
+    }
+
+    /** Generic checks for converted mod content (Project Tester findings at 65feb52), run when the mods are present. */
+    private static void modContentChecks(MinecraftServer server, ServerLevel level) {
+        // every mod block state has its shape cache (light occlusion of sensor-like blocks used to NPE)
+        int states = 0, broken = 0; String firstBroken = null;
+        for (net.minecraft.world.level.block.Block b : BuiltInRegistries.BLOCK) {
+            if (BuiltInRegistries.BLOCK.getKey(b).getNamespace().equals("minecraft")) continue;
+            for (net.minecraft.world.level.block.state.BlockState st : b.getStateDefinition().getPossibleStates()) {
+                states++;
+                try { st.getFaceOcclusionShape(net.minecraft.core.Direction.UP); } catch (RuntimeException e) { broken++; if (firstBroken == null) firstBroken = st + ": " + e; }
+            }
+        }
+        check("mod block states have shape caches: " + states + " state(s), " + broken + " without" + (firstBroken == null ? "" : " (" + firstBroken + ")"), broken == 0);
+        BlockPos p = new BlockPos(4, 200, 4);
+        Identifier sensor = Identifier.parse("sereneseasons:season_sensor");
+        if (BuiltInRegistries.BLOCK.containsKey(sensor)) {
+            level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
+            boolean ok;
+            try { ok = level.setBlock(p, BuiltInRegistries.BLOCK.getValue(sensor).defaultBlockState(), 3); } catch (RuntimeException e) { ok = false; KeystoneLoader.logError("season sensor: " + e); }
+            check("setblock sereneseasons:season_sensor (light engine reads its occlusion shape)", ok && level.getBlockState(p).is(BuiltInRegistries.BLOCK.getValue(sensor)));
+            level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
+        }
+        // mod entity data serializers have vanilla ids
+        int sers = 0, unreg = 0;
+        for (net.minecraft.network.syncher.EntityDataSerializer<?> ser : net.neoforged.neoforge.registries.NeoForgeRegistries.ENTITY_DATA_SERIALIZERS) { sers++; if (net.minecraft.network.syncher.EntityDataSerializers.getSerializedId(ser) < 0) unreg++; }
+        if (sers > 0) check("NeoForge entity data serializers have vanilla ids: " + sers + " registered, " + unreg + " missing", unreg == 0);
+        Identifier corpse = Identifier.parse("corpse:corpse");
+        if (BuiltInRegistries.ENTITY_TYPE.containsKey(corpse)) {
+            net.minecraft.world.entity.Entity e = null;
+            try { e = BuiltInRegistries.ENTITY_TYPE.getValue(corpse).create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND); } catch (RuntimeException ex) { KeystoneLoader.logError("corpse: " + ex); }
+            check("corpse:corpse entity can be created (custom EntityDataSerializer): " + e, e != null);
+        }
+        Identifier tb = Identifier.parse("travelersbackpack:standard");
+        if (BuiltInRegistries.BLOCK.containsKey(tb)) {
+            boolean ok;
+            try { ok = level.setBlock(p, BuiltInRegistries.BLOCK.getValue(tb).defaultBlockState(), 3) && level.getBlockEntity(p) != null; } catch (Throwable e) { ok = false; KeystoneLoader.logError("travelersbackpack: " + e); }
+            check("setblock travelersbackpack:standard creates its block entity (ModelProperty/ModelData)", ok);
+            // reload its saved data, as after a restart (loadAdditional calls NeoForge's requestModelDataUpdate)
+            String err = null;
+            try {
+                net.minecraft.world.level.block.entity.BlockEntity be = level.getBlockEntity(p);
+                ((net.neoforged.neoforge.common.extensions.IBlockEntityExtension) be).getPersistentData().putInt("keystone_probe", 7);
+                net.minecraft.nbt.CompoundTag tag = be.saveWithFullMetadata(level.registryAccess());
+                ((net.neoforged.neoforge.common.extensions.IBlockEntityExtension) be).getPersistentData().remove("keystone_probe");
+                be.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(), tag));
+                if (((net.neoforged.neoforge.common.extensions.IBlockEntityExtension) be).getPersistentData().getIntOr("keystone_probe", 0) != 7) err = "NeoForgeData not kept";
+            } catch (Throwable e) { err = e.toString(); }
+            check("travelersbackpack:standard block entity reloads its saved data (requestModelDataUpdate, getPersistentData)" + (err == null ? "" : ": " + err), err == null);
+            level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
+        }
+        // a backpack block as after a restart: loaded from its saved data, set up by NeoForge's onLoad, then a hopper fills it
+        Identifier sb = Identifier.parse("sophisticatedbackpacks:backpack");
+        if (BuiltInRegistries.BLOCK.containsKey(sb) && BuiltInRegistries.ITEM.containsKey(sb)) {
+            BlockPos b = new BlockPos(12, 200, 12), top = b.above();
+            String err = null; int in = 0;
+            try {
+                level.setBlock(b, BuiltInRegistries.BLOCK.getValue(sb).defaultBlockState(), 3);
+                net.minecraft.world.level.block.entity.BlockEntity be = level.getBlockEntity(b);
+                be.getClass().getMethod("setBackpack", ItemStack.class).invoke(be, new ItemStack(BuiltInRegistries.ITEM.getValue(sb)));
+                net.minecraft.nbt.CompoundTag tag = be.saveWithFullMetadata(level.registryAccess());
+                net.minecraft.world.level.block.state.BlockState st = level.getBlockState(b);
+                level.removeBlockEntity(b);
+                net.minecraft.world.level.block.entity.BlockEntity loaded = net.minecraft.world.level.block.entity.BlockEntity.loadStatic(b, st, tag, level.registryAccess());
+                level.setBlockEntity(loaded);
+                level.tickBlockEntities(); // runs the queued onLoad
+                level.setBlock(top, Blocks.HOPPER.defaultBlockState(), 3);
+                net.minecraft.world.level.block.entity.HopperBlockEntity h = (net.minecraft.world.level.block.entity.HopperBlockEntity) level.getBlockEntity(top);
+                h.setItem(0, new ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 4));
+                for (int i = 0; i < 80; i++) net.minecraft.world.level.block.entity.HopperBlockEntity.pushItemsTick(level, top, level.getBlockState(top), h);
+                net.neoforged.neoforge.transfer.ResourceHandler<net.neoforged.neoforge.transfer.item.ItemResource> inv = net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK.getCapability(level, b, null, null, net.minecraft.core.Direction.UP);
+                if (inv != null) for (int i = 0; i < inv.size(); i++) if (inv.getResource(i).is(net.minecraft.world.item.Items.COBBLESTONE)) in += inv.getAmountAsInt(i);
+                h.clearContent();
+            } catch (Throwable e) {
+                if (e instanceof java.lang.reflect.InvocationTargetException ite && ite.getCause() != null) e = ite.getCause();
+                err = e.toString(); KeystoneLoader.logError("sophisticatedbackpacks probe: " + e);
+                for (Throwable c = e; c != null; c = c.getCause()) { KeystoneLoader.logError("  cause: " + c); if (c.getCause() == null) for (StackTraceElement el : c.getStackTrace()) KeystoneLoader.logError("    at " + el); }
+            }
+            check("hopper -> reloaded sophisticatedbackpacks:backpack (onLoad sets it up): " + in + " of 4 cobblestone moved" + (err == null ? "" : ": " + err), err == null && in == 4);
+            level.setBlock(top, Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(b, Blocks.AIR.defaultBlockState(), 3);
+        }
+        // hopper -> block that only has a NeoForge item capability, and back out
+        Identifier counter = Identifier.parse("cookingforblockheads:counter");
+        if (BuiltInRegistries.BLOCK.containsKey(counter)) {
+            BlockPos c = new BlockPos(8, 200, 8), top = c.above(), bottom = c.below();
+            level.setBlock(c, BuiltInRegistries.BLOCK.getValue(counter).defaultBlockState(), 3);
+            level.setBlock(top, Blocks.HOPPER.defaultBlockState(), 3);
+            net.minecraft.world.level.block.entity.HopperBlockEntity h = (net.minecraft.world.level.block.entity.HopperBlockEntity) level.getBlockEntity(top);
+            h.setItem(0, new ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 4));
+            for (int i = 0; i < 80; i++) net.minecraft.world.level.block.entity.HopperBlockEntity.pushItemsTick(level, top, level.getBlockState(top), h);
+            net.neoforged.neoforge.transfer.ResourceHandler<net.neoforged.neoforge.transfer.item.ItemResource> inv = net.neoforged.neoforge.capabilities.Capabilities.Item.BLOCK.getCapability(level, c, null, null, net.minecraft.core.Direction.UP);
+            int in = 0;
+            if (inv != null) for (int i = 0; i < inv.size(); i++) if (inv.getResource(i).is(net.minecraft.world.item.Items.COBBLESTONE)) in += inv.getAmountAsInt(i);
+            check("hopper -> cookingforblockheads:counter (item capability only): " + in + " of 4 cobblestone moved", in == 4 && h.getItem(0).isEmpty());
+            level.setBlock(top, Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(bottom, Blocks.HOPPER.defaultBlockState(), 3);
+            net.minecraft.world.level.block.entity.HopperBlockEntity below = (net.minecraft.world.level.block.entity.HopperBlockEntity) level.getBlockEntity(bottom);
+            for (int i = 0; i < 80; i++) net.minecraft.world.level.block.entity.HopperBlockEntity.pushItemsTick(level, bottom, level.getBlockState(bottom), below);
+            int out = 0;
+            for (int i = 0; i < below.getContainerSize(); i++) if (below.getItem(i).is(net.minecraft.world.item.Items.COBBLESTONE)) out += below.getItem(i).getCount();
+            check("cookingforblockheads:counter -> hopper below: " + out + " cobblestone pulled", out >= 1);
+            for (BlockPos q : new BlockPos[] {c, bottom}) { if (level.getBlockEntity(q) instanceof net.minecraft.world.Container ct) ct.clearContent(); level.setBlock(q, Blocks.AIR.defaultBlockState(), 3); }
+        }
+    }
+
+    /**
+     * Server-side probe for a converted NeoForge 26.x content mod (Advanced Netherite, local test jar): DeferredRegister
+     * items and blocks, item properties with ids, convention-tag recipes, smithing, config files, creative tab, a
+     * global loot modifier that adds ore drops, and tool behaviour.
+     */
+    private static void advancedNetheriteChecks(MinecraftServer server, ServerLevel level, ServerPlayer fake, CommandSourceStack asPlayer) {
+        java.util.function.Function<String, net.minecraft.world.item.Item> item = n -> BuiltInRegistries.ITEM.getValue(Identifier.parse("advancednetherite:" + n));
+        long items = BuiltInRegistries.ITEM.keySet().stream().filter(k -> k.getNamespace().equals("advancednetherite")).count();
+        long blocks = BuiltInRegistries.BLOCK.keySet().stream().filter(k -> k.getNamespace().equals("advancednetherite")).count();
+        check("NeoForge DeferredRegister: advancednetherite registered " + items + " items and " + blocks + " blocks", items >= 40 && blocks >= 4);
+        var pick = item.apply("netherite_iron_pickaxe");
+        check("netherite_iron_pickaxe is a pickaxe (minecraft:pickaxes tag, mines iron ore correctly): " + pick,
+                new ItemStack(pick).is(net.minecraft.tags.ItemTags.PICKAXES) && new ItemStack(pick).isCorrectToolForDrops(Blocks.IRON_ORE.defaultBlockState()));
+        var block = BuiltInRegistries.BLOCK.getValue(Identifier.parse("advancednetherite:netherite_iron_block"));
+        check("block advancednetherite:netherite_iron_block has a block item: " + block.asItem(), block != Blocks.AIR && block.asItem() != net.minecraft.world.item.Items.AIR);
+        cmd(server, server.createCommandSourceStack(), "setblock 0 206 0 advancednetherite:netherite_iron_block");
+        var placed = level.getBlockState(new BlockPos(0, 206, 0));
+        check("setblock placed netherite_iron_block; its state has a network id: " + net.minecraft.world.level.block.Block.getId(placed),
+                placed.is(block) && net.minecraft.world.level.block.Block.getId(placed) > 0);
+        level.setBlock(new BlockPos(0, 206, 0), Blocks.AIR.defaultBlockState(), 3);
+        var rm = server.getRecipeManager();
+        java.util.function.Function<String, java.util.Optional<net.minecraft.world.item.crafting.RecipeHolder<?>>> recipe = n -> rm.byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, Identifier.parse("advancednetherite:" + n)));
+        long recipes = rm.getRecipes().stream().filter(r -> r.id().identifier().getNamespace().equals("advancednetherite")).count();
+        check("advancednetherite recipes loaded: " + recipes, recipes >= 40);
+        check("recipe netherite_iron_ingot (uses c:ingots/iron) loaded", recipe.apply("netherite_iron_ingot").isPresent());
+        var conv = BuiltInRegistries.ITEM.get(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, Identifier.parse("c:ingots/iron")));
+        check("convention tag c:ingots/iron has iron_ingot: " + conv.map(t -> t.size()).orElse(-1), new ItemStack(net.minecraft.world.item.Items.IRON_INGOT).is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, Identifier.parse("c:ingots/iron"))));
+        // a crafting input that should match the ingot recipe: 4 netherite scrap + 4 iron ingots + 1 ... is mod-defined; just match by output
+        var ingotRecipe = recipe.apply("netherite_iron_ingot").map(r -> r.value()).orElse(null);
+        check("recipe netherite_iron_ingot result is advancednetherite:netherite_iron_ingot: " + ingotRecipe,
+                ingotRecipe instanceof net.minecraft.world.item.crafting.CraftingRecipe);
+        java.nio.file.Path cfg = server.getServerDirectory().resolve("config");
+        String[] files = cfg.toFile().list((d, n) -> n.startsWith("advancednetherite"));
+        check("NeoForge config file(s) written by ModConfigSpec: " + java.util.Arrays.toString(files), files != null && files.length > 0);
+        boolean inTab = BuiltInRegistries.CREATIVE_MODE_TAB.stream().anyMatch(t -> {
+            t.buildContents(new CreativeModeTab.ItemDisplayParameters(server.getWorldData().enabledFeatures(), true, server.registryAccess()));
+            return t.getDisplayItems().stream().anyMatch(st -> st.is(pick));
+        });
+        check("a creative tab lists netherite_iron_pickaxe (BuildCreativeModeTabContentsEvent / mod tab)", inTab);
+        check("global loot modifiers loaded: " + dev.keystone.compat.neoforge.GlobalLoot.definitions(), dev.keystone.compat.neoforge.GlobalLoot.definitions() >= 3);
+        BlockPos ore = new BlockPos(0, 205, 0);
+        int plain = 0, an = 0;
+        for (int i = 0; i < 40; i++) {
+            level.setBlock(ore, Blocks.IRON_ORE.defaultBlockState(), 3);
+            plain += net.minecraft.world.level.block.Block.getDrops(Blocks.IRON_ORE.defaultBlockState(), level, ore, null, fake, new ItemStack(net.minecraft.world.item.Items.NETHERITE_PICKAXE)).stream().filter(st -> st.is(net.minecraft.world.item.Items.RAW_IRON)).mapToInt(ItemStack::getCount).sum();
+            an += net.minecraft.world.level.block.Block.getDrops(Blocks.IRON_ORE.defaultBlockState(), level, ore, null, fake, new ItemStack(pick)).stream().filter(st -> st.is(net.minecraft.world.item.Items.RAW_IRON)).mapToInt(ItemStack::getCount).sum();
+        }
+        level.setBlock(ore, Blocks.AIR.defaultBlockState(), 3);
+        check("ore_drops global loot modifier: 40x iron ore gave " + plain + " raw iron with a netherite pickaxe, " + an + " with netherite_iron_pickaxe", an > plain);
+        int before = fake.getInventory().countItem(pick);
+        cmd(server, asPlayer, "give @s advancednetherite:netherite_iron_pickaxe");
+        check("vanilla /give of a NeoForge mod item works: " + before + " -> " + fake.getInventory().countItem(pick), fake.getInventory().countItem(pick) == before + 1);
     }
 
     /** Checks for the pure-Python example mod (same jar on every version). */

@@ -9,7 +9,10 @@ import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.*;
 /** NeoForge data attachments on block entities, saved under "neoforge:attachments". */
 @Mixin(BlockEntity.class)
-abstract class BlockEntityAttachMixin implements IAttachmentHolder {
+abstract class BlockEntityAttachMixin implements IAttachmentHolder, net.neoforged.neoforge.common.extensions.IBlockEntityExtension {
+    /** NeoForge's getPersistentData() tag, saved as "NeoForgeData". */
+    @org.spongepowered.asm.mixin.Unique private net.minecraft.nbt.CompoundTag keystone$persistent;
+    public net.minecraft.nbt.CompoundTag getPersistentData() { if (keystone$persistent == null) keystone$persistent = new net.minecraft.nbt.CompoundTag(); return keystone$persistent; }
     @org.spongepowered.asm.mixin.Unique private dev.keystone.compat.neoforge.Attachments keystone$att;
     public dev.keystone.compat.neoforge.Attachments keystone$attachments() { if (keystone$att == null) keystone$att = new dev.keystone.compat.neoforge.Attachments(this); return keystone$att; }
     public boolean hasAttachments() { return keystone$att != null && keystone$att.any(); }
@@ -20,6 +23,7 @@ abstract class BlockEntityAttachMixin implements IAttachmentHolder {
     public <T> T removeData(net.neoforged.neoforge.attachment.AttachmentType<T> t) { return keystone$att == null ? null : keystone$att.remove(t); }
     @Inject(method = "saveWithoutMetadata", at = @At("RETURN"))
     private void keystone$save(HolderLookup.Provider p, CallbackInfoReturnable<CompoundTag> cir) {
+        if (keystone$persistent != null && !keystone$persistent.isEmpty()) cir.getReturnValue().put("NeoForgeData", keystone$persistent.copy());
         if (keystone$att == null) return;
         CompoundTag t = keystone$att.save(p);
         if (t != null) cir.getReturnValue().put("neoforge:attachments", t);
@@ -27,5 +31,6 @@ abstract class BlockEntityAttachMixin implements IAttachmentHolder {
     @Inject(method = "loadWithComponents", at = @At("RETURN"))
     private void keystone$load(CompoundTag tag, HolderLookup.Provider p, CallbackInfo ci) {
         if (tag.contains("neoforge:attachments")) keystone$attachments().load(tag.getCompound("neoforge:attachments"), p);
+        if (tag.contains("NeoForgeData", 10)) keystone$persistent = tag.getCompound("NeoForgeData");
     }
 }

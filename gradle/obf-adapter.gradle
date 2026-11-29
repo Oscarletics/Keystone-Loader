@@ -269,7 +269,7 @@ if (project.ext.has('apiStubRef')) {
     def genStubs = tasks.register('generateApiStubs', JavaExec) {
         dependsOn tasks.named('compileJava'), ':keystone-loader:classes'
         inputs.files(configurations.apiStubReference, sourceSets.main.output.classesDirs)
-        outputs.dir(stubDir)
+        outputs.dir(stubDir); outputs.file(layout.buildDirectory.file('api-stubs-partial.txt'))
         classpath = project(':keystone-loader').sourceSets.main.runtimeClasspath
         mainClass = 'dev.keystone.loader.compat.ApiStubs'
         doFirst { delete stubDir }
@@ -277,7 +277,9 @@ if (project.ext.has('apiStubRef')) {
     }
     tasks.named('jar') {
         dependsOn genStubs; from(stubDir)
-        // its access transformer (a list of vanilla members it opens), applied when its mods load
-        from({ zipTree(configurations.apiStubReference.singleFile).matching { include 'META-INF/accesstransformer.cfg' } }) { eachFile { path = "keystone/${ref.loader.toLowerCase()}_at.cfg" }; includeEmptyDirs = false }
+        // @StubRest classes: the stub generator wrote the completed class; leave out the compiled partial one
+        def partialList = layout.buildDirectory.file('api-stubs-partial.txt')
+        def classesDirs = sourceSets.main.output.classesDirs
+        exclude { e -> def f = partialList.get().asFile; !e.directory && f.exists() && f.readLines().contains(e.path) && classesDirs.any { d -> e.file.path.startsWith(d.path) } }
     }
 }

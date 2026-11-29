@@ -23,7 +23,8 @@ public final class ApiStubs {
     public static void main(String[] a) throws IOException {
         File ref = new File(a[0]); Path have = Paths.get(a[1]); Path out = Paths.get(a[2]); String loaderName = a[3];
         List<String> prefixes = Arrays.asList(a).subList(4, a.length);
-        int n = 0, skipped = 0;
+        int n = 0, skipped = 0, merged = 0;
+        List<String> partial = new ArrayList<>();
         try (ZipFile z = new ZipFile(ref)) {
             for (Enumeration<? extends ZipEntry> en = z.entries(); en.hasMoreElements(); ) {
                 ZipEntry e = en.nextElement();
@@ -32,19 +33,56 @@ public final class ApiStubs {
                 String cls = name.substring(0, name.length() - 6);
                 if (prefixes.stream().noneMatch(cls::startsWith)) continue;
                 if (cls.contains("/mixin/") || cls.contains("/internal/") || cls.contains("/coremod/")) continue;
-                if (Files.exists(have.resolve(name))) { skipped++; continue; }
                 byte[] b;
                 try (InputStream in = z.getInputStream(e)) { b = dev.keystone.loader.remap.JarRemapper.readAll(in); }
                 ClassNode cn = new ClassNode();
                 new ClassReader(b).accept(cn, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
                 if ((cn.access & Opcodes.ACC_SYNTHETIC) != 0) continue;
                 Path p = out.resolve(name);
+                Path own = have.resolve(name);
+                if (Files.exists(own)) {
+                    byte[] mine = Files.readAllBytes(own);
+                    if (!isPartial(mine)) { skipped++; continue; }
+                    Files.createDirectories(p.getParent());
+                    Files.write(p, merge(mine, stub(cn, loaderName)));
+                    partial.add(name);
+                    merged++;
+                    continue;
+                }
                 Files.createDirectories(p.getParent());
                 Files.write(p, stub(cn, loaderName));
                 n++;
             }
         }
-        System.out.println("API stubs: " + n + " generated, " + skipped + " covered by Keystone's own classes");
+        // the build packs these merged classes instead of the compiled partial ones
+        Files.createDirectories(out);
+        Files.write(out.resolveSibling(out.getFileName() + "-partial.txt"), partial);
+        System.out.println("API stubs: " + n + " generated, " + merged + " completed (@StubRest), " + skipped + " covered by Keystone's own classes");
+    }
+
+    static final String PARTIAL = "Ldev/keystone/compat/StubRest;";
+
+    static boolean isPartial(byte[] b) {
+        ClassNode cn = new ClassNode();
+        new ClassReader(b).accept(cn, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        return cn.invisibleAnnotations != null && cn.invisibleAnnotations.stream().anyMatch(a -> a.desc.equals(PARTIAL));
+    }
+
+    /** Keystone's own class plus a throwing stub for each reference member it does not declare. */
+    static byte[] merge(byte[] mine, byte[] stub) {
+        ClassNode own = new ClassNode();
+        new ClassReader(mine).accept(own, 0);
+        ClassNode ref = new ClassNode();
+        new ClassReader(stub).accept(ref, 0);
+        Set<String> fields = new HashSet<>(), methods = new HashSet<>();
+        for (FieldNode f : own.fields) fields.add(f.name);
+        for (MethodNode m : own.methods) methods.add(m.name + m.desc);
+        for (FieldNode f : ref.fields) if (fields.add(f.name)) own.fields.add(f);
+        for (MethodNode m : ref.methods) if (!m.name.equals("<clinit>") && methods.add(m.name + m.desc)) own.methods.add(m);
+        own.invisibleAnnotations.removeIf(a -> a.desc.equals(PARTIAL));
+        ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        own.accept(cw);
+        return cw.toByteArray();
     }
 
     static byte[] stub(ClassNode cn, String loaderName) {

@@ -1,0 +1,366 @@
+# Keystone's convention (c:) tags for Minecraft 26.x, written by the Keystone authors (LGPL-3.0, like the rest of Keystone).
+# Converted NeoForge and Fabric mods name these tags in recipes and loot tables; on 26.x a recipe that names a missing
+# tag fails to load. NeoForge's and Fabric API's own tag files are NOT copied or bundled: the tag *names* are the shared
+# convention (the public API the mods compile against, see compat-shims/v26x/java/.../Tags.java), the contents below are
+# Keystone's own, built from vanilla ids and vanilla tags.
+#
+# Generated at build time by keystone-adapter-26x:generateConventionTags into the keystone-compat-data pack, which is
+# only enabled when converted mods are loaded. Every id and #tag is checked against the 26.x game jar, so a typo or a
+# renamed vanilla id fails the build. Every c: tag NeoForge declares but that is not listed here is generated empty
+# (it exists, so recipes load, but matches nothing until a mod adds to it).
+#
+# Format:   <kind> <tag path>: <entry> <entry> ...
+#   kind     item | block | blockitem (both item and block tag) | biome | fluid | entity_type | enchantment
+#   entry    an id (namespace defaults to minecraft), #tag (namespace defaults to c), or a{x,y}b brace expansion
+#   $color   a line using $color is repeated for the 16 dye colours
+
+# --- metals and gems
+item ingots/iron: iron_ingot
+item ingots/gold: gold_ingot
+item ingots/copper: copper_ingot
+item ingots/netherite: netherite_ingot
+item ingots: #ingots/iron #ingots/gold #ingots/copper #ingots/netherite
+item nuggets/iron: iron_nugget
+item nuggets/gold: gold_nugget
+item nuggets/copper: copper_nugget
+item nuggets: #nuggets/iron #nuggets/gold #nuggets/copper
+item raw_materials/iron: raw_iron
+item raw_materials/gold: raw_gold
+item raw_materials/copper: raw_copper
+item raw_materials: #raw_materials/iron #raw_materials/gold #raw_materials/copper
+item gems/diamond: diamond
+item gems/emerald: emerald
+item gems/lapis: lapis_lazuli
+item gems/quartz: quartz
+item gems/amethyst: amethyst_shard
+item gems/prismarine: prismarine_crystals
+item gems: #gems/diamond #gems/emerald #gems/lapis #gems/quartz #gems/amethyst #gems/prismarine
+item dusts/redstone: redstone
+item dusts/glowstone: glowstone_dust
+item dusts: #dusts/redstone #dusts/glowstone
+item nether_stars: nether_star
+
+# --- ores (vanilla already groups the ore blocks)
+blockitem ores/iron: #minecraft:iron_ores
+blockitem ores/gold: #minecraft:gold_ores
+blockitem ores/copper: #minecraft:copper_ores
+blockitem ores/coal: #minecraft:coal_ores
+blockitem ores/diamond: #minecraft:diamond_ores
+blockitem ores/emerald: #minecraft:emerald_ores
+blockitem ores/lapis: #minecraft:lapis_ores
+blockitem ores/redstone: #minecraft:redstone_ores
+blockitem ores/quartz: nether_quartz_ore
+blockitem ores/netherite_scrap: ancient_debris
+blockitem ores: #ores/iron #ores/gold #ores/copper #ores/coal #ores/diamond #ores/emerald #ores/lapis #ores/redstone #ores/quartz #ores/netherite_scrap
+blockitem ores_in_ground/stone: {iron,gold,copper,coal,diamond,emerald,lapis,redstone}_ore
+blockitem ores_in_ground/deepslate: deepslate_{iron,gold,copper,coal,diamond,emerald,lapis,redstone}_ore
+blockitem ores_in_ground/netherrack: nether_gold_ore nether_quartz_ore
+blockitem ore_rates/singular: {iron,gold,coal,diamond,emerald}_ore deepslate_{iron,gold,coal,diamond,emerald}_ore ancient_debris nether_quartz_ore
+blockitem ore_rates/dense: copper_ore deepslate_copper_ore {lapis,redstone}_ore deepslate_{lapis,redstone}_ore
+blockitem ore_rates/sparse: nether_gold_ore
+blockitem ore_bearing_ground/stone: stone
+blockitem ore_bearing_ground/deepslate: deepslate
+blockitem ore_bearing_ground/netherrack: netherrack
+
+# --- storage blocks
+blockitem storage_blocks/iron: iron_block
+blockitem storage_blocks/gold: gold_block
+blockitem storage_blocks/copper: copper_block
+blockitem storage_blocks/netherite: netherite_block
+blockitem storage_blocks/diamond: diamond_block
+blockitem storage_blocks/emerald: emerald_block
+blockitem storage_blocks/lapis: lapis_block
+blockitem storage_blocks/redstone: redstone_block
+blockitem storage_blocks/coal: coal_block
+blockitem storage_blocks/raw_iron: raw_iron_block
+blockitem storage_blocks/raw_gold: raw_gold_block
+blockitem storage_blocks/raw_copper: raw_copper_block
+blockitem storage_blocks/bone_meal: bone_block
+blockitem storage_blocks/wheat: hay_block
+blockitem storage_blocks/slime: slime_block
+blockitem storage_blocks/dried_kelp: dried_kelp_block
+blockitem storage_blocks/resin: resin_block
+blockitem storage_blocks: #storage_blocks/iron #storage_blocks/gold #storage_blocks/copper #storage_blocks/netherite #storage_blocks/diamond #storage_blocks/emerald #storage_blocks/lapis #storage_blocks/redstone #storage_blocks/coal #storage_blocks/raw_iron #storage_blocks/raw_gold #storage_blocks/raw_copper #storage_blocks/bone_meal #storage_blocks/wheat #storage_blocks/slime #storage_blocks/dried_kelp #storage_blocks/resin
+
+# --- stone, sand and friends
+blockitem stones: stone andesite diorite granite tuff deepslate
+blockitem cobblestones/normal: cobblestone
+blockitem cobblestones/mossy: mossy_cobblestone
+blockitem cobblestones/deepslate: cobbled_deepslate
+blockitem cobblestones/infested: infested_cobblestone
+blockitem cobblestones: #cobblestones/normal #cobblestones/mossy #cobblestones/deepslate #cobblestones/infested
+blockitem sands/colorless: sand
+blockitem sands/red: red_sand
+blockitem sands: #sands/colorless #sands/red
+blockitem sandstone/uncolored_blocks: sandstone chiseled_sandstone cut_sandstone smooth_sandstone
+blockitem sandstone/red_blocks: red_sandstone chiseled_red_sandstone cut_red_sandstone smooth_red_sandstone
+blockitem sandstone/blocks: #sandstone/uncolored_blocks #sandstone/red_blocks
+blockitem sandstone/uncolored_slabs: sandstone_slab cut_sandstone_slab smooth_sandstone_slab
+blockitem sandstone/red_slabs: red_sandstone_slab cut_red_sandstone_slab smooth_red_sandstone_slab
+blockitem sandstone/slabs: #sandstone/uncolored_slabs #sandstone/red_slabs
+blockitem sandstone/uncolored_stairs: sandstone_stairs smooth_sandstone_stairs
+blockitem sandstone/red_stairs: red_sandstone_stairs smooth_red_sandstone_stairs
+blockitem sandstone/stairs: #sandstone/uncolored_stairs #sandstone/red_stairs
+blockitem gravels: gravel
+blockitem netherracks: netherrack
+blockitem end_stones: end_stone
+blockitem obsidians/normal: obsidian
+blockitem obsidians/crying: crying_obsidian
+blockitem obsidians: #obsidians/normal #obsidians/crying
+blockitem ice: ice packed_ice blue_ice
+blockitem froglights: ochre_froglight verdant_froglight pearlescent_froglight
+blockitem budding_blocks: budding_amethyst
+blockitem buds: small_amethyst_bud medium_amethyst_bud large_amethyst_bud
+blockitem clusters: amethyst_cluster
+
+# --- glass
+blockitem glass_blocks/colorless: glass
+blockitem glass_blocks/tinted: tinted_glass
+blockitem glass_blocks/cheap: glass $color_stained_glass
+blockitem glass_blocks: glass tinted_glass $color_stained_glass
+blockitem glass_panes/colorless: glass_pane
+blockitem glass_panes: glass_pane $color_stained_glass_pane
+
+# --- wood and containers
+blockitem natural_logs/overworld: oak_log spruce_log birch_log jungle_log acacia_log dark_oak_log mangrove_log cherry_log pale_oak_log poplar_log
+blockitem natural_logs/nether: crimson_stem warped_stem
+blockitem natural_logs: #natural_logs/overworld #natural_logs/nether
+blockitem natural_woods: {oak,spruce,birch,jungle,acacia,dark_oak,mangrove,cherry,pale_oak,poplar}_wood crimson_hyphae warped_hyphae
+blockitem stripped_logs: stripped_{oak,spruce,birch,jungle,acacia,dark_oak,mangrove,cherry,pale_oak,poplar}_log stripped_crimson_stem stripped_warped_stem stripped_bamboo_block
+blockitem stripped_woods: stripped_{oak,spruce,birch,jungle,acacia,dark_oak,mangrove,cherry,pale_oak,poplar}_wood stripped_crimson_hyphae stripped_warped_hyphae
+blockitem chests/wooden: chest trapped_chest
+blockitem chests/trapped: trapped_chest
+blockitem chests/ender: ender_chest
+blockitem chests: #chests/wooden #chests/trapped #chests/ender #minecraft:copper_chests
+blockitem barrels/wooden: barrel
+blockitem barrels: #barrels/wooden
+blockitem bookshelves: bookshelf
+blockitem fences/wooden: #minecraft:wooden_fences
+blockitem fences/nether_brick: nether_brick_fence
+blockitem fences: #fences/wooden #fences/nether_brick
+blockitem fence_gates/wooden: #minecraft:fence_gates
+blockitem fence_gates: #fence_gates/wooden
+blockitem bars/iron: iron_bars
+blockitem bars/copper: #minecraft:bars
+blockitem bars: #minecraft:bars
+blockitem chains: #minecraft:chains
+blockitem player_workstations/crafting_tables: crafting_table
+blockitem player_workstations/furnaces: furnace
+blockitem pumpkins/normal: pumpkin
+blockitem pumpkins/carved: carved_pumpkin
+blockitem pumpkins/jack_o_lanterns: jack_o_lantern
+blockitem pumpkins: #pumpkins/normal #pumpkins/carved #pumpkins/jack_o_lanterns
+blockitem flowers/small: #minecraft:small_flowers
+blockitem flowers/tall: sunflower lilac rose_bush peony pitcher_plant
+blockitem flowers: #flowers/small #flowers/tall
+blockitem glazed_terracottas: #minecraft:glazed_terracotta
+blockitem concretes: #minecraft:concrete
+blockitem dyed/$color: $color_wool $color_carpet $color_concrete $color_concrete_powder $color_terracotta $color_glazed_terracotta $color_stained_glass $color_stained_glass_pane $color_bed $color_banner $color_candle $color_shulker_box
+block skulls: #minecraft:skulls
+item shulker_boxes: #minecraft:shulker_boxes
+item concrete_powders: #minecraft:concrete_powders
+block villager_job_sites: barrel blast_furnace brewing_stand cartography_table cauldron composter fletching_table grindstone lectern loom smithing_table smoker stonecutter
+item villager_job_sites: barrel blast_furnace brewing_stand cartography_table cauldron composter fletching_table grindstone lectern loom smithing_table smoker stonecutter
+
+# --- dyes
+item dyes/$color: $color_dye
+item dyes: #dyes/{black,red,green,brown,blue,purple,cyan,light_gray,gray,pink,lime,yellow,light_blue,magenta,orange,white}
+
+# --- crafting materials
+item bones: bone
+item bricks/normal: brick
+item bricks/nether: nether_brick
+item bricks/resin: resin_brick
+item bricks: #bricks/normal #bricks/nether #bricks/resin
+item clumps/resin: resin_clump
+item clumps: #clumps/resin
+item eggs: #minecraft:eggs
+item ender_pearls: ender_pearl
+item feathers: feather
+item gunpowders: gunpowder
+item leathers: leather
+item mushrooms: #minecraft:mushrooms
+item rods/wooden: stick
+item rods/blaze: blaze_rod
+item rods/breeze: breeze_rod
+item rods: #rods/wooden #rods/blaze #rods/breeze
+item slime_balls: slime_ball
+item strings: string
+item fertilizers: bone_meal
+item music_discs: #minecraft:creeper_drop_music_discs music_disc_pigstep music_disc_otherside music_disc_5 music_disc_relic music_disc_creator music_disc_creator_music_box music_disc_precipice music_disc_bounce music_disc_lava_chicken music_disc_tears
+
+# --- crops, seeds and food
+item crops/wheat: wheat
+item crops/carrot: carrot
+item crops/potato: potato
+item crops/beetroot: beetroot
+item crops/nether_wart: nether_wart
+item crops/cocoa_bean: cocoa_beans
+item crops/melon: melon_slice
+item crops/pumpkin: pumpkin
+item crops/sugar_cane: sugar_cane
+item crops/cactus: cactus
+item crops: #crops/{wheat,carrot,potato,beetroot,nether_wart,cocoa_bean,melon,pumpkin,sugar_cane,cactus}
+item seeds/wheat: wheat_seeds
+item seeds/beetroot: beetroot_seeds
+item seeds/melon: melon_seeds
+item seeds/pumpkin: pumpkin_seeds
+item seeds/torchflower: torchflower_seeds
+item seeds/pitcher_plant: pitcher_pod
+item seeds: #seeds/{wheat,beetroot,melon,pumpkin,torchflower,pitcher_plant}
+item foods/fruit: apple golden_apple enchanted_golden_apple chorus_fruit melon_slice
+item foods/vegetable: carrot potato beetroot
+item foods/berry: sweet_berries glow_berries
+item foods/bread: bread
+item foods/cookie: cookie
+item foods/raw_meat: beef porkchop chicken mutton rabbit
+item foods/cooked_meat: cooked_beef cooked_porkchop cooked_chicken cooked_mutton cooked_rabbit
+item foods/raw_fish: cod salmon tropical_fish pufferfish
+item foods/cooked_fish: cooked_cod cooked_salmon
+item foods/soup: mushroom_stew rabbit_stew beetroot_soup suspicious_stew
+item foods/candy: #foods/cookie
+item foods/pie: pumpkin_pie
+item foods/golden: golden_apple enchanted_golden_apple golden_carrot
+item foods/edible_when_placed: cake
+item foods/food_poisoning: poisonous_potato pufferfish rotten_flesh spider_eye chicken
+item foods: #foods/{fruit,vegetable,berry,bread,cookie,raw_meat,cooked_meat,raw_fish,cooked_fish,soup,candy,pie,golden,edible_when_placed,food_poisoning} baked_potato dried_kelp honey_bottle
+item drinks/water: potion
+item drinks/milk: milk_bucket
+item drinks/honey: honey_bottle
+item drinks/ominous: ominous_bottle
+item drinks/watery: #drinks/water
+item drinks: #drinks/{water,milk,honey,ominous}
+item drink_containing/bottle: potion honey_bottle ominous_bottle
+item drink_containing/bucket: milk_bucket
+item potions/bottle: potion splash_potion lingering_potion
+item potions: #potions/bottle
+
+# --- buckets
+item buckets/empty: bucket
+item buckets/water: water_bucket
+item buckets/lava: lava_bucket
+item buckets/milk: milk_bucket
+item buckets/powder_snow: powder_snow_bucket
+item buckets/entity_water: axolotl_bucket cod_bucket pufferfish_bucket salmon_bucket tadpole_bucket tropical_fish_bucket
+item buckets: #buckets/{empty,water,lava,milk,powder_snow,entity_water}
+
+# --- tools and armour
+item tools/shield: shield
+item tools/bow: bow
+item tools/crossbow: crossbow
+item tools/fishing_rod: fishing_rod
+item tools/trident: trident
+item tools/shear: shears
+item tools/brush: brush
+item tools/igniter: flint_and_steel
+item tools/mace: mace
+item tools/melee_weapon: #minecraft:swords #minecraft:axes #minecraft:spears mace trident
+item tools/ranged_weapon: bow crossbow trident
+item tools/mining_tool: #minecraft:pickaxes #minecraft:axes #minecraft:shovels #minecraft:hoes
+item tools: #tools/{shield,bow,crossbow,fishing_rod,trident,shear,brush,igniter,mace,melee_weapon,ranged_weapon,mining_tool}
+item armors/humanoid: #minecraft:head_armor #minecraft:chest_armor #minecraft:leg_armor #minecraft:foot_armor
+item armors/horse: leather_horse_armor copper_horse_armor iron_horse_armor golden_horse_armor diamond_horse_armor netherite_horse_armor
+item armors/nautilus: {copper,iron,golden,diamond,netherite}_nautilus_armor
+item armors/wolf: wolf_armor
+item armors: #armors/{humanoid,horse,nautilus,wolf}
+
+# --- fluids and entities
+fluid water: water flowing_water
+fluid lava: lava flowing_lava
+entity_type bosses: ender_dragon wither
+entity_type minecarts: minecart chest_minecart furnace_minecart hopper_minecart tnt_minecart spawner_minecart command_block_minecart
+entity_type boats: #minecraft:boat
+entity_type item_frames: item_frame glow_item_frame
+entity_type capturing_not_supported: ender_dragon wither warden elder_guardian
+
+# --- enchantments
+enchantment increase_block_drops: fortune
+enchantment increase_entity_drops: looting
+enchantment weapon_damage_enhancements: sharpness smite bane_of_arthropods power impaling density
+enchantment entity_speed_enhancements: soul_speed swift_sneak depth_strider
+enchantment entity_defense_enhancements: protection blast_protection projectile_protection fire_protection feather_falling
+enchantment entity_auxiliary_movement_enhancements: soul_speed swift_sneak depth_strider
+
+# --- biomes
+biome is_overworld: #minecraft:is_overworld
+biome is_nether: #minecraft:is_nether
+biome is_end: #minecraft:is_end
+biome is_void: the_void
+biome is_outer_end_island: end_highlands end_midlands small_end_islands end_barrens
+biome is_nether_forest: crimson_forest warped_forest
+biome is_hot/overworld: desert badlands eroded_badlands wooded_badlands savanna savanna_plateau windswept_savanna jungle sparse_jungle bamboo_jungle mangrove_swamp warm_ocean
+biome is_hot/nether: #minecraft:is_nether
+biome is_hot: #is_hot/overworld #is_hot/nether
+biome is_cold/overworld: snowy_plains ice_spikes snowy_taiga snowy_beach snowy_slopes frozen_peaks jagged_peaks grove frozen_river frozen_ocean deep_frozen_ocean cold_ocean deep_cold_ocean taiga old_growth_pine_taiga old_growth_spruce_taiga windswept_hills windswept_gravelly_hills windswept_forest stony_peaks
+biome is_cold/end: #minecraft:is_end
+biome is_cold: #is_cold/overworld #is_cold/end
+biome is_temperate/overworld: plains sunflower_plains forest flower_forest birch_forest old_growth_birch_forest dark_forest pale_garden dappled_forest cherry_grove meadow swamp river beach ocean deep_ocean lukewarm_ocean deep_lukewarm_ocean mushroom_fields stony_shore
+biome is_temperate: #is_temperate/overworld
+biome is_wet/overworld: swamp mangrove_swamp jungle sparse_jungle bamboo_jungle lush_caves beach river ocean deep_ocean mushroom_fields
+biome is_wet: #is_wet/overworld
+biome is_dry/overworld: desert badlands eroded_badlands wooded_badlands savanna savanna_plateau windswept_savanna
+biome is_dry/nether: #minecraft:is_nether
+biome is_dry/end: #minecraft:is_end
+biome is_dry: #is_dry/overworld #is_dry/nether #is_dry/end
+biome is_dense_vegetation/overworld: dark_forest pale_garden old_growth_birch_forest old_growth_pine_taiga old_growth_spruce_taiga jungle bamboo_jungle mangrove_swamp
+biome is_dense_vegetation: #is_dense_vegetation/overworld
+biome is_sparse_vegetation/overworld: wooded_badlands savanna savanna_plateau windswept_savanna sparse_jungle windswept_forest snowy_taiga
+biome is_sparse_vegetation: #is_sparse_vegetation/overworld
+biome is_plains: plains sunflower_plains
+biome is_snowy_plains: snowy_plains
+biome is_forest: #minecraft:is_forest
+biome is_birch_forest: birch_forest old_growth_birch_forest
+biome is_dark_forest: dark_forest pale_garden
+biome is_flower_forest: flower_forest
+biome is_taiga: #minecraft:is_taiga
+biome is_old_growth: old_growth_birch_forest old_growth_pine_taiga old_growth_spruce_taiga
+biome is_hill: #minecraft:is_hill
+biome is_windswept: windswept_hills windswept_gravelly_hills windswept_forest windswept_savanna
+biome is_jungle: #minecraft:is_jungle
+biome is_savanna: #minecraft:is_savanna
+biome is_swamp: swamp mangrove_swamp
+biome is_desert: desert
+biome is_badlands: #minecraft:is_badlands
+biome is_beach: #minecraft:is_beach
+biome is_stony_shores: stony_shore
+biome is_mushroom: mushroom_fields
+biome is_river: #minecraft:is_river
+biome is_ocean: #minecraft:is_ocean
+biome is_deep_ocean: #minecraft:is_deep_ocean
+biome is_shallow_ocean: ocean lukewarm_ocean warm_ocean cold_ocean frozen_ocean
+biome is_mountain/peak: frozen_peaks jagged_peaks stony_peaks
+biome is_mountain/slope: snowy_slopes meadow grove cherry_grove
+biome is_mountain: #minecraft:is_mountain #is_mountain/peak #is_mountain/slope
+biome is_cave: lush_caves dripstone_caves deep_dark sulfur_caves
+biome is_underground: #is_cave
+biome is_lush: lush_caves
+biome is_magical: cherry_grove
+biome is_rare: sunflower_plains flower_forest ice_spikes bamboo_jungle sparse_jungle old_growth_birch_forest old_growth_pine_taiga old_growth_spruce_taiga eroded_badlands windswept_savanna mushroom_fields deep_dark pale_garden cherry_grove
+biome is_plateau: savanna_plateau wooded_badlands meadow
+biome is_spooky: dark_forest pale_garden deep_dark
+biome is_dead: pale_garden
+biome is_wasteland: #is_desert
+biome is_floral: sunflower_plains flower_forest meadow cherry_grove
+biome is_sandy: desert badlands eroded_badlands wooded_badlands beach
+biome is_snowy: snowy_plains ice_spikes snowy_taiga snowy_beach snowy_slopes frozen_peaks jagged_peaks grove frozen_river
+biome is_icy: ice_spikes frozen_peaks
+biome is_aquatic: #is_ocean #is_river
+biome is_aquatic_icy: frozen_river frozen_ocean deep_frozen_ocean
+biome is_tree/coniferous: taiga snowy_taiga old_growth_pine_taiga old_growth_spruce_taiga grove windswept_forest
+biome is_tree/savanna: savanna savanna_plateau windswept_savanna
+biome is_tree/jungle: jungle sparse_jungle bamboo_jungle
+biome is_tree/deciduous: forest flower_forest birch_forest old_growth_birch_forest dark_forest dappled_forest
+biome no_default_monsters: mushroom_fields deep_dark
+biome primary_wood_type/oak: plains forest flower_forest swamp sunflower_plains
+biome primary_wood_type/birch: birch_forest old_growth_birch_forest
+biome primary_wood_type/spruce: taiga snowy_taiga old_growth_pine_taiga old_growth_spruce_taiga grove
+biome primary_wood_type/jungle: jungle sparse_jungle bamboo_jungle
+biome primary_wood_type/acacia: savanna savanna_plateau windswept_savanna
+biome primary_wood_type/dark_oak: dark_forest
+biome primary_wood_type/pale_oak: pale_garden
+biome primary_wood_type/poplar: dappled_forest
+biome primary_wood_type/mangrove: mangrove_swamp
+biome primary_wood_type/cherry: cherry_grove
+biome primary_wood_type/bamboo: bamboo_jungle
+biome primary_wood_type/crimson: crimson_forest
+biome primary_wood_type/warped: warped_forest
