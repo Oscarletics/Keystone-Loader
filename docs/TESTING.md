@@ -635,9 +635,16 @@ Visible SP client under Xvfb (`LD_PRELOAD=.../libno-srgb-glx.so`), tester's cont
   `BackpackJeiPlugin`/`CoreJeiPlugin`, no `Recipe registry plugin crashed`; JEI shows the stack-upgrade and backpack
   dye recipes (`shots/l1c.png`, `shots/l1e.png`). Not yet: custom ingredients through `Ingredient.CODEC` /
   `CONTENTS_STREAM_CODEC`.
-- Creative slot diagnostics: the server logs `Compat: server ignored creative slot ...` with the reason when it drops a
-  creative inventory packet, and the client logs `Compat: client did not send creative slot ...`. Traveler's
-  Backpack click-placed into the hotbar stays through closing the inventory and save/reload (`shots/f2.png`,
-  `shots/f5.png`); a dropped one stays as an entity. Press-drag-release from the creative list leaves the item on the
-  cursor (vanilla does the same with stone), so it is not placed.
+- Creative slot diagnostics: the server logs `Compat: server ignored creative slot ...` when it rejects a packet,
+  `Compat: server accepted creative slot ...` when it applies one, and `Compat: server accepted creative drop of ...`
+  when slot < 0 (vanilla drop of a carried creative stack). The client logs `Compat: client sent/did not send
+  creative slot ...` and `Compat: client sent/did not send creative drop of ...`. A Traveler's Backpack (and a
+  diamond-block control) click-placed into the dedicated-server creative-search hotbar stays through Escape and relog;
+  RCON shows the stacks in the server inventory. A still-carried stack is dropped if you click outside the GUI or close
+  with an item on the cursor — that drop is vanilla, and the old reject-only diagnostics were silent for it. Press-drag
+  from the creative list that does not finish a quick-craft leaves the item on the cursor (vanilla does the same with
+  stone).
+- `FluidModel.fluidTintSource()` is provided on 26.x (vanilla only has `tintSource()`). JEI's FluidHelper calls it when
+  rendering fluid ingredients; without the method, `travelersbackpack:potion_fluid` threw `NoSuchMethodError` and JEI
+  drew a red ERR. Check: search 'backpack' in JEI, hover the potion fluid, no NSME, the still-texture icon renders.
 - JEI overlay starting hidden is JEI's own toggle (Ctrl+O, not saved; defaults to on). Fresh run: on (`shots/inv1.png`).

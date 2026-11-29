@@ -55,6 +55,8 @@
     "ScreenLifecycleMixin",
     "KeyMappingExtMixin",
     "FluidStateModelSetMixin",
+    "FluidModelExtMixin",
+    "FluidModelUnbakedExtMixin",
     "ItemModelsMixin",
     "SpriteSourcesMixin",
     "ItemTintSourcesMixin",

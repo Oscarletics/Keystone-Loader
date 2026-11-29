@@ -25,11 +25,26 @@ abstract class CreativeSlotClientDiagMixin {
     @Inject(method = "handleCreativeModeItemAdd", at = @At("HEAD"))
     private void keystone$diag(ItemStack clicked, int slot, CallbackInfo ci) {
         try {
+            String id = String.valueOf(BuiltInRegistries.ITEM.getKey(clicked.getItem()));
             String why = null;
             if (minecraft.player == null || !minecraft.player.hasInfiniteMaterials()) why = "player has no infinite materials";
             else if (!connection.isFeatureEnabled(clicked.getItem().requiredFeatures())) why = "item's feature flags are not enabled";
-            if (why != null) KEYSTONE$LOG.warn("Compat: client did not send creative slot {} = {} x{}: {}", slot,
-                BuiltInRegistries.ITEM.getKey(clicked.getItem()), clicked.getCount(), why);
+            if (why != null) KEYSTONE$LOG.warn("Compat: client did not send creative slot {} = {} x{}: {}", slot, id, clicked.getCount(), why);
+            else KEYSTONE$LOG.info("Compat: client sent creative slot {} = {} x{}", slot, id, clicked.getCount());
+        } catch (Throwable t) {
+            KEYSTONE$LOG.warn("Compat: creative slot diagnostics failed: {}", t.toString());
+        }
+    }
+
+    @Inject(method = "handleCreativeModeItemDrop", at = @At("HEAD"))
+    private void keystone$diagDrop(ItemStack stack, CallbackInfo ci) {
+        try {
+            String id = String.valueOf(BuiltInRegistries.ITEM.getKey(stack.getItem()));
+            if (minecraft.player == null || !minecraft.player.hasInfiniteMaterials()) {
+                KEYSTONE$LOG.warn("Compat: client did not send creative drop of {} x{}: player has no infinite materials", id, stack.getCount());
+            } else {
+                KEYSTONE$LOG.info("Compat: client sent creative drop of {} x{}", id, stack.getCount());
+            }
         } catch (Throwable t) {
             KEYSTONE$LOG.warn("Compat: creative slot diagnostics failed: {}", t.toString());
         }
