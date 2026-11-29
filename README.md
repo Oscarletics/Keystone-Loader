@@ -4,8 +4,9 @@ Keystone is a Minecraft mod loader written from scratch. Its own mods (built on 
 **Python**) run unchanged on every Minecraft version Keystone supports. It can also load many **Fabric, NeoForge and
 Forge** mods in a compatibility mode; those stay tied to the game version they were built for.
 
-**Latest build: [v0.1.0-dev7](https://github.com/Oscarletics/Keystone-Loader/releases/tag/v0.1.0-dev7) (pre-release, 7 Nov 2026).**
-Version `0.1.0-SNAPSHOT`; the API can still change before 1.0.
+**Latest build: [v0.1.0-alpha.1](https://github.com/Oscarletics/Keystone-Loader/releases/tag/v0.1.0-alpha.1) (private alpha, 29 Nov 2026).**
+These are **private alpha builds**. When they go public, the same version numbering will be used as **public alpha builds**.
+Version `0.1.0-alpha.1` (Gradle artifacts still use `0.1.0-SNAPSHOT`, as on the dev builds); the API can still change before 1.0.
 
 - Players: [install and play](docs/PLAYERS.md)
 - Modders: [first mod](docs/FIRST_MOD.md), [API](docs/API.md), [Python mods](docs/PYTHON_MODS.md)
@@ -16,7 +17,7 @@ Version `0.1.0-SNAPSHOT`; the API can still change before 1.0.
 
 | Minecraft | Java | Native Keystone mods | Compatibility mode |
 |---|---|---|---|
-| 26.3 | 25 | yes (client + server) | Fabric 26.3 mods; NeoForge 26.3 content mods on servers (in progress) |
+| 26.3 | 25 | yes (client + server) | Fabric 26.3 and NeoForge 26.3 mods (client + server; known gaps below) |
 | 1.21.1 | 21 | yes | Fabric 1.21.1 and NeoForge 1.21.1 mods |
 | 1.20.1 | 17 | yes | Fabric 1.20.1 and Forge 1.20.1 mods (basic) |
 
@@ -39,7 +40,7 @@ One jar, three game versions (the byte-identical `glowberries` jar, in a singlep
 ## Features
 
 **For players**
-- Loads many **Fabric**, **NeoForge 1.21.1** and **Forge 1.20.1** mods in a compatibility mode, each on its original game version (see [Compatibility](#compatibility-status-dev7)).
+- Loads many **Fabric**, **NeoForge 26.3 / 1.21.1** and **Forge 1.20.1** mods in a compatibility mode, each on its original game version (see [Compatibility](#compatibility-status-alpha1)).
 - Supports **Minecraft 26.3, 1.21.1 and 1.20.1**. Keystone picks the right adapter for the game version, so mods don't ship per-version builds.
 - An installer for the Minecraft Launcher (adds a "Keystone <version>" profile), Prism Launcher (creates an instance or an importable zip) and dedicated servers (downloads the server from Mojang and checks its SHA-1).
 - A **Mods** button on the title screen and a mod list, with a "Keystone <version> (N mods)" line on the title screen.
@@ -64,25 +65,26 @@ One jar, three game versions (the byte-identical `glowberries` jar, in a singlep
 |---|---|
 | ![Python Berries](docs/img/python-berries-1.20.1.png) | ![Python error](docs/img/python-error.png) |
 
-## Compatibility status (dev7)
+## Compatibility status (alpha.1)
 
 Short version; details, evidence and the full table are in [docs/COMPAT.md](docs/COMPAT.md).
 
 | What | Status |
 |---|---|
 | Native Keystone mods (Java, Python) on 26.3 / 1.21.1 / 1.20.1 | works (example mods tested on all three) |
+| Fabric mods on 26.3 | works (client + server); see the COMPAT.md 26.3 rows |
+| NeoForge content mods on 26.3 | implemented (client + server). Project Tester PASS of `b832415`: JEI, Traveler's Backpack, Sophisticated Backpacks, Advanced Netherite and the 27-mod content set. Open: Sophisticated Backpacks Alchemy / Advanced Alchemy Upgrade icons are missing textures (names are correct); custom ingredients are not yet serialized through `Ingredient.CODEC` / `CONTENTS_STREAM_CODEC`; leftover `particle` texture-slot warnings on custom backpack models |
 | JEI (NeoForge 1.21.1) | mostly works: automated probes and real-input QA |
-| Farmer's Delight (NeoForge 1.21.1) | mostly works: cooking pot GUI, recipe book, cutting board, crops; gaps listed in [PLAYERS.md](docs/PLAYERS.md#known-caveats-dev7) |
+| Farmer's Delight (NeoForge 1.21.1) | mostly works: cooking pot GUI, recipe book, cutting board, crops; gaps listed in [PLAYERS.md](docs/PLAYERS.md#known-caveats) |
 | Sodium | works through its **Fabric** build, also mixed with NeoForge mods in one install; the NeoForge/Forge builds are **blocked** |
 | Basic NeoForge / Fabric / Forge 1.20.1 content and library mods | many load and pass smoke tests; see the table in COMPAT.md |
-| NeoForge mods on 26.x | not supported yet (deferred) |
 
 Nothing here means "fully compatible"; most mods were checked by automated smoke tests, and a few (JEI, Farmer's
 Delight) by deeper probes plus human testing. See [docs/TESTING.md](docs/TESTING.md) for the record.
 
 ## Downloads
 
-From the [v0.1.0-dev7 release](https://github.com/Oscarletics/Keystone-Loader/releases/tag/v0.1.0-dev7):
+From the [v0.1.0-alpha.1 release](https://github.com/Oscarletics/Keystone-Loader/releases/tag/v0.1.0-alpha.1):
 
 | File | Use |
 |---|---|
@@ -138,14 +140,14 @@ Walkthrough: [docs/FIRST_MOD.md](docs/FIRST_MOD.md). Building Keystone itself: [
 | 2 | Loader core on 26.x and dev kit | done (26.3) |
 | 3 | 1.21.1 and 1.20.1 adapters: the same jar runs on all three | done |
 | 4 | Python mods (GraalPy) | done (type stubs, hot reload not yet) |
-| 5 | Loading Fabric, NeoForge and Forge mods | in progress; narrowed finish criteria not declared met ([details](docs/ROADMAP.md)) |
+| 5 | Loading Fabric, NeoForge and Forge mods | 26.x Fabric + NeoForge client/server implemented (alpha.1); some finish-criteria gaps remain ([details](docs/ROADMAP.md)) |
 | 6 | Older versions (1.19.x, 1.18.2, 1.16.5, 1.12.2) | planned |
 
 ## Known limitations
 
 - Three Minecraft versions: 26.3, 1.21.1, 1.20.1.
 - The API has no GUI, rendering or worldgen modules yet; use Mixins (direct access) for those.
-- Compatibility mode is partial: see [COMPAT.md](docs/COMPAT.md) and [PLAYERS.md](docs/PLAYERS.md#known-caveats-dev7).
+- Compatibility mode is partial: see [COMPAT.md](docs/COMPAT.md) and [PLAYERS.md](docs/PLAYERS.md#known-caveats). Open on 26.x include missing Alchemy Upgrade icons and custom-ingredient codecs.
 - Python mods: first use downloads about 198 MB (GraalPy); about 3 s extra startup; no native packages (numpy).
 - Not on a public Maven repository; the Windows installer is not code-signed.
 - Servers with Keystone content refuse vanilla clients and clients with different Keystone mods (by design).

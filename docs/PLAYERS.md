@@ -1,6 +1,6 @@
 # Player guide
 
-For Keystone **v0.1.0-dev7** ([release](https://github.com/Oscarletics/Keystone-Loader/releases/tag/v0.1.0-dev7)). This is a development pre-release: back up worlds before using it.
+For Keystone **v0.1.0-alpha.1** ([release](https://github.com/Oscarletics/Keystone-Loader/releases/tag/v0.1.0-alpha.1)). This is a **private alpha** pre-release (when builds go public, the same version numbering will be used as public alpha builds): back up worlds before using it.
 
 - [Requirements](#requirements)
 - [Installing](#installing)
@@ -8,13 +8,13 @@ For Keystone **v0.1.0-dev7** ([release](https://github.com/Oscarletics/Keystone-
 - [Using Fabric, NeoForge and Forge mods](#using-fabric-neoforge-and-forge-mods)
 - [The conversion cache](#the-conversion-cache)
 - [Troubleshooting and crash reports](#troubleshooting-and-crash-reports)
-- [Known caveats (dev7)](#known-caveats-dev7)
+- [Known caveats](#known-caveats)
 - [What was tested, and how](#what-was-tested-and-how)
 
 ## Requirements
 | Minecraft | Java | Compatibility mode |
 |---|---|---|
-| 26.3 | 25 | Fabric 26.3 mods; NeoForge 26.3 content mods on a dedicated server and a Keystone client (backpack GUIs and official recipe sync work; dedicated JEI still has a payload-decode gap) |
+| 26.3 | 25 | Fabric 26.3 and NeoForge 26.3 mods (client + server). Known gaps: Sophisticated Backpacks Alchemy / Advanced Alchemy Upgrade missing-texture icons; custom ingredient codecs; leftover `particle` texture-slot warnings |
 | 1.21.1 | 21 | Fabric and NeoForge 1.21.1 mods |
 | 1.20.1 | 17 | Fabric and Forge 1.20.1 mods (basic) |
 
@@ -44,7 +44,7 @@ below). A Keystone server with Keystone content refuses vanilla clients and clie
 ## Upgrading
 Upgrading from an older dev build has **not been tested**. The safe route:
 1. Back up the world (`saves/` or the server's `world/`) and your `mods` folder.
-2. Install dev7 as a new installation / new Prism instance / new server folder.
+2. Install alpha.1 as a new installation / new Prism instance / new server folder.
 3. Copy the `mods` folder and the world into it.
 
 Converted mods are rebuilt automatically when the converter changes (see the next section); nothing needs deleting.
@@ -75,7 +75,8 @@ the converter format version. So:
 3. Remove compatibility-mode mods one at a time to find the cause; for rendering problems remove Sodium first.
 4. Check [COMPAT.md](COMPAT.md) for known gaps before reporting. Reports go to the repository's issues; attach both log files and the crash report.
 
-## Known caveats (dev7)
+<a id="known-caveats-dev7"></a>
+## Known caveats
 **Farmer's Delight (NeoForge 1.21.1)**
 - Villager/wanderer trades and wild crops now work (since batch/fd-gaps). Trades are set up when the world starts; `/reload` doesn't change them.
 - Crop growth, mob griefing and effect-cure events are **emulated** (vanilla behaviour imitated), not full NeoForge event support.
@@ -84,10 +85,10 @@ the converter format version. So:
 - The block-break-progress mixin and NeoForge fluid types aren't supported; datagen-only APIs are not provided.
 - **Accepted drop risk:** in automated tests, 2 of about 8 cooking-pot breaks had a drop missing or displaced; one was
   vanilla auto-pickup, the other is unexplained. No item destruction was proven, and human QA kept the meal. Oscar
-  accepted this risk for dev7. Avoid breaking a pot holding something valuable in a world you care about.
+  accepted this risk (first noted for dev7). Avoid breaking a pot holding something valuable in a world you care about.
 
 **General**
-- NeoForge on 26.x is in progress: a 26.3 dedicated server plus a Keystone client can join the 27-mod content set (Biomes O' Plenty, TerraBlender, Waystones, Sophisticated Backpacks, Traveler's Backpack and others), official recipe packets arrive, and both backpack GUIs open. Headless JEI on an integrated server works; a dedicated join with JEI added is not reliable yet (the official recipe packet can fail to decode). Attachment sync packets are registered but not fully proven. Forge 1.20.1 supports basic mods only (Forge Farmer's Delight 1.20.1 does not load: 85 missing Forge APIs).
+- NeoForge on 26.x is implemented (client + dedicated server; Project Tester PASS of `b832415`). A 26.3 server plus a Keystone client can join the 27-mod content set (Biomes O' Plenty, TerraBlender, Waystones, Sophisticated Backpacks, Traveler's Backpack and others); official recipe packets arrive, both backpack GUIs open, and a dedicated join with JEI works after `keystone:registry_ids` remaps built-in registry ids. Still open: Sophisticated Backpacks Alchemy / Advanced Alchemy Upgrade icons show a missing texture (names are correct); custom ingredients are not yet serialized through `Ingredient.CODEC` / `CONTENTS_STREAM_CODEC`; leftover `particle` texture-slot warnings on custom backpack models; attachment sync is wired but not fully proven. Forge 1.20.1 supports basic mods only (Forge Farmer's Delight 1.20.1 does not load: 85 missing Forge APIs).
 - Only `IExtensibleEnum` enums plus `RecipeBookType`, `RecipeBookCategories` and `ArmPose` can be extended.
 - Nothing about chat or messaging mods implies any security or privacy guarantee.
 
@@ -99,6 +100,7 @@ the converter format version. So:
 | Farmer's Delight 1.21.1 | mostly works, caveats above | probes on integrated and dedicated server; real-input QA of cooking pot, recipe book, cutting board, break/pickup/place |
 | Sodium (Fabric build), alone and mixed | works (experimental) | client smoke tests |
 | Sodium (NeoForge build) | blocked | — |
+| NeoForge + Fabric content mods on 26.3 | implemented (client + server); open items in the caveats | Project Tester PASS of `b832415`; earlier headless smokes |
 | Other listed mods | partial | mostly smoke tests only; see COMPAT.md |
 
 Dev7 evidence is split into **probes** (scripted, programmatic input) and **real input** (a person playing). The dated

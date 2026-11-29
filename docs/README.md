@@ -1,6 +1,6 @@
 # Keystone documentation
 
-Current build: **[v0.1.0-dev7](https://github.com/Oscarletics/Keystone-Loader/releases/tag/v0.1.0-dev7)** (pre-release, 7 Nov 2026). Project overview: [../README.md](../README.md).
+Current build: **[v0.1.0-alpha.1](https://github.com/Oscarletics/Keystone-Loader/releases/tag/v0.1.0-alpha.1)** (private alpha, 29 Nov 2026). When these builds go public, the same version numbering will be used as public alpha builds. Project overview: [../README.md](../README.md).
 
 ## Players
 - [PLAYERS.md](PLAYERS.md): installing (Minecraft Launcher, Prism, server), upgrading, using Fabric / NeoForge / Forge mods, the conversion cache, troubleshooting and crash reports, known caveats.

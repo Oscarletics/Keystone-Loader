@@ -300,6 +300,7 @@ Honest limits:
 - 26.3 could not be validated on this box: both `main` and this branch fail to create an OpenGL (or Vulkan) window on Xvfb
   ("Couldn't find matching GLX visual"), so this is an environment problem, not a regression. The known JEI-on-26.3
   "unbound recipe_serializer" error shows on both. NeoForge on 26.x remains deferred.
+  **Update (v0.1.0-alpha.1, 29 Nov 2026):** this environment note is historical. NeoForge 26.x client and server compatibility is implemented (tester PASS of `b832415`); the dedicated-join recipe-decode gap was fixed by `keystone:registry_ids`. Remaining 26.x gaps are listed in [PLAYERS.md](PLAYERS.md#known-caveats) and [VERSIONS_26X.md](VERSIONS_26X.md).
 
 ### Tooltip, input and farming probes (QA retest of d5dfa65 hover crash)
 
