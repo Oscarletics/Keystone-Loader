@@ -653,4 +653,6 @@ Visible SP client under Xvfb (`LD_PRELOAD=.../libno-srgb-glx.so`), tester's cont
   registry key)`. The old `block.<ns>.<path>` fallback showed raw keys such as `block.travelersbackpack.potion_fluid`
   (TB's lang has `fluid_type.travelersbackpack.potion`, and `PotionFluidType` overrides the id to
   `item.minecraft.potion.effect.*`). Check: JEI hover of the potion fluid shows a translated name, not the raw key.
+- Still open (non-blocking, tester PASS of b832415): Sophisticated Backpacks "Alchemy Upgrade" and "Advanced Alchemy
+  Upgrade" have correct names but show missing-texture icons in JEI and in the creative inventory on 26.x.
 - JEI overlay starting hidden is JEI's own toggle (Ctrl+O, not saved; defaults to on). Fresh run: on (`shots/inv1.png`).
