@@ -4,9 +4,14 @@ import java.util.zip.ZipFile
 
 description = 'Keystone adapter for Minecraft 26.x (unobfuscated, Java 25)'
 
+// Compile the 26.x adapter against 26.3 always. -Pkeystone.mc26.version selects the
+// game jar and run directory for tests; it must not recompile the adapter.
+def compileMcVersion = '26.3'
 def mcVersion = (findProperty('keystone.mc26.version') ?: '26.3') as String
+def compileMcDir = rootProject.file(".cache/minecraft/${compileMcVersion}")
 def mcDir = rootProject.file(".cache/minecraft/${mcVersion}")
 ext.mcVersion = mcVersion
+ext.compileMcVersion = compileMcVersion
 
 java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }
 tasks.withType(JavaCompile).configureEach { options.release = 25; options.compilerArgs += ['-Xlint:-classfile,-processing', '-Xmaxerrs', '2000'] }
@@ -122,6 +127,7 @@ def downloadMinecraft = tasks.register('downloadMinecraft') {
 }
 
 // Client jar + its libraries (compile-time only: the adapter's client hooks reference client classes).
+def compileClientDir = new File(compileMcDir, 'client')
 def clientDir = new File(mcDir, 'client')
 def downloadClient = tasks.register('downloadClient') {
     description = "Downloads the Minecraft ${mcVersion} client jar and libraries from Mojang"
@@ -148,7 +154,61 @@ def downloadClient = tasks.register('downloadClient') {
         fetch(meta.downloads.client.url, meta.downloads.client.sha1, new File(clientDir, 'client.jar'))
     }
 }
-def clientFiles = files({ new File(clientDir, 'client.jar') }, fileTree(new File(clientDir, 'libraries')) { include '**/*.jar' }).builtBy(downloadClient)
+// Compile-time game/client always come from 26.3, even when testing an older -Pkeystone.mc26.version.
+def downloadCompileMinecraft = tasks.register('downloadCompileMinecraft') {
+    description = "Downloads the Minecraft ${compileMcVersion} server (compile classpath)"
+    outputs.dir(compileMcDir)
+    onlyIf { !new File(compileMcDir, 'game.jar').exists() }
+    doLast {
+        def manifest = new JsonSlurper().parse(new URL('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json'))
+        def entry = manifest.versions.find { it.id == compileMcVersion }
+        if (entry == null) throw new GradleException("Minecraft ${compileMcVersion} is not in Mojang's version manifest")
+        def meta = new JsonSlurper().parse(new URL(entry.url))
+        def server = meta.downloads.server
+        compileMcDir.mkdirs()
+        def bundle = new File(compileMcDir, 'server-bundle.jar')
+        new URL(server.url).withInputStream { i -> bundle.withOutputStream { o -> o << i } }
+        def sha1 = MessageDigest.getInstance('SHA-1').digest(bundle.bytes).encodeHex().toString()
+        if (sha1 != server.sha1) throw new GradleException("SHA-1 mismatch for server jar: ${sha1} != ${server.sha1}")
+        new ZipFile(bundle).withCloseable { z ->
+            z.entries().each { e ->
+                if (e.directory) return
+                File out = null
+                if (e.name.startsWith('META-INF/versions/') && e.name.endsWith('.jar')) out = new File(compileMcDir, 'game.jar')
+                else if (e.name.startsWith('META-INF/libraries/')) out = new File(compileMcDir, 'libraries/' + e.name.substring('META-INF/libraries/'.length()))
+                if (out != null) { out.parentFile.mkdirs(); z.getInputStream(e).withCloseable { i -> out.withOutputStream { o -> o << i } } }
+            }
+        }
+        bundle.delete()
+        new File(compileMcDir, 'version.json').text = groovy.json.JsonOutput.toJson([id: meta.id, mainClass: 'net.minecraft.server.Main', java: meta.javaVersion.majorVersion])
+    }
+}
+def downloadCompileClient = tasks.register('downloadCompileClient') {
+    description = "Downloads the Minecraft ${compileMcVersion} client jar and libraries (compile classpath)"
+    outputs.dir(compileClientDir)
+    onlyIf { !new File(compileClientDir, 'client.jar').exists() }
+    doLast {
+        def manifest = new JsonSlurper().parse(new URL('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json'))
+        def meta = new JsonSlurper().parse(new URL(manifest.versions.find { it.id == compileMcVersion }.url))
+        def fetch = { String url, String sha, File out ->
+            if (out.exists()) return
+            out.parentFile.mkdirs()
+            def tmp = new File(out.path + '.part')
+            new URL(url).withInputStream { i -> tmp.withOutputStream { o -> o << i } }
+            def got = MessageDigest.getInstance('SHA-1').digest(tmp.bytes).encodeHex().toString()
+            if (got != sha) throw new GradleException("SHA-1 mismatch for ${url}")
+            tmp.renameTo(out)
+        }
+        meta.libraries.each { l ->
+            boolean ok = true
+            (l.rules ?: []).each { r -> boolean m = r.os == null || r.os.name == 'linux'; if (r.action == 'allow') ok = m; else if (m) ok = false }
+            def a = l.downloads?.artifact
+            if (ok && a) fetch(a.url, a.sha1, new File(compileClientDir, 'libraries/' + a.path))
+        }
+        fetch(meta.downloads.client.url, meta.downloads.client.sha1, new File(compileClientDir, 'client.jar'))
+    }
+}
+def clientFiles = files({ new File(compileClientDir, 'client.jar') }, fileTree(new File(compileClientDir, 'libraries')) { include '**/*.jar' }).builtBy(downloadCompileClient)
 
 // Keystone's own c: convention tags for 26.x (see compat-shims/v26x/convention-tags.txt for the format). Tag names come
 // from the convention (the Tags API names); contents are Keystone's, built from vanilla ids and tags, and every entry is
@@ -157,7 +217,7 @@ def conventionSpec = rootProject.file('compat-shims/v26x/convention-tags.txt')
 def conventionTagsDir = layout.buildDirectory.dir('generated/convention-tags')
 def conventionTags26 = tasks.register('generateConventionTags') {
     description = "Generates Keystone's c: convention tag pack for Minecraft ${mcVersion}"
-    dependsOn downloadMinecraft, downloadClient
+    dependsOn downloadCompileMinecraft, downloadCompileClient
     def tagsApi = rootProject.file('compat-shims/v26x/java/net/neoforged/neoforge/common/Tags.java')
     inputs.files(conventionSpec, tagsApi, buildFile)
     outputs.dir(conventionTagsDir)
@@ -168,9 +228,9 @@ def conventionTags26 = tasks.register('generateConventionTags') {
                     damage_type: 'damage_type', structure: 'worldgen/structure', potion: 'potion']
         def colors = ['white', 'orange', 'magenta', 'light_blue', 'yellow', 'lime', 'pink', 'gray', 'light_gray', 'cyan', 'purple', 'blue', 'brown', 'green', 'red', 'black']
         // what exists in this game version, for validation
-        def gameNames = new ZipFile(new File(mcDir, 'game.jar')).withCloseable { z -> z.entries().collect { it.name } } as Set
-        def clientNames = new ZipFile(new File(clientDir, 'client.jar')).withCloseable { z -> z.entries().collect { it.name } } as Set
-        def lang = new ZipFile(new File(clientDir, 'client.jar')).withCloseable { z -> z.getInputStream(z.getEntry('assets/minecraft/lang/en_us.json')).text }
+        def gameNames = new ZipFile(new File(compileMcDir, 'game.jar')).withCloseable { z -> z.entries().collect { it.name } } as Set
+        def clientNames = new ZipFile(new File(compileClientDir, 'client.jar')).withCloseable { z -> z.entries().collect { it.name } } as Set
+        def lang = new ZipFile(new File(compileClientDir, 'client.jar')).withCloseable { z -> z.getInputStream(z.getEntry('assets/minecraft/lang/en_us.json')).text }
         def exists = [
             item: { String id -> clientNames.contains("assets/minecraft/items/${id}.json".toString()) },
             block: { String id -> clientNames.contains("assets/minecraft/blockstates/${id}.json".toString()) },
@@ -217,7 +277,7 @@ def conventionTags26 = tasks.register('generateConventionTags') {
                     return '#' + id
                 }
                 def id = e.contains(':') ? e : 'minecraft:' + e
-                if (id.startsWith('minecraft:') && exists[k] && !exists[k](id.substring(10))) errors << "${key}: ${id} does not exist in ${mcVersion}"
+                if (id.startsWith('minecraft:') && exists[k] && !exists[k](id.substring(10))) errors << "${key}: ${id} does not exist in ${compileMcVersion}"
                 return id
             }
             if (values) filled++
@@ -229,18 +289,18 @@ def conventionTags26 = tasks.register('generateConventionTags') {
         logger.lifecycle("Keystone convention tags: ${tags.size()} tags (${filled} with entries, ${tags.size() - filled} empty)")
     }
 }
-def mcFiles = files({ new File(mcDir, 'game.jar') }, fileTree(new File(mcDir, 'libraries')) { include '**/*.jar' }).builtBy(downloadMinecraft)
+def mcFiles = files({ new File(compileMcDir, 'game.jar') }, fileTree(new File(compileMcDir, 'libraries')) { include '**/*.jar' }).builtBy(downloadCompileMinecraft)
 
 // Compile-time copy of the client with the access Fabric API's own access widener grants (Fabric API signatures need it).
-def widenedClient = new File(clientDir, 'client-widened.jar')
+def widenedClient = new File(compileClientDir, 'client-widened.jar')
 def widenRules = rootProject.file('compat-shims/compile.accesswidener')
 def widenClient = tasks.register('widenClient', JavaExec) {
-    dependsOn downloadClient
+    dependsOn downloadCompileClient
     inputs.files(widenRules)
     outputs.file(widenedClient)
     classpath = project(':keystone-loader').sourceSets.main.runtimeClasspath
     mainClass = 'dev.keystone.loader.compat.AccessRules'
-    args new File(clientDir, 'client.jar').path, widenRules.path, widenedClient.path
+    args new File(compileClientDir, 'client.jar').path, widenRules.path, widenedClient.path
 }
 tasks.named('compileJava') { dependsOn widenClient }
 dependencies {
@@ -298,9 +358,9 @@ dependencies {
 }
 tasks.named('compileTestJava') { options.release = 25 }
 tasks.named('test') {
-    dependsOn downloadMinecraft
+    dependsOn downloadCompileMinecraft
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
-    systemProperty 'keystone.gameJar', new File(mcDir, 'game.jar').absolutePath
+    systemProperty 'keystone.gameJar', new File(compileMcDir, 'game.jar').absolutePath
 }
 
 // Builds an importable Prism Launcher instance: build/distributions/Keystone-<mc>-prism.zip

@@ -28,13 +28,14 @@ public final class DataPackRegistriesHooks {
         DatapackRegistries.addReloadable(d.loaderData());
     }
     public static Stream<RegistryDataLoader.RegistryData<?>> getWorldRegistriesWithDimensions() {
-        return Stream.concat(RegistryDataLoader.WORLD_REGISTRIES.stream(), RegistryDataLoader.DIMENSION_REGISTRIES.stream());
+        return Stream.concat(DatapackRegistries.list("WORLD_REGISTRIES", "WORLDGEN_REGISTRIES").stream(), RegistryDataLoader.DIMENSION_REGISTRIES.stream());
     }
     public static boolean isWorldRegistry(ResourceKey<? extends Registry<?>> k) {
-        return WORLD.contains(k) || RegistryDataLoader.WORLD_REGISTRIES.stream().anyMatch(d -> d.key().equals(k));
+        return WORLD.contains(k) || DatapackRegistries.list("WORLD_REGISTRIES", "WORLDGEN_REGISTRIES").stream().anyMatch(d -> d.key().equals(k));
     }
     public static boolean isReloadableRegistry(ResourceKey<? extends Registry<?>> k) {
-        return RELOADABLE.contains(k) || RegistryDataLoader.RELOADABLE_REGISTRIES.stream().anyMatch(d -> d.key().equals(k));
+        java.util.List<RegistryDataLoader.RegistryData<?>> l = DatapackRegistries.listOrNull("RELOADABLE_REGISTRIES");
+        return RELOADABLE.contains(k) || (l != null && l.stream().anyMatch(d -> d.key().equals(k)));
     }
     public static boolean isSyncedRegistry(ResourceKey<? extends Registry<?>> k) {
         return SYNCED.contains(k) || RegistryDataLoader.SYNCHRONIZED_REGISTRIES.stream().anyMatch(d -> d.key().equals(k));
