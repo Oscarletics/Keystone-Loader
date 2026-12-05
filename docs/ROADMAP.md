@@ -12,7 +12,7 @@
 
 ## Release stages
 
-Alpha has started at **v0.1.0-alpha.1** (29 Nov 2026). These are **private alpha builds**; when they go public, the same version numbering will be used as **public alpha builds**. Later stages are defined by what a player or mod developer can rely on, not just by how much exists.
+Alpha has started at **v0.1.0-alpha.1** (29 Nov 2026). Later stages are defined by what a player or mod developer can rely on, not just by how much exists.
 
 ### Alpha (`v0.1.0-alpha.N`)
 Started with **v0.1.0-alpha.1** (29 Nov 2026) after Fabric and NeoForge content mods were verified on the **26.3** client and server (Project Tester PASS of `b832415`). Native Keystone mods also run on 26.1, 26.1.1, 26.1.2 and 26.2 (client and server); the Fabric/NeoForge compatibility layer on the 26 line is 26.3 only for now. The start criteria were:

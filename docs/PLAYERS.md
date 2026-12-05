@@ -1,6 +1,6 @@
 # Player guide
 
-For Keystone **v0.1.0-alpha.1** ([release](https://github.com/Oscarletics/Keystone-Loader/releases/tag/v0.1.0-alpha.1)). This is a **private alpha** pre-release (when builds go public, the same version numbering will be used as public alpha builds): back up worlds before using it.
+For Keystone **v0.1.0-alpha.1** ([release](https://github.com/Oscarletics/Keystone-Loader/releases/tag/v0.1.0-alpha.1)), an **alpha** pre-release: back up worlds before using it. That tagged release ships pre-built installer, Prism and server packages for **26.3, 1.21.1 and 1.20.1**. The current `main` branch also supports native Keystone mods on 26.1, 26.1.1, 26.1.2 and 26.2, and can build packages for those versions; they are not attached to the alpha.1 release.
 
 - [Requirements](#requirements)
 - [Installing](#installing)
@@ -37,10 +37,10 @@ The Minecraft Launcher brings its own Java; Prism can download it. A dedicated s
 
 The Windows exe isn't code-signed; SmartScreen or antivirus tools may warn. The installer logs to `%LOCALAPPDATA%\Keystone\installer.log` on Windows.
 
-Command line: `java -jar keystone-installer-0.1.0-SNAPSHOT.jar --official | --prism | --prism-zip | --server [--minecraft 26.3|26.2|26.1.2|26.1.1|26.1|1.21.1|1.20.1] [--dir PATH] [--example] [--python-example]`; `--help` lists everything. The installer GUI also has a version picker; the default is 26.3.
+Command line: `java -jar keystone-installer-0.1.0-SNAPSHOT.jar --official | --prism | --prism-zip | --server [--minecraft 26.3|26.2|26.1.2|26.1.1|26.1|1.21.1|1.20.1] [--dir PATH] [--example] [--python-example]`; `--help` lists everything. The installer GUI also has a version picker; the default is 26.3. The installer **built from this `main` branch** offers all of those versions. The installer attached to the v0.1.0-alpha.1 release only offers **26.3, 1.21.1 and 1.20.1**.
 
 ### Prism zip
-In Prism Launcher: **Add Instance > Import**, choose `Keystone-<mc>-prism.zip` (or `-prism-python.zip`), launch it, and add mods to the instance's `mods` folder.
+In Prism Launcher: **Add Instance > Import**, choose `Keystone-<mc>-prism.zip` (or `-prism-python.zip`), launch it, and add mods to the instance's `mods` folder. The alpha.1 release includes zips for 26.3, 1.21.1 and 1.20.1; zips for 26.1–26.2 can be built from `main` (see [DEVELOPING.md](DEVELOPING.md)).
 
 ### Dedicated server
 Unzip `Keystone-<mc>-server.zip`, run `start.sh` (macOS/Linux) or `start.bat` (Windows) with the right Java, and on first start
