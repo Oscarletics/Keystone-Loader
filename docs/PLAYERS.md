@@ -1,6 +1,6 @@
 # Player guide
 
-For Keystone **v0.1.0-dev7** ([release](https://github.com/Oscarletics/Keystone-Loader/releases/tag/v0.1.0-dev7)). This is a development pre-release: back up worlds before using it.
+For Keystone **v0.1.0-alpha.1** ([release](https://github.com/Oscarletics/Keystone-Loader/releases/tag/v0.1.0-alpha.1)), an **alpha** pre-release: back up worlds before using it. That tagged release ships pre-built installer, Prism and server packages for **26.3, 1.21.1 and 1.20.1**. The current `main` branch also supports native Keystone mods on 26.1, 26.1.1, 26.1.2 and 26.2, and can build packages for those versions; they are not attached to the alpha.1 release.
 
 - [Requirements](#requirements)
 - [Installing](#installing)
@@ -8,15 +8,21 @@ For Keystone **v0.1.0-dev7** ([release](https://github.com/Oscarletics/Keystone-
 - [Using Fabric, NeoForge and Forge mods](#using-fabric-neoforge-and-forge-mods)
 - [The conversion cache](#the-conversion-cache)
 - [Troubleshooting and crash reports](#troubleshooting-and-crash-reports)
-- [Known caveats (dev7)](#known-caveats-dev7)
+- [Known caveats](#known-caveats)
 - [What was tested, and how](#what-was-tested-and-how)
 
 ## Requirements
-| Minecraft | Java | Compatibility mode |
-|---|---|---|
-| 26.3 | 25 | Fabric 26.3 mods |
-| 1.21.1 | 21 | Fabric and NeoForge 1.21.1 mods |
-| 1.20.1 | 17 | Fabric and Forge 1.20.1 mods (basic) |
+| Minecraft | Java | Native Keystone mods | Compatibility mode |
+|---|---|---|---|
+| 26.3 | 25 | yes (client + server) | Fabric 26.3 and NeoForge 26.3 mods (client + server). Known gaps on 26.3: Sophisticated Backpacks Alchemy / Advanced Alchemy Upgrade missing-texture icons; custom ingredient codecs; leftover `particle` texture-slot warnings |
+| 26.2 | 25 | yes (client + server) | not yet (26.3 only for now) |
+| 26.1.2 | 25 | yes (client + server) | not yet (26.3 only for now) |
+| 26.1.1 | 25 | yes (client + server) | not yet (26.3 only for now) |
+| 26.1 | 25 | yes (client + server) | not yet (26.3 only for now) |
+| 1.21.1 | 21 | yes | Fabric and NeoForge 1.21.1 mods |
+| 1.20.1 | 17 | yes | Fabric and Forge 1.20.1 mods (basic) |
+
+Native Keystone mods (Java and Python) run on **26.1, 26.1.1, 26.1.2, 26.2, 26.3**, 1.21.1 and 1.20.1 (client and server). The Fabric and NeoForge compatibility layer on the 26 line is **26.3 only** for now.
 
 The Minecraft Launcher brings its own Java; Prism can download it. A dedicated server needs that Java installed. On
 1.21.1 and 1.20.1 the first launch downloads Mojang's mappings and remaps the game locally (a few seconds, cached in
@@ -31,10 +37,10 @@ The Minecraft Launcher brings its own Java; Prism can download it. A dedicated s
 
 The Windows exe isn't code-signed; SmartScreen or antivirus tools may warn. The installer logs to `%LOCALAPPDATA%\Keystone\installer.log` on Windows.
 
-Command line: `java -jar keystone-installer-0.1.0-SNAPSHOT.jar --official | --prism | --prism-zip | --server [--minecraft 26.3|1.21.1|1.20.1] [--dir PATH] [--example] [--python-example]`; `--help` lists everything.
+Command line: `java -jar keystone-installer-0.1.0-SNAPSHOT.jar --official | --prism | --prism-zip | --server [--minecraft 26.3|26.2|26.1.2|26.1.1|26.1|1.21.1|1.20.1] [--dir PATH] [--example] [--python-example]`; `--help` lists everything. The installer GUI also has a version picker; the default is 26.3. The installer **built from this `main` branch** offers all of those versions. The installer attached to the v0.1.0-alpha.1 release only offers **26.3, 1.21.1 and 1.20.1**.
 
 ### Prism zip
-In Prism Launcher: **Add Instance > Import**, choose `Keystone-<mc>-prism.zip` (or `-prism-python.zip`), launch it, and add mods to the instance's `mods` folder.
+In Prism Launcher: **Add Instance > Import**, choose `Keystone-<mc>-prism.zip` (or `-prism-python.zip`), launch it, and add mods to the instance's `mods` folder. The alpha.1 release includes zips for 26.3, 1.21.1 and 1.20.1; zips for 26.1–26.2 can be built from `main` (see [DEVELOPING.md](DEVELOPING.md)).
 
 ### Dedicated server
 Unzip `Keystone-<mc>-server.zip`, run `start.sh` (macOS/Linux) or `start.bat` (Windows) with the right Java, and on first start
@@ -44,7 +50,7 @@ below). A Keystone server with Keystone content refuses vanilla clients and clie
 ## Upgrading
 Upgrading from an older dev build has **not been tested**. The safe route:
 1. Back up the world (`saves/` or the server's `world/`) and your `mods` folder.
-2. Install dev7 as a new installation / new Prism instance / new server folder.
+2. Install alpha.1 as a new installation / new Prism instance / new server folder.
 3. Copy the `mods` folder and the world into it.
 
 Converted mods are rebuilt automatically when the converter changes (see the next section); nothing needs deleting.
@@ -75,7 +81,8 @@ the converter format version. So:
 3. Remove compatibility-mode mods one at a time to find the cause; for rendering problems remove Sodium first.
 4. Check [COMPAT.md](COMPAT.md) for known gaps before reporting. Reports go to the repository's issues; attach both log files and the crash report.
 
-## Known caveats (dev7)
+<a id="known-caveats-dev7"></a>
+## Known caveats
 **Farmer's Delight (NeoForge 1.21.1)**
 - Villager/wanderer trades and wild crops now work (since batch/fd-gaps). Trades are set up when the world starts; `/reload` doesn't change them.
 - Crop growth, mob griefing and effect-cure events are **emulated** (vanilla behaviour imitated), not full NeoForge event support.
@@ -84,21 +91,22 @@ the converter format version. So:
 - The block-break-progress mixin and NeoForge fluid types aren't supported; datagen-only APIs are not provided.
 - **Accepted drop risk:** in automated tests, 2 of about 8 cooking-pot breaks had a drop missing or displaced; one was
   vanilla auto-pickup, the other is unexplained. No item destruction was proven, and human QA kept the meal. Oscar
-  accepted this risk for dev7. Avoid breaking a pot holding something valuable in a world you care about.
+  accepted this risk (first noted for dev7). Avoid breaking a pot holding something valuable in a world you care about.
 
 **General**
-- NeoForge on 26.x is not supported yet; Forge 1.20.1 supports basic mods only (Forge Farmer's Delight 1.20.1 does not load: 85 missing Forge APIs).
+- NeoForge and Fabric compatibility is implemented on **Minecraft 26.3** only (client + dedicated server; Project Tester PASS of `b832415`). Native Keystone mods also run on 26.1, 26.1.1, 26.1.2 and 26.2 (client and server); converted Fabric/NeoForge mods on those versions are refused with a clear BLOCKED message. A 26.3 server plus a Keystone client can join the 27-mod content set (Biomes O' Plenty, TerraBlender, Waystones, Sophisticated Backpacks, Traveler's Backpack and others); official recipe packets arrive, both backpack GUIs open, and a dedicated join with JEI works after `keystone:registry_ids` remaps built-in registry ids. Still open: Sophisticated Backpacks Alchemy / Advanced Alchemy Upgrade icons show a missing texture (names are correct); custom ingredients are not yet serialized through `Ingredient.CODEC` / `CONTENTS_STREAM_CODEC`; leftover `particle` texture-slot warnings on custom backpack models; attachment sync is wired but not fully proven. Forge 1.20.1 supports basic mods only (Forge Farmer's Delight 1.20.1 does not load: 85 missing Forge APIs).
 - Only `IExtensibleEnum` enums plus `RecipeBookType`, `RecipeBookCategories` and `ArmPose` can be extended.
 - Nothing about chat or messaging mods implies any security or privacy guarantee.
 
 ## What was tested, and how
 | Area | Status | Evidence |
 |---|---|---|
-| Native Keystone mods on all three versions | tested | example mods: automated client + server smoke, and Oscar's own game |
+| Native Keystone mods on 26.1, 26.1.1, 26.1.2, 26.2, 26.3, 1.21.1 and 1.20.1 | tested | example mods: automated client + server smoke (and Oscar's own game on 26.1 / 26.3 / 1.21.1 / 1.20.1) |
 | JEI 1.21.1 | mostly works | probes + real-input QA (lookups, search, tooltips, key binds) |
 | Farmer's Delight 1.21.1 | mostly works, caveats above | probes on integrated and dedicated server; real-input QA of cooking pot, recipe book, cutting board, break/pickup/place |
 | Sodium (Fabric build), alone and mixed | works (experimental) | client smoke tests |
 | Sodium (NeoForge build) | blocked | — |
+| NeoForge + Fabric content mods on 26.3 | implemented (client + server); open items in the caveats | Project Tester PASS of `b832415`; earlier headless smokes |
 | Other listed mods | partial | mostly smoke tests only; see COMPAT.md |
 
 Dev7 evidence is split into **probes** (scripted, programmatic input) and **real input** (a person playing). The dated

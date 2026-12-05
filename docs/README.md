@@ -1,6 +1,6 @@
 # Keystone documentation
 
-Current build: **[v0.1.0-dev7](https://github.com/Oscarletics/Keystone-Loader/releases/tag/v0.1.0-dev7)** (pre-release, 7 Nov 2026). Project overview: [../README.md](../README.md).
+Current tagged build: **[v0.1.0-alpha.1](https://github.com/Oscarletics/Keystone-Loader/releases/tag/v0.1.0-alpha.1)** (29 Nov 2026). This is alpha software: back up worlds before playing. Native Keystone mods run on **26.1, 26.1.1, 26.1.2, 26.2, 26.3**, 1.21.1 and 1.20.1 (client and server). Fabric/NeoForge compatibility on the 26 line is **26.3 only** for now. `main` is ahead of that tag (native 26.1–26.2 support, and Prism/server packages for those versions). Project overview: [../README.md](../README.md).
 
 ## Players
 - [PLAYERS.md](PLAYERS.md): installing (Minecraft Launcher, Prism, server), upgrading, using Fabric / NeoForge / Forge mods, the conversion cache, troubleshooting and crash reports, known caveats.
@@ -15,7 +15,7 @@ Current build: **[v0.1.0-dev7](https://github.com/Oscarletics/Keystone-Loader/re
 ## Contributors
 - [DEVELOPING.md](DEVELOPING.md): building Keystone, dev/test commands, repository layout, compatibility internals.
 - [DESIGN.md](DESIGN.md): architecture and the key design decisions.
-- [VERSIONS_26X.md](VERSIONS_26X.md): notes on supporting Minecraft 26.x.
+- [VERSIONS_26X.md](VERSIONS_26X.md): notes on the 26 year-line: native Keystone mods on 26.1–26.3; Fabric/NeoForge compat is 26.3 only for now.
 - [ROADMAP.md](ROADMAP.md): phases and their honest status.
 - [TESTING.md](TESTING.md): the dated log of test runs (historical records, kept as written).
 

@@ -1,6 +1,6 @@
 # Python mods
 
-Keystone mods can be written in Python 3.11 with no Java. They run on **GraalPy 24.2.2 Community** (Oracle, UPL-1.0 licence) inside the game's JVM, on **Minecraft 1.20.1, 1.21.1 and 26.3** (all of them need Java 17+, which is what GraalPy needs too). A Python mod is a normal Keystone jar, and like a Java mod, **the same jar runs on every supported version**.
+Keystone mods can be written in Python 3.11 with no Java. They run on **GraalPy 24.2.2 Community** (Oracle, UPL-1.0 licence) inside the game's JVM, on **Minecraft 26.1 through 26.3, 1.21.1 and 1.20.1** (all of them need Java 17+, which is what GraalPy needs too). A Python mod is a normal Keystone jar, and like a Java mod, **the same jar runs on every supported version**.
 
 ![Python Berries on 26.3](img/python-berries-26.3.png)
 

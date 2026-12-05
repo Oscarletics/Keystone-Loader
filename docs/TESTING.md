@@ -300,6 +300,7 @@ Honest limits:
 - 26.3 could not be validated on this box: both `main` and this branch fail to create an OpenGL (or Vulkan) window on Xvfb
   ("Couldn't find matching GLX visual"), so this is an environment problem, not a regression. The known JEI-on-26.3
   "unbound recipe_serializer" error shows on both. NeoForge on 26.x remains deferred.
+  **Update (v0.1.0-alpha.1, 29 Nov 2026):** this environment note is historical. NeoForge 26.x client and server compatibility is implemented (tester PASS of `b832415`); the dedicated-join recipe-decode gap was fixed by `keystone:registry_ids`. Remaining 26.x gaps are listed in [PLAYERS.md](PLAYERS.md#known-caveats) and [VERSIONS_26X.md](VERSIONS_26X.md).
 
 ### Tooltip, input and farming probes (QA retest of d5dfa65 hover crash)
 
@@ -505,3 +506,154 @@ applied through FD's holders, Comfort heals at 0 saturation; `saveWithoutId` + `
 the NeoForge 3-mod set ALL PASSED. FD 1.3.4 (1.21.1) gives no food Comfort (only `ModEffects.COMFORT` exists, used by
 its HUD overlay), so no Comfort tooltip line is expected.
 
+
+### NeoForge 26.x server probes (batch/neo-26x, 9 Nov 2026)
+`:keystone-adapter-26x:runServer -Pkeystone.smokeTest=true -Pkeystone.extraMods=<dir>` on a 26.3 dedicated server
+(the 26.3 client can now run headless with `-Pkeystone.headless=true`; this probe is still the dedicated-server smoke). When Advanced Netherite 2.4.4 (NeoForge 26.3, local test jar) is
+loaded, the server smoke adds: 48 items / 4 blocks registered through `DeferredRegister`; the iron pickaxe is in
+`minecraft:pickaxes` and mines iron ore; block item for `netherite_iron_block`; `setblock` places it and its state has
+a network id; 53 recipes load, including ones using `c:ingots/iron` (convention tags from the compat-data pack);
+`advancednetherite-local.toml` and `-synced.toml` written; a creative tab lists the pickaxe; 3 global loot modifiers
+read from `loot_modifiers/*.json`; 40 iron ore drops: 40 raw iron with a netherite pickaxe vs 57 with the mod's pickaxe
+(ore-drop GLM); vanilla `/give` of a mod item. Result: ALL PASSED (36 checks), also with the NeoForge 26.3 set
+(Chunky, Clumps, No Chat Reports, AppleSkin, Cloth Config, JEI) in the same server; FerriteCore and Lithium are blocked
+by their compat patches as on 1.21.1. Regression: 1.21.1 dedicated server with FD ALL PASSED; Fabric 26.3 set (without
+JEI) ALL PASSED. Fabric JEI 26.3 fails to initialise (`fabric.api.recipe.v1.sync.RecipeSynchronization` is not
+provided); these changes touch no Fabric shim.
+
+### NeoForge 26.x content set (batch/neo-26x, 15 Nov 2026)
+Same server smoke with `-Pkeystone.extraMods=t-neo26-content`: 27 NeoForge 26.3 mods (Biomes O' Plenty, TerraBlender,
+GlitchCore, Serene Seasons, Nature's Compass, Terralith, Lithostitched + Apollib, Balm + Kuma API, Waystones, Cooking for
+Blockheads, Shogi, Crafting Tweaks, Corpse, Gravestone, Easy Villagers, Macaw's Bridges/Doors/Windows, Sophisticated
+Backpacks/Core, Traveler's Backpack; local test jars, not committed). All mods construct, register and pass their
+setup events; datapacks load (Lithostitched's data pack registry, Waystones' registry aliases, Cooking for Blockheads'
+`neoforge:conditions` recipes); the world loads and the server reaches "Done"; smoke result ALL PASSED; breaking a block
+drops only its own loot (global loot modifiers with `neoforge:loot_table_id` decode and match). Gaps found and fixed on
+the way, all generic: mixins hooking an `@At(INVOKE)` call only NeoForge's patched code makes (skipped with a warning),
+`NewDatapackRegistryEvent`, registry aliases, conditions on data pack registry entries, `*()` in access transformers,
+NeoForge's rule-generated access widening (e.g. `CreativeModeTabs` ids), `SidedThreadGroups`, 3-argument
+`SavedDataType`. Not exercised: worldgen results, block-entity item/fluid transfer in play, any client feature.
+Regression (same day): NeoForge 26.3 sets `t-neo-26` (Advanced Netherite, Chunky, Clumps, NCR, AppleSkin, Cloth Config,
+JEI), `t-neo26-an`, `t-neo26-jei`, `t-ncr-26` ALL PASSED.
+
+### Fabric 26.x and first client shims (batch/neo-26x, 15 Nov 2026)
+Added Fabric 26.x `RecipeSynchronization` / `SynchronizedRecipes` / `ClientRecipeSynchronizedEvent` (singleplayer path),
+`KeyMappingHelper`, `ResourceLoader` (v1, on top of `ResourceManagerHelper`; no listener ordering, built-in packs or
+shared-state keys yet), `FabricTooltipFlag`, `EnchantingContext`, and NeoForge client `KeyModifier`,
+`KeyConflictContext`, `ClientTooltipFlag` (those first shims were compile-checked only; the 26.x client now runs headless, see below).
+Server smoke: `t-fabric-26` (12 mods incl. JEI), `t-neo-26`, `t-neo26-content` ALL PASSED.
+
+### NeoForge 26.x client (batch/neo-26x, 22 Nov 2026)
+Headless `runClient -Pkeystone.headless=true` with the NeoForge 26.3 set `t-neo-26` (Chunky, Clumps, No Chat Reports,
+AppleSkin, Cloth Config, Fast IP Ping, JEI + MezzConfig; FerriteCore and Lithium NeoForge builds blocked as designed).
+Converter format 83 adds rewrites for `KeyMapping` constructors that take `KeyMapping.Category` and for
+`Screen.getMinecraft()`. Title-screen smoke and singleplayer world smoke (`-Pkeystone.clientWorld=true`) both
+CLIENT-SMOKE ALL PASSED: title and mods screens render (9 loaded mods), Glow Berries textures and item models draw in
+the world, handshake and recipe/loot checks pass. JEI runs NeoForge client setup events with no error; its overlay and
+recipe GUI have not been opened yet.
+A title-screen smoke of `t-neo26-content` then reaches the Keystone error screen because Traveler's Backpack fails to
+initialize (`FluidModel.Unbaked` constructor with `FluidTintSource`; fluid models are not ported yet). The other mods
+in that set, including Sophisticated Core and Sophisticated Backpacks, initialize after KeyMapping.Category constructor
+rewrites, a `KeyMapping.getKeyModifier()` mixin, `ClientHooks.registerLayerDefinition`, `StandaloneModelKey`, and
+`ObfuscationReflectionHelper` (official-name reflection; 26.3 NeoForge no longer ships that FML helper).
+
+### Official recipe/attachment payloads and dedicated content join (batch/neo-26x, 22 Nov 2026)
+`runServer` plus `runClient -Pkeystone.headless=true -Pkeystone.clientSmokeTest=true -Pkeystone.clientServer=localhost:25599` with `t-neo26-content`. Official `neoforge:recipe_content` and `neoforge:sync_attachments` codecs are registered. After `OnDatapackSyncEvent`, the dedicated server sent `RecipeContentPayload` (3476 recipes / 5 types) and the client posted `RecipesReceivedEvent`. CLIENT-SMOKE ALL PASSED (Europe/London 14:40): world, inventory, ping, both backpack GUIs. Screenshots under `/workspace/qa/neo26-client/` (`*-dedicated.png`). Adding JEI 31.17.0.109 to the same world is CLIENT-SMOKE ALL PASSED (Europe/London 15:15): `keystone:registry_ids` remaps built-in registry raw ids during configuration, official `RecipeContentPayload` decodes (3954 recipes / 11 types), and JEI overlay/crafting plus both backpack GUIs open. Sophisticated Backpacks' JEI plugin used to hit the `ICustomIngredient.toVanilla` stub after payload decode; that is fixed (see the visible-client note below).
+
+`RenderTooltipEvent`, `ClientChatEvent` and HUD layer compositing (26 layers after `RegisterGuiLayersEvent`) are wired; `FluidUtil` interact/pickup is implemented. Advanced Netherite 2.4.4 title + mods smoke is ALL PASSED after `ModLoadingContext` keeps an active container during `postMod`. Hopper prepare/verify on `t-neo26-content` in `run/26.3` was re-run after the payload/attachment wiring and is ALL PASSED (Europe/London 14:30:37 and 14:31:09).
+
+### Own access rules instead of the NeoForge AT file (batch/neo-26x, 15 Nov 2026)
+
+The adapters no longer bundle `keystone/neoforge_at.cfg` (copied from the reference jar); access is derived from the
+mods (`AccessNeeds`). Server smoke ALL PASSED: 26.3 `t-neo26-content` (100 rules), `t-neo-26`, `t-neo26-an`,
+`t-neo26-jei`, `t-ncr-26`, `t-fabric-26`; 1.21.1 `t-neoforge-1.21.1`, `t-fd`, `t-fabric-1.21.1`; 1.20.1
+`t-forge-1.20.1`, `t-fabric-1.20.1`. Client smoke ALL PASSED: 1.21.1 JEI + Farmer's Delight, 1.20.1 Forge set.
+
+### Fabric 26.x client APIs for JEI (batch/neo-26x, 15 Nov 2026)
+Added `ScreenEvents`/`ScreenKeyboardEvents`/`ScreenMouseEvents`/`Screens` (mixins on Screen, Gui, MouseHandler,
+KeyboardHandler), client commands v2 (ClientSuggestionProvider is the command source; client commands run before
+the command is sent, and are merged into suggestions), `ClientReceiveMessageEvents` (ChatListener), fluid
+`FluidVariantAttributes`/`FluidVariantRendering`, `ContainerItemContext`, `ItemApiLookup`, `SingleSlotStorage`,
+`FluidStorage.ITEM` with Keystone's own bucket storage, and multiplayer recipe sync (client hello on join, server
+answers and resends after /reload). The class scan finds no Fabric API class JEI 31.17 uses that Keystone lacks.
+Server smoke ALL PASSED: `t-fabric-26`, `t-neo-26`, `t-neo26-content`, `t-fabric-1.21.1`, `t-fabric-1.20.1`.
+The 26.3 client run reaches window creation and fails there ("Couldn't find matching GLX visual"; Vulkan has no
+surface extension), with no mixin errors before that; the new client code is otherwise not exercised.
+
+### Project Tester fixes for 65feb52 (batch/neo-26x, 15 Nov 2026)
+Fixed generically, with new smoke checks (run when the mods are present):
+- Mod block states had no shape cache (vanilla builds them only for blocks present when `Blocks` loads; mods register
+  later). Light-occluding states such as Serene Seasons' season sensor threw in the light engine and broke chunks.
+  All adapters now build the caches after mod registration. Check: every mod block state answers
+  `getFaceOcclusionShape`; `setblock sereneseasons:season_sensor`.
+- Mod `EntityDataSerializer`s registered in NeoForge's registry now get a vanilla id (Corpse). Check: all have ids;
+  `corpse:corpse` can be created.
+- NeoForge `ModelProperty`/`ModelData` on 26.x (`net.neoforged.neoforge.model.data`) (Traveler's Backpack block
+  entity). Check: `setblock travelersbackpack:standard` creates its block entity.
+- Hoppers push into and pull from blocks that only expose NeoForge's item capability (as NeoForge's hopper patch),
+  on 1.21.1 (`IItemHandler`) and 26.x (`ResourceHandler<ItemResource>`). Checks: hopper -> Cooking for Blockheads
+  counter -> hopper (26.3); hopper -> Farmer's Delight cooking pot (1.21.1).
+Server smoke ALL PASSED: 26.3 `t-neo26-content`, `t-neo-26`, `t-neo26-an`, `t-neo26-jei`, `t-ncr-26`,
+`qa-neo26-orig`, `t-fabric-26`; 1.21.1 `t-fd`, `t-jeifd`, `t-neoforge-1.21.1`, `t-fabric-1.21.1`; 1.20.1
+`t-forge-1.20.1`, `t-fabric-1.20.1`. Not covered by the smoke: the season-sensor world after a restart.
+
+### Block entity lifecycle and conversion cache (Project Tester retest at 7618943)
+- NeoForge `IBlockEntityExtension` on every BlockEntity (1.21.1 and 26.x): `requestModelDataUpdate` (no-op),
+  `getModelData` (empty), `getPersistentData` (saved as "NeoForgeData"), `invalidateCapabilities`, `onLoad` (run at
+  the level's next block entity tick after the block entity joins a loaded chunk, as NeoForge) and `onChunkUnloaded`
+  (server chunk unload). Check: Traveler's Backpack block entity reloads its saved data (it called
+  `requestModelDataUpdate` in `loadAdditional`, so its contents were lost on restart).
+- `ServerLifecycleHooks.getCurrentServer()` is real (was a throwing stub), and `runModifiers` exists with NeoForge's
+  shape so Lithostitched's mixin into it applies (before, loading the class failed). Sophisticated Backpacks needs
+  both (`onLoad` sets up a placed or reloaded backpack; its storage looks up the server). Check: a backpack block
+  saved, reloaded with `BlockEntity.loadStatic` + `setBlockEntity`, then a hopper above moves 4 of 4 items in (26.3).
+  Biome modifiers are still not applied on 26.x.
+- Conversion cache (`~/.keystone/cache/converted`) shared by several instances: one converter per entry (file lock
+  `<key>.lock` + in-process lock), every cache file written to a unique temp file and moved with ATOMIC_MOVE, and an
+  entry whose jar (or a nested jar) is missing or unreadable is converted again instead of failing in ModDiscovery.
+  The broken entry from the tester's race (`8420b2a3...-e37c6f8e.properties` without its jar) was moved out of the
+  shared cache (backup in /workspace/cache-repair-backup); no other entry was incomplete.
+- 26.3 client runs headless on this box: `-Pkeystone.headless=true` (SDL's offscreen EGL driver, Mesa llvmpipe
+  OpenGL 4.5). Under Xvfb, GLX finds no matching visual even with LIBGL_ALWAYS_SOFTWARE / MESA_GL_VERSION_OVERRIDE.
+  Fabric JEI 26.3 client: JEI starts (fixes: client entrypoints after the user is set, CLIENT_STARTED at the start of
+  the main loop, `EntrypointException`, `FabricItem`/`FabricItemStack`), CLIENT-SMOKE ALL PASSED.
+Server smoke ALL PASSED after this: 26.3 `t-neo26-content`, `t-fabric-26`; 1.21.1 `t-fd`; 1.20.1 `t-forge-1.20.1`.
+
+
+### 26.3 visible-client fixes after the 810a5d9 real-input pass (22 Nov 2026)
+
+Visible SP client under Xvfb (`LD_PRELOAD=.../libno-srgb-glx.so`), tester's content + JEI set; evidence under
+`/workspace/qa/keystone-s1fix/` (`shots/`, `client-sp*.log`).
+
+- Renderer rebuild after `RegisterRenderers` ran at the end of `Minecraft.<init>` while the first resource reload was
+  still loading models, so a vanilla block-entity renderer could fail to bake (`Failed to create model for
+  minecraft:enchanting_table`, or `trapped_chest` here; it is a race). The rebuild now waits for the loading overlay's
+  reload to finish. Check: log `Compat: rebuilt entity and block-entity renderers after the startup resource reload`,
+  no `failed to rebuild`, enchanting table book renders (`shots/l2a.png`).
+- Custom ingredients: `ICustomIngredient`, `IngredientType`, `Ingredient.getCustomIngredient()/isCustom()` and
+  `new Ingredient(ICustomIngredient)` are real (an `Ingredient` mixin delegates `test`/`items`/`display`/`isEmpty`/
+  `equals`/`hashCode` to the custom ingredient). Check: no `Caught an error from mod plugin` for
+  `BackpackJeiPlugin`/`CoreJeiPlugin`, no `Recipe registry plugin crashed`; JEI shows the stack-upgrade and backpack
+  dye recipes (`shots/l1c.png`, `shots/l1e.png`). Not yet: custom ingredients through `Ingredient.CODEC` /
+  `CONTENTS_STREAM_CODEC`.
+- Creative slot diagnostics: the server logs `Compat: server ignored creative slot ...` when it rejects a packet,
+  `Compat: server accepted creative slot ...` when it applies one, and `Compat: server accepted creative drop of ...`
+  when slot < 0 (vanilla drop of a carried creative stack). The client logs `Compat: client sent/did not send
+  creative slot ...` and `Compat: client sent/did not send creative drop of ...`. A Traveler's Backpack (and a
+  diamond-block control) click-placed into the dedicated-server creative-search hotbar stays through Escape and relog;
+  RCON shows the stacks in the server inventory. A still-carried stack is dropped if you click outside the GUI or close
+  with an item on the cursor — that drop is vanilla, and the old reject-only diagnostics were silent for it. Press-drag
+  from the creative list that does not finish a quick-craft leaves the item on the cursor (vanilla does the same with
+  stone).
+- `FluidModel.fluidTintSource()` is provided on 26.x (vanilla only has `tintSource()`). JEI's FluidHelper calls it when
+  rendering fluid ingredients; without the method, `travelersbackpack:potion_fluid` threw `NoSuchMethodError` and JEI
+  drew a red ERR. Check: search 'backpack' in JEI, hover the potion fluid, no NSME, the still-texture icon renders.
+- Fluid names go through `FluidType` as on official NeoForge: `FluidStack.getHoverName()` /
+  `getDescriptionId()` delegate to `getFluidType().getDescription(this)` / `getDescriptionId(this)`, and
+  `FluidType.getDescriptionId()` uses `Properties.descriptionId` or lazily `Util.makeDescriptionId("fluid_type",
+  registry key)`. The old `block.<ns>.<path>` fallback showed raw keys such as `block.travelersbackpack.potion_fluid`
+  (TB's lang has `fluid_type.travelersbackpack.potion`, and `PotionFluidType` overrides the id to
+  `item.minecraft.potion.effect.*`). Check: JEI hover of the potion fluid shows a translated name, not the raw key.
+- Still open (non-blocking, tester PASS of b832415): Sophisticated Backpacks "Alchemy Upgrade" and "Advanced Alchemy
+  Upgrade" have correct names but show missing-texture icons in JEI and in the creative inventory on 26.x.
+- JEI overlay starting hidden is JEI's own toggle (Ctrl+O, not saved; defaults to on). Fresh run: on (`shots/inv1.png`).
