@@ -27,7 +27,7 @@ export function about() {
   <div class="table-wrap reveal"><table><thead><tr><th>Module</th><th>What it is</th></tr></thead><tbody>${stack.map(([m, d]) => `<tr><td><code>${m}</code></td><td>${d}</td></tr>`).join('')}</tbody></table></div>
   <div class="two" style="margin-top:36px">
     <div class="card reveal"><div class="ico ice">${icon('scale')}</div><h3>Licence</h3><p>Keystone is licensed under the <b>GNU Lesser General Public License v3.0</b>. The licence is in a single <code>LICENSE</code> at the repo root; the GPL-3.0 text it builds on is in <code>LICENSES/GPL-3.0.txt</code>. Mods that only use the Keystone API can use any licence; changes to Keystone itself must be shared under the LGPL.</p></div>
-    <div class="card reveal" style="--rd:.08s"><div class="ico">${icon('info')}</div><h3>Status</h3><p>${BUILD.version} is a development pre-release (${BUILD.date}); version <code>0.1.0-SNAPSHOT</code>. The repository is private for now. See the <a href="roadmap.html">roadmap</a> for what comes next.</p></div>
+    <div class="card reveal" style="--rd:.08s"><div class="ico">${icon('info')}</div><h3>Status</h3><p>${BUILD.version} is an <b>alpha</b> pre-release (${BUILD.date}); artifacts are still versioned <code>0.1.0-SNAPSHOT</code>. The API can still change before 1.0, so back up worlds before playing. See the <a href="roadmap.html">roadmap</a> for what comes next.</p></div>
   </div>
   <p class="note-p" style="margin-top:36px">Minecraft is not affiliated with this project. Keystone depends on SpongePowered Mixin (MIT), ASM (BSD) and GraalPy Community (UPL). This site\u2019s fonts (Inter, Space Grotesk, JetBrains Mono) are bundled under the SIL Open Font License; icons are from Lucide (ISC). The wordmark uses Inter Bold converted to paths.</p>
 </div></section>
@@ -46,7 +46,7 @@ export function about() {
     <a href="assets/brand/keystone-wordmark-dark.svg" download>Wordmark, dark</a>
   </p>
 </div></section>`;
-  return layout({ title: 'About · Keystone Loader', desc: 'About Keystone Loader: a Minecraft mod loader written from scratch by Oscar (Oscarletics) with Grok Bot, licensed under the LGPL-3.0.', active: 'about', body });
+  return layout({ title: 'About · Keystone Loader', desc: 'About Keystone Loader: a Minecraft mod loader written from scratch by Oscar (Oscarletics) with Grok Bot, licensed under the LGPL-3.0.', active: 'about', path: 'about.html', body });
 }
 
 // ---------- docs: configuration page (compiled from the repo docs) ----------
@@ -93,13 +93,13 @@ export const FAQ = [
   ['General', [
     ['What is Keystone?', 'A Minecraft mod loader written from scratch. Its own mods (built on the Keystone API, in Java or Python) run unchanged on every Minecraft version Keystone supports. It can also load many Fabric, NeoForge and Forge mods in a compatibility mode.'],
     ['Which Minecraft versions are supported?', '26.3 (Java 25), 1.21.1 (Java 21) and 1.20.1 (Java 17). Older versions (1.19.x, 1.18.2, 1.16.5, 1.12.2) are planned for Phase 6.'],
-    ['Is it ready for everyday play?', 'No. v0.1.0-dev7 is a development pre-release (version 0.1.0-SNAPSHOT); the API can still change before 1.0. Back up your worlds before using it.'],
+    ['Is it ready for everyday play?', 'It is early alpha. v0.1.0-alpha.1 is a pre-release (artifacts still versioned 0.1.0-SNAPSHOT); the API can still change before 1.0. Back up your worlds before using it.'],
     ['What licence is it under?', 'LGPL-3.0. The licence is in <code>LICENSE</code> at the repo root; the GPL-3.0 text it builds on is in <code>LICENSES/GPL-3.0.txt</code>. Mods that only use the Keystone API can use any licence; changes to Keystone itself must be shared under the LGPL.'],
     ['Does Keystone redistribute Minecraft or other people\u2019s mods?', 'No. It never redistributes Minecraft code, mappings or third-party mods. The installer downloads the vanilla jar from Mojang and remaps it locally; you supply your own mod jars.'],
     ['Is there telemetry?', 'Telemetry is planned, not something the docs describe as shipped. When it exists it will be off by default, opt-in, anonymous and switchable at any time; see the roadmap.'],
   ]],
   ['Using mods', [
-    ['Can I run Fabric, NeoForge or Forge mods?', 'Many, in compatibility mode: Fabric on 26.3, 1.21.1 and 1.20.1; NeoForge on 1.21.1; Forge on 1.20.1 (basic mods). Drop the jar into <code>mods</code>; Keystone converts it on first launch.'],
+    ['Can I run Fabric, NeoForge or Forge mods?', 'Many, in compatibility mode: Fabric and NeoForge on 26.3 and 1.21.1; Fabric and basic Forge on 1.20.1. On the 26 line the compatibility layer is 26.3 only — converted mods are refused on 26.1–26.2 with a clear message. Drop the jar into <code>mods</code>; Keystone converts it on first launch.'],
     ['Will a 1.21.1 mod run on 26.3?', 'Not if it is a converted Fabric / NeoForge / Forge mod: those only run on the game version they were built for. Only mods written against the stable Keystone API run on all three versions.'],
     ['Does NeoForge work on 26.x?', 'Not yet; it is deferred. Fabric 26.3 mods do run in compatibility mode.'],
     ['Can I use Sodium?', 'Yes, through its <b>Fabric</b> build, alone or mixed with NeoForge mods. The NeoForge and Forge Sodium builds are blocked with a message. FerriteCore: also use the Fabric build.'],
@@ -111,7 +111,7 @@ export const FAQ = [
     ['Do I need to install Java?', 'The Minecraft Launcher brings its own Java and Prism can download it. A dedicated server needs the right Java installed (25 for 26.3, 21 for 1.21.1, 17 for 1.20.1). The .exe installer needs no Java; the universal jar needs Java 8+.'],
     ['Windows warns about the installer. Is that expected?', 'Yes: the Windows exe is not code-signed, so SmartScreen or antivirus tools may warn.'],
     ['The first launch on 1.21.1 / 1.20.1 is slow.', 'On those versions the first launch downloads Mojang\u2019s mappings and remaps the game locally (a few seconds, cached in <code>~/.keystone/cache</code>).'],
-    ['Can I upgrade from an older dev build?', 'It has not been tested. Back up the world and <code>mods</code>, install dev7 as a new installation / instance / server folder, then copy <code>mods</code> and the world across.'],
+    ['Can I upgrade from an older dev build?', 'It has not been tested. Back up the world and <code>mods</code>, install alpha.1 as a new installation / instance / server folder, then copy <code>mods</code> and the world across.'],
     ['Why does my Python mod download 198 MB?', 'GraalPy (about 198 MB) is downloaded and SHA-256-checked the first time a Python mod loads; nothing is downloaded otherwise. Startup is about 3 s slower, and native packages such as numpy are not supported. For offline installs use <code>-Dkeystone.graalpyDir</code>.'],
   ]],
   ['Mod developers', [
@@ -127,7 +127,7 @@ const TROUBLE = `<h2 id="troubleshooting">Troubleshooting</h2>
 <li><b>Read the logs</b><code>logs/keystone-compat.txt</code> (what converted, what was blocked or reported missing) and <code>logs/latest.log</code>.</li>
 <li><b>Check for a crash report</b>If the game crashes, Keystone writes one into <code>crash-reports/</code>.</li>
 <li><b>Bisect your mods</b>Remove compatibility-mode mods one at a time to find the cause. For rendering problems remove Sodium first.</li>
-<li><b>Check the known gaps</b>Look in <a href="compat.html">Compatibility</a> and the <a href="players.html#known-caveats-dev7">known caveats</a> before reporting.</li>
+<li><b>Check the known gaps</b>Look in <a href="compat.html">Compatibility</a> and the <a href="players.html#known-caveats">known caveats</a> before reporting.</li>
 <li><b>Report it</b>Reports go to the repository\u2019s issues; attach both log files and the crash report.</li></ol>
 <h3 id="common">Common situations</h3>
 <div class="table-wrap"><table><thead><tr><th>You see\u2026</th><th>What it means</th></tr></thead><tbody>

@@ -16,7 +16,7 @@ export const slug = (s, seen) => {
 // Page registry: repo-relative source -> output file (inside docs/)
 export const GROUPS = [
   ['Start here', [
-    ['overview', 'Overview', 'README.md', 'What Keystone is, supported platforms, features, status'],
+    ['overview', 'Overview', 'README.md', 'What Keystone is, supported versions, features, install and status'],
     ['index', 'Docs home', null, ''],
   ]],
   ['Players', [
@@ -133,5 +133,5 @@ export function docPage({ id, title, bodyHtml, toc, note }) {
   const pager = `<div class="pager">${prev ? `<a class="prev" href="${prev.id}.html"><small>&larr; Previous</small>${esc(prev.title)}</a>` : '<span></span>'}${next ? `<a class="next" href="${next.id}.html"><small>Next &rarr;</small>${esc(next.title)}</a>` : ''}</div>`;
   const tocHtml = toc.length ? `<aside class="toc"><h4>On this page</h4>${toc.map(t => `<a class="l${t.d}" href="#${t.id}">${esc(t.text)}</a>`).join('')}</aside>` : '<aside></aside>';
   const body = `<div class="wrap docs">${sidebar(id)}<article class="prose">${note ? `<div class="note-bar">${icon('info')}<span>${note}</span></div>` : ''}${bodyHtml}${pager}</article>${tocHtml}</div>`;
-  return layout({ title: `${title} · Keystone docs`, desc: `${title}: Keystone Loader documentation.`, root: '../', active: 'docs', body });
+  return layout({ title: `${title} · Keystone docs`, desc: `${title}: Keystone Loader documentation.`, root: '../', active: 'docs', path: `docs/${id}.html`, body });
 }

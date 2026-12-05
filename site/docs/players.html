@@ -6,14 +6,20 @@
 <title>Player guide · Keystone docs</title>
 <meta name="description" content="Player guide: Keystone Loader documentation.">
 <meta name="theme-color" content="#0b0d11" id="theme-color">
+<link rel="canonical" href="https://oscarletics.github.io/keystone/docs/players.html">
 <link rel="icon" href="../assets/brand/favicon.ico" sizes="any">
 <link rel="icon" href="../assets/brand/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../assets/brand/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Keystone">
 <meta property="og:title" content="Player guide · Keystone docs">
 <meta property="og:description" content="Player guide: Keystone Loader documentation.">
-<meta property="og:image" content="../assets/brand/og-image.png">
+<meta property="og:url" content="https://oscarletics.github.io/keystone/docs/players.html">
+<meta property="og:image" content="https://oscarletics.github.io/keystone/assets/brand/og-image.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="../assets/brand/og-image.png">
+<meta name="twitter:title" content="Player guide · Keystone docs">
+<meta name="twitter:description" content="Player guide: Keystone Loader documentation.">
+<meta name="twitter:image" content="https://oscarletics.github.io/keystone/assets/brand/og-image.png">
 <script>(function(){try{var t=localStorage.getItem('ks-theme');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);document.documentElement.style.colorScheme=t;var m=document.getElementById('theme-color')||document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',t==='light'?'#faf6f1':'#0b0d11');}catch(e){document.documentElement.setAttribute('data-theme','dark');}document.documentElement.classList.add('js');})();</script>
 <link rel="stylesheet" href="../assets/css/site.css">
 </head>
@@ -21,8 +27,8 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="nav">
   <div class="wrap">
-    <a class="brand" href="../index.html" aria-label="Keystone Loader, home"><span class="brand-mark wordmark" aria-hidden="true"><img class="brand-img light" src="../assets/brand/keystone-wordmark.svg" width="107" height="32" alt=""><img class="brand-img dark" src="../assets/brand/keystone-wordmark-dark.svg" width="107" height="32" alt=""></span><small>dev7</small></a>
-    <nav class="nav-links" aria-label="Main"><a href="../index.html">Home</a><a href="../features.html">Features</a><a href="../downloads.html">Downloads</a><a href="../docs/index.html" aria-current="page">Docs</a><a href="../roadmap.html">Roadmap</a><a href="../insights.html">Insights</a><a href="../about.html">About</a></nav>
+    <a class="brand" href="../index.html" aria-label="Keystone Loader, home"><span class="brand-mark wordmark" aria-hidden="true"><img class="brand-img light" src="../assets/brand/keystone-wordmark.svg" width="107" height="32" alt=""><img class="brand-img dark" src="../assets/brand/keystone-wordmark-dark.svg" width="107" height="32" alt=""></span><small>alpha</small></a>
+    <nav class="nav-links" aria-label="Main"><a href="../index.html">Home</a><a href="../features.html">Features</a><a href="../downloads.html">Downloads</a><a href="../docs/index.html" aria-current="page">Docs</a><a href="../roadmap.html">Roadmap</a><a href="../about.html">About</a></nav>
     <div class="nav-end">
       <button class="search-btn" type="button" data-search aria-label="Search the docs"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span>Search</span><kbd>Ctrl K</kbd></button>
       <button class="theme-btn" type="button" data-theme-toggle aria-label="Switch to light theme" title="Switch theme"><svg class="i sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg> <svg class="i moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><span class="visually-hidden">Toggle colour theme</span></button>
@@ -31,8 +37,8 @@
   </div>
 </header>
 <main id="main">
-<div class="wrap docs"><aside class="side"><nav aria-label="Documentation"><h4>Start here</h4><a href="overview.html">Overview</a><a href="index.html">Docs home</a><h4>Players</h4><a href="players.html" aria-current="page">Player guide</a><a href="compat.html">Compatibility layer</a><a href="configuration.html">Configuration &amp; files</a><a href="faq.html">FAQ &amp; troubleshooting</a><h4>Mod developers</h4><a href="first-mod.html">Your first mod</a><a href="api.html">Keystone API</a><a href="mod-format.html">Mod format</a><a href="python-mods.html">Python mods</a><h4>Contributors</h4><a href="developing.html">Developing Keystone</a><a href="design.html">Design</a><a href="versions-26x.html">Minecraft 26.x notes</a><a href="roadmap-full.html">Full roadmap document</a><a href="testing.html">Testing log</a></nav></aside><article class="prose"><div class="note-bar"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span>Rendered from <code>docs/PLAYERS.md</code> in the repository. Links to source files point at the private GitHub repo.</span></div><h1 id="player-guide">Player guide</h1>
-<p>For Keystone <strong>v0.1.0-dev7</strong> (<a href="https://github.com/Oscarletics/Keystone-Loader/releases/tag/v0.1.0-dev7" rel="noopener">release</a>). This is a development pre-release: back up worlds before using it.</p>
+<div class="wrap docs"><aside class="side"><nav aria-label="Documentation"><h4>Start here</h4><a href="overview.html">Overview</a><a href="index.html">Docs home</a><h4>Players</h4><a href="players.html" aria-current="page">Player guide</a><a href="compat.html">Compatibility layer</a><a href="configuration.html">Configuration &amp; files</a><a href="faq.html">FAQ &amp; troubleshooting</a><h4>Mod developers</h4><a href="first-mod.html">Your first mod</a><a href="api.html">Keystone API</a><a href="mod-format.html">Mod format</a><a href="python-mods.html">Python mods</a><h4>Contributors</h4><a href="developing.html">Developing Keystone</a><a href="design.html">Design</a><a href="versions-26x.html">Minecraft 26.x notes</a><a href="roadmap-full.html">Full roadmap document</a><a href="testing.html">Testing log</a></nav></aside><article class="prose"><div class="note-bar"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span>Rendered from <code>docs/PLAYERS.md</code> in the repository. Links to source files point at the GitHub repo.</span></div><h1 id="player-guide">Player guide</h1>
+<p>For Keystone <strong>v0.1.0-alpha.1</strong> (<a href="https://github.com/Oscarletics/Keystone-Loader/releases/tag/v0.1.0-alpha.1" rel="noopener">release</a>), an <strong>alpha</strong> pre-release: back up worlds before using it. That tagged release ships pre-built installer, Prism and server packages for <strong>26.3, 1.21.1 and 1.20.1</strong>. The current <code>main</code> branch also supports native Keystone mods on 26.1, 26.1.1, 26.1.2 and 26.2, and can build packages for those versions; they are not attached to the alpha.1 release.</p>
 <ul>
 <li><a href="#requirements">Requirements</a></li>
 <li><a href="#installing">Installing</a></li>
@@ -40,7 +46,7 @@
 <li><a href="#using-fabric-neoforge-and-forge-mods">Using Fabric, NeoForge and Forge mods</a></li>
 <li><a href="#the-conversion-cache">The conversion cache</a></li>
 <li><a href="#troubleshooting-and-crash-reports">Troubleshooting and crash reports</a></li>
-<li><a href="#known-caveats-dev7">Known caveats (dev7)</a></li>
+<li><a href="#known-caveats">Known caveats</a></li>
 <li><a href="#what-was-tested-and-how">What was tested, and how</a></li>
 </ul>
 <h2 id="requirements">Requirements<a class="anchor" href="#requirements" aria-label="Link to this section">#</a></h2>
@@ -49,26 +55,55 @@
 <tr>
 <th>Minecraft</th>
 <th>Java</th>
+<th>Native Keystone mods</th>
 <th>Compatibility mode</th>
 </tr>
 </thead>
 <tbody><tr>
 <td>26.3</td>
 <td>25</td>
-<td>Fabric 26.3 mods</td>
+<td>yes (client + server)</td>
+<td>Fabric 26.3 and NeoForge 26.3 mods (client + server). Known gaps on 26.3: Sophisticated Backpacks Alchemy / Advanced Alchemy Upgrade missing-texture icons; custom ingredient codecs; leftover <code>particle</code> texture-slot warnings</td>
+</tr>
+<tr>
+<td>26.2</td>
+<td>25</td>
+<td>yes (client + server)</td>
+<td>not yet (26.3 only for now)</td>
+</tr>
+<tr>
+<td>26.1.2</td>
+<td>25</td>
+<td>yes (client + server)</td>
+<td>not yet (26.3 only for now)</td>
+</tr>
+<tr>
+<td>26.1.1</td>
+<td>25</td>
+<td>yes (client + server)</td>
+<td>not yet (26.3 only for now)</td>
+</tr>
+<tr>
+<td>26.1</td>
+<td>25</td>
+<td>yes (client + server)</td>
+<td>not yet (26.3 only for now)</td>
 </tr>
 <tr>
 <td>1.21.1</td>
 <td>21</td>
+<td>yes</td>
 <td>Fabric and NeoForge 1.21.1 mods</td>
 </tr>
 <tr>
 <td>1.20.1</td>
 <td>17</td>
+<td>yes</td>
 <td>Fabric and Forge 1.20.1 mods (basic)</td>
 </tr>
 </tbody></table>
-</div><p>The Minecraft Launcher brings its own Java; Prism can download it. A dedicated server needs that Java installed. On
+</div><p>Native Keystone mods (Java and Python) run on <strong>26.1, 26.1.1, 26.1.2, 26.2, 26.3</strong>, 1.21.1 and 1.20.1 (client and server). The Fabric and NeoForge compatibility layer on the 26 line is <strong>26.3 only</strong> for now.</p>
+<p>The Minecraft Launcher brings its own Java; Prism can download it. A dedicated server needs that Java installed. On
 1.21.1 and 1.20.1 the first launch downloads Mojang&#39;s mappings and remaps the game locally (a few seconds, cached in
 <code>~/.keystone/cache</code>).</p>
 <h2 id="installing">Installing<a class="anchor" href="#installing" aria-label="Link to this section">#</a></h2>
@@ -80,9 +115,9 @@
 <li>Put mod jars in the <code>mods</code> folder the installer shows.</li>
 </ol>
 <p>The Windows exe isn&#39;t code-signed; SmartScreen or antivirus tools may warn. The installer logs to <code>%LOCALAPPDATA%\Keystone\installer.log</code> on Windows.</p>
-<p>Command line: <code>java -jar keystone-installer-0.1.0-SNAPSHOT.jar --official | --prism | --prism-zip | --server [--minecraft 26.3|1.21.1|1.20.1] [--dir PATH] [--example] [--python-example]</code>; <code>--help</code> lists everything.</p>
+<p>Command line: <code>java -jar keystone-installer-0.1.0-SNAPSHOT.jar --official | --prism | --prism-zip | --server [--minecraft 26.3|26.2|26.1.2|26.1.1|26.1|1.21.1|1.20.1] [--dir PATH] [--example] [--python-example]</code>; <code>--help</code> lists everything. The installer GUI also has a version picker; the default is 26.3. The installer <strong>built from this <code>main</code> branch</strong> offers all of those versions. The installer attached to the v0.1.0-alpha.1 release only offers <strong>26.3, 1.21.1 and 1.20.1</strong>.</p>
 <h3 id="prism-zip">Prism zip<a class="anchor" href="#prism-zip" aria-label="Link to this section">#</a></h3>
-<p>In Prism Launcher: <strong>Add Instance &gt; Import</strong>, choose <code>Keystone-&lt;mc&gt;-prism.zip</code> (or <code>-prism-python.zip</code>), launch it, and add mods to the instance&#39;s <code>mods</code> folder.</p>
+<p>In Prism Launcher: <strong>Add Instance &gt; Import</strong>, choose <code>Keystone-&lt;mc&gt;-prism.zip</code> (or <code>-prism-python.zip</code>), launch it, and add mods to the instance&#39;s <code>mods</code> folder. The alpha.1 release includes zips for 26.3, 1.21.1 and 1.20.1; zips for 26.1–26.2 can be built from <code>main</code> (see <a href="developing.html">DEVELOPING.md</a>).</p>
 <h3 id="dedicated-server">Dedicated server<a class="anchor" href="#dedicated-server" aria-label="Link to this section">#</a></h3>
 <p>Unzip <code>Keystone-&lt;mc&gt;-server.zip</code>, run <code>start.sh</code> (macOS/Linux) or <code>start.bat</code> (Windows) with the right Java, and on first start
 set <code>eula=true</code> in <code>eula.txt</code> (Mojang&#39;s EULA). Put the <strong>same mods</strong> in the server&#39;s and every client&#39;s <code>mods</code> folder (see
@@ -91,7 +126,7 @@ below). A Keystone server with Keystone content refuses vanilla clients and clie
 <p>Upgrading from an older dev build has <strong>not been tested</strong>. The safe route:</p>
 <ol>
 <li>Back up the world (<code>saves/</code> or the server&#39;s <code>world/</code>) and your <code>mods</code> folder.</li>
-<li>Install dev7 as a new installation / new Prism instance / new server folder.</li>
+<li>Install alpha.1 as a new installation / new Prism instance / new server folder.</li>
 <li>Copy the <code>mods</code> folder and the world into it.</li>
 </ol>
 <p>Converted mods are rebuilt automatically when the converter changes (see the next section); nothing needs deleting.</p>
@@ -122,7 +157,8 @@ the converter format version. So:</p>
 <li>Remove compatibility-mode mods one at a time to find the cause; for rendering problems remove Sodium first.</li>
 <li>Check <a href="compat.html">COMPAT.md</a> for known gaps before reporting. Reports go to the repository&#39;s issues; attach both log files and the crash report.</li>
 </ol>
-<h2 id="known-caveats-dev7">Known caveats (dev7)<a class="anchor" href="#known-caveats-dev7" aria-label="Link to this section">#</a></h2>
+<p><a id="known-caveats-dev7"></a></p>
+<h2 id="known-caveats">Known caveats<a class="anchor" href="#known-caveats" aria-label="Link to this section">#</a></h2>
 <p><strong>Farmer&#39;s Delight (NeoForge 1.21.1)</strong></p>
 <ul>
 <li>Villager/wanderer trades and wild crops now work (since batch/fd-gaps). Trades are set up when the world starts; <code>/reload</code> doesn&#39;t change them.</li>
@@ -132,11 +168,11 @@ the converter format version. So:</p>
 <li>The block-break-progress mixin and NeoForge fluid types aren&#39;t supported; datagen-only APIs are not provided.</li>
 <li><strong>Accepted drop risk:</strong> in automated tests, 2 of about 8 cooking-pot breaks had a drop missing or displaced; one was
 vanilla auto-pickup, the other is unexplained. No item destruction was proven, and human QA kept the meal. Oscar
-accepted this risk for dev7. Avoid breaking a pot holding something valuable in a world you care about.</li>
+accepted this risk (first noted for dev7). Avoid breaking a pot holding something valuable in a world you care about.</li>
 </ul>
 <p><strong>General</strong></p>
 <ul>
-<li>NeoForge on 26.x is not supported yet; Forge 1.20.1 supports basic mods only (Forge Farmer&#39;s Delight 1.20.1 does not load: 85 missing Forge APIs).</li>
+<li>NeoForge and Fabric compatibility is implemented on <strong>Minecraft 26.3</strong> only (client + dedicated server; Project Tester PASS of <code>b832415</code>). Native Keystone mods also run on 26.1, 26.1.1, 26.1.2 and 26.2 (client and server); converted Fabric/NeoForge mods on those versions are refused with a clear BLOCKED message. A 26.3 server plus a Keystone client can join the 27-mod content set (Biomes O&#39; Plenty, TerraBlender, Waystones, Sophisticated Backpacks, Traveler&#39;s Backpack and others); official recipe packets arrive, both backpack GUIs open, and a dedicated join with JEI works after <code>keystone:registry_ids</code> remaps built-in registry ids. Still open: Sophisticated Backpacks Alchemy / Advanced Alchemy Upgrade icons show a missing texture (names are correct); custom ingredients are not yet serialized through <code>Ingredient.CODEC</code> / <code>CONTENTS_STREAM_CODEC</code>; leftover <code>particle</code> texture-slot warnings on custom backpack models; attachment sync is wired but not fully proven. Forge 1.20.1 supports basic mods only (Forge Farmer&#39;s Delight 1.20.1 does not load: 85 missing Forge APIs).</li>
 <li>Only <code>IExtensibleEnum</code> enums plus <code>RecipeBookType</code>, <code>RecipeBookCategories</code> and <code>ArmPose</code> can be extended.</li>
 <li>Nothing about chat or messaging mods implies any security or privacy guarantee.</li>
 </ul>
@@ -150,9 +186,9 @@ accepted this risk for dev7. Avoid breaking a pot holding something valuable in 
 </tr>
 </thead>
 <tbody><tr>
-<td>Native Keystone mods on all three versions</td>
+<td>Native Keystone mods on 26.1, 26.1.1, 26.1.2, 26.2, 26.3, 1.21.1 and 1.20.1</td>
 <td>tested</td>
-<td>example mods: automated client + server smoke, and Oscar&#39;s own game</td>
+<td>example mods: automated client + server smoke (and Oscar&#39;s own game on 26.1 / 26.3 / 1.21.1 / 1.20.1)</td>
 </tr>
 <tr>
 <td>JEI 1.21.1</td>
@@ -175,6 +211,11 @@ accepted this risk for dev7. Avoid breaking a pot holding something valuable in 
 <td>—</td>
 </tr>
 <tr>
+<td>NeoForge + Fabric content mods on 26.3</td>
+<td>implemented (client + server); open items in the caveats</td>
+<td>Project Tester PASS of <code>b832415</code>; earlier headless smokes</td>
+</tr>
+<tr>
 <td>Other listed mods</td>
 <td>partial</td>
 <td>mostly smoke tests only; see COMPAT.md</td>
@@ -182,7 +223,7 @@ accepted this risk for dev7. Avoid breaking a pot holding something valuable in 
 </tbody></table>
 </div><p>Dev7 evidence is split into <strong>probes</strong> (scripted, programmatic input) and <strong>real input</strong> (a person playing). The dated
 details are in <a href="testing.html">TESTING.md</a>.</p>
-<div class="pager"><a class="prev" href="overview.html"><small>&larr; Previous</small>Overview</a><a class="next" href="compat.html"><small>Next &rarr;</small>Compatibility layer</a></div></article><aside class="toc"><h4>On this page</h4><a class="l2" href="#requirements">Requirements</a><a class="l2" href="#installing">Installing</a><a class="l3" href="#installer-minecraft-launcher-or-prism">Installer (Minecraft Launcher or Prism)</a><a class="l3" href="#prism-zip">Prism zip</a><a class="l3" href="#dedicated-server">Dedicated server</a><a class="l2" href="#upgrading">Upgrading</a><a class="l2" href="#using-fabric-neoforge-and-forge-mods">Using Fabric, NeoForge and Forge mods</a><a class="l2" href="#the-conversion-cache">The conversion cache</a><a class="l2" href="#troubleshooting-and-crash-reports">Troubleshooting and crash reports</a><a class="l2" href="#known-caveats-dev7">Known caveats (dev7)</a><a class="l2" href="#what-was-tested-and-how">What was tested, and how</a></aside></div>
+<div class="pager"><a class="prev" href="overview.html"><small>&larr; Previous</small>Overview</a><a class="next" href="compat.html"><small>Next &rarr;</small>Compatibility layer</a></div></article><aside class="toc"><h4>On this page</h4><a class="l2" href="#requirements">Requirements</a><a class="l2" href="#installing">Installing</a><a class="l3" href="#installer-minecraft-launcher-or-prism">Installer (Minecraft Launcher or Prism)</a><a class="l3" href="#prism-zip">Prism zip</a><a class="l3" href="#dedicated-server">Dedicated server</a><a class="l2" href="#upgrading">Upgrading</a><a class="l2" href="#using-fabric-neoforge-and-forge-mods">Using Fabric, NeoForge and Forge mods</a><a class="l2" href="#the-conversion-cache">The conversion cache</a><a class="l2" href="#troubleshooting-and-crash-reports">Troubleshooting and crash reports</a><a class="l2" href="#known-caveats">Known caveats</a><a class="l2" href="#what-was-tested-and-how">What was tested, and how</a></aside></div>
 </main>
 <footer>
   <div class="wrap">
@@ -193,19 +234,19 @@ details are in <a href="testing.html">TESTING.md</a>.</p>
       </div>
       <div><h4>Project</h4><ul>
         <li><a href="../features.html">Features</a></li><li><a href="../downloads.html">Downloads</a></li>
-        <li><a href="../roadmap.html">Roadmap</a></li><li><a href="../insights.html">Insights <small style="color:var(--muted)">(prototype)</small></a></li><li><a href="../about.html">About</a></li></ul></div>
+        <li><a href="../roadmap.html">Roadmap</a></li><li><a href="../about.html">About</a></li></ul></div>
       <div><h4>Docs</h4><ul>
         <li><a href="../docs/players.html">Player guide</a></li><li><a href="../docs/first-mod.html">Your first mod</a></li>
         <li><a href="../docs/api.html">Keystone API</a></li><li><a href="../docs/compat.html">Compatibility</a></li>
         <li><a href="../docs/faq.html">FAQ &amp; troubleshooting</a></li></ul></div>
       <div><h4>Source</h4><ul>
-        <li><a href="https://github.com/Oscarletics/Keystone-Loader" rel="noopener">Repository</a> <small style="color:var(--muted)">(private for now)</small></li>
+        <li><a href="https://github.com/Oscarletics/Keystone-Loader" rel="noopener">Repository</a></li>
         <li><a href="https://github.com/Oscarletics/Keystone-Loader/releases" rel="noopener">Releases</a></li>
         <li><a href="https://github.com/Oscarletics/Keystone-Loader/blob/main/LICENSE" rel="noopener">LGPL-3.0 licence</a></li></ul></div>
     </div>
     <div class="legal">
       <p>Keystone is licensed under the GNU LGPL v3.0. Developed by Oscar (Oscarletics) with Grok Bot. Minecraft is not affiliated with this project; Keystone never redistributes Minecraft code, mappings or third-party mods.</p>
-      <p>Proof-of-concept site &middot; content from the repo docs (v0.1.0-dev7, 7 Nov 2026)</p>
+      <p>Content from the Keystone repository docs (v0.1.0-alpha.1, 29 Nov 2026)</p>
     </div>
   </div>
 </footer>

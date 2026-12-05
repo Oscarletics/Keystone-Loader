@@ -6,14 +6,20 @@
 <title>Testing log · Keystone docs</title>
 <meta name="description" content="Testing log: Keystone Loader documentation.">
 <meta name="theme-color" content="#0b0d11" id="theme-color">
+<link rel="canonical" href="https://oscarletics.github.io/keystone/docs/testing.html">
 <link rel="icon" href="../assets/brand/favicon.ico" sizes="any">
 <link rel="icon" href="../assets/brand/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../assets/brand/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Keystone">
 <meta property="og:title" content="Testing log · Keystone docs">
 <meta property="og:description" content="Testing log: Keystone Loader documentation.">
-<meta property="og:image" content="../assets/brand/og-image.png">
+<meta property="og:url" content="https://oscarletics.github.io/keystone/docs/testing.html">
+<meta property="og:image" content="https://oscarletics.github.io/keystone/assets/brand/og-image.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="../assets/brand/og-image.png">
+<meta name="twitter:title" content="Testing log · Keystone docs">
+<meta name="twitter:description" content="Testing log: Keystone Loader documentation.">
+<meta name="twitter:image" content="https://oscarletics.github.io/keystone/assets/brand/og-image.png">
 <script>(function(){try{var t=localStorage.getItem('ks-theme');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);document.documentElement.style.colorScheme=t;var m=document.getElementById('theme-color')||document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',t==='light'?'#faf6f1':'#0b0d11');}catch(e){document.documentElement.setAttribute('data-theme','dark');}document.documentElement.classList.add('js');})();</script>
 <link rel="stylesheet" href="../assets/css/site.css">
 </head>
@@ -21,8 +27,8 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="nav">
   <div class="wrap">
-    <a class="brand" href="../index.html" aria-label="Keystone Loader, home"><span class="brand-mark wordmark" aria-hidden="true"><img class="brand-img light" src="../assets/brand/keystone-wordmark.svg" width="107" height="32" alt=""><img class="brand-img dark" src="../assets/brand/keystone-wordmark-dark.svg" width="107" height="32" alt=""></span><small>dev7</small></a>
-    <nav class="nav-links" aria-label="Main"><a href="../index.html">Home</a><a href="../features.html">Features</a><a href="../downloads.html">Downloads</a><a href="../docs/index.html" aria-current="page">Docs</a><a href="../roadmap.html">Roadmap</a><a href="../insights.html">Insights</a><a href="../about.html">About</a></nav>
+    <a class="brand" href="../index.html" aria-label="Keystone Loader, home"><span class="brand-mark wordmark" aria-hidden="true"><img class="brand-img light" src="../assets/brand/keystone-wordmark.svg" width="107" height="32" alt=""><img class="brand-img dark" src="../assets/brand/keystone-wordmark-dark.svg" width="107" height="32" alt=""></span><small>alpha</small></a>
+    <nav class="nav-links" aria-label="Main"><a href="../index.html">Home</a><a href="../features.html">Features</a><a href="../downloads.html">Downloads</a><a href="../docs/index.html" aria-current="page">Docs</a><a href="../roadmap.html">Roadmap</a><a href="../about.html">About</a></nav>
     <div class="nav-end">
       <button class="search-btn" type="button" data-search aria-label="Search the docs"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span>Search</span><kbd>Ctrl K</kbd></button>
       <button class="theme-btn" type="button" data-theme-toggle aria-label="Switch to light theme" title="Switch theme"><svg class="i sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg> <svg class="i moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><span class="visually-hidden">Toggle colour theme</span></button>
@@ -31,7 +37,7 @@
   </div>
 </header>
 <main id="main">
-<div class="wrap docs"><aside class="side"><nav aria-label="Documentation"><h4>Start here</h4><a href="overview.html">Overview</a><a href="index.html">Docs home</a><h4>Players</h4><a href="players.html">Player guide</a><a href="compat.html">Compatibility layer</a><a href="configuration.html">Configuration &amp; files</a><a href="faq.html">FAQ &amp; troubleshooting</a><h4>Mod developers</h4><a href="first-mod.html">Your first mod</a><a href="api.html">Keystone API</a><a href="mod-format.html">Mod format</a><a href="python-mods.html">Python mods</a><h4>Contributors</h4><a href="developing.html">Developing Keystone</a><a href="design.html">Design</a><a href="versions-26x.html">Minecraft 26.x notes</a><a href="roadmap-full.html">Full roadmap document</a><a href="testing.html" aria-current="page">Testing log</a></nav></aside><article class="prose"><div class="note-bar"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span>Rendered from <code>docs/TESTING.md</code> in the repository. Links to source files point at the private GitHub repo.</span></div><h1 id="testing-keystone">Testing Keystone</h1>
+<div class="wrap docs"><aside class="side"><nav aria-label="Documentation"><h4>Start here</h4><a href="overview.html">Overview</a><a href="index.html">Docs home</a><h4>Players</h4><a href="players.html">Player guide</a><a href="compat.html">Compatibility layer</a><a href="configuration.html">Configuration &amp; files</a><a href="faq.html">FAQ &amp; troubleshooting</a><h4>Mod developers</h4><a href="first-mod.html">Your first mod</a><a href="api.html">Keystone API</a><a href="mod-format.html">Mod format</a><a href="python-mods.html">Python mods</a><h4>Contributors</h4><a href="developing.html">Developing Keystone</a><a href="design.html">Design</a><a href="versions-26x.html">Minecraft 26.x notes</a><a href="roadmap-full.html">Full roadmap document</a><a href="testing.html" aria-current="page">Testing log</a></nav></aside><article class="prose"><div class="note-bar"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span>Rendered from <code>docs/TESTING.md</code> in the repository. Links to source files point at the GitHub repo.</span></div><h1 id="testing-keystone">Testing Keystone</h1>
 <p>This file is a <strong>log of test runs</strong>, kept as recorded at the time (oldest first). Older sections describe the state
 of that build, not the current one. For the current status see <a href="compat.html">COMPAT.md</a> and
 <a href="players.html#known-caveats-dev7">PLAYERS.md</a>; for how to run the tests see <a href="developing.html#tests">DEVELOPING.md</a>.
@@ -455,7 +461,8 @@ poses/hand transforms, key-modifier rebinding UI.</li>
 <li>Mouse Tweaks (in t-neo3) still fails to initialise (<code>Main.mc</code> is null); the pack otherwise passes.</li>
 <li>26.3 could not be validated on this box: both <code>main</code> and this branch fail to create an OpenGL (or Vulkan) window on Xvfb
 (&quot;Couldn&#39;t find matching GLX visual&quot;), so this is an environment problem, not a regression. The known JEI-on-26.3
-&quot;unbound recipe_serializer&quot; error shows on both. NeoForge on 26.x remains deferred.</li>
+&quot;unbound recipe_serializer&quot; error shows on both. NeoForge on 26.x remains deferred.
+<strong>Update (v0.1.0-alpha.1, 29 Nov 2026):</strong> this environment note is historical. NeoForge 26.x client and server compatibility is implemented (tester PASS of <code>b832415</code>); the dedicated-join recipe-decode gap was fixed by <code>keystone:registry_ids</code>. Remaining 26.x gaps are listed in <a href="players.html#known-caveats">PLAYERS.md</a> and <a href="versions-26x.html">VERSIONS_26X.md</a>.</li>
 </ul>
 <h3 id="tooltip-input-and-farming-probes-qa-retest-of-d5dfa65-hover-crash">Tooltip, input and farming probes (QA retest of d5dfa65 hover crash)<a class="anchor" href="#tooltip-input-and-farming-probes-qa-retest-of-d5dfa65-hover-crash" aria-label="Link to this section">#</a></h3>
 <p>QA found that hovering any JEI ingredient crashed (<code>ClientTooltipFlag.of</code> was a stub). Fixed, and the probe now covers the
@@ -635,7 +642,146 @@ applied through FD&#39;s holders, Comfort heals at 0 saturation; <code>saveWitho
 <code>load</code> back and <code>hasEffect(DeferredHolder)</code> finds them. Passed, with JEI+FD, Fabric Sodium + FD + JEI (148 passes) and
 the NeoForge 3-mod set ALL PASSED. FD 1.3.4 (1.21.1) gives no food Comfort (only <code>ModEffects.COMFORT</code> exists, used by
 its HUD overlay), so no Comfort tooltip line is expected.</p>
-<div class="pager"><a class="prev" href="roadmap-full.html"><small>&larr; Previous</small>Full roadmap document</a></div></article><aside class="toc"><h4>On this page</h4><a class="l2" href="#in-prism-launcher-primary">In Prism Launcher (primary)</a><a class="l3" href="#whats-inside-the-zip">What's inside the zip</a><a class="l3" href="#what-to-try-single-player">What to try (single player)</a><a class="l3" href="#status">Status</a><a class="l3" href="#known-limits-client">Known limits (client)</a><a class="l2" href="#installer-official-launcher-prism-server">Installer (official launcher, Prism, server)</a><a class="l3" href="#tested-on-the-box-nov-1-2026">Tested on the box (Nov 1 2026)</a><a class="l3" href="#windows-exe-native-no-java">Windows exe: native, no Java</a><a class="l2" href="#mods-screen-branding-and-error-screen">Mods screen, branding and error screen</a><a class="l2" href="#for-mod-developers">For mod developers</a><a class="l2" href="#headless-server-smoke-test-ci-friendly">Headless server smoke test (CI-friendly)</a><a class="l2" href="#unit-tests">Unit tests</a><a class="l2" href="#update-textures-models-lang-loot-and-recipes-client">Update: textures, models, lang, loot and recipes (client)</a><a class="l2" href="#phase-3-one-jar-on-263-1211-and-1201">Phase 3: one jar on 26.3, 1.21.1 and 1.20.1</a><a class="l2" href="#phase-4-python-mods-nov-1-2026">Phase 4: Python mods (Nov 1 2026)</a><a class="l2" href="#compatibility-smoke-tests-dev4">Compatibility smoke tests (dev4)</a><a class="l2" href="#compatibility-smoke-tests-dev5-1-nov-2026">Compatibility smoke tests (dev5, 1 Nov 2026)</a><a class="l2" href="#first-boot-regression-smoke-dev6">First-boot regression smoke (dev6)</a><a class="l2" href="#feature-probes-jei-and-farmers-delight-on-neoforge-1211-7-nov-2026-branch-batchjei-fd">Feature probes: JEI and Farmer's Delight on NeoForge 1.21.1 (7 Nov 2026, branch batch/jei-fd)</a><a class="l3" href="#tooltip-input-and-farming-probes-qa-retest-of-d5dfa65-hover-crash">Tooltip, input and farming probes (QA retest of d5dfa65 hover crash)</a><a class="l3" href="#cooking-pot-tooltip-crash-qa-retest-of-b0dc30f">Cooking pot tooltip crash (QA retest of b0dc30f)</a><a class="l3" href="#key-binds-crash-qa-retest-of-a64d41d">Key Binds crash (QA retest of a64d41d)</a><a class="l3" href="#jei-tag-info-and-in-world-clicks-qa-retest-of-7fef55f">JEI tag info and in-world clicks (QA retest of 7fef55f)</a><a class="l3" href="#cooking-pot-open-menu-extra-data-qa-retest-of-01b1d3f">Cooking pot open: menu extra data (QA retest of 01b1d3f)</a><a class="l3" href="#neoforge-enum-extensions-cooking-pot-screen-recipe-book-skillet">NeoForge enum extensions (cooking pot screen, recipe book, skillet)</a><a class="l3" href="#filled-cooking-pot-broken-in-survival-qa-retest-of-e84c402">Filled cooking pot broken in Survival (QA retest of e84c402)</a><a class="l3" href="#sodium-and-chat-probes-same-flag">Sodium and chat probes (same flag)</a><a class="l3" href="#fd-gap-probes-batchfd-gaps-9-nov-2026-same-flag">FD gap probes (batch/fd-gaps, 9 Nov 2026, same flag)</a></aside></div>
+<h3 id="neoforge-26x-server-probes-batchneo-26x-9-nov-2026">NeoForge 26.x server probes (batch/neo-26x, 9 Nov 2026)<a class="anchor" href="#neoforge-26x-server-probes-batchneo-26x-9-nov-2026" aria-label="Link to this section">#</a></h3>
+<p><code>:keystone-adapter-26x:runServer -Pkeystone.smokeTest=true -Pkeystone.extraMods=&lt;dir&gt;</code> on a 26.3 dedicated server
+(the 26.3 client can now run headless with <code>-Pkeystone.headless=true</code>; this probe is still the dedicated-server smoke). When Advanced Netherite 2.4.4 (NeoForge 26.3, local test jar) is
+loaded, the server smoke adds: 48 items / 4 blocks registered through <code>DeferredRegister</code>; the iron pickaxe is in
+<code>minecraft:pickaxes</code> and mines iron ore; block item for <code>netherite_iron_block</code>; <code>setblock</code> places it and its state has
+a network id; 53 recipes load, including ones using <code>c:ingots/iron</code> (convention tags from the compat-data pack);
+<code>advancednetherite-local.toml</code> and <code>-synced.toml</code> written; a creative tab lists the pickaxe; 3 global loot modifiers
+read from <code>loot_modifiers/*.json</code>; 40 iron ore drops: 40 raw iron with a netherite pickaxe vs 57 with the mod&#39;s pickaxe
+(ore-drop GLM); vanilla <code>/give</code> of a mod item. Result: ALL PASSED (36 checks), also with the NeoForge 26.3 set
+(Chunky, Clumps, No Chat Reports, AppleSkin, Cloth Config, JEI) in the same server; FerriteCore and Lithium are blocked
+by their compat patches as on 1.21.1. Regression: 1.21.1 dedicated server with FD ALL PASSED; Fabric 26.3 set (without
+JEI) ALL PASSED. Fabric JEI 26.3 fails to initialise (<code>fabric.api.recipe.v1.sync.RecipeSynchronization</code> is not
+provided); these changes touch no Fabric shim.</p>
+<h3 id="neoforge-26x-content-set-batchneo-26x-15-nov-2026">NeoForge 26.x content set (batch/neo-26x, 15 Nov 2026)<a class="anchor" href="#neoforge-26x-content-set-batchneo-26x-15-nov-2026" aria-label="Link to this section">#</a></h3>
+<p>Same server smoke with <code>-Pkeystone.extraMods=t-neo26-content</code>: 27 NeoForge 26.3 mods (Biomes O&#39; Plenty, TerraBlender,
+GlitchCore, Serene Seasons, Nature&#39;s Compass, Terralith, Lithostitched + Apollib, Balm + Kuma API, Waystones, Cooking for
+Blockheads, Shogi, Crafting Tweaks, Corpse, Gravestone, Easy Villagers, Macaw&#39;s Bridges/Doors/Windows, Sophisticated
+Backpacks/Core, Traveler&#39;s Backpack; local test jars, not committed). All mods construct, register and pass their
+setup events; datapacks load (Lithostitched&#39;s data pack registry, Waystones&#39; registry aliases, Cooking for Blockheads&#39;
+<code>neoforge:conditions</code> recipes); the world loads and the server reaches &quot;Done&quot;; smoke result ALL PASSED; breaking a block
+drops only its own loot (global loot modifiers with <code>neoforge:loot_table_id</code> decode and match). Gaps found and fixed on
+the way, all generic: mixins hooking an <code>@At(INVOKE)</code> call only NeoForge&#39;s patched code makes (skipped with a warning),
+<code>NewDatapackRegistryEvent</code>, registry aliases, conditions on data pack registry entries, <code>*()</code> in access transformers,
+NeoForge&#39;s rule-generated access widening (e.g. <code>CreativeModeTabs</code> ids), <code>SidedThreadGroups</code>, 3-argument
+<code>SavedDataType</code>. Not exercised: worldgen results, block-entity item/fluid transfer in play, any client feature.
+Regression (same day): NeoForge 26.3 sets <code>t-neo-26</code> (Advanced Netherite, Chunky, Clumps, NCR, AppleSkin, Cloth Config,
+JEI), <code>t-neo26-an</code>, <code>t-neo26-jei</code>, <code>t-ncr-26</code> ALL PASSED.</p>
+<h3 id="fabric-26x-and-first-client-shims-batchneo-26x-15-nov-2026">Fabric 26.x and first client shims (batch/neo-26x, 15 Nov 2026)<a class="anchor" href="#fabric-26x-and-first-client-shims-batchneo-26x-15-nov-2026" aria-label="Link to this section">#</a></h3>
+<p>Added Fabric 26.x <code>RecipeSynchronization</code> / <code>SynchronizedRecipes</code> / <code>ClientRecipeSynchronizedEvent</code> (singleplayer path),
+<code>KeyMappingHelper</code>, <code>ResourceLoader</code> (v1, on top of <code>ResourceManagerHelper</code>; no listener ordering, built-in packs or
+shared-state keys yet), <code>FabricTooltipFlag</code>, <code>EnchantingContext</code>, and NeoForge client <code>KeyModifier</code>,
+<code>KeyConflictContext</code>, <code>ClientTooltipFlag</code> (those first shims were compile-checked only; the 26.x client now runs headless, see below).
+Server smoke: <code>t-fabric-26</code> (12 mods incl. JEI), <code>t-neo-26</code>, <code>t-neo26-content</code> ALL PASSED.</p>
+<h3 id="neoforge-26x-client-batchneo-26x-22-nov-2026">NeoForge 26.x client (batch/neo-26x, 22 Nov 2026)<a class="anchor" href="#neoforge-26x-client-batchneo-26x-22-nov-2026" aria-label="Link to this section">#</a></h3>
+<p>Headless <code>runClient -Pkeystone.headless=true</code> with the NeoForge 26.3 set <code>t-neo-26</code> (Chunky, Clumps, No Chat Reports,
+AppleSkin, Cloth Config, Fast IP Ping, JEI + MezzConfig; FerriteCore and Lithium NeoForge builds blocked as designed).
+Converter format 83 adds rewrites for <code>KeyMapping</code> constructors that take <code>KeyMapping.Category</code> and for
+<code>Screen.getMinecraft()</code>. Title-screen smoke and singleplayer world smoke (<code>-Pkeystone.clientWorld=true</code>) both
+CLIENT-SMOKE ALL PASSED: title and mods screens render (9 loaded mods), Glow Berries textures and item models draw in
+the world, handshake and recipe/loot checks pass. JEI runs NeoForge client setup events with no error; its overlay and
+recipe GUI have not been opened yet.
+A title-screen smoke of <code>t-neo26-content</code> then reaches the Keystone error screen because Traveler&#39;s Backpack fails to
+initialize (<code>FluidModel.Unbaked</code> constructor with <code>FluidTintSource</code>; fluid models are not ported yet). The other mods
+in that set, including Sophisticated Core and Sophisticated Backpacks, initialize after KeyMapping.Category constructor
+rewrites, a <code>KeyMapping.getKeyModifier()</code> mixin, <code>ClientHooks.registerLayerDefinition</code>, <code>StandaloneModelKey</code>, and
+<code>ObfuscationReflectionHelper</code> (official-name reflection; 26.3 NeoForge no longer ships that FML helper).</p>
+<h3 id="official-recipeattachment-payloads-and-dedicated-content-join-batchneo-26x-22-nov-2026">Official recipe/attachment payloads and dedicated content join (batch/neo-26x, 22 Nov 2026)<a class="anchor" href="#official-recipeattachment-payloads-and-dedicated-content-join-batchneo-26x-22-nov-2026" aria-label="Link to this section">#</a></h3>
+<p><code>runServer</code> plus <code>runClient -Pkeystone.headless=true -Pkeystone.clientSmokeTest=true -Pkeystone.clientServer=localhost:25599</code> with <code>t-neo26-content</code>. Official <code>neoforge:recipe_content</code> and <code>neoforge:sync_attachments</code> codecs are registered. After <code>OnDatapackSyncEvent</code>, the dedicated server sent <code>RecipeContentPayload</code> (3476 recipes / 5 types) and the client posted <code>RecipesReceivedEvent</code>. CLIENT-SMOKE ALL PASSED (Europe/London 14:40): world, inventory, ping, both backpack GUIs. Screenshots under <code>/workspace/qa/neo26-client/</code> (<code>*-dedicated.png</code>). Adding JEI 31.17.0.109 to the same world is CLIENT-SMOKE ALL PASSED (Europe/London 15:15): <code>keystone:registry_ids</code> remaps built-in registry raw ids during configuration, official <code>RecipeContentPayload</code> decodes (3954 recipes / 11 types), and JEI overlay/crafting plus both backpack GUIs open. Sophisticated Backpacks&#39; JEI plugin used to hit the <code>ICustomIngredient.toVanilla</code> stub after payload decode; that is fixed (see the visible-client note below).</p>
+<p><code>RenderTooltipEvent</code>, <code>ClientChatEvent</code> and HUD layer compositing (26 layers after <code>RegisterGuiLayersEvent</code>) are wired; <code>FluidUtil</code> interact/pickup is implemented. Advanced Netherite 2.4.4 title + mods smoke is ALL PASSED after <code>ModLoadingContext</code> keeps an active container during <code>postMod</code>. Hopper prepare/verify on <code>t-neo26-content</code> in <code>run/26.3</code> was re-run after the payload/attachment wiring and is ALL PASSED (Europe/London 14:30:37 and 14:31:09).</p>
+<h3 id="own-access-rules-instead-of-the-neoforge-at-file-batchneo-26x-15-nov-2026">Own access rules instead of the NeoForge AT file (batch/neo-26x, 15 Nov 2026)<a class="anchor" href="#own-access-rules-instead-of-the-neoforge-at-file-batchneo-26x-15-nov-2026" aria-label="Link to this section">#</a></h3>
+<p>The adapters no longer bundle <code>keystone/neoforge_at.cfg</code> (copied from the reference jar); access is derived from the
+mods (<code>AccessNeeds</code>). Server smoke ALL PASSED: 26.3 <code>t-neo26-content</code> (100 rules), <code>t-neo-26</code>, <code>t-neo26-an</code>,
+<code>t-neo26-jei</code>, <code>t-ncr-26</code>, <code>t-fabric-26</code>; 1.21.1 <code>t-neoforge-1.21.1</code>, <code>t-fd</code>, <code>t-fabric-1.21.1</code>; 1.20.1
+<code>t-forge-1.20.1</code>, <code>t-fabric-1.20.1</code>. Client smoke ALL PASSED: 1.21.1 JEI + Farmer&#39;s Delight, 1.20.1 Forge set.</p>
+<h3 id="fabric-26x-client-apis-for-jei-batchneo-26x-15-nov-2026">Fabric 26.x client APIs for JEI (batch/neo-26x, 15 Nov 2026)<a class="anchor" href="#fabric-26x-client-apis-for-jei-batchneo-26x-15-nov-2026" aria-label="Link to this section">#</a></h3>
+<p>Added <code>ScreenEvents</code>/<code>ScreenKeyboardEvents</code>/<code>ScreenMouseEvents</code>/<code>Screens</code> (mixins on Screen, Gui, MouseHandler,
+KeyboardHandler), client commands v2 (ClientSuggestionProvider is the command source; client commands run before
+the command is sent, and are merged into suggestions), <code>ClientReceiveMessageEvents</code> (ChatListener), fluid
+<code>FluidVariantAttributes</code>/<code>FluidVariantRendering</code>, <code>ContainerItemContext</code>, <code>ItemApiLookup</code>, <code>SingleSlotStorage</code>,
+<code>FluidStorage.ITEM</code> with Keystone&#39;s own bucket storage, and multiplayer recipe sync (client hello on join, server
+answers and resends after /reload). The class scan finds no Fabric API class JEI 31.17 uses that Keystone lacks.
+Server smoke ALL PASSED: <code>t-fabric-26</code>, <code>t-neo-26</code>, <code>t-neo26-content</code>, <code>t-fabric-1.21.1</code>, <code>t-fabric-1.20.1</code>.
+The 26.3 client run reaches window creation and fails there (&quot;Couldn&#39;t find matching GLX visual&quot;; Vulkan has no
+surface extension), with no mixin errors before that; the new client code is otherwise not exercised.</p>
+<h3 id="project-tester-fixes-for-65feb52-batchneo-26x-15-nov-2026">Project Tester fixes for 65feb52 (batch/neo-26x, 15 Nov 2026)<a class="anchor" href="#project-tester-fixes-for-65feb52-batchneo-26x-15-nov-2026" aria-label="Link to this section">#</a></h3>
+<p>Fixed generically, with new smoke checks (run when the mods are present):</p>
+<ul>
+<li>Mod block states had no shape cache (vanilla builds them only for blocks present when <code>Blocks</code> loads; mods register
+later). Light-occluding states such as Serene Seasons&#39; season sensor threw in the light engine and broke chunks.
+All adapters now build the caches after mod registration. Check: every mod block state answers
+<code>getFaceOcclusionShape</code>; <code>setblock sereneseasons:season_sensor</code>.</li>
+<li>Mod <code>EntityDataSerializer</code>s registered in NeoForge&#39;s registry now get a vanilla id (Corpse). Check: all have ids;
+<code>corpse:corpse</code> can be created.</li>
+<li>NeoForge <code>ModelProperty</code>/<code>ModelData</code> on 26.x (<code>net.neoforged.neoforge.model.data</code>) (Traveler&#39;s Backpack block
+entity). Check: <code>setblock travelersbackpack:standard</code> creates its block entity.</li>
+<li>Hoppers push into and pull from blocks that only expose NeoForge&#39;s item capability (as NeoForge&#39;s hopper patch),
+on 1.21.1 (<code>IItemHandler</code>) and 26.x (<code>ResourceHandler&lt;ItemResource&gt;</code>). Checks: hopper -&gt; Cooking for Blockheads
+counter -&gt; hopper (26.3); hopper -&gt; Farmer&#39;s Delight cooking pot (1.21.1).
+Server smoke ALL PASSED: 26.3 <code>t-neo26-content</code>, <code>t-neo-26</code>, <code>t-neo26-an</code>, <code>t-neo26-jei</code>, <code>t-ncr-26</code>,
+<code>qa-neo26-orig</code>, <code>t-fabric-26</code>; 1.21.1 <code>t-fd</code>, <code>t-jeifd</code>, <code>t-neoforge-1.21.1</code>, <code>t-fabric-1.21.1</code>; 1.20.1
+<code>t-forge-1.20.1</code>, <code>t-fabric-1.20.1</code>. Not covered by the smoke: the season-sensor world after a restart.</li>
+</ul>
+<h3 id="block-entity-lifecycle-and-conversion-cache-project-tester-retest-at-7618943">Block entity lifecycle and conversion cache (Project Tester retest at 7618943)<a class="anchor" href="#block-entity-lifecycle-and-conversion-cache-project-tester-retest-at-7618943" aria-label="Link to this section">#</a></h3>
+<ul>
+<li>NeoForge <code>IBlockEntityExtension</code> on every BlockEntity (1.21.1 and 26.x): <code>requestModelDataUpdate</code> (no-op),
+<code>getModelData</code> (empty), <code>getPersistentData</code> (saved as &quot;NeoForgeData&quot;), <code>invalidateCapabilities</code>, <code>onLoad</code> (run at
+the level&#39;s next block entity tick after the block entity joins a loaded chunk, as NeoForge) and <code>onChunkUnloaded</code>
+(server chunk unload). Check: Traveler&#39;s Backpack block entity reloads its saved data (it called
+<code>requestModelDataUpdate</code> in <code>loadAdditional</code>, so its contents were lost on restart).</li>
+<li><code>ServerLifecycleHooks.getCurrentServer()</code> is real (was a throwing stub), and <code>runModifiers</code> exists with NeoForge&#39;s
+shape so Lithostitched&#39;s mixin into it applies (before, loading the class failed). Sophisticated Backpacks needs
+both (<code>onLoad</code> sets up a placed or reloaded backpack; its storage looks up the server). Check: a backpack block
+saved, reloaded with <code>BlockEntity.loadStatic</code> + <code>setBlockEntity</code>, then a hopper above moves 4 of 4 items in (26.3).
+Biome modifiers are still not applied on 26.x.</li>
+<li>Conversion cache (<code>~/.keystone/cache/converted</code>) shared by several instances: one converter per entry (file lock
+<code>&lt;key&gt;.lock</code> + in-process lock), every cache file written to a unique temp file and moved with ATOMIC_MOVE, and an
+entry whose jar (or a nested jar) is missing or unreadable is converted again instead of failing in ModDiscovery.
+The broken entry from the tester&#39;s race (<code>8420b2a3...-e37c6f8e.properties</code> without its jar) was moved out of the
+shared cache (backup in /workspace/cache-repair-backup); no other entry was incomplete.</li>
+<li>26.3 client runs headless on this box: <code>-Pkeystone.headless=true</code> (SDL&#39;s offscreen EGL driver, Mesa llvmpipe
+OpenGL 4.5). Under Xvfb, GLX finds no matching visual even with LIBGL_ALWAYS_SOFTWARE / MESA_GL_VERSION_OVERRIDE.
+Fabric JEI 26.3 client: JEI starts (fixes: client entrypoints after the user is set, CLIENT_STARTED at the start of
+the main loop, <code>EntrypointException</code>, <code>FabricItem</code>/<code>FabricItemStack</code>), CLIENT-SMOKE ALL PASSED.
+Server smoke ALL PASSED after this: 26.3 <code>t-neo26-content</code>, <code>t-fabric-26</code>; 1.21.1 <code>t-fd</code>; 1.20.1 <code>t-forge-1.20.1</code>.</li>
+</ul>
+<h3 id="263-visible-client-fixes-after-the-810a5d9-real-input-pass-22-nov-2026">26.3 visible-client fixes after the 810a5d9 real-input pass (22 Nov 2026)<a class="anchor" href="#263-visible-client-fixes-after-the-810a5d9-real-input-pass-22-nov-2026" aria-label="Link to this section">#</a></h3>
+<p>Visible SP client under Xvfb (<code>LD_PRELOAD=.../libno-srgb-glx.so</code>), tester&#39;s content + JEI set; evidence under
+<code>/workspace/qa/keystone-s1fix/</code> (<code>shots/</code>, <code>client-sp*.log</code>).</p>
+<ul>
+<li>Renderer rebuild after <code>RegisterRenderers</code> ran at the end of <code>Minecraft.&lt;init&gt;</code> while the first resource reload was
+still loading models, so a vanilla block-entity renderer could fail to bake (<code>Failed to create model for minecraft:enchanting_table</code>, or <code>trapped_chest</code> here; it is a race). The rebuild now waits for the loading overlay&#39;s
+reload to finish. Check: log <code>Compat: rebuilt entity and block-entity renderers after the startup resource reload</code>,
+no <code>failed to rebuild</code>, enchanting table book renders (<code>shots/l2a.png</code>).</li>
+<li>Custom ingredients: <code>ICustomIngredient</code>, <code>IngredientType</code>, <code>Ingredient.getCustomIngredient()/isCustom()</code> and
+<code>new Ingredient(ICustomIngredient)</code> are real (an <code>Ingredient</code> mixin delegates <code>test</code>/<code>items</code>/<code>display</code>/<code>isEmpty</code>/
+<code>equals</code>/<code>hashCode</code> to the custom ingredient). Check: no <code>Caught an error from mod plugin</code> for
+<code>BackpackJeiPlugin</code>/<code>CoreJeiPlugin</code>, no <code>Recipe registry plugin crashed</code>; JEI shows the stack-upgrade and backpack
+dye recipes (<code>shots/l1c.png</code>, <code>shots/l1e.png</code>). Not yet: custom ingredients through <code>Ingredient.CODEC</code> /
+<code>CONTENTS_STREAM_CODEC</code>.</li>
+<li>Creative slot diagnostics: the server logs <code>Compat: server ignored creative slot ...</code> when it rejects a packet,
+<code>Compat: server accepted creative slot ...</code> when it applies one, and <code>Compat: server accepted creative drop of ...</code>
+when slot &lt; 0 (vanilla drop of a carried creative stack). The client logs <code>Compat: client sent/did not send creative slot ...</code> and <code>Compat: client sent/did not send creative drop of ...</code>. A Traveler&#39;s Backpack (and a
+diamond-block control) click-placed into the dedicated-server creative-search hotbar stays through Escape and relog;
+RCON shows the stacks in the server inventory. A still-carried stack is dropped if you click outside the GUI or close
+with an item on the cursor — that drop is vanilla, and the old reject-only diagnostics were silent for it. Press-drag
+from the creative list that does not finish a quick-craft leaves the item on the cursor (vanilla does the same with
+stone).</li>
+<li><code>FluidModel.fluidTintSource()</code> is provided on 26.x (vanilla only has <code>tintSource()</code>). JEI&#39;s FluidHelper calls it when
+rendering fluid ingredients; without the method, <code>travelersbackpack:potion_fluid</code> threw <code>NoSuchMethodError</code> and JEI
+drew a red ERR. Check: search &#39;backpack&#39; in JEI, hover the potion fluid, no NSME, the still-texture icon renders.</li>
+<li>Fluid names go through <code>FluidType</code> as on official NeoForge: <code>FluidStack.getHoverName()</code> /
+<code>getDescriptionId()</code> delegate to <code>getFluidType().getDescription(this)</code> / <code>getDescriptionId(this)</code>, and
+<code>FluidType.getDescriptionId()</code> uses <code>Properties.descriptionId</code> or lazily <code>Util.makeDescriptionId(&quot;fluid_type&quot;, registry key)</code>. The old <code>block.&lt;ns&gt;.&lt;path&gt;</code> fallback showed raw keys such as <code>block.travelersbackpack.potion_fluid</code>
+(TB&#39;s lang has <code>fluid_type.travelersbackpack.potion</code>, and <code>PotionFluidType</code> overrides the id to
+<code>item.minecraft.potion.effect.*</code>). Check: JEI hover of the potion fluid shows a translated name, not the raw key.</li>
+<li>Still open (non-blocking, tester PASS of b832415): Sophisticated Backpacks &quot;Alchemy Upgrade&quot; and &quot;Advanced Alchemy
+Upgrade&quot; have correct names but show missing-texture icons in JEI and in the creative inventory on 26.x.</li>
+<li>JEI overlay starting hidden is JEI&#39;s own toggle (Ctrl+O, not saved; defaults to on). Fresh run: on (<code>shots/inv1.png</code>).</li>
+</ul>
+<div class="pager"><a class="prev" href="roadmap-full.html"><small>&larr; Previous</small>Full roadmap document</a></div></article><aside class="toc"><h4>On this page</h4><a class="l2" href="#in-prism-launcher-primary">In Prism Launcher (primary)</a><a class="l3" href="#whats-inside-the-zip">What's inside the zip</a><a class="l3" href="#what-to-try-single-player">What to try (single player)</a><a class="l3" href="#status">Status</a><a class="l3" href="#known-limits-client">Known limits (client)</a><a class="l2" href="#installer-official-launcher-prism-server">Installer (official launcher, Prism, server)</a><a class="l3" href="#tested-on-the-box-nov-1-2026">Tested on the box (Nov 1 2026)</a><a class="l3" href="#windows-exe-native-no-java">Windows exe: native, no Java</a><a class="l2" href="#mods-screen-branding-and-error-screen">Mods screen, branding and error screen</a><a class="l2" href="#for-mod-developers">For mod developers</a><a class="l2" href="#headless-server-smoke-test-ci-friendly">Headless server smoke test (CI-friendly)</a><a class="l2" href="#unit-tests">Unit tests</a><a class="l2" href="#update-textures-models-lang-loot-and-recipes-client">Update: textures, models, lang, loot and recipes (client)</a><a class="l2" href="#phase-3-one-jar-on-263-1211-and-1201">Phase 3: one jar on 26.3, 1.21.1 and 1.20.1</a><a class="l2" href="#phase-4-python-mods-nov-1-2026">Phase 4: Python mods (Nov 1 2026)</a><a class="l2" href="#compatibility-smoke-tests-dev4">Compatibility smoke tests (dev4)</a><a class="l2" href="#compatibility-smoke-tests-dev5-1-nov-2026">Compatibility smoke tests (dev5, 1 Nov 2026)</a><a class="l2" href="#first-boot-regression-smoke-dev6">First-boot regression smoke (dev6)</a><a class="l2" href="#feature-probes-jei-and-farmers-delight-on-neoforge-1211-7-nov-2026-branch-batchjei-fd">Feature probes: JEI and Farmer's Delight on NeoForge 1.21.1 (7 Nov 2026, branch batch/jei-fd)</a><a class="l3" href="#tooltip-input-and-farming-probes-qa-retest-of-d5dfa65-hover-crash">Tooltip, input and farming probes (QA retest of d5dfa65 hover crash)</a><a class="l3" href="#cooking-pot-tooltip-crash-qa-retest-of-b0dc30f">Cooking pot tooltip crash (QA retest of b0dc30f)</a><a class="l3" href="#key-binds-crash-qa-retest-of-a64d41d">Key Binds crash (QA retest of a64d41d)</a><a class="l3" href="#jei-tag-info-and-in-world-clicks-qa-retest-of-7fef55f">JEI tag info and in-world clicks (QA retest of 7fef55f)</a><a class="l3" href="#cooking-pot-open-menu-extra-data-qa-retest-of-01b1d3f">Cooking pot open: menu extra data (QA retest of 01b1d3f)</a><a class="l3" href="#neoforge-enum-extensions-cooking-pot-screen-recipe-book-skillet">NeoForge enum extensions (cooking pot screen, recipe book, skillet)</a><a class="l3" href="#filled-cooking-pot-broken-in-survival-qa-retest-of-e84c402">Filled cooking pot broken in Survival (QA retest of e84c402)</a><a class="l3" href="#sodium-and-chat-probes-same-flag">Sodium and chat probes (same flag)</a><a class="l3" href="#fd-gap-probes-batchfd-gaps-9-nov-2026-same-flag">FD gap probes (batch/fd-gaps, 9 Nov 2026, same flag)</a><a class="l3" href="#neoforge-26x-server-probes-batchneo-26x-9-nov-2026">NeoForge 26.x server probes (batch/neo-26x, 9 Nov 2026)</a><a class="l3" href="#neoforge-26x-content-set-batchneo-26x-15-nov-2026">NeoForge 26.x content set (batch/neo-26x, 15 Nov 2026)</a><a class="l3" href="#fabric-26x-and-first-client-shims-batchneo-26x-15-nov-2026">Fabric 26.x and first client shims (batch/neo-26x, 15 Nov 2026)</a><a class="l3" href="#neoforge-26x-client-batchneo-26x-22-nov-2026">NeoForge 26.x client (batch/neo-26x, 22 Nov 2026)</a><a class="l3" href="#official-recipeattachment-payloads-and-dedicated-content-join-batchneo-26x-22-nov-2026">Official recipe/attachment payloads and dedicated content join (batch/neo-26x, 22 Nov 2026)</a><a class="l3" href="#own-access-rules-instead-of-the-neoforge-at-file-batchneo-26x-15-nov-2026">Own access rules instead of the NeoForge AT file (batch/neo-26x, 15 Nov 2026)</a><a class="l3" href="#fabric-26x-client-apis-for-jei-batchneo-26x-15-nov-2026">Fabric 26.x client APIs for JEI (batch/neo-26x, 15 Nov 2026)</a><a class="l3" href="#project-tester-fixes-for-65feb52-batchneo-26x-15-nov-2026">Project Tester fixes for 65feb52 (batch/neo-26x, 15 Nov 2026)</a><a class="l3" href="#block-entity-lifecycle-and-conversion-cache-project-tester-retest-at-7618943">Block entity lifecycle and conversion cache (Project Tester retest at 7618943)</a><a class="l3" href="#263-visible-client-fixes-after-the-810a5d9-real-input-pass-22-nov-2026">26.3 visible-client fixes after the 810a5d9 real-input pass (22 Nov 2026)</a></aside></div>
 </main>
 <footer>
   <div class="wrap">
@@ -646,19 +792,19 @@ its HUD overlay), so no Comfort tooltip line is expected.</p>
       </div>
       <div><h4>Project</h4><ul>
         <li><a href="../features.html">Features</a></li><li><a href="../downloads.html">Downloads</a></li>
-        <li><a href="../roadmap.html">Roadmap</a></li><li><a href="../insights.html">Insights <small style="color:var(--muted)">(prototype)</small></a></li><li><a href="../about.html">About</a></li></ul></div>
+        <li><a href="../roadmap.html">Roadmap</a></li><li><a href="../about.html">About</a></li></ul></div>
       <div><h4>Docs</h4><ul>
         <li><a href="../docs/players.html">Player guide</a></li><li><a href="../docs/first-mod.html">Your first mod</a></li>
         <li><a href="../docs/api.html">Keystone API</a></li><li><a href="../docs/compat.html">Compatibility</a></li>
         <li><a href="../docs/faq.html">FAQ &amp; troubleshooting</a></li></ul></div>
       <div><h4>Source</h4><ul>
-        <li><a href="https://github.com/Oscarletics/Keystone-Loader" rel="noopener">Repository</a> <small style="color:var(--muted)">(private for now)</small></li>
+        <li><a href="https://github.com/Oscarletics/Keystone-Loader" rel="noopener">Repository</a></li>
         <li><a href="https://github.com/Oscarletics/Keystone-Loader/releases" rel="noopener">Releases</a></li>
         <li><a href="https://github.com/Oscarletics/Keystone-Loader/blob/main/LICENSE" rel="noopener">LGPL-3.0 licence</a></li></ul></div>
     </div>
     <div class="legal">
       <p>Keystone is licensed under the GNU LGPL v3.0. Developed by Oscar (Oscarletics) with Grok Bot. Minecraft is not affiliated with this project; Keystone never redistributes Minecraft code, mappings or third-party mods.</p>
-      <p>Proof-of-concept site &middot; content from the repo docs (v0.1.0-dev7, 7 Nov 2026)</p>
+      <p>Content from the Keystone repository docs (v0.1.0-alpha.1, 29 Nov 2026)</p>
     </div>
   </div>
 </footer>

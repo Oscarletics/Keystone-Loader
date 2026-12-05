@@ -6,14 +6,20 @@
 <title>Minecraft 26.x notes · Keystone docs</title>
 <meta name="description" content="Minecraft 26.x notes: Keystone Loader documentation.">
 <meta name="theme-color" content="#0b0d11" id="theme-color">
+<link rel="canonical" href="https://oscarletics.github.io/keystone/docs/versions-26x.html">
 <link rel="icon" href="../assets/brand/favicon.ico" sizes="any">
 <link rel="icon" href="../assets/brand/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../assets/brand/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Keystone">
 <meta property="og:title" content="Minecraft 26.x notes · Keystone docs">
 <meta property="og:description" content="Minecraft 26.x notes: Keystone Loader documentation.">
-<meta property="og:image" content="../assets/brand/og-image.png">
+<meta property="og:url" content="https://oscarletics.github.io/keystone/docs/versions-26x.html">
+<meta property="og:image" content="https://oscarletics.github.io/keystone/assets/brand/og-image.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="../assets/brand/og-image.png">
+<meta name="twitter:title" content="Minecraft 26.x notes · Keystone docs">
+<meta name="twitter:description" content="Minecraft 26.x notes: Keystone Loader documentation.">
+<meta name="twitter:image" content="https://oscarletics.github.io/keystone/assets/brand/og-image.png">
 <script>(function(){try{var t=localStorage.getItem('ks-theme');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);document.documentElement.style.colorScheme=t;var m=document.getElementById('theme-color')||document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',t==='light'?'#faf6f1':'#0b0d11');}catch(e){document.documentElement.setAttribute('data-theme','dark');}document.documentElement.classList.add('js');})();</script>
 <link rel="stylesheet" href="../assets/css/site.css">
 </head>
@@ -21,8 +27,8 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="nav">
   <div class="wrap">
-    <a class="brand" href="../index.html" aria-label="Keystone Loader, home"><span class="brand-mark wordmark" aria-hidden="true"><img class="brand-img light" src="../assets/brand/keystone-wordmark.svg" width="107" height="32" alt=""><img class="brand-img dark" src="../assets/brand/keystone-wordmark-dark.svg" width="107" height="32" alt=""></span><small>dev7</small></a>
-    <nav class="nav-links" aria-label="Main"><a href="../index.html">Home</a><a href="../features.html">Features</a><a href="../downloads.html">Downloads</a><a href="../docs/index.html" aria-current="page">Docs</a><a href="../roadmap.html">Roadmap</a><a href="../insights.html">Insights</a><a href="../about.html">About</a></nav>
+    <a class="brand" href="../index.html" aria-label="Keystone Loader, home"><span class="brand-mark wordmark" aria-hidden="true"><img class="brand-img light" src="../assets/brand/keystone-wordmark.svg" width="107" height="32" alt=""><img class="brand-img dark" src="../assets/brand/keystone-wordmark-dark.svg" width="107" height="32" alt=""></span><small>alpha</small></a>
+    <nav class="nav-links" aria-label="Main"><a href="../index.html">Home</a><a href="../features.html">Features</a><a href="../downloads.html">Downloads</a><a href="../docs/index.html" aria-current="page">Docs</a><a href="../roadmap.html">Roadmap</a><a href="../about.html">About</a></nav>
     <div class="nav-end">
       <button class="search-btn" type="button" data-search aria-label="Search the docs"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span>Search</span><kbd>Ctrl K</kbd></button>
       <button class="theme-btn" type="button" data-theme-toggle aria-label="Switch to light theme" title="Switch theme"><svg class="i sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg> <svg class="i moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><span class="visually-hidden">Toggle colour theme</span></button>
@@ -31,8 +37,44 @@
   </div>
 </header>
 <main id="main">
-<div class="wrap docs"><aside class="side"><nav aria-label="Documentation"><h4>Start here</h4><a href="overview.html">Overview</a><a href="index.html">Docs home</a><h4>Players</h4><a href="players.html">Player guide</a><a href="compat.html">Compatibility layer</a><a href="configuration.html">Configuration &amp; files</a><a href="faq.html">FAQ &amp; troubleshooting</a><h4>Mod developers</h4><a href="first-mod.html">Your first mod</a><a href="api.html">Keystone API</a><a href="mod-format.html">Mod format</a><a href="python-mods.html">Python mods</a><h4>Contributors</h4><a href="developing.html">Developing Keystone</a><a href="design.html">Design</a><a href="versions-26x.html" aria-current="page">Minecraft 26.x notes</a><a href="roadmap-full.html">Full roadmap document</a><a href="testing.html">Testing log</a></nav></aside><article class="prose"><div class="note-bar"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span>Rendered from <code>docs/VERSIONS_26X.md</code> in the repository. Links to source files point at the private GitHub repo.</span></div><h1 id="supporting-minecraft-26x">Supporting Minecraft 26.x</h1>
-<p>Decision (Nov 2026): the 26.x adapter is built in <strong>phase 2, alongside 1.21.1</strong>, and it comes first because it needs no remapping.</p>
+<div class="wrap docs"><aside class="side"><nav aria-label="Documentation"><h4>Start here</h4><a href="overview.html">Overview</a><a href="index.html">Docs home</a><h4>Players</h4><a href="players.html">Player guide</a><a href="compat.html">Compatibility layer</a><a href="configuration.html">Configuration &amp; files</a><a href="faq.html">FAQ &amp; troubleshooting</a><h4>Mod developers</h4><a href="first-mod.html">Your first mod</a><a href="api.html">Keystone API</a><a href="mod-format.html">Mod format</a><a href="python-mods.html">Python mods</a><h4>Contributors</h4><a href="developing.html">Developing Keystone</a><a href="design.html">Design</a><a href="versions-26x.html" aria-current="page">Minecraft 26.x notes</a><a href="roadmap-full.html">Full roadmap document</a><a href="testing.html">Testing log</a></nav></aside><article class="prose"><div class="note-bar"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span>Rendered from <code>docs/VERSIONS_26X.md</code> in the repository. Links to source files point at the GitHub repo.</span></div><h1 id="supporting-minecraft-26x">Supporting Minecraft 26.x</h1>
+<p>The 26.x adapter is compiled against <strong>Minecraft 26.3</strong> and, by runtime version gating (mixin config plugin, reflection, and small shims), also runs <strong>native Keystone mods</strong> on earlier 26.x releases. The Fabric and NeoForge compatibility layer is <strong>26.3 only</strong> for now.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Minecraft</th>
+<th>Native Keystone mods (Java + Python)</th>
+<th>Fabric / NeoForge compatibility layer</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>26.3</strong></td>
+<td>yes (client + server)</td>
+<td>yes (client + server; known gaps in COMPAT.md)</td>
+</tr>
+<tr>
+<td><strong>26.2</strong></td>
+<td>yes (client + server)</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td><strong>26.1.2</strong></td>
+<td>yes (client + server)</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td><strong>26.1.1</strong></td>
+<td>yes (client + server)</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td><strong>26.1</strong></td>
+<td>yes (client + server)</td>
+<td>not yet</td>
+</tr>
+</tbody></table>
+</div><p>Evidence (29 Nov 2026, <code>batch/mc26-multi</code>): example-mod server smokes and client title + single-player world smokes (Glow Berries and Python Berries) passed on 26.1, 26.1.1, 26.1.2, 26.2 and 26.3. <code>scripts/smoke-mc26.sh</code> runs those with <code>-Pkeystone.headless=true</code> (a real GLFW window under Xvfb on 26.1–26.2; SDL offscreen on 26.3). Dedicated-server join and restart were verified separately, not by that script. Milestone runs have also been watched on a visible desktop display. Earlier 26.x clients use GLFW (26.3 uses SDL). API differences that are gated include <code>Ingredient.getSingleItem()</code>, <code>RegistryDataLoader</code> field names, the 26.2 <code>Gui</code>/<code>Hud</code> rewrite, <code>ItemContainerContents.size()</code>, <code>Prediction</code> / <code>placeItemBackInInventory</code>, tooltip method descriptors, and custom-payload codec registration (NeoForge recipe/registry sync payloads are only sent after NeoForgePayloads.registerCodecs(), which runs when converted NeoForge mods are present).</p>
+<p>Decision (Nov 2026): the 26.x adapter is built in <strong>phase 2, alongside 1.21.1</strong>, and it comes first because it needs no remapping. It is compiled against <strong>26.3</strong> and tested on the 26.x releases in the table above.</p>
 <h2 id="facts-checked-1-nov-2026">Facts (checked 1 Nov 2026)<a class="anchor" href="#facts-checked-1-nov-2026" aria-label="Link to this section">#</a></h2>
 <div class="table-wrap"><table>
 <thead>
@@ -92,9 +134,9 @@
 <li><code>keystone-loader</code>: <code>KeystoneLauncher</code> → child-first <code>KeystoneClassLoader</code> (game, libraries, adapter and mods) with a <code>ClassTransformer</code> pipeline (ServiceLoader), and <code>ModDiscovery</code> using <code>keystone-manifest</code> (manifest errors, load checks, Forge/Fabric jars reported and skipped).</li>
 <li><code>keystone-adapter-26x</code>:<ul>
 <li><code>downloadMinecraft</code> fetches the server from Mojang&#39;s version manifest, verifies its SHA-1 and unpacks the bundler into <code>.cache/</code> (git-ignored, never committed).</li>
-<li>Compiles against the real 26.x jar.</li>
+<li>Compiles against the real <strong>26.3</strong> jar, and runs that same binary against earlier 26.x game jars via <code>-Pkeystone.mc26.version</code>.</li>
 <li>An ASM transformer injects hooks into <code>DedicatedServer.initServer()</code> (mod init) and <code>MinecraftServer.tickServer()</code> (server started/tick events).</li>
-<li><code>runServer</code> boots a headless dedicated server with the example mod: <code>./gradlew :keystone-adapter-26x:runServer -Pkeystone.acceptEula=true -Pkeystone.smokeTest=true</code> (the EULA flag means you agree to the Minecraft EULA). Pick another release with <code>-Pkeystone.mc26.version=26.2</code>.</li>
+<li><code>runServer</code> boots a headless dedicated server with the example mod: <code>./gradlew :keystone-adapter-26x:runServer -Pkeystone.acceptEula=true -Pkeystone.smokeTest=true</code> (the EULA flag means you agree to the Minecraft EULA). Native Keystone example-mod smokes pass on 26.1, 26.1.1, 26.1.2, 26.2 and 26.3 (<code>-Pkeystone.mc26.version=&lt;v&gt;</code>).</li>
 </ul>
 </li>
 </ul>
@@ -110,14 +152,17 @@
     [12:09:33] [Server thread/INFO]: [STDOUT]: [Keystone] Server started on tick 0 with 1 Keystone mod(s)
     [12:09:33] [Server thread/INFO]: [STDOUT]: [Keystone] Smoke test: stopping server
     [12:09:33] [Server thread/INFO]: Stopping server</code></pre></div>
+<h2 id="neoforge-263-client-and-server-implemented-v010-alpha1">NeoForge 26.3 client and server (implemented, v0.1.0-alpha.1)<a class="anchor" href="#neoforge-263-client-and-server-implemented-v010-alpha1" aria-label="Link to this section">#</a></h2>
+<p><strong>Status (29 Nov 2026):</strong> Fabric and NeoForge compatibility is implemented on the <strong>26.3</strong> client and a dedicated 26.3 server, and shipped in <strong>v0.1.0-alpha.1</strong>. It is <strong>not</strong> implemented on 26.1, 26.1.1, 26.1.2 or 26.2. Project Tester PASSed <code>b832415</code> on 26.3. The notes below are the working log for 26.3; known remaining 26.3 gaps are at the end of this section.</p>
+<p>The 26.3 client runs headless here with <code>-Pkeystone.headless=true</code> (SDL offscreen + Mesa software GL). Native and Fabric client work was already in place. The NeoForge client layer now includes fluid models (<code>FluidModel.Unbaked</code>/<code>FluidTintSource</code>, <code>RegisterFluidModelsEvent</code>, <code>neoforge:fluid_container</code>, <code>neoforge:namespaced_directory</code>), item/model property and tint/special-renderer registration events, <code>Minecraft.getBlockModelResolver()</code>, late entity-model layers, configuration-phase custom payloads (<code>PayloadRegistrar.configurationToClient</code>/<code>ToServer</code>, <code>RegisterClientPayloadHandlersEvent</code>), <code>ClientPacketDistributor.sendToServer</code>, and <code>ModelEvent.RegisterLoaders</code> / <code>UnbakedModelParser</code> (custom loader models, plus <code>ItemDisplayContext</code> enum extensions and official <code>ItemTransform</code>/<code>ItemTransforms</code>/<code>QuadBakingVertexConsumer</code> APIs used to bake them). Headless title smoke with the 27-mod content set (<code>t-neo26-content</code>) reaches a rendered title and mods screen (26 mods, including Traveler&#39;s Backpack). Headless world smoke with that set is CLIENT-SMOKE ALL PASSED: the player joins, <code>RecipesReceivedEvent</code> posts 3952 recipes / 9 types, custom backpack loaders register (<code>travelersbackpack:backpack</code>, <code>sophisticatedbackpacks:backpack</code>), zero models fail to load, and the smoke opens a Sophisticated Backpack and a Traveler&#39;s Backpack GUI with item/tank models present (screenshots under <code>/workspace/qa/neo26-client/</code>, including <code>*-models.png</code>). The world-smoke harness now fails fast with a screenshot if vanilla Quick Play drops the player on the title screen (for example after a resource-reload crash) instead of hanging. Headless world smoke with the Chunky/JEI set (<code>t-neo-26</code>) remains ALL PASSED from earlier the same day (inventory, JEI overlay, JEI crafting recipes, 2044 recipes / 8 types). A dedicated 26.3 server plus a headless client (<code>-Pkeystone.clientServer=host:port</code>) with <code>t-neo26-content</code> is CLIENT-SMOKE ALL PASSED (22 Nov 2026, Europe/London 14:40): official <code>RecipeContentPayload</code> (<code>neoforge:recipe_content</code>) is sent after <code>OnDatapackSyncEvent</code> (3476 recipes / 5 types), both Sophisticated and Traveler&#39;s Backpack GUIs open, and <code>SyncAttachmentsPayload</code> codecs and handlers are registered. <code>RenderTooltipEvent</code> (Pre, Texture, GatherComponents), <code>ClientChatEvent</code>, HUD layer compositing (<code>RegisterGuiLayersEvent</code>, 26 layers), and <code>FluidUtil</code> interact/pickup are implemented. Advanced Netherite 2.4.4 title + mods smoke is ALL PASSED after <code>ModLoadingContext</code> keeps the active container set while mod-bus events run. A dedicated 26.3 join with that content set plus JEI 31.17.0.109 is CLIENT-SMOKE ALL PASSED (22 Nov 2026, Europe/London 15:15): Keystone sends <code>keystone:registry_ids</code> during configuration so the client remaps built-in registry raw ids (client-only JEI recipe serializers and other order differences otherwise shift later ids). The official <code>RecipeContentPayload</code> then decodes (3954 recipes / 11 types), JEI overlay and crafting GUI open, and both backpack GUIs open. Still open: leftover <code>particle</code> texture-slot warnings on custom backpack loader JSONs; custom ingredients work in memory (<code>ICustomIngredient.toVanilla()</code>, <code>Ingredient.getCustomIngredient()</code>; Sophisticated Backpacks&#39; JEI upgrade and dye recipes display) but are not yet serialized through the vanilla ingredient codecs; attachment sync is wired but was not exercised by a visible attachment in the short session; FluidUtil is compile-complete, not runtime-smoked. Sophisticated Backpacks Alchemy Upgrade and Advanced Alchemy Upgrade show missing-texture icons in JEI and creative on 26.3 (names are correct; noted on tester PASS of b832415, not a blocker). See <a href="compat.html">COMPAT.md</a>.</p>
 <h2 id="next-steps">Next steps<a class="anchor" href="#next-steps" aria-label="Link to this section">#</a></h2>
 <ol>
-<li><strong>Real registry injection:</strong> register recorded blocks/items into <code>BuiltInRegistries</code> before they freeze (hook in <code>Bootstrap</code>/registry freeze), and create <code>Item</code>/<code>Block</code> with <code>ResourceKey</code>-based properties.</li>
-<li>Brigadier bridge for commands; a block-break event hook; config files on disk.</li>
-<li>Bring in Mixin (official names, no refmap needed on 26.x) to replace hand-written ASM.</li>
-<li>Client: download the client jar and libraries from the version JSON; headless client smoke test under Xvfb.</li>
-<li>Run the smoke test on every 26.x release in CI (26.1, 26.1.2, 26.2, 26.3).</li>
-<li>Then the 1.21.1 adapter (needs the remapper) to prove one jar works on both lines.</li>
+<li><del><strong>Real registry injection:</strong> register recorded blocks/items into <code>BuiltInRegistries</code> before they freeze (hook in <code>Bootstrap</code>/registry freeze), and create <code>Item</code>/<code>Block</code> with <code>ResourceKey</code>-based properties.</del> <strong>Done</strong> (see <a href="#real-registrations-nov-2026">Real registrations</a> below).</li>
+<li><del>Brigadier bridge for commands; a block-break event hook; config files on disk.</del> <strong>Done</strong>.</li>
+<li><del>Bring in Mixin (official names, no refmap needed on 26.x) to replace hand-written ASM.</del> <strong>Done</strong>.</li>
+<li><del>Client: download the client jar and libraries from the version JSON; headless client smoke test under Xvfb.</del> <strong>Done</strong>.</li>
+<li>Run the smoke test on every 26.x release in CI (26.1, 26.1.1, 26.1.2, 26.2, 26.3). Local and branch smokes already pass on all five; there is no GitHub Actions workflow yet.</li>
+<li><del>Then the 1.21.1 adapter (needs the remapper) to prove one jar works on both lines.</del> <strong>Done</strong>.</li>
 </ol>
 <h2 id="real-registrations-nov-2026">Real registrations (Nov 2026)<a class="anchor" href="#real-registrations-nov-2026" aria-label="Link to this section">#</a></h2>
 <p>Mods now initialize at the head of <code>BuiltInRegistries.freeze()</code> (injected), so their blocks, block items and items are
@@ -166,7 +211,7 @@ lang, loot tables, recipes); the Glow Lamp needs a loot table to drop itself.</l
 <li>Dedicated server + modded client: handshake listing Keystone content; refuse vanilla clients with a clear message.</li>
 <li>Replace hand-written ASM with Mixin once hook count grows.</li>
 </ol>
-<div class="pager"><a class="prev" href="design.html"><small>&larr; Previous</small>Design</a><a class="next" href="roadmap-full.html"><small>Next &rarr;</small>Full roadmap document</a></div></article><aside class="toc"><h4>On this page</h4><a class="l2" href="#facts-checked-1-nov-2026">Facts (checked 1 Nov 2026)</a><a class="l2" href="#how-the-others-handled-26x">How the others handled 26.x</a><a class="l2" href="#what-this-means-for-keystone">What this means for Keystone</a><a class="l2" href="#current-state-groundwork-done">Current state (groundwork, done)</a><a class="l2" href="#next-steps">Next steps</a><a class="l2" href="#real-registrations-nov-2026">Real registrations (Nov 2026)</a><a class="l2" href="#client-bootstrap-plan-started">Client bootstrap plan (started)</a></aside></div>
+<div class="pager"><a class="prev" href="design.html"><small>&larr; Previous</small>Design</a><a class="next" href="roadmap-full.html"><small>Next &rarr;</small>Full roadmap document</a></div></article><aside class="toc"><h4>On this page</h4><a class="l2" href="#facts-checked-1-nov-2026">Facts (checked 1 Nov 2026)</a><a class="l2" href="#how-the-others-handled-26x">How the others handled 26.x</a><a class="l2" href="#what-this-means-for-keystone">What this means for Keystone</a><a class="l2" href="#current-state-groundwork-done">Current state (groundwork, done)</a><a class="l2" href="#neoforge-263-client-and-server-implemented-v010-alpha1">NeoForge 26.3 client and server (implemented, v0.1.0-alpha.1)</a><a class="l2" href="#next-steps">Next steps</a><a class="l2" href="#real-registrations-nov-2026">Real registrations (Nov 2026)</a><a class="l2" href="#client-bootstrap-plan-started">Client bootstrap plan (started)</a></aside></div>
 </main>
 <footer>
   <div class="wrap">
@@ -177,19 +222,19 @@ lang, loot tables, recipes); the Glow Lamp needs a loot table to drop itself.</l
       </div>
       <div><h4>Project</h4><ul>
         <li><a href="../features.html">Features</a></li><li><a href="../downloads.html">Downloads</a></li>
-        <li><a href="../roadmap.html">Roadmap</a></li><li><a href="../insights.html">Insights <small style="color:var(--muted)">(prototype)</small></a></li><li><a href="../about.html">About</a></li></ul></div>
+        <li><a href="../roadmap.html">Roadmap</a></li><li><a href="../about.html">About</a></li></ul></div>
       <div><h4>Docs</h4><ul>
         <li><a href="../docs/players.html">Player guide</a></li><li><a href="../docs/first-mod.html">Your first mod</a></li>
         <li><a href="../docs/api.html">Keystone API</a></li><li><a href="../docs/compat.html">Compatibility</a></li>
         <li><a href="../docs/faq.html">FAQ &amp; troubleshooting</a></li></ul></div>
       <div><h4>Source</h4><ul>
-        <li><a href="https://github.com/Oscarletics/Keystone-Loader" rel="noopener">Repository</a> <small style="color:var(--muted)">(private for now)</small></li>
+        <li><a href="https://github.com/Oscarletics/Keystone-Loader" rel="noopener">Repository</a></li>
         <li><a href="https://github.com/Oscarletics/Keystone-Loader/releases" rel="noopener">Releases</a></li>
         <li><a href="https://github.com/Oscarletics/Keystone-Loader/blob/main/LICENSE" rel="noopener">LGPL-3.0 licence</a></li></ul></div>
     </div>
     <div class="legal">
       <p>Keystone is licensed under the GNU LGPL v3.0. Developed by Oscar (Oscarletics) with Grok Bot. Minecraft is not affiliated with this project; Keystone never redistributes Minecraft code, mappings or third-party mods.</p>
-      <p>Proof-of-concept site &middot; content from the repo docs (v0.1.0-dev7, 7 Nov 2026)</p>
+      <p>Content from the Keystone repository docs (v0.1.0-alpha.1, 29 Nov 2026)</p>
     </div>
   </div>
 </footer>

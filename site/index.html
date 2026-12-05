@@ -3,17 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Keystone Loader: one stable API, every Minecraft version</title>
-<meta name="description" content="Keystone is a Minecraft mod loader written from scratch. Native mods run unchanged on 26.3, 1.21.1 and 1.20.1; many Fabric, NeoForge and Forge mods load in compatibility mode.">
+<title>Keystone: one stable API, every supported Minecraft version</title>
+<meta name="description" content="Keystone is a from-scratch Minecraft mod loader. One Java or Python jar runs on 26.1–26.3, 1.21.1 and 1.20.1. A compatibility layer loads many Fabric, NeoForge and Forge mods (26.3-only on the 26 line).">
 <meta name="theme-color" content="#0b0d11" id="theme-color">
+<link rel="canonical" href="https://oscarletics.github.io/keystone/index.html">
 <link rel="icon" href="assets/brand/favicon.ico" sizes="any">
 <link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png">
-<meta property="og:title" content="Keystone Loader: one stable API, every Minecraft version">
-<meta property="og:description" content="Keystone is a Minecraft mod loader written from scratch. Native mods run unchanged on 26.3, 1.21.1 and 1.20.1; many Fabric, NeoForge and Forge mods load in compatibility mode.">
-<meta property="og:image" content="assets/brand/og-image.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Keystone">
+<meta property="og:title" content="Keystone: one stable API, every supported Minecraft version">
+<meta property="og:description" content="Keystone is a from-scratch Minecraft mod loader. One Java or Python jar runs on 26.1–26.3, 1.21.1 and 1.20.1. A compatibility layer loads many Fabric, NeoForge and Forge mods (26.3-only on the 26 line).">
+<meta property="og:url" content="https://oscarletics.github.io/keystone/index.html">
+<meta property="og:image" content="https://oscarletics.github.io/keystone/assets/brand/og-image.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="assets/brand/og-image.png">
+<meta name="twitter:title" content="Keystone: one stable API, every supported Minecraft version">
+<meta name="twitter:description" content="Keystone is a from-scratch Minecraft mod loader. One Java or Python jar runs on 26.1–26.3, 1.21.1 and 1.20.1. A compatibility layer loads many Fabric, NeoForge and Forge mods (26.3-only on the 26 line).">
+<meta name="twitter:image" content="https://oscarletics.github.io/keystone/assets/brand/og-image.png">
 <script>(function(){try{var t=localStorage.getItem('ks-theme');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);document.documentElement.style.colorScheme=t;var m=document.getElementById('theme-color')||document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',t==='light'?'#faf6f1':'#0b0d11');}catch(e){document.documentElement.setAttribute('data-theme','dark');}document.documentElement.classList.add('js');})();</script>
 <link rel="stylesheet" href="assets/css/site.css">
 </head>
@@ -21,8 +27,8 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="nav">
   <div class="wrap">
-    <a class="brand" href="index.html" aria-label="Keystone Loader, home"><span class="brand-mark wordmark" aria-hidden="true"><img class="brand-img light" src="assets/brand/keystone-wordmark.svg" width="107" height="32" alt=""><img class="brand-img dark" src="assets/brand/keystone-wordmark-dark.svg" width="107" height="32" alt=""></span><small>dev7</small></a>
-    <nav class="nav-links" aria-label="Main"><a href="index.html" aria-current="page">Home</a><a href="features.html">Features</a><a href="downloads.html">Downloads</a><a href="docs/index.html">Docs</a><a href="roadmap.html">Roadmap</a><a href="insights.html">Insights</a><a href="about.html">About</a></nav>
+    <a class="brand" href="index.html" aria-label="Keystone Loader, home"><span class="brand-mark wordmark" aria-hidden="true"><img class="brand-img light" src="assets/brand/keystone-wordmark.svg" width="107" height="32" alt=""><img class="brand-img dark" src="assets/brand/keystone-wordmark-dark.svg" width="107" height="32" alt=""></span><small>alpha</small></a>
+    <nav class="nav-links" aria-label="Main"><a href="index.html" aria-current="page">Home</a><a href="features.html">Features</a><a href="downloads.html">Downloads</a><a href="docs/index.html">Docs</a><a href="roadmap.html">Roadmap</a><a href="about.html">About</a></nav>
     <div class="nav-end">
       <button class="search-btn" type="button" data-search aria-label="Search the docs"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span>Search</span><kbd>Ctrl K</kbd></button>
       <button class="theme-btn" type="button" data-theme-toggle aria-label="Switch to light theme" title="Switch theme"><svg class="i sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg> <svg class="i moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><span class="visually-hidden">Toggle colour theme</span></button>
@@ -35,19 +41,19 @@
   <div class="hero-bg"><div class="grid-px"></div><i class="orb-3" aria-hidden="true"></i><div class="cells" aria-hidden="true"><i class="ice" style="left:168px;top:56px;--d:6s;--delay:0s"></i><i class="ember" style="left:560px;top:336px;--d:7s;--delay:-1.3s"></i><i class="ember" style="left:952px;top:168px;--d:8s;--delay:-2.6s"></i><i class="ember" style="left:112px;top:0px;--d:9s;--delay:-3.9s"></i><i class="ice" style="left:504px;top:280px;--d:10s;--delay:-5.2s"></i><i class="pop" style="left:896px;top:112px;--d:6s;--delay:-6.5s"></i><i class="ember" style="left:56px;top:392px;--d:7s;--delay:-7.8s"></i><i class="ember" style="left:448px;top:224px;--d:8s;--delay:-9.1s"></i><i class="ice" style="left:840px;top:56px;--d:9s;--delay:-10.4s"></i><i class="ember" style="left:0px;top:336px;--d:10s;--delay:-11.7s"></i><i class="pop" style="left:392px;top:168px;--d:6s;--delay:-13s"></i><i class="ember" style="left:784px;top:0px;--d:7s;--delay:-14.3s"></i><i class="ice" style="left:1176px;top:280px;--d:8s;--delay:-15.6s"></i><i class="ember" style="left:336px;top:112px;--d:9s;--delay:-16.9s"></i><i class="ember" style="left:728px;top:392px;--d:10s;--delay:-18.2s"></i><i class="pop" style="left:1120px;top:224px;--d:6s;--delay:-19.5s"></i></div><div class="fade"></div></div>
   <div class="wrap hero-inner">
     <div>
-      <a class="eyebrow" href="https://github.com/Oscarletics/Keystone-Loader/releases/tag/v0.1.0-dev7" rel="noopener"><b>PRE-RELEASE</b> v0.1.0-dev7 &middot; 7 Nov 2026 <svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+      <a class="eyebrow" href="https://github.com/Oscarletics/Keystone-Loader/releases/tag/v0.1.0-alpha.1" rel="noopener"><b>PRE-RELEASE</b> v0.1.0-alpha.1 &middot; 29 Nov 2026 <svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
       <h1>Write a mod once. <span class="grad">Run it on every version.</span></h1>
-      <p class="lead">Keystone is a Minecraft mod loader written from scratch. Mods built on its stable API run unchanged on Minecraft 26.3, 1.21.1 and 1.20.1, and many Fabric, NeoForge and Forge mods load in a compatibility mode.</p>
+      <p class="lead">Keystone is a Minecraft mod loader written from scratch. Write one Java or Python mod against a version-independent API, and the same jar runs on Minecraft 26.1 through 26.3, 1.21.1 and 1.20.1. A compatibility layer also loads many Fabric, NeoForge and Forge mods — on 26.3 and 1.21.1, and at a basic level on 1.20.1.</p>
       <div class="cta">
-        <a class="btn primary" href="downloads.html"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg> Get v0.1.0-dev7</a>
+        <a class="btn primary" href="downloads.html"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg> Get v0.1.0-alpha.1</a>
         <a class="btn ghost" href="docs/index.html"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/></svg> Read the docs</a>
       </div>
       <div class="chips" aria-label="Supported Minecraft versions">
-        <span class="chip"><i></i>26.3 &middot; Java 25</span><span class="chip ice"><i></i>1.21.1 &middot; Java 21</span><span class="chip"><i></i>1.20.1 &middot; Java 17</span><span class="chip ok"><i></i>LGPL-3.0</span>
+        <span class="chip"><i></i>26.1–26.3 &middot; Java 25</span><span class="chip ice"><i></i>1.21.1 &middot; Java 21</span><span class="chip"><i></i>1.20.1 &middot; Java 17</span><span class="chip ok"><i></i>LGPL-3.0</span>
       </div>
     </div>
     <div class="shot">
-      <div class="float-tag b"><span class="dot"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg></span><span>One jar<small>3 game versions</small></span></div>
+      <div class="float-tag b"><span class="dot"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg></span><span>One jar<small>every supported version</small></span></div>
       <div class="win"><div class="win-bar"><i></i><i></i><i></i><span>Minecraft 26.3 &middot; Keystone 0.1.0 (1 mod)</span></div>
         <img src="assets/img/docs/client-world-26.3.webp" alt="Keystone running Minecraft 26.3 in a singleplayer world" width="1100" height="700" fetchpriority="high"></div>
       <div class="float-tag a"><span class="dot"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19.439 7.85c-.049.322.059.648.289.878l1.568 1.568c.47.47.706 1.087.706 1.704s-.235 1.233-.706 1.704l-1.611 1.611a.98.98 0 0 1-.837.276c-.47-.07-.802-.48-.968-.925a2.501 2.501 0 1 0-3.214 3.214c.446.166.855.497.925.968a.979.979 0 0 1-.276.837l-1.61 1.61a2.404 2.404 0 0 1-1.705.707 2.402 2.402 0 0 1-1.704-.706l-1.568-1.568a1.026 1.026 0 0 0-.877-.29c-.493.074-.84.504-1.02.968a2.5 2.5 0 1 1-3.237-3.237c.464-.18.894-.527.967-1.02a1.026 1.026 0 0 0-.289-.877l-1.568-1.568A2.402 2.402 0 0 1 1.998 12c0-.617.236-1.234.706-1.704L4.23 8.77c.24-.24.581-.353.917-.303.515.077.877.528 1.073 1.01a2.5 2.5 0 1 0 3.259-3.259c-.482-.196-.933-.558-1.01-1.073-.05-.336.062-.676.303-.917l1.525-1.525A2.402 2.402 0 0 1 12 1.998c.617 0 1.234.236 1.704.706l1.568 1.568c.23.23.556.338.877.29.493-.074.84-.504 1.02-.968a2.5 2.5 0 1 1 3.237 3.237c-.464.18-.894.527-.967 1.02Z"/></svg></span><span>Fabric &middot; NeoForge &middot; Forge<small>compatibility mode</small></span></div>
@@ -55,45 +61,47 @@
   </div>
 </section>
 <div class="strip"><div class="wrap">
-  <div class="fact"><strong>3</strong><span>Minecraft versions: 26.3, 1.21.1, 1.20.1</span></div>
-  <div class="fact"><strong>1 jar</strong><span>the same example mod, byte-identical, on all three</span></div>
-  <div class="fact"><strong>3 loaders</strong><span>Fabric, NeoForge and Forge mods in compatibility mode</span></div>
+  <div class="fact"><strong>26.1–26.3</strong><span>plus 1.21.1 and 1.20.1, client and server</span></div>
+  <div class="fact"><strong>1 jar</strong><span>the same Keystone mod on every supported version</span></div>
+  <div class="fact"><strong>Compat</strong><span>Fabric / NeoForge on 26.3 and 1.21.1; basic Forge on 1.20.1</span></div>
   <div class="fact"><strong>LGPL-3.0</strong><span>free software; mods on the API can use any licence</span></div>
 </div></div><section class="s" id="features"><div class="wrap">
   <div class="head reveal "><span class="kicker ">What you get</span><h2 class="title">A loader built around <span class="grad">one stable API</span></h2><p class="sub">Keystone does not try to be a clone of an existing loader. Native mods get a stable, version-independent API; everything else runs through a compatibility layer on its original game version.</p></div>
   <div class="cards">
     <article class="card reveal"><div class="ico "><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg></div><h3>Native, stable API</h3><p>A Java 8 API with no Minecraft types in its signatures. Registries, blocks, items, events, commands, config, networking and more.</p><ul><li>Same mod jar on every supported version</li><li>Versioned with semver; javadoc included</li><li>Optional direct access (Mixins) per version</li></ul><a class="more" href="features.html#api">Learn more <svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></article>
     <article class="card reveal"><div class="ico ice"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19.439 7.85c-.049.322.059.648.289.878l1.568 1.568c.47.47.706 1.087.706 1.704s-.235 1.233-.706 1.704l-1.611 1.611a.98.98 0 0 1-.837.276c-.47-.07-.802-.48-.968-.925a2.501 2.501 0 1 0-3.214 3.214c.446.166.855.497.925.968a.979.979 0 0 1-.276.837l-1.61 1.61a2.404 2.404 0 0 1-1.705.707 2.402 2.402 0 0 1-1.704-.706l-1.568-1.568a1.026 1.026 0 0 0-.877-.29c-.493.074-.84.504-1.02.968a2.5 2.5 0 1 1-3.237-3.237c.464-.18.894-.527.967-1.02a1.026 1.026 0 0 0-.289-.877l-1.568-1.568A2.402 2.402 0 0 1 1.998 12c0-.617.236-1.234.706-1.704L4.23 8.77c.24-.24.581-.353.917-.303.515.077.877.528 1.073 1.01a2.5 2.5 0 1 0 3.259-3.259c-.482-.196-.933-.558-1.01-1.073-.05-.336.062-.676.303-.917l1.525-1.525A2.402 2.402 0 0 1 12 1.998c.617 0 1.234.236 1.704.706l1.568 1.568c.23.23.556.338.877.29.493-.074.84-.504 1.02-.968a2.5 2.5 0 1 1 3.237 3.237c-.464.18-.894.527-.967 1.02Z"/></svg></div><h3>Fabric, NeoForge &amp; Forge</h3><p>Drop a Fabric, NeoForge 1.21.1 or Forge 1.20.1 jar into <code>mods</code>. Keystone detects the loader, converts it and writes a report.</p><ul><li>Mixed installs work (Fabric Sodium + NeoForge mods)</li><li>Each converted mod stays on its original game version</li><li>Honest status per mod, never "fully compatible"</li></ul><a class="more" href="features.html#compat">Learn more <svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></article>
-    <article class="card reveal"><div class="ico ok"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></svg></div><h3>Python mods</h3><p>Write mods in Python 3.11 with no Java. <code>"main": "py:mymod.main:init"</code> and a Pythonic <code>keystone</code> package.</p><ul><li>Runs on GraalPy inside the game’s JVM</li><li>Python tracebacks on the error screen and in the log</li><li>Same jar on all three versions, like Java mods</li></ul><a class="more" href="features.html#python">Learn more <svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></article>
+    <article class="card reveal"><div class="ico ok"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></svg></div><h3>Python mods</h3><p>Write mods in Python 3.11 with no Java. <code>"main": "py:mymod.main:init"</code> and a Pythonic <code>keystone</code> package.</p><ul><li>Runs on GraalPy inside the game’s JVM</li><li>Python tracebacks on the error screen and in the log</li><li>Same jar on every supported version, like Java mods</li></ul><a class="more" href="features.html#python">Learn more <svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></article>
     <article class="card reveal"><div class="ico "><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg></div><h3>One-click installer</h3><p>A Windows .exe and a universal jar for the Minecraft Launcher, Prism Launcher and dedicated servers.</p><ul><li>Adds a “Keystone &lt;version&gt;” profile</li><li>Prism instance or importable zip</li><li>Server download checked against Mojang’s SHA-1</li></ul><a class="more" href="features.html#installer">Learn more <svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></article>
     <article class="card reveal"><div class="ico ice"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></div><h3>Failures you can read</h3><p>If a mod fails while the game starts, the game still opens and shows which mod failed and why. No wall of stack traces.</p><ul><li>Crash report in <code>crash-reports/keystone-&lt;date&gt;.txt</code></li><li>Dedicated servers stop cleanly, not half-loaded</li><li>Clear join-handshake disconnect messages</li></ul><a class="more" href="features.html#ux">Learn more <svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></article>
     <article class="card reveal"><div class="ico ok"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></div><h3>A real dev kit</h3><p>The <code>dev.keystone.mod</code> Gradle plugin with <code>runClient</code>, <code>runServer</code> and <code>keystoneCheck</code>, plus Java and Python templates.</p><ul><li>Example mods: Glow Berries and Python Berries</li><li><code>keystone-check</code> verifies API-only code</li><li>Mod jars load as resource and data packs</li></ul><a class="more" href="features.html#devkit">Learn more <svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></article>
   </div>
 </div></section><section class="s alt stone-tex" id="versions"><div class="wrap">
-  <div class="head reveal "><span class="kicker ice">Supported versions</span><h2 class="title">One jar, <span class="grad-ice">three game versions</span></h2><p class="sub">The byte-identical Glow Berries jar, in a singleplayer world on each version. Keystone picks the right adapter for the game version, so mods don’t ship per-version builds.</p></div>
-  <div class="versions">
-    <article class="ver v1 reveal"><span class="tag">Minecraft</span><div class="num">26.3</div>
-      <dl><dt>Java</dt><dd>25</dd><dt>Native mods</dt><dd>Yes (client + server)</dd><dt>Compatibility</dt><dd>Fabric 26.3 mods (NeoForge for 26.x deferred)</dd></dl></article>
-    <article class="ver v2 reveal" style="--rd:.08s"><span class="tag">Minecraft</span><div class="num">1.21.1</div>
-      <dl><dt>Java</dt><dd>21</dd><dt>Native mods</dt><dd>Yes</dd><dt>Compatibility</dt><dd>Fabric 1.21.1 and NeoForge 1.21.1 mods</dd></dl></article>
-    <article class="ver v3 reveal" style="--rd:.16s"><span class="tag">Minecraft</span><div class="num">1.20.1</div>
-      <dl><dt>Java</dt><dd>17</dd><dt>Native mods</dt><dd>Yes</dd><dt>Compatibility</dt><dd>Fabric 1.20.1 and Forge 1.20.1 mods (basic)</dd></dl></article>
+  <div class="head reveal "><span class="kicker ice">Supported versions</span><h2 class="title">One jar, <span class="grad-ice">every supported version</span></h2><p class="sub">Native Keystone mods (Java and Python) run on every version below, client and dedicated server. The Fabric / NeoForge / Forge compatibility layer is version-specific. Keystone picks the right adapter, so mods don’t ship per-version builds.</p></div>
+  <div class="table-wrap reveal"><table><thead><tr><th>Minecraft</th><th>Java</th><th>Native Keystone mods</th><th>Other-loader mods</th></tr></thead><tbody>
+    <tr><td><strong>26.3</strong></td><td>25</td><td>client + server</td><td>Fabric 26.3 and NeoForge 26.3 (<a href="docs/compat.html">known gaps</a>)</td></tr>
+    <tr><td><strong>26.2</strong></td><td>25</td><td>client + server</td><td>not yet (refused with a clear message)</td></tr>
+    <tr><td><strong>26.1.2</strong></td><td>25</td><td>client + server</td><td>not yet</td></tr>
+    <tr><td><strong>26.1.1</strong></td><td>25</td><td>client + server</td><td>not yet</td></tr>
+    <tr><td><strong>26.1</strong></td><td>25</td><td>client + server</td><td>not yet</td></tr>
+    <tr><td><strong>1.21.1</strong></td><td>21</td><td>client + server</td><td>Fabric and NeoForge</td></tr>
+    <tr><td><strong>1.20.1</strong></td><td>17</td><td>client + server</td><td>Fabric; basic Forge only</td></tr>
+  </tbody></table></div>
+  <div class="trio" style="margin-top:36px">
+    <figure class="reveal"><div class="frame"><img loading="lazy" src="assets/img/docs/client-title-26.1.webp" alt="Minecraft 26.1 title screen running Keystone with two example mods"></div><figcaption><b>26.1</b><span>native Keystone, title screen</span></figcaption></figure>
+    <figure class="reveal" style="--rd:.08s"><div class="frame"><img loading="lazy" src="assets/img/docs/client-world-26.3.webp" alt="Glow Berries on Minecraft 26.3"></div><figcaption><b>26.3</b><span>glowberries.jar</span></figcaption></figure>
+    <figure class="reveal" style="--rd:.16s"><div class="frame"><img loading="lazy" src="assets/img/docs/mods-screen-26.1.webp" alt="Keystone Mods screen on Minecraft 26.1"></div><figcaption><b>26.1</b><span>Mods screen</span></figcaption></figure>
   </div>
-  <div class="trio">
-    <figure class="reveal"><div class="frame"><img loading="lazy" src="assets/img/docs/client-world-26.3.webp" alt="Glow Berries on Minecraft 26.3"></div><figcaption><b>26.3</b><span>glowberries.jar</span></figcaption></figure>
-    <figure class="reveal" style="--rd:.08s"><div class="frame"><img loading="lazy" src="assets/img/docs/client-world-1.21.1.webp" alt="Glow Berries on Minecraft 1.21.1"></div><figcaption><b>1.21.1</b><span>glowberries.jar</span></figcaption></figure>
-    <figure class="reveal" style="--rd:.16s"><div class="frame"><img loading="lazy" src="assets/img/docs/client-world-1.20.1.webp" alt="Glow Berries on Minecraft 1.20.1"></div><figcaption><b>1.20.1</b><span>glowberries.jar</span></figcaption></figure>
-  </div>
-  <p style="color:var(--muted);margin:36px 0 0;max-width:52em"><strong style="color:var(--text)">Cross-version guarantee:</strong> only mods written against the stable Keystone API run on all three versions. Mods using Minecraft classes directly (direct-access modules) work on the versions they declare. Converted Fabric / NeoForge / Forge mods run only on their original game version. Clients run on Windows, macOS and Linux; dedicated servers on any OS with the right Java.</p>
+  <p style="color:var(--muted);margin:36px 0 0;max-width:52em"><strong style="color:var(--text)">Cross-version guarantee:</strong> only mods written against the stable Keystone API run on every supported version. Mods using Minecraft classes directly (direct-access modules) work on the versions they declare. Converted Fabric / NeoForge / Forge mods run only on their original game version, and only where the compatibility layer exists. Clients run on Windows, macOS and Linux; dedicated servers on any OS with the right Java. The 26.x adapter is compiled against 26.3 and uses runtime gating so native mods also run on earlier 26.x releases.</p>
 </div></section><section class="s" id="compat"><div class="wrap">
-  <div class="head reveal "><span class="kicker ">Compatibility, honestly</span><h2 class="title">What works <span class="grad">today</span></h2><p class="sub">Nothing here means “fully compatible”. Most mods were checked by automated smoke tests, and a few (JEI, Farmer’s Delight) by deeper probes plus human testing.</p></div>
-  <div class="table-wrap reveal"><table><thead><tr><th>What</th><th>Status (dev7)</th><th>Detail</th></tr></thead><tbody>
-    <tr><td><strong>Native Keystone mods</strong> (Java, Python)</td><td><span class="status ok">Works</span></td><td>Example mods tested on 26.3, 1.21.1 and 1.20.1</td></tr>
+  <div class="head reveal "><span class="kicker ">Compatibility, honestly</span><h2 class="title">What works <span class="grad">today</span></h2><p class="sub">Nothing here means “fully compatible”. Status below is taken from the project docs, including a Project Tester PASS of <code>b832415</code> on 26.3.</p></div>
+  <div class="table-wrap reveal"><table><thead><tr><th>What</th><th>Status</th><th>Detail</th></tr></thead><tbody>
+    <tr><td><strong>Native Keystone mods</strong> (Java, Python)</td><td><span class="status ok">Works</span></td><td>Example mods tested on 26.1, 26.1.1, 26.1.2, 26.2, 26.3, 1.21.1 and 1.20.1 (client + server)</td></tr>
+    <tr><td><strong>Fabric and NeoForge content mods on 26.3</strong></td><td><span class="status ok">Works, with gaps</span></td><td>Project Tester PASS of <code>b832415</code> (JEI, Traveler’s Backpack, Sophisticated Backpacks and a 27-mod set). Open 26.3 items: Alchemy Upgrade icons, custom ingredient codecs, leftover particle-slot warnings. See <a href="docs/players.html#known-caveats">known caveats</a>.</td></tr>
     <tr><td><strong>JEI</strong> (NeoForge 1.21.1)</td><td><span class="status ok">Mostly works</span></td><td>Automated probes and real-input QA</td></tr>
-    <tr><td><strong>Farmer’s Delight</strong> (NeoForge 1.21.1)</td><td><span class="status ok">Mostly works</span></td><td>Cooking pot GUI, recipe book, cutting board, crops; <a href="docs/players.html#known-caveats-dev7">gaps listed</a></td></tr>
-    <tr><td><strong>Sodium</strong></td><td><span class="status ok">Works (Fabric build)</span></td><td>Also mixed with NeoForge mods in one install; the NeoForge/Forge builds are <strong>blocked</strong></td></tr>
-    <tr><td>Basic Fabric / NeoForge / Forge 1.20.1 content and library mods</td><td><span class="status warn">Partial</span></td><td>Many load and pass smoke tests; see the <a href="docs/compat.html">full table</a></td></tr>
-    <tr><td>NeoForge mods on 26.x</td><td><span class="status no">Not yet</span></td><td>Deferred</td></tr>
+    <tr><td><strong>Farmer’s Delight</strong> (NeoForge 1.21.1)</td><td><span class="status ok">Mostly works</span></td><td>Cooking pot GUI, recipe book, cutting board, crops; gaps listed in the player guide</td></tr>
+    <tr><td><strong>Sodium</strong></td><td><span class="status ok">Works (Fabric build)</span></td><td>Also mixed with NeoForge mods in one install; the native NeoForge/Forge builds are <strong>blocked</strong> on purpose</td></tr>
+    <tr><td>Fabric / NeoForge / Forge on 1.21.1 and 1.20.1</td><td><span class="status warn">Partial</span></td><td>Many load; Forge 1.20.1 is basic only (Forge Farmer’s Delight 1.20.1 does not load). See the <a href="docs/compat.html">compatibility docs</a>.</td></tr>
+    <tr><td>Fabric / NeoForge mods on 26.1–26.2</td><td><span class="status no">Not yet</span></td><td>Refused with a clear message. Native Keystone mods still run on those versions.</td></tr>
   </tbody></table></div>
 </div></section><section class="s alt" id="modders"><div class="wrap">
   <div class="split">
@@ -136,29 +144,28 @@
         <div class="tab-pane" data-pane="py"><div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>main.py</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-python"><span class="hljs-keyword">import</span> keystone <span class="hljs-keyword">as</span> ks
 
 <span class="hljs-keyword">def</span> <span class="hljs-title function_">init</span>(<span class="hljs-params">mod: ks.Mod</span>):
-    cfg = mod.config(bonus=ks.Bool(<span class="hljs-literal">True</span>, <span class="hljs-string">&quot;comment&quot;</span>), count=ks.Int(<span class="hljs-number">2</span>, <span class="hljs-number">1</span>, <span class="hljs-number">64</span>, <span class="hljs-string">&quot;comment&quot;</span>))
-    pie = mod.items.register(<span class="hljs-string">&quot;python_pie&quot;</span>, food=ks.Food(<span class="hljs-number">6</span>, <span class="hljs-number">0.6</span>), tab=ks.tabs.FOOD)
-    lamp = mod.blocks.register(<span class="hljs-string">&quot;snake_lamp&quot;</span>, material=ks.materials.GLASS, light=<span class="hljs-number">12</span>, strength=<span class="hljs-number">0.3</span>)
+    pie = mod.items.register(<span class="hljs-string">&quot;python_pie&quot;</span>, food=ks.Food(<span class="hljs-number">6</span>, <span class="hljs-number">0.6</span>))
+    mod.blocks.register(<span class="hljs-string">&quot;snake_lamp&quot;</span>, material=ks.materials.GLASS, light=<span class="hljs-number">12</span>, strength=<span class="hljs-number">0.3</span>)
 
 <span class="hljs-meta">    @mod.on(<span class="hljs-params">ks.events.BLOCK_BREAK</span>)</span>
     <span class="hljs-keyword">def</span> <span class="hljs-title function_">on_break</span>(<span class="hljs-params">e</span>):
-        <span class="hljs-keyword">if</span> e.state.is_(<span class="hljs-string">&quot;minecraft:sweet_berry_bush&quot;</span>) <span class="hljs-keyword">and</span> cfg.bonus:
+        <span class="hljs-keyword">if</span> e.state.is_(<span class="hljs-string">&quot;minecraft:sweet_berry_bush&quot;</span>):
             e.player.give(pie)
-            e.player.send(<span class="hljs-string">&quot;Sss!&quot;</span>, ks.Color.AQUA)</code></pre></div></div>
+            e.player.send(<span class="hljs-string">&quot;Sss! A Python Pie!&quot;</span>, ks.Color.AQUA)</code></pre></div></div>
       </div>
     </div>
   </div>
 </div></section><section class="s" id="roadmap"><div class="wrap">
-  <div class="head reveal "><span class="kicker ">Roadmap</span><h2 class="title">Where it is, <span class="grad">where it’s going</span></h2><p class="sub">Keystone uses <code>-dev</code> builds until Phase 5 is finished. Alpha, beta and the 1.0 release are defined by what a player or mod developer can rely on, not just by how much exists.</p></div>
-  <ol class="stage-strip reveal"><li class="now"><span class="stag">Now &middot; v0.1.0-dev7</span><b>Current dev</b><p>Four of six phases done. Phase 5 (compatibility) is in progress.</p></li><li class="alpha"><span class="stag">Next &middot; v0.1.0-alpha.N</span><b>Alpha</b><p>Starts when Phase 5 is finished, including 26.x, and the Project Tester has passed the release candidate.</p></li><li class="beta"><span class="stag">Later &middot; v0.N.0-beta.N</span><b>Beta</b><p>A frozen API, broader compatibility, and no known crashes or data-loss bugs in the tested set.</p></li><li class="rel"><span class="stag">Goal &middot; v1.0.0</span><b>Release</b><p>Small and medium mods work pretty well; large mods like Create need conversion. Adapters ship quickly. 1.18, 1.16 and possibly 1.12.2 are added.</p></li></ol>
+  <div class="head reveal "><span class="kicker ">Roadmap</span><h2 class="title">Where it is, <span class="grad">where it’s going</span></h2><p class="sub">Alpha started with v0.1.0-alpha.1. Later stages are defined by what a player or mod developer can rely on, not just by how much exists.</p></div>
+  <ol class="stage-strip reveal"><li class="now"><span class="stag">Now &middot; v0.1.0-alpha.1</span><b>Alpha</b><p>Alpha started 29 Nov 2026. Phases 1–4 are done. Phase 5 (compatibility) is in place but not declared finished.</p></li><li class="alpha"><span class="stag">During alpha</span><b>Still in alpha</b><p>Mod failure isolation, a settings screen, local crash reports, docs for outside developers, and an AI porting tool later in alpha.</p></li><li class="beta"><span class="stag">Later &middot; v0.N.0-beta.N</span><b>Beta</b><p>A frozen API, broader compatibility, and no known crashes or data-loss bugs in the tested set.</p></li><li class="rel"><span class="stag">Goal &middot; v1.0.0</span><b>Release</b><p>Small and medium mods work pretty well; large mods like Create need conversion. Adapters ship quickly. 1.18, 1.16 and possibly 1.12.2 are added.</p></li></ol>
   <ol class="track reveal"><li class="done"><span class="n">1</span><b>API design &amp; format</b><span class="status ok">Done</span></li><li class="done"><span class="n">2</span><b>Core on 26.x &amp; dev kit</b><span class="status ok">Done</span></li><li class="done"><span class="n">3</span><b>Adapters 1.21.1 &amp; 1.20.1</b><span class="status ok">Done</span></li><li class="done"><span class="n">4</span><b>Python mods</b><span class="status ok">Done</span></li><li class="prog"><span class="n">5</span><b>Fabric / NeoForge / Forge loading</b><span class="status warn">In progress</span></li><li class="plan"><span class="n">6</span><b>Older versions</b><span class="status todo">Planned</span></li></ol>
   <div style="margin-top:36px" class="reveal"><a class="btn ghost" href="roadmap.html">See the full roadmap <svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></div>
 </div></section><section class="s" style="padding:0"><div class="wrap">
-  <div class="callout "><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><p><strong>This is a development pre-release.</strong> Version <code>0.1.0-SNAPSHOT</code>; the API can still change before 1.0. Back up worlds before using it. Upgrading from an older dev build has not been tested, and the Windows installer is not code-signed.</p></div>
+  <div class="callout "><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><p><strong>This is alpha software.</strong> Keystone is a pre-1.0 alpha (artifacts are still versioned <code>0.1.0-SNAPSHOT</code>). The API can still change, compatibility with other loaders is incomplete, and you should back up worlds before playing. Upgrading from an older dev build has not been tested, and the Windows installer is not code-signed.</p></div>
 </div></section>
 <section class="s" style="padding-top:56px"><div class="wrap"><div class="band reveal">
-  <h2>Try the v0.1.0-dev7 pre-release</h2>
-  <p>Installer, Prism instances, server folders and example mods are on GitHub Releases. The repository is private for now, so you’ll need access to download.</p>
+  <h2>Try the v0.1.0-alpha.1 pre-release</h2>
+  <p>Installer, Prism instances, server folders and example mods are on the <a href="https://github.com/Oscarletics/Keystone-Loader/releases" rel="noopener">GitHub Releases</a> page. The latest tag is v0.1.0-alpha.1; pre-built packages on that release are for 26.3, 1.21.1 and 1.20.1.</p>
   <div class="cta"><a class="btn primary" href="downloads.html"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg> Downloads</a><a class="btn ghost" href="docs/players.html"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/></svg> Player guide</a></div>
 </div></div></section>
 </main>
@@ -171,19 +178,19 @@
       </div>
       <div><h4>Project</h4><ul>
         <li><a href="features.html">Features</a></li><li><a href="downloads.html">Downloads</a></li>
-        <li><a href="roadmap.html">Roadmap</a></li><li><a href="insights.html">Insights <small style="color:var(--muted)">(prototype)</small></a></li><li><a href="about.html">About</a></li></ul></div>
+        <li><a href="roadmap.html">Roadmap</a></li><li><a href="about.html">About</a></li></ul></div>
       <div><h4>Docs</h4><ul>
         <li><a href="docs/players.html">Player guide</a></li><li><a href="docs/first-mod.html">Your first mod</a></li>
         <li><a href="docs/api.html">Keystone API</a></li><li><a href="docs/compat.html">Compatibility</a></li>
         <li><a href="docs/faq.html">FAQ &amp; troubleshooting</a></li></ul></div>
       <div><h4>Source</h4><ul>
-        <li><a href="https://github.com/Oscarletics/Keystone-Loader" rel="noopener">Repository</a> <small style="color:var(--muted)">(private for now)</small></li>
+        <li><a href="https://github.com/Oscarletics/Keystone-Loader" rel="noopener">Repository</a></li>
         <li><a href="https://github.com/Oscarletics/Keystone-Loader/releases" rel="noopener">Releases</a></li>
         <li><a href="https://github.com/Oscarletics/Keystone-Loader/blob/main/LICENSE" rel="noopener">LGPL-3.0 licence</a></li></ul></div>
     </div>
     <div class="legal">
       <p>Keystone is licensed under the GNU LGPL v3.0. Developed by Oscar (Oscarletics) with Grok Bot. Minecraft is not affiliated with this project; Keystone never redistributes Minecraft code, mappings or third-party mods.</p>
-      <p>Proof-of-concept site &middot; content from the repo docs (v0.1.0-dev7, 7 Nov 2026)</p>
+      <p>Content from the Keystone repository docs (v0.1.0-alpha.1, 29 Nov 2026)</p>
     </div>
   </div>
 </footer>

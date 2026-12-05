@@ -13,8 +13,10 @@ export const hl = (code, lang) => (lang && hljs.getLanguage(lang)) ? hljs.highli
 
 export const REPO = 'https://github.com/Oscarletics/Keystone-Loader';
 export const RELEASES = REPO + '/releases';
-export const TAG = REPO + '/releases/tag/v0.1.0-dev7';
-export const BUILD = { version: 'v0.1.0-dev7', date: '7 Nov 2026' };
+export const TAG = REPO + '/releases/tag/v0.1.0-alpha.1';
+export const ASSET = REPO + '/releases/download/v0.1.0-alpha.1';
+export const SITE = 'https://oscarletics.github.io/keystone';
+export const BUILD = { version: 'v0.1.0-alpha.1', date: '29 Nov 2026' };
 
 const P = {
   layers: '<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
@@ -58,11 +60,13 @@ export const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').r
 
 const NAV = [
   ['index.html', 'Home', 'home'], ['features.html', 'Features', 'features'], ['downloads.html', 'Downloads', 'downloads'],
-  ['docs/index.html', 'Docs', 'docs'], ['roadmap.html', 'Roadmap', 'roadmap'], ['insights.html', 'Insights', 'insights'], ['about.html', 'About', 'about'],
+  ['docs/index.html', 'Docs', 'docs'], ['roadmap.html', 'Roadmap', 'roadmap'], ['about.html', 'About', 'about'],
 ];
 
-export function layout({ title, desc, root = '', active = '', body, cls = '' }) {
+export function layout({ title, desc, root = '', active = '', body, cls = '', path = '' }) {
   const nav = NAV.map(([h, l, k]) => `<a href="${root}${h}"${k === active ? ' aria-current="page"' : ''}>${l}</a>`).join('');
+  const pageUrl = path ? `${SITE}/${path}` : SITE;
+  const ogImage = `${SITE}/assets/brand/og-image.png`;
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -71,14 +75,20 @@ export function layout({ title, desc, root = '', active = '', body, cls = '' }) 
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
 <meta name="theme-color" content="#0b0d11" id="theme-color">
+<link rel="canonical" href="${esc(pageUrl)}">
 <link rel="icon" href="${root}assets/brand/favicon.ico" sizes="any">
 <link rel="icon" href="${root}assets/brand/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="${root}assets/brand/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Keystone">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
-<meta property="og:image" content="${root}assets/brand/og-image.png">
+<meta property="og:url" content="${esc(pageUrl)}">
+<meta property="og:image" content="${esc(ogImage)}">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="${root}assets/brand/og-image.png">
+<meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:description" content="${esc(desc)}">
+<meta name="twitter:image" content="${esc(ogImage)}">
 <script>(function(){try{var t=localStorage.getItem('ks-theme');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);document.documentElement.style.colorScheme=t;var m=document.getElementById('theme-color')||document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',t==='light'?'#faf6f1':'#0b0d11');}catch(e){document.documentElement.setAttribute('data-theme','dark');}document.documentElement.classList.add('js');})();</script>
 <link rel="stylesheet" href="${root}assets/css/site.css">
 </head>
@@ -86,7 +96,7 @@ export function layout({ title, desc, root = '', active = '', body, cls = '' }) 
 <a class="skip" href="#main">Skip to content</a>
 <header class="nav">
   <div class="wrap">
-    <a class="brand" href="${root}index.html" aria-label="Keystone Loader, home">${brandWordmark(root)}<small>dev7</small></a>
+    <a class="brand" href="${root}index.html" aria-label="Keystone Loader, home">${brandWordmark(root)}<small>alpha</small></a>
     <nav class="nav-links" aria-label="Main">${nav}</nav>
     <div class="nav-end">
       <button class="search-btn" type="button" data-search aria-label="Search the docs"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P.search}</svg><span>Search</span><kbd>Ctrl K</kbd></button>
@@ -107,19 +117,19 @@ ${body}
       </div>
       <div><h4>Project</h4><ul>
         <li><a href="${root}features.html">Features</a></li><li><a href="${root}downloads.html">Downloads</a></li>
-        <li><a href="${root}roadmap.html">Roadmap</a></li><li><a href="${root}insights.html">Insights <small style="color:var(--muted)">(prototype)</small></a></li><li><a href="${root}about.html">About</a></li></ul></div>
+        <li><a href="${root}roadmap.html">Roadmap</a></li><li><a href="${root}about.html">About</a></li></ul></div>
       <div><h4>Docs</h4><ul>
         <li><a href="${root}docs/players.html">Player guide</a></li><li><a href="${root}docs/first-mod.html">Your first mod</a></li>
         <li><a href="${root}docs/api.html">Keystone API</a></li><li><a href="${root}docs/compat.html">Compatibility</a></li>
         <li><a href="${root}docs/faq.html">FAQ &amp; troubleshooting</a></li></ul></div>
       <div><h4>Source</h4><ul>
-        <li><a href="${REPO}" rel="noopener">Repository</a> <small style="color:var(--muted)">(private for now)</small></li>
+        <li><a href="${REPO}" rel="noopener">Repository</a></li>
         <li><a href="${RELEASES}" rel="noopener">Releases</a></li>
         <li><a href="${REPO}/blob/main/LICENSE" rel="noopener">LGPL-3.0 licence</a></li></ul></div>
     </div>
     <div class="legal">
       <p>Keystone is licensed under the GNU LGPL v3.0. Developed by Oscar (Oscarletics) with Grok Bot. Minecraft is not affiliated with this project; Keystone never redistributes Minecraft code, mappings or third-party mods.</p>
-      <p>Proof-of-concept site &middot; content from the repo docs (${BUILD.version}, ${BUILD.date})</p>
+      <p>Content from the Keystone repository docs (${BUILD.version}, ${BUILD.date})</p>
     </div>
   </div>
 </footer>

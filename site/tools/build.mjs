@@ -8,7 +8,6 @@ import { home } from './pages-home.mjs';
 import { features } from './pages-features.mjs';
 import { downloads } from './pages-downloads.mjs';
 import { roadmap } from './pages-roadmap.mjs';
-import { insights } from './pages-insights.mjs';
 import { about, configurationHtml, faqHtml, docsHub, FAQ } from './pages-misc.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -32,7 +31,7 @@ for (const p of PAGES) {
   }
   if (p.src) {
     const r = renderMarkdown(read(p.src), p.src); html = r.html; toc = r.toc;
-    note = `Rendered from <code>${p.src}</code> in the repository. Links to source files point at the private GitHub repo.`;
+    note = `Rendered from <code>${p.src}</code> in the repository. Links to source files point at the GitHub repo.`;
   } else {
     html = p.id === 'configuration' ? configurationHtml() : faqHtml();
     const seen = new Set(); toc = [...html.matchAll(/<h([23]) id="([^"]+)"[^>]*>([\s\S]*?)<\/h\1>/g)].filter(m => !/display:none/.test(m[0])).map(m => ({ d: +m[1], id: m[2], text: strip(m[3]) }));
@@ -45,7 +44,7 @@ for (const p of PAGES) {
 }
 
 // ---- top-level pages ----
-const top = { 'index.html': ['Home', home()], 'features.html': ['Features', features()], 'downloads.html': ['Downloads', downloads()], 'roadmap.html': ['Roadmap', roadmap()], 'insights.html': ['Insights', insights()], 'about.html': ['About', about()] };
+const top = { 'index.html': ['Home', home()], 'features.html': ['Features', features()], 'downloads.html': ['Downloads', downloads()], 'roadmap.html': ['Roadmap', roadmap()], 'about.html': ['About', about()] };
 for (const [f, [t, html]] of Object.entries(top)) {
   write(f, html);
   if (f === 'index.html') continue;
@@ -54,5 +53,13 @@ for (const [f, [t, html]] of Object.entries(top)) {
     index.push({ p: f, t, h: h ? strip(h[1]) : t, a: m[1], x: strip(m[2]).slice(0, 900) });
   }
 }
+
+write('404.html', layout({
+  title: 'Page not found · Keystone',
+  desc: 'That page is not on the Keystone site.',
+  path: '404.html',
+  body: `<section class="phead"><div class="hero-bg"><div class="grid-px"></div></div><div class="wrap"><span class="kicker">404</span><h1>This page is <span class="grad">not here</span></h1><p>The link may be outdated, or the page may have moved. Try the home page, the docs, or downloads.</p><div class="cta" style="margin-top:28px"><a class="btn primary" href="index.html">Home</a><a class="btn ghost" href="docs/index.html">Docs</a><a class="btn ghost" href="downloads.html">Downloads</a></div></div></section>`
+}));
+
 write('assets/js/search-index.js', 'window.KS_INDEX=' + JSON.stringify(index) + ';\n');
 console.log(`built ${PAGES.length} doc pages + ${Object.keys(top).length} site pages, ${index.length} search entries`);

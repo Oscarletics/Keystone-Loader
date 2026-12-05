@@ -6,14 +6,20 @@
 <title>Overview · Keystone docs</title>
 <meta name="description" content="Overview: Keystone Loader documentation.">
 <meta name="theme-color" content="#0b0d11" id="theme-color">
+<link rel="canonical" href="https://oscarletics.github.io/keystone/docs/overview.html">
 <link rel="icon" href="../assets/brand/favicon.ico" sizes="any">
 <link rel="icon" href="../assets/brand/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../assets/brand/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Keystone">
 <meta property="og:title" content="Overview · Keystone docs">
 <meta property="og:description" content="Overview: Keystone Loader documentation.">
-<meta property="og:image" content="../assets/brand/og-image.png">
+<meta property="og:url" content="https://oscarletics.github.io/keystone/docs/overview.html">
+<meta property="og:image" content="https://oscarletics.github.io/keystone/assets/brand/og-image.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="../assets/brand/og-image.png">
+<meta name="twitter:title" content="Overview · Keystone docs">
+<meta name="twitter:description" content="Overview: Keystone Loader documentation.">
+<meta name="twitter:image" content="https://oscarletics.github.io/keystone/assets/brand/og-image.png">
 <script>(function(){try{var t=localStorage.getItem('ks-theme');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);document.documentElement.style.colorScheme=t;var m=document.getElementById('theme-color')||document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',t==='light'?'#faf6f1':'#0b0d11');}catch(e){document.documentElement.setAttribute('data-theme','dark');}document.documentElement.classList.add('js');})();</script>
 <link rel="stylesheet" href="../assets/css/site.css">
 </head>
@@ -21,8 +27,8 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="nav">
   <div class="wrap">
-    <a class="brand" href="../index.html" aria-label="Keystone Loader, home"><span class="brand-mark wordmark" aria-hidden="true"><img class="brand-img light" src="../assets/brand/keystone-wordmark.svg" width="107" height="32" alt=""><img class="brand-img dark" src="../assets/brand/keystone-wordmark-dark.svg" width="107" height="32" alt=""></span><small>dev7</small></a>
-    <nav class="nav-links" aria-label="Main"><a href="../index.html">Home</a><a href="../features.html">Features</a><a href="../downloads.html">Downloads</a><a href="../docs/index.html" aria-current="page">Docs</a><a href="../roadmap.html">Roadmap</a><a href="../insights.html">Insights</a><a href="../about.html">About</a></nav>
+    <a class="brand" href="../index.html" aria-label="Keystone Loader, home"><span class="brand-mark wordmark" aria-hidden="true"><img class="brand-img light" src="../assets/brand/keystone-wordmark.svg" width="107" height="32" alt=""><img class="brand-img dark" src="../assets/brand/keystone-wordmark-dark.svg" width="107" height="32" alt=""></span><small>alpha</small></a>
+    <nav class="nav-links" aria-label="Main"><a href="../index.html">Home</a><a href="../features.html">Features</a><a href="../downloads.html">Downloads</a><a href="../docs/index.html" aria-current="page">Docs</a><a href="../roadmap.html">Roadmap</a><a href="../about.html">About</a></nav>
     <div class="nav-end">
       <button class="search-btn" type="button" data-search aria-label="Search the docs"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span>Search</span><kbd>Ctrl K</kbd></button>
       <button class="theme-btn" type="button" data-theme-toggle aria-label="Switch to light theme" title="Switch theme"><svg class="i sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg> <svg class="i moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><span class="visually-hidden">Toggle colour theme</span></button>
@@ -31,320 +37,344 @@
   </div>
 </header>
 <main id="main">
-<div class="wrap docs"><aside class="side"><nav aria-label="Documentation"><h4>Start here</h4><a href="overview.html" aria-current="page">Overview</a><a href="index.html">Docs home</a><h4>Players</h4><a href="players.html">Player guide</a><a href="compat.html">Compatibility layer</a><a href="configuration.html">Configuration &amp; files</a><a href="faq.html">FAQ &amp; troubleshooting</a><h4>Mod developers</h4><a href="first-mod.html">Your first mod</a><a href="api.html">Keystone API</a><a href="mod-format.html">Mod format</a><a href="python-mods.html">Python mods</a><h4>Contributors</h4><a href="developing.html">Developing Keystone</a><a href="design.html">Design</a><a href="versions-26x.html">Minecraft 26.x notes</a><a href="roadmap-full.html">Full roadmap document</a><a href="testing.html">Testing log</a></nav></aside><article class="prose"><div class="note-bar"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span>Rendered from <code>README.md</code> in the repository. Links to source files point at the private GitHub repo.</span></div><h1 id="keystone">Keystone</h1>
-<p>Keystone is a Minecraft mod loader written from scratch. Its own mods (built on the <strong>Keystone API</strong>, in Java or
-<strong>Python</strong>) run unchanged on every Minecraft version Keystone supports. It can also load many <strong>Fabric, NeoForge and
-Forge</strong> mods in a compatibility mode; those stay tied to the game version they were built for.</p>
-<p><strong>Latest build: <a href="https://github.com/Oscarletics/Keystone-Loader/releases/tag/v0.1.0-dev7" rel="noopener">v0.1.0-dev7</a> (pre-release, 7 Nov 2026).</strong>
-Version <code>0.1.0-SNAPSHOT</code>; the API can still change before 1.0.</p>
-<ul>
-<li>Players: <a href="players.html">install and play</a></li>
-<li>Modders: <a href="first-mod.html">first mod</a>, <a href="api.html">API</a>, <a href="python-mods.html">Python mods</a></li>
-<li>Contributors: <a href="developing.html">developing Keystone</a></li>
-<li>All docs: <a href="index.html">docs/README.md</a></li>
-</ul>
-<h2 id="supported-platforms">Supported platforms<a class="anchor" href="#supported-platforms" aria-label="Link to this section">#</a></h2>
+<div class="wrap docs"><aside class="side"><nav aria-label="Documentation"><h4>Start here</h4><a href="overview.html" aria-current="page">Overview</a><a href="index.html">Docs home</a><h4>Players</h4><a href="players.html">Player guide</a><a href="compat.html">Compatibility layer</a><a href="configuration.html">Configuration &amp; files</a><a href="faq.html">FAQ &amp; troubleshooting</a><h4>Mod developers</h4><a href="first-mod.html">Your first mod</a><a href="api.html">Keystone API</a><a href="mod-format.html">Mod format</a><a href="python-mods.html">Python mods</a><h4>Contributors</h4><a href="developing.html">Developing Keystone</a><a href="design.html">Design</a><a href="versions-26x.html">Minecraft 26.x notes</a><a href="roadmap-full.html">Full roadmap document</a><a href="testing.html">Testing log</a></nav></aside><article class="prose"><div class="note-bar"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span>Rendered from <code>README.md</code> in the repository. Links to source files point at the GitHub repo.</span></div><h1 id="keystone">Keystone</h1>
+<p>Keystone is a from-scratch Minecraft mod loader. Write one Java or Python mod against a
+version-independent API, and the same jar runs on Minecraft <strong>26.1 through 26.3</strong>, <strong>1.21.1</strong>
+and <strong>1.20.1</strong>, on both the client and a dedicated server. A compatibility layer also loads
+many Fabric, NeoForge and Forge mods — on 26.3 and 1.21.1, and at a basic level on 1.20.1.</p>
+<blockquote>
+<p><strong>Alpha software.</strong> Keystone is a pre-1.0 alpha: the API can still change, compatibility
+with other loaders is incomplete, and you should back up worlds before playing.</p>
+<p>The latest tagged build is
+<a href="https://github.com/Oscarletics/Keystone-Loader/releases/tag/v0.1.0-alpha.1" rel="noopener">v0.1.0-alpha.1</a>
+(29 November 2026). This <code>main</code> branch is ahead of that tag: it adds native Keystone
+support for Minecraft 26.1, 26.1.1, 26.1.2 and 26.2 (client and server), and it can build
+Prism and server packages for those versions. Pre-built packages on the alpha.1 release
+itself are for <strong>26.3, 1.21.1 and 1.20.1</strong> only.</p>
+</blockquote>
+<p><a href="players.html">Player guide</a> ·
+<a href="first-mod.html">Write a first mod</a> ·
+<a href="api.html">Java API</a> ·
+<a href="python-mods.html">Python mods</a> ·
+<a href="developing.html">Building</a> ·
+<a href="index.html">All docs</a> ·
+<a href="roadmap-full.html">Roadmap</a> ·
+<a href="https://github.com/Oscarletics/Keystone-Loader/tree/main/LICENSE" rel="noopener">Licence</a></p>
+<p>Keystone is licensed under the <a href="https://github.com/Oscarletics/Keystone-Loader/tree/main/LICENSE" rel="noopener">GNU Lesser General Public License v3.0</a>.
+Minecraft is the property of Mojang Studios and Microsoft; this project is not affiliated
+with them. The game itself is <strong>not</strong> redistributed here — you need a paid Minecraft
+account and official game files.</p>
+<h2 id="supported-versions">Supported versions<a class="anchor" href="#supported-versions" aria-label="Link to this section">#</a></h2>
+<p>Native Keystone mods (Java and Python) run on every version below, client and dedicated
+server. The Fabric / NeoForge / Forge compatibility layer is version-specific.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
 <th>Minecraft</th>
 <th>Java</th>
 <th>Native Keystone mods</th>
-<th>Compatibility mode</th>
+<th>Other-loader mods</th>
 </tr>
 </thead>
 <tbody><tr>
-<td>26.3</td>
+<td><strong>26.3</strong></td>
 <td>25</td>
-<td>yes (client + server)</td>
-<td>Fabric 26.3 mods (NeoForge for 26.x deferred)</td>
+<td>client + server</td>
+<td>Fabric 26.3 and NeoForge 26.3 (<a href="compat.html">known gaps</a>)</td>
 </tr>
 <tr>
-<td>1.21.1</td>
+<td><strong>26.2</strong></td>
+<td>25</td>
+<td>client + server</td>
+<td>not yet (refused with a clear message)</td>
+</tr>
+<tr>
+<td><strong>26.1.2</strong></td>
+<td>25</td>
+<td>client + server</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td><strong>26.1.1</strong></td>
+<td>25</td>
+<td>client + server</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td><strong>26.1</strong></td>
+<td>25</td>
+<td>client + server</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td><strong>1.21.1</strong></td>
 <td>21</td>
-<td>yes</td>
-<td>Fabric 1.21.1 and NeoForge 1.21.1 mods</td>
+<td>client + server</td>
+<td>Fabric and NeoForge</td>
 </tr>
 <tr>
-<td>1.20.1</td>
+<td><strong>1.20.1</strong></td>
 <td>17</td>
-<td>yes</td>
-<td>Fabric 1.20.1 and Forge 1.20.1 mods (basic)</td>
+<td>client + server</td>
+<td>Fabric; basic Forge only</td>
 </tr>
 </tbody></table>
-</div><p>Clients run on Windows, macOS and Linux through the Minecraft Launcher or Prism Launcher; dedicated servers on any OS
-with the right Java. The Minecraft Launcher brings its own Java and Prism can download it. On 1.21.1 and 1.20.1 the first
-launch downloads Mojang&#39;s mappings and remaps the game locally (cached); nothing from Minecraft is redistributed.</p>
-<p><strong>Cross-version guarantee:</strong> only mods written against the stable Keystone API run on all three versions.
-Mods using Minecraft classes directly (direct-access modules) work on the versions they declare. Converted Fabric /
-NeoForge / Forge mods run only on their original game version.</p>
-<p><img src="../assets/img/docs/client-title-26.3.webp" alt="Title screen with Keystone" loading="lazy" decoding="async"></p>
-<p>One jar, three game versions (the byte-identical <code>glowberries</code> jar, in a singleplayer world):</p>
-<div class="table-wrap"><table>
-<thead>
-<tr>
-<th>26.3</th>
-<th>1.21.1</th>
-<th>1.20.1</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><img src="../assets/img/docs/client-world-26.3.webp" alt="26.3" loading="lazy" decoding="async"></td>
-<td><img src="../assets/img/docs/client-world-1.21.1.webp" alt="1.21.1" loading="lazy" decoding="async"></td>
-<td><img src="../assets/img/docs/client-world-1.20.1.webp" alt="1.20.1" loading="lazy" decoding="async"></td>
-</tr>
-</tbody></table>
-</div><h2 id="features">Features<a class="anchor" href="#features" aria-label="Link to this section">#</a></h2>
+</div><p>The 26.x adapter is compiled against Minecraft 26.3 and uses runtime gating so native
+Keystone mods also run on earlier 26.x releases. Details:
+<a href="versions-26x.html">Supporting Minecraft 26.x</a>.</p>
+<p align="center">
+  <img src="docs/img/client-title-26.1.png" alt="Minecraft 26.1 title screen running Keystone with two example mods" width="720">
+</p>
+<p align="center"><em>Minecraft 26.1, running Keystone 0.1.0-SNAPSHOT with the Glow Berries and Python Berries example mods.</em></p><h2 id="features">Features<a class="anchor" href="#features" aria-label="Link to this section">#</a></h2>
 <p><strong>For players</strong></p>
 <ul>
-<li>Loads many <strong>Fabric</strong>, <strong>NeoForge 1.21.1</strong> and <strong>Forge 1.20.1</strong> mods in a compatibility mode, each on its original game version (see <a href="#compatibility-status-dev7">Compatibility</a>).</li>
-<li>Supports <strong>Minecraft 26.3, 1.21.1 and 1.20.1</strong>. Keystone picks the right adapter for the game version, so mods don&#39;t ship per-version builds.</li>
-<li>An installer for the Minecraft Launcher (adds a &quot;Keystone <version>&quot; profile), Prism Launcher (creates an instance or an importable zip) and dedicated servers (downloads the server from Mojang and checks its SHA-1).</li>
-<li>A <strong>Mods</strong> button on the title screen and a mod list, with a &quot;Keystone <version> (N mods)&quot; line on the title screen.</li>
-<li>If a mod fails while the game starts, the game still opens and shows which mod failed and why. A crash report goes to <code>crash-reports/keystone-&lt;date&gt;.txt</code>, and a dedicated server stops cleanly instead of running half-loaded.</li>
-<li>A join handshake: vanilla clients, and clients with different Keystone mods, get a clear disconnect message.</li>
+<li>An installer for the official Minecraft Launcher and <a href="https://prismlauncher.org/" rel="noopener">Prism Launcher</a>, plus importable Prism instance zips and dedicated-server zips.</li>
+<li>A Mods button on the title screen, a handshake so a Keystone server and client must share the same mods, and a full-screen error when they don&#39;t.</li>
+<li>Drop Fabric, NeoForge or Forge jars into <code>mods/</code> — where the compatibility layer is available, Keystone converts them on first launch.</li>
+<li>Python mods are ordinary Keystone jars. The first one you install downloads a pinned, SHA-256-verified GraalPy runtime (about 198 MB) from Maven Central; later launches reuse the cache.</li>
 </ul>
-<div class="table-wrap"><table>
-<thead>
-<tr>
-<th>Mods screen</th>
-<th>Error screen</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><img src="../assets/img/docs/mods-screen.webp" alt="Mods screen" loading="lazy" decoding="async"></td>
-<td><img src="../assets/img/docs/error-screen.webp" alt="Error screen" loading="lazy" decoding="async"></td>
-</tr>
-</tbody></table>
-</div><p><strong>For modders</strong></p>
+<p><strong>For mod developers</strong></p>
 <ul>
-<li>A stable Java 8 API (<code>keystone-api</code>, with javadoc): mod entrypoints (common and client), registries, blocks, items, food, creative tabs, events (e.g. block break), commands, on-disk config (TOML), networking with typed packets, logging, and wrappers for players, worlds, entities and item stacks.</li>
-<li>Mod jars load as built-in resource and data packs, so <code>assets/</code> and <code>data/</code> work like vanilla&#39;s: textures, models, lang, loot tables, recipes.</li>
-<li>Version overlays for data whose format changed between versions: files under <code>mc1_21_1/</code> or <code>mc1_20_1/</code> in the mod jar replace the base ones on that version (e.g. 1.20.1&#39;s <code>recipes/</code> and <code>loot_tables/</code> folders). See <a href="mod-format.html">docs/MOD_FORMAT.md</a>.</li>
-<li>Mixin support (sponge-mixin 0.8.7) for direct access to Minecraft code when the API isn&#39;t enough.</li>
-<li>A manifest format, <code>keystone.mod.json</code>, with a <a href="keystone.mod.schema.json">JSON schema</a>, version ranges and load-time checks with readable messages.</li>
-<li><code>keystone-check</code>: validates a mod jar&#39;s manifest, API-only bytecode (Mixin packages excepted) and Java 8 target.</li>
-<li>The Gradle plugin <code>dev.keystone.mod</code>, with <code>runClient</code>, <code>runServer</code> and <code>keystoneCheck</code>, plus a mod template and the example mod Glow Berries.</li>
-<li><strong>Python mods</strong> (<a href="python-mods.html">docs/PYTHON_MODS.md</a>): <code>&quot;main&quot;: &quot;py:mymod.main:init&quot;</code>, a Pythonic <code>keystone</code> package (items, blocks, events, commands, config, packets), and Python tracebacks on the error screen and in the log. GraalPy (about 198 MB) is downloaded and SHA-256-checked the first time a Python mod loads, and nothing is downloaded otherwise. There&#39;s a Python mod template and the example Python Berries.</li>
+<li>One API jar, compiled as Java 8, with no Minecraft types on the classpath. The same mod jar is meant to run on every supported game version.</li>
+<li>Registries for blocks and items (real <code>BuiltInRegistries</code> injection, recipes, tags, loot, and generated client assets), Brigadier commands, typed events, configuration, and a packet API.</li>
+<li>Java mods use a Gradle plugin (<code>dev.keystone.mod</code>). Python 3.11 mods use the same Keystone surface (<code>import keystone as ks</code>) and ship as a normal jar.</li>
+<li>Mixin 0.8.7 is on the runtime classpath if you need your own mixins.</li>
 </ul>
+<h3 id="in-game">In game<a class="anchor" href="#in-game" aria-label="Link to this section">#</a></h3>
+<table>
+<tr>
+<td width="50%"><img src="docs/img/client-world-26.3.png" alt="Glow Lamp and Glow Pie placed in a Minecraft 26.3 world"></td>
+<td width="50%"><img src="docs/img/mods-screen-26.1.png" alt="Keystone Mods screen on Minecraft 26.1 listing Keystone, Glow Berries and Python Berries"></td>
+</tr>
+<tr>
+<td><em>Glow Berries on Minecraft 26.3: a Glow Lamp and Glow Pie, plus a client–server ping.</em></td>
+<td><em>The Mods screen on Minecraft 26.1, showing the two example mods.</em></td>
+</tr>
+<tr>
+<td><img src="docs/img/python-berries-26.3.png" alt="Python Berries items and snake lamp in a Minecraft 26.3 world"></td>
+<td><img src="docs/img/installer-windows-client.png" alt="Keystone installer on Windows, client install for the official launcher"></td>
+</tr>
+<tr>
+<td><em>Python Berries on 26.3 — the same idea, written in Python.</em></td>
+<td><em>The Windows installer, installing a Keystone client into the official launcher.</em></td>
+</tr>
+</table><p>The same example mods also run on 1.21.1 and 1.20.1
+(<a href="https://github.com/Oscarletics/Keystone-Loader/blob/main/docs/img/client-title-1.21.1.png" rel="noopener">title</a>,
+<a href="https://github.com/Oscarletics/Keystone-Loader/blob/main/docs/img/client-world-1.21.1.png" rel="noopener">world</a>;
+<a href="https://github.com/Oscarletics/Keystone-Loader/blob/main/docs/img/client-title-1.20.1.png" rel="noopener">title</a>,
+<a href="https://github.com/Oscarletics/Keystone-Loader/blob/main/docs/img/client-world-1.20.1.png" rel="noopener">world</a>).
+The handshake has a <a href="https://github.com/Oscarletics/Keystone-Loader/blob/main/docs/img/error-screen.png" rel="noopener">full-screen error</a> when the server and
+client disagree about which mods to load.</p>
+<h2 id="install">Install<a class="anchor" href="#install" aria-label="Link to this section">#</a></h2>
+<p>Build artifacts are still versioned <code>0.1.0-SNAPSHOT</code>. Full player instructions, including
+upgrading, conversion-cache notes and troubleshooting, are in the
+<a href="players.html">player guide</a>.</p>
+<h3 id="pre-built-packages-v010-alpha1">Pre-built packages (v0.1.0-alpha.1)<a class="anchor" href="#pre-built-packages-v010-alpha1" aria-label="Link to this section">#</a></h3>
+<p>Download from the
+<a href="https://github.com/Oscarletics/Keystone-Loader/releases/tag/v0.1.0-alpha.1" rel="noopener">v0.1.0-alpha.1 release</a>.
+That release ships packages for <strong>26.3, 1.21.1 and 1.20.1</strong>:</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
-<th>Python Berries on 1.20.1</th>
-<th>Python error screen</th>
+<th>Package</th>
+<th>Files</th>
 </tr>
 </thead>
 <tbody><tr>
-<td><img src="../assets/img/docs/python-berries-1.20.1.webp" alt="Python Berries" loading="lazy" decoding="async"></td>
-<td><img src="../assets/img/docs/python-error.webp" alt="Python error" loading="lazy" decoding="async"></td>
-</tr>
-</tbody></table>
-</div><h2 id="compatibility-status-dev7">Compatibility status (dev7)<a class="anchor" href="#compatibility-status-dev7" aria-label="Link to this section">#</a></h2>
-<p>Short version; details, evidence and the full table are in <a href="compat.html">docs/COMPAT.md</a>.</p>
-<div class="table-wrap"><table>
-<thead>
-<tr>
-<th>What</th>
-<th>Status</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Native Keystone mods (Java, Python) on 26.3 / 1.21.1 / 1.20.1</td>
-<td>works (example mods tested on all three)</td>
-</tr>
-<tr>
-<td>JEI (NeoForge 1.21.1)</td>
-<td>mostly works: automated probes and real-input QA</td>
-</tr>
-<tr>
-<td>Farmer&#39;s Delight (NeoForge 1.21.1)</td>
-<td>mostly works: cooking pot GUI, recipe book, cutting board, crops; gaps listed in <a href="players.html#known-caveats-dev7">PLAYERS.md</a></td>
-</tr>
-<tr>
-<td>Sodium</td>
-<td>works through its <strong>Fabric</strong> build, also mixed with NeoForge mods in one install; the NeoForge/Forge builds are <strong>blocked</strong></td>
-</tr>
-<tr>
-<td>Basic NeoForge / Fabric / Forge 1.20.1 content and library mods</td>
-<td>many load and pass smoke tests; see the table in COMPAT.md</td>
-</tr>
-<tr>
-<td>NeoForge mods on 26.x</td>
-<td>not supported yet (deferred)</td>
-</tr>
-</tbody></table>
-</div><p>Nothing here means &quot;fully compatible&quot;; most mods were checked by automated smoke tests, and a few (JEI, Farmer&#39;s
-Delight) by deeper probes plus human testing. See <a href="testing.html">docs/TESTING.md</a> for the record.</p>
-<h2 id="downloads">Downloads<a class="anchor" href="#downloads" aria-label="Link to this section">#</a></h2>
-<p>From the <a href="https://github.com/Oscarletics/Keystone-Loader/releases/tag/v0.1.0-dev7" rel="noopener">v0.1.0-dev7 release</a>:</p>
-<div class="table-wrap"><table>
-<thead>
-<tr>
-<th>File</th>
-<th>Use</th>
-</tr>
-</thead>
-<tbody><tr>
+<td>Installer (Windows)</td>
 <td><code>Keystone-Installer-0.1.0-SNAPSHOT.exe</code></td>
-<td>Windows installer (native, needs no Java to install; not code-signed)</td>
 </tr>
 <tr>
+<td>Installer (any OS, Java 8+)</td>
 <td><code>keystone-installer-0.1.0-SNAPSHOT.jar</code></td>
-<td>The same installer for macOS, Linux or Windows with Java 8+</td>
 </tr>
 <tr>
-<td><code>Keystone-&lt;mc&gt;-prism.zip</code></td>
-<td>Prism Launcher instance (Add Instance &gt; Import) for 26.3, 1.21.1 or 1.20.1</td>
+<td>Prism instance</td>
+<td><code>Keystone-&lt;mc&gt;-prism.zip</code> or <code>Keystone-&lt;mc&gt;-prism-python.zip</code></td>
 </tr>
 <tr>
-<td><code>Keystone-&lt;mc&gt;-prism-python.zip</code></td>
-<td>The same plus the Python Berries example (downloads GraalPy, about 198 MB, on first launch)</td>
-</tr>
-<tr>
+<td>Dedicated server</td>
 <td><code>Keystone-&lt;mc&gt;-server.zip</code></td>
-<td>Dedicated server folder with <code>start.sh</code> / <code>start.bat</code> and both example mods</td>
 </tr>
 <tr>
-<td><code>glowberries-…jar</code>, <code>pythonberries-…jar</code></td>
-<td>The example mods</td>
+<td>Example mods</td>
+<td><code>glowberries-0.1.0-SNAPSHOT.jar</code>, <code>pythonberries-0.1.0-SNAPSHOT.jar</code></td>
 </tr>
 </tbody></table>
-</div><p>No third-party mods are distributed; put your own mod jars in the <code>mods</code> folder. Install, upgrade and troubleshooting
-steps: <a href="players.html">docs/PLAYERS.md</a>.</p>
-<h2 id="quick-start-modders">Quick start: modders<a class="anchor" href="#quick-start-modders" aria-label="Link to this section">#</a></h2>
-<p>Keystone isn&#39;t on a public Maven repository yet, so publish it locally once:</p>
-<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>bash</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-bash">git <span class="hljs-built_in">clone</span> https://github.com/Oscarletics/Keystone-Loader &amp;&amp; <span class="hljs-built_in">cd</span> Keystone-Loader
-./gradlew publishToMavenLocal          <span class="hljs-comment"># dev.keystone:* and the dev.keystone.mod plugin into ~/.m2</span>
-<span class="hljs-built_in">cp</span> -r templates/mod-template ~/mymod &amp;&amp; <span class="hljs-built_in">cd</span> ~/mymod   <span class="hljs-comment"># or templates/python-mod-template</span>
-./gradlew build                        <span class="hljs-comment"># compiles and runs keystone-check</span>
-./gradlew runClient                    <span class="hljs-comment"># or runServer (needs JDK 25)</span></code></pre></div>
-<p>Walkthrough: <a href="first-mod.html">docs/FIRST_MOD.md</a>. Building Keystone itself: <a href="developing.html">docs/DEVELOPING.md</a>.</p>
+</div><p>The current <code>main</code> branch can also build installer, Prism and server packages for
+<strong>26.1, 26.1.1, 26.1.2 and 26.2</strong>. Those zips are not attached to the alpha.1 release;
+build them from this source (see <a href="#building-from-source">Building from source</a>) until a
+later tag is published.</p>
+<p><strong>Installer.</strong> Download the <code>.exe</code> (Windows) or the <code>.jar</code> (any OS; run
+<code>java -jar keystone-installer-0.1.0-SNAPSHOT.jar</code>). Pick the Minecraft version, then
+<strong>Client</strong> (Minecraft Launcher or Prism) or <strong>Server</strong>. Optionally tick the example mods
+and click <strong>Install</strong>. In the official launcher, choose the &quot;Keystone &lt;version&gt;&quot;
+installation and press Play. In Prism, press F5 and launch &quot;Keystone &lt;version&gt;&quot;. Put
+further mod jars in the <code>mods</code> folder the installer shows.</p>
+<p>The Windows exe is not code-signed; SmartScreen or antivirus tools may warn. The installer
+logs to <code>%LOCALAPPDATA%\Keystone\installer.log</code> on Windows. CLI flags are listed by
+<code>--help</code>; the default game version is 26.3.</p>
+<p><strong>Prism zip.</strong> In Prism Launcher: <strong>Add Instance → Import</strong>, choose
+<code>Keystone-&lt;mc&gt;-prism.zip</code> (or <code>-prism-python.zip</code>), launch it, and add mods to the
+instance&#39;s <code>mods</code> folder.</p>
+<p><strong>Dedicated server.</strong> Unzip <code>Keystone-&lt;mc&gt;-server.zip</code> and run <code>start.sh</code> (macOS/Linux) or
+<code>start.bat</code> (Windows) with the matching Java version (25 / 21 / 17). On first start, set
+<code>eula=true</code> in <code>eula.txt</code> (Mojang&#39;s EULA). Put the <strong>same mods</strong> in the server&#39;s and every
+client&#39;s <code>mods</code> folder. A Keystone server with Keystone content refuses vanilla clients
+and clients with a different mod set.</p>
+<h2 id="write-a-mod">Write a mod<a class="anchor" href="#write-a-mod" aria-label="Link to this section">#</a></h2>
+<p>The same jar is meant to run on every supported Minecraft version. These snippets are
+shortened from the in-repo examples; the full walkthrough is in
+<a href="first-mod.html">FIRST_MOD.md</a>.</p>
+<h3 id="java">Java<a class="anchor" href="#java" aria-label="Link to this section">#</a></h3>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>java</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-java"><span class="hljs-meta">@Mod(&quot;glowberries&quot;)</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">final</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">GlowBerries</span> <span class="hljs-keyword">implements</span> <span class="hljs-title class_">ModInitializer</span> {
+    <span class="hljs-meta">@Override</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-type">void</span> <span class="hljs-title function_">init</span><span class="hljs-params">(ModContext ctx)</span> {
+        <span class="hljs-type">RegistryRef</span>&lt;Item&gt; <span class="hljs-variable">pie</span> <span class="hljs-operator">=</span> Registries.items().register(<span class="hljs-string">&quot;glow_pie&quot;</span>,
+                ItemDefinition.builder().food(Food.of(<span class="hljs-number">8</span>, <span class="hljs-number">0.6f</span>)).tab(CreativeTabs.FOOD).build());
+        Registries.blocks().register(<span class="hljs-string">&quot;glow_lamp&quot;</span>,
+                BlockDefinition.builder().material(BlockDefinition.Material.GLASS)
+                        .light(<span class="hljs-number">15</span>).strength(<span class="hljs-number">0.3f</span>).withItem().build());
+
+        ctx.events().on(PlayerEvents.BLOCK_BREAK, e -&gt; {
+            <span class="hljs-keyword">if</span> (e.state().is(Identifier.parse(<span class="hljs-string">&quot;minecraft:sweet_berry_bush&quot;</span>)))
+                e.player().sendMessage(Text.literal(<span class="hljs-string">&quot;Berries!&quot;</span>).color(Color.GOLD));
+        });
+        ctx.commands().register(<span class="hljs-string">&quot;glow&quot;</span>, (source, args) -&gt; {
+            <span class="hljs-keyword">if</span> (source.player() == <span class="hljs-literal">null</span>) <span class="hljs-keyword">return</span> <span class="hljs-number">0</span>;
+            source.player().give(pie.get().stack(<span class="hljs-number">1</span>));
+            <span class="hljs-keyword">return</span> <span class="hljs-number">1</span>;
+        });
+    }
+}</code></pre></div>
+<h3 id="python">Python<a class="anchor" href="#python" aria-label="Link to this section">#</a></h3>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>python</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-python"><span class="hljs-keyword">import</span> keystone <span class="hljs-keyword">as</span> ks
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">init</span>(<span class="hljs-params">mod: ks.Mod</span>):
+    pie = mod.items.register(<span class="hljs-string">&quot;python_pie&quot;</span>, food=ks.Food(<span class="hljs-number">6</span>, <span class="hljs-number">0.6</span>))
+    mod.blocks.register(<span class="hljs-string">&quot;snake_lamp&quot;</span>, material=ks.materials.GLASS, light=<span class="hljs-number">12</span>, strength=<span class="hljs-number">0.3</span>)
+
+<span class="hljs-meta">    @mod.on(<span class="hljs-params">ks.events.BLOCK_BREAK</span>)</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">on_break</span>(<span class="hljs-params">e</span>):
+        <span class="hljs-keyword">if</span> e.state.is_(<span class="hljs-string">&quot;minecraft:sweet_berry_bush&quot;</span>):
+            e.player.give(pie)
+            e.player.send(<span class="hljs-string">&quot;Sss! A Python Pie!&quot;</span>, ks.Color.AQUA)
+
+<span class="hljs-meta">    @mod.command(<span class="hljs-params"><span class="hljs-string">&quot;pyberries&quot;</span></span>)</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">pyberries</span>(<span class="hljs-params">source, args</span>):
+        <span class="hljs-keyword">if</span> source.player <span class="hljs-keyword">is</span> <span class="hljs-literal">None</span>:
+            <span class="hljs-keyword">return</span> <span class="hljs-number">0</span>
+        source.player.give(pie, <span class="hljs-number">2</span>)
+        <span class="hljs-keyword">return</span> <span class="hljs-number">2</span></code></pre></div>
+<p>Java mods use the <code>dev.keystone.mod</code> Gradle plugin after
+<code>./gradlew publishToMavenLocal</code> in this repo (or start from <code>templates/mod-template</code>).
+Python mods start from <code>templates/python-mod-template</code>. The complete example mods live
+in <a href="https://github.com/Oscarletics/Keystone-Loader/tree/main/examples/glowberries" rel="noopener"><code>examples/glowberries</code></a> and
+<a href="https://github.com/Oscarletics/Keystone-Loader/tree/main/examples/pythonberries" rel="noopener"><code>examples/pythonberries</code></a>. API reference:
+<a href="api.html">API.md</a> and <a href="python-mods.html">PYTHON_MODS.md</a>.</p>
+<h2 id="building-from-source">Building from source<a class="anchor" href="#building-from-source" aria-label="Link to this section">#</a></h2>
+<p>You need <strong>JDK 17+</strong> to run Gradle, plus <strong>JDK 25, 21 and 17</strong> for the 26.x, 1.21.1 and
+1.20.1 adapters. The first build downloads Minecraft and official mappings into <code>.cache/</code>
+(never committed or redistributed). The Windows installer exe also needs Go 1.22+ and
+Node.js.</p>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>bash</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-bash">./gradlew build                 <span class="hljs-comment"># everything, with unit tests</span>
+./gradlew publishToMavenLocal   <span class="hljs-comment"># API, plugin and loader into ~/.m2 (for your own mods)</span></code></pre></div>
+<p>Run Keystone from this tree (accepts Mojang&#39;s EULA via the property):</p>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>bash</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-bash"><span class="hljs-comment"># 26.3 client (default). Other 26.x: -Pkeystone.mc26.version=26.1</span>
+./gradlew :keystone-adapter-26x:runClient -Pkeystone.acceptEula=<span class="hljs-literal">true</span>
+./gradlew :keystone-adapter-1211:runClient -Pkeystone.acceptEula=<span class="hljs-literal">true</span>
+./gradlew :keystone-adapter-1201:runClient -Pkeystone.acceptEula=<span class="hljs-literal">true</span></code></pre></div>
+<p>Package Prism instances and the installer, including 26.1–26.2 (outputs under each
+module&#39;s <code>build/distributions/</code>):</p>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>bash</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-bash">./gradlew :keystone-adapter-26x:prismInstances    <span class="hljs-comment"># Keystone-&lt;mc&gt;-prism.zip for all five 26.x versions</span>
+./gradlew :keystone-adapter-1211:prismInstance :keystone-adapter-1201:prismInstance
+./gradlew :keystone-installer:assemble            <span class="hljs-comment"># installer jar + Windows exe + server zips</span></code></pre></div>
+<p>More commands, tests and layout notes: <a href="developing.html">DEVELOPING.md</a>.</p>
+<h2 id="compatibility">Compatibility<a class="anchor" href="#compatibility" aria-label="Link to this section">#</a></h2>
+<p>Keystone can convert many Fabric, NeoForge and Forge mods and run them on their original
+game version. Conversion happens on first launch and is cached. Results and known gaps
+are documented in <a href="compat.html">COMPAT.md</a>.</p>
+<p>Notable current limits:</p>
+<ul>
+<li>On the 26 line, the compatibility layer is <strong>26.3 only</strong>. A converted Fabric or NeoForge
+mod is refused on 26.1–26.2 with a clear message. Native Keystone mods still run on
+those versions.</li>
+<li>26.3 content-mod support has been exercised with a 27-mod set (Project Tester PASS of
+<code>b832415</code>), including JEI, Traveler&#39;s Backpack and Sophisticated Backpacks. Remaining
+26.3 gaps include missing-texture icons for Sophisticated Backpacks Alchemy / Advanced
+Alchemy Upgrade, custom ingredient codecs, and leftover <code>particle</code> texture-slot warnings.</li>
+<li>Farmer&#39;s Delight and Sodium (the <strong>Fabric</strong> build) work reasonably well, with caveats
+in the player guide. The native NeoForge Sodium build is blocked on purpose.</li>
+<li>Forge 1.20.1 supports basic mods only (for example, Forge Farmer&#39;s Delight 1.20.1 does
+not load).</li>
+</ul>
+<h2 id="roadmap">Roadmap<a class="anchor" href="#roadmap" aria-label="Link to this section">#</a></h2>
+<p>Phases 1–3 (API, core on 26.x, and the 1.21.1 / 1.20.1 adapters) are done. Python mods
+and a substantial Fabric / NeoForge / Forge compatibility layer are in place; Phase 5
+is not declared finished while the known gaps above remain. Older Minecraft versions
+(1.19, 1.18, 1.16, potentially 1.12.2) and a broader Keystone API (GUI, entities,
+rendering, worldgen, and more) are still ahead.</p>
+<p>The honest, dated status of each phase, plus planned alpha work (mod failure isolation,
+a settings screen, crash reports, an AI porting tool), is in
+<a href="roadmap-full.html">ROADMAP.md</a>.</p>
 <h2 id="repository-layout">Repository layout<a class="anchor" href="#repository-layout" aria-label="Link to this section">#</a></h2>
 <div class="table-wrap"><table>
 <thead>
 <tr>
 <th>Path</th>
-<th>What</th>
+<th>Contents</th>
 </tr>
 </thead>
 <tbody><tr>
 <td><code>keystone-api/</code></td>
-<td>The stable modding API (Java 8)</td>
-</tr>
-<tr>
-<td><code>keystone-manifest/</code></td>
-<td><code>keystone.mod.json</code> model, parser, validator, version ranges and load checks</td>
+<td>Stable modding API (Java 8): the only cross-version contract</td>
 </tr>
 <tr>
 <td><code>keystone-loader/</code></td>
-<td>Loader core: <code>KeystoneLauncher</code>, adapter selection, runtime remapping to Mojang names, transforming class loader, mod discovery, Mixin service, config files</td>
+<td>Loader core: discovery, manifests, class loading, Mixin, compatibility conversion</td>
 </tr>
 <tr>
-<td><code>keystone-adapter-26x/</code></td>
-<td>Minecraft 26.x adapter (Java 25): hooks, registries, networking, client UI; builds the Prism instance zip</td>
+<td><code>keystone-adapter-26x/</code>, <code>-1211/</code>, <code>-1201/</code></td>
+<td>Per-version adapters (Java 25 / 21 / 17)</td>
 </tr>
 <tr>
-<td><code>keystone-adapter-1211/</code></td>
-<td>Minecraft 1.21.1 adapter (Java 21), compiled against Mojang-mapped names</td>
-</tr>
-<tr>
-<td><code>keystone-adapter-1201/</code></td>
-<td>Minecraft 1.20.1 adapter (Java 17), compiled against Mojang-mapped names</td>
-</tr>
-<tr>
-<td><code>keystone-checker/</code></td>
-<td>The <code>keystone-check</code> CLI</td>
-</tr>
-<tr>
-<td><code>keystone-gradle/</code></td>
-<td>The Gradle plugin <code>dev.keystone.mod</code></td>
-</tr>
-<tr>
-<td><code>keystone-installer/</code></td>
-<td>The installer jar (Swing/FlatLaf GUI + CLI), the native Windows installer (<code>src/native</code>, Go) and the server zip</td>
+<td><code>compat-shims/</code></td>
+<td>Fabric / NeoForge / Forge API re-implementations, per version</td>
 </tr>
 <tr>
 <td><code>keystone-python/</code></td>
-<td>The Python bridge: GraalPy host, the <code>keystone</code> Python package, the pinned runtime lock file</td>
+<td>GraalPy bridge and the <code>keystone</code> Python package</td>
 </tr>
 <tr>
-<td><code>templates/mod-template/</code></td>
-<td>A starter mod project</td>
+<td><code>keystone-installer/</code></td>
+<td>Installer (jar, Windows exe, server zips)</td>
 </tr>
 <tr>
-<td><code>templates/python-mod-template/</code></td>
-<td>A starter Python mod project</td>
+<td><code>keystone-gradle/</code>, <code>keystone-checker/</code>, <code>keystone-manifest/</code></td>
+<td>Mod Gradle plugin, <code>keystone-check</code>, manifest model</td>
 </tr>
 <tr>
-<td><code>examples/glowberries/</code></td>
-<td>The example mod: items, a block, a command, config, packets, a Mixin, resources</td>
+<td><code>templates/</code></td>
+<td><code>mod-template</code>, <code>python-mod-template</code></td>
 </tr>
 <tr>
-<td><code>examples/pythonberries/</code></td>
-<td>The Python example mod: an item, a block, a command, config, an event and a packet</td>
+<td><code>examples/</code></td>
+<td><code>glowberries</code> (Java), <code>pythonberries</code> (Python)</td>
 </tr>
 <tr>
 <td><code>docs/</code></td>
-<td>Design docs, guides, the manifest schema and screenshots</td>
+<td>Player, developer and design documentation</td>
 </tr>
 </tbody></table>
-</div><h2 id="roadmap">Roadmap<a class="anchor" href="#roadmap" aria-label="Link to this section">#</a></h2>
-<div class="table-wrap"><table>
-<thead>
-<tr>
-<th>Phase</th>
-<th>Scope</th>
-<th>Status</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>1</td>
-<td>API design and mod format</td>
-<td>done</td>
-</tr>
-<tr>
-<td>2</td>
-<td>Loader core on 26.x and dev kit</td>
-<td>done (26.3)</td>
-</tr>
-<tr>
-<td>3</td>
-<td>1.21.1 and 1.20.1 adapters: the same jar runs on all three</td>
-<td>done</td>
-</tr>
-<tr>
-<td>4</td>
-<td>Python mods (GraalPy)</td>
-<td>done (type stubs, hot reload not yet)</td>
-</tr>
-<tr>
-<td>5</td>
-<td>Loading Fabric, NeoForge and Forge mods</td>
-<td>in progress; narrowed finish criteria not declared met (<a href="roadmap-full.html">details</a>)</td>
-</tr>
-<tr>
-<td>6</td>
-<td>Older versions (1.19.x, 1.18.2, 1.16.5, 1.12.2)</td>
-<td>planned</td>
-</tr>
-</tbody></table>
-</div><h2 id="known-limitations">Known limitations<a class="anchor" href="#known-limitations" aria-label="Link to this section">#</a></h2>
-<ul>
-<li>Three Minecraft versions: 26.3, 1.21.1, 1.20.1.</li>
-<li>The API has no GUI, rendering or worldgen modules yet; use Mixins (direct access) for those.</li>
-<li>Compatibility mode is partial: see <a href="compat.html">COMPAT.md</a> and <a href="players.html#known-caveats-dev7">PLAYERS.md</a>.</li>
-<li>Python mods: first use downloads about 198 MB (GraalPy); about 3 s extra startup; no native packages (numpy).</li>
-<li>Not on a public Maven repository; the Windows installer is not code-signed.</li>
-<li>Servers with Keystone content refuse vanilla clients and clients with different Keystone mods (by design).</li>
-<li>Upgrading an existing install from an older dev build has <strong>not</strong> been tested; see <a href="players.html#upgrading">PLAYERS.md</a>.</li>
-</ul>
-<h2 id="authors-and-licence">Authors and licence<a class="anchor" href="#authors-and-licence" aria-label="Link to this section">#</a></h2>
-<p>Keystone is developed by <strong>Oscar (Oscarletics)</strong> with <strong>Grok Bot</strong>.</p>
-<p>Keystone is licensed under the <strong>GNU Lesser General Public License v3.0</strong> (<a href="https://github.com/Oscarletics/Keystone-Loader/tree/main/LICENSE" rel="noopener">LICENSE</a>; the GPL-3.0 text it
-builds on is in <a href="https://github.com/Oscarletics/Keystone-Loader/tree/main/COPYING" rel="noopener">COPYING</a>). Mods that only use the Keystone API can use any licence; changes to Keystone itself
-must be shared under the LGPL. Minecraft is not affiliated with this project; Keystone never redistributes Minecraft
-code, mappings or third-party mods.</p>
-<div class="pager"><span></span><a class="next" href="players.html"><small>Next &rarr;</small>Player guide</a></div></article><aside class="toc"><h4>On this page</h4><a class="l2" href="#supported-platforms">Supported platforms</a><a class="l2" href="#features">Features</a><a class="l2" href="#compatibility-status-dev7">Compatibility status (dev7)</a><a class="l2" href="#downloads">Downloads</a><a class="l2" href="#quick-start-modders">Quick start: modders</a><a class="l2" href="#repository-layout">Repository layout</a><a class="l2" href="#roadmap">Roadmap</a><a class="l2" href="#known-limitations">Known limitations</a><a class="l2" href="#authors-and-licence">Authors and licence</a></aside></div>
+</div><p>Architecture and design decisions: <a href="design.html">DESIGN.md</a>.</p>
+<h2 id="licence-and-credits">Licence and credits<a class="anchor" href="#licence-and-credits" aria-label="Link to this section">#</a></h2>
+<p>Keystone is <a href="https://github.com/Oscarletics/Keystone-Loader/tree/main/LICENSE" rel="noopener">LGPL-3.0</a> (the GNU GPL v3 text is included in
+<a href="https://github.com/Oscarletics/Keystone-Loader/blob/main/LICENSES/GPL-3.0.txt" rel="noopener"><code>LICENSES/GPL-3.0.txt</code></a> as required). Compatibility shims
+re-implement Fabric, NeoForge and Forge APIs; they are Keystone-authored, not a
+redistribution of those loaders or of the game.</p>
+<p>Authors: <strong>Oscar (Oscarletics)</strong> and <strong>Grok Bot</strong>.</p>
+<div class="pager"><span></span><a class="next" href="players.html"><small>Next &rarr;</small>Player guide</a></div></article><aside class="toc"><h4>On this page</h4><a class="l2" href="#supported-versions">Supported versions</a><a class="l2" href="#features">Features</a><a class="l3" href="#in-game">In game</a><a class="l2" href="#install">Install</a><a class="l3" href="#pre-built-packages-v010-alpha1">Pre-built packages (v0.1.0-alpha.1)</a><a class="l2" href="#write-a-mod">Write a mod</a><a class="l3" href="#java">Java</a><a class="l3" href="#python">Python</a><a class="l2" href="#building-from-source">Building from source</a><a class="l2" href="#compatibility">Compatibility</a><a class="l2" href="#roadmap">Roadmap</a><a class="l2" href="#repository-layout">Repository layout</a><a class="l2" href="#licence-and-credits">Licence and credits</a></aside></div>
 </main>
 <footer>
   <div class="wrap">
@@ -355,19 +385,19 @@ code, mappings or third-party mods.</p>
       </div>
       <div><h4>Project</h4><ul>
         <li><a href="../features.html">Features</a></li><li><a href="../downloads.html">Downloads</a></li>
-        <li><a href="../roadmap.html">Roadmap</a></li><li><a href="../insights.html">Insights <small style="color:var(--muted)">(prototype)</small></a></li><li><a href="../about.html">About</a></li></ul></div>
+        <li><a href="../roadmap.html">Roadmap</a></li><li><a href="../about.html">About</a></li></ul></div>
       <div><h4>Docs</h4><ul>
         <li><a href="../docs/players.html">Player guide</a></li><li><a href="../docs/first-mod.html">Your first mod</a></li>
         <li><a href="../docs/api.html">Keystone API</a></li><li><a href="../docs/compat.html">Compatibility</a></li>
         <li><a href="../docs/faq.html">FAQ &amp; troubleshooting</a></li></ul></div>
       <div><h4>Source</h4><ul>
-        <li><a href="https://github.com/Oscarletics/Keystone-Loader" rel="noopener">Repository</a> <small style="color:var(--muted)">(private for now)</small></li>
+        <li><a href="https://github.com/Oscarletics/Keystone-Loader" rel="noopener">Repository</a></li>
         <li><a href="https://github.com/Oscarletics/Keystone-Loader/releases" rel="noopener">Releases</a></li>
         <li><a href="https://github.com/Oscarletics/Keystone-Loader/blob/main/LICENSE" rel="noopener">LGPL-3.0 licence</a></li></ul></div>
     </div>
     <div class="legal">
       <p>Keystone is licensed under the GNU LGPL v3.0. Developed by Oscar (Oscarletics) with Grok Bot. Minecraft is not affiliated with this project; Keystone never redistributes Minecraft code, mappings or third-party mods.</p>
-      <p>Proof-of-concept site &middot; content from the repo docs (v0.1.0-dev7, 7 Nov 2026)</p>
+      <p>Content from the Keystone repository docs (v0.1.0-alpha.1, 29 Nov 2026)</p>
     </div>
   </div>
 </footer>

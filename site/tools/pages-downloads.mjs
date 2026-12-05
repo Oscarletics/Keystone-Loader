@@ -1,42 +1,54 @@
-import { layout, icon, badge, callout, codeBlock, head, pageHead, REPO, RELEASES, TAG, BUILD } from './lib.mjs';
+import { layout, icon, badge, callout, codeBlock, head, pageHead, REPO, RELEASES, TAG, ASSET, BUILD } from './lib.mjs';
 
-const art = (ic, tone, name, desc, tag) => `<article class="dl reveal"><div class="ico ${tone}">${icon(ic)}</div><div><h3><code>${name}</code></h3><p>${desc}</p>${tag ? `<p style="margin-top:8px">${tag}</p>` : ''}</div></article>`;
+const art = (ic, tone, name, desc, tag, href) => `<article class="dl reveal"><div class="ico ${tone}">${icon(ic)}</div><div><h3>${href ? `<a href="${href}" rel="noopener"><code>${name}</code></a>` : `<code>${name}</code>`}</h3><p>${desc}</p>${tag ? `<p style="margin-top:8px">${tag}</p>` : ''}</div></article>`;
 const KIT = `git clone ${REPO} && cd Keystone-Loader
 ./gradlew publishToMavenLocal          # dev.keystone:* and the dev.keystone.mod plugin into ~/.m2
 cp -r templates/mod-template ~/mymod && cd ~/mymod   # or templates/python-mod-template
 ./gradlew build                        # compiles and runs keystone-check
 ./gradlew runClient                    # or runServer (needs JDK 25)`;
 const CLI = `java -jar keystone-installer-0.1.0-SNAPSHOT.jar --official | --prism | --prism-zip | --server \\
-    [--minecraft 26.3|1.21.1|1.20.1] [--dir PATH] [--example] [--python-example]
+    [--minecraft 26.3|26.2|26.1.2|26.1.1|26.1|1.21.1|1.20.1] [--dir PATH] [--example] [--python-example]
 java -jar keystone-installer-0.1.0-SNAPSHOT.jar --help`;
 const SERVER = `unzip Keystone-26.3-server.zip && cd Keystone-26.3-server
 # first start creates eula.txt: set eula=true (you agree to Mojang's EULA)
 ./start.sh        # macOS / Linux   (start.bat on Windows)`;
 
 export function downloads() {
-  const banner = `<div class="callout info" style="margin-top:0">${icon('lock')}<p><strong>The repository is private for now.</strong> The links below go to the GitHub Releases of <code>Oscarletics/Keystone-Loader</code>; they only open if you are signed in to a GitHub account with access. The alpha and beta stages are described on the <a href="roadmap.html">roadmap</a>.</p></div>`;
+  const banner = `<div class="callout info" style="margin-top:0">${icon('info')}<p>Pre-built packages on the <a href="${TAG}" rel="noopener">${BUILD.version}</a> release are for <strong>26.3, 1.21.1 and 1.20.1</strong>. Current <code>main</code> can also build installer, Prism and server packages for 26.1, 26.1.1, 26.1.2 and 26.2; those zips are not attached to this tag. See the <a href="docs/developing.html">developer docs</a> to build them from source.</p></div>`;
   const latest = `<div class="latest reveal">
-    <div><span class="status warn">Pre-release</span><h3>Keystone ${BUILD.version}</h3><p>Released ${BUILD.date} &middot; version <code>0.1.0-SNAPSHOT</code> &middot; Minecraft 26.3, 1.21.1 and 1.20.1. A development build: the API can still change before 1.0, so back up worlds first.</p></div>
-    <div class="cta" style="margin:0"><a class="btn primary" href="${TAG}" rel="noopener">${icon('github')} Open release on GitHub</a><a class="btn ghost" href="${RELEASES}" rel="noopener">All releases</a></div>
+    <div><span class="status warn">Alpha</span><h3>Keystone ${BUILD.version}</h3><p>Released ${BUILD.date} &middot; artifacts still versioned <code>0.1.0-SNAPSHOT</code> &middot; pre-built for Minecraft 26.3, 1.21.1 and 1.20.1. Alpha software: the API can still change before 1.0, so back up worlds first.</p></div>
+    <div class="cta" style="margin:0"><a class="btn primary" href="${TAG}" rel="noopener">${icon('github')} Open ${BUILD.version} on GitHub</a><a class="btn ghost" href="${RELEASES}" rel="noopener">All releases</a></div>
   </div>`;
   const players = `<section class="s" id="players"><div class="wrap">
   ${head('For players', 'Download &amp; <span class="grad">install</span>', 'Everything below is attached to the ' + BUILD.version + ' release. No third-party mods are distributed; put your own mod jars in the <code>mods</code> folder.')}
   ${banner}${latest}
   <h3 class="sub-h">What\u2019s in the release</h3>
   <div class="dl-grid">
-    ${art('monitor', '', 'Keystone-Installer-0.1.0-SNAPSHOT.exe', 'Windows installer. Native, needs no Java to install. Not code-signed, so SmartScreen or antivirus tools may warn.', badge('ok', 'Windows'))}
-    ${art('cpu', 'ice', 'keystone-installer-0.1.0-SNAPSHOT.jar', 'The same installer for macOS, Linux or Windows with Java 8+. Run <code>java -jar keystone-installer-0.1.0-SNAPSHOT.jar</code>.', badge('ok', 'Any OS'))}
-    ${art('box', '', 'Keystone-&lt;mc&gt;-prism.zip', 'Prism Launcher instance (<b>Add Instance &gt; Import</b>) for 26.3, 1.21.1 or 1.20.1.', badge('todo', 'Prism'))}
-    ${art('terminal', 'ok', 'Keystone-&lt;mc&gt;-prism-python.zip', 'The same plus the Python Berries example. Downloads GraalPy (about 198 MB) on first launch.', badge('todo', 'Prism + Python'))}
-    ${art('server', 'ice', 'Keystone-&lt;mc&gt;-server.zip', 'Dedicated server folder with <code>start.sh</code> / <code>start.bat</code> and both example mods.', badge('ok', 'Server'))}
-    ${art('puzzle', '', 'glowberries-\u2026.jar, pythonberries-\u2026.jar', 'The example mods: Glow Berries (Java) and Python Berries. Handy to check an install works.', badge('warn', 'Examples'))}
+    ${art('monitor', '', 'Keystone-Installer-0.1.0-SNAPSHOT.exe', 'Windows installer. Native, needs no Java to install. Not code-signed, so SmartScreen or antivirus tools may warn.', badge('ok', 'Windows'), `${ASSET}/Keystone-Installer-0.1.0-SNAPSHOT.exe`)}
+    ${art('cpu', 'ice', 'keystone-installer-0.1.0-SNAPSHOT.jar', 'The same installer for macOS, Linux or Windows with Java 8+. Run <code>java -jar keystone-installer-0.1.0-SNAPSHOT.jar</code>.', badge('ok', 'Any OS'), `${ASSET}/keystone-installer-0.1.0-SNAPSHOT.jar`)}
+    ${art('box', '', 'Keystone-&lt;mc&gt;-prism.zip', 'Prism Launcher instance (<b>Add Instance &gt; Import</b>). On this release: 26.3, 1.21.1 and 1.20.1.', badge('todo', 'Prism'), RELEASES)}
+    ${art('terminal', 'ok', 'Keystone-&lt;mc&gt;-prism-python.zip', 'The same plus the Python Berries example. Downloads GraalPy (about 198 MB) on first launch.', badge('todo', 'Prism + Python'), RELEASES)}
+    ${art('server', 'ice', 'Keystone-&lt;mc&gt;-server.zip', 'Dedicated server folder with <code>start.sh</code> / <code>start.bat</code> and both example mods. On this release: 26.3, 1.21.1 and 1.20.1.', badge('ok', 'Server'), RELEASES)}
+    ${art('puzzle', '', 'glowberries / pythonberries', 'The example mods: Glow Berries (Java) and Python Berries. Handy to check an install works.', badge('warn', 'Examples'), `${ASSET}/glowberries-0.1.0-SNAPSHOT.jar`)}
   </div>
+  <p class="note-p">Direct links for the published Prism and server zips:
+    <a href="${ASSET}/Keystone-26.3-prism.zip" rel="noopener">26.3 Prism</a> &middot;
+    <a href="${ASSET}/Keystone-26.3-prism-python.zip" rel="noopener">26.3 Prism + Python</a> &middot;
+    <a href="${ASSET}/Keystone-26.3-server.zip" rel="noopener">26.3 server</a> &middot;
+    <a href="${ASSET}/Keystone-1.21.1-prism.zip" rel="noopener">1.21.1 Prism</a> &middot;
+    <a href="${ASSET}/Keystone-1.21.1-prism-python.zip" rel="noopener">1.21.1 Prism + Python</a> &middot;
+    <a href="${ASSET}/Keystone-1.21.1-server.zip" rel="noopener">1.21.1 server</a> &middot;
+    <a href="${ASSET}/Keystone-1.20.1-prism.zip" rel="noopener">1.20.1 Prism</a> &middot;
+    <a href="${ASSET}/Keystone-1.20.1-prism-python.zip" rel="noopener">1.20.1 Prism + Python</a> &middot;
+    <a href="${ASSET}/Keystone-1.20.1-server.zip" rel="noopener">1.20.1 server</a> &middot;
+    <a href="${ASSET}/pythonberries-0.1.0-SNAPSHOT.jar" rel="noopener">pythonberries.jar</a>.</p>
 
   <h3 class="sub-h" id="reqs">Requirements</h3>
   <div class="table-wrap reveal"><table><thead><tr><th>Minecraft</th><th>Java</th><th>Native Keystone mods</th><th>Compatibility mode</th></tr></thead><tbody>
-    <tr><td><strong>26.3</strong></td><td>25</td><td>Yes (client + server)</td><td>Fabric 26.3 mods (NeoForge for 26.x deferred)</td></tr>
-    <tr><td><strong>1.21.1</strong></td><td>21</td><td>Yes</td><td>Fabric 1.21.1 and NeoForge 1.21.1 mods</td></tr>
-    <tr><td><strong>1.20.1</strong></td><td>17</td><td>Yes</td><td>Fabric 1.20.1 and Forge 1.20.1 mods (basic)</td></tr></tbody></table></div>
+    <tr><td><strong>26.3</strong></td><td>25</td><td>Yes (client + server)</td><td>Fabric 26.3 and NeoForge 26.3 (known gaps)</td></tr>
+    <tr><td><strong>26.2, 26.1.2, 26.1.1, 26.1</strong></td><td>25</td><td>Yes (client + server)</td><td>not yet (refused with a clear message)</td></tr>
+    <tr><td><strong>1.21.1</strong></td><td>21</td><td>Yes (client + server)</td><td>Fabric and NeoForge</td></tr>
+    <tr><td><strong>1.20.1</strong></td><td>17</td><td>Yes (client + server)</td><td>Fabric; basic Forge only</td></tr></tbody></table></div>
   <p class="note-p">Clients run on Windows, macOS and Linux through the Minecraft Launcher or Prism Launcher. The Minecraft Launcher brings its own Java and Prism can download it; a dedicated server needs that Java installed. On 1.21.1 and 1.20.1 the first launch downloads Mojang\u2019s mappings and remaps the game locally (a few seconds, cached in <code>~/.keystone/cache</code>).</p>
 
   <h3 class="sub-h" id="install">Step-by-step install</h3>
@@ -60,7 +72,7 @@ export function downloads() {
       <li><b>Match the mods</b>Put the <b>same mods</b> in the server\u2019s and every client\u2019s <code>mods</code> folder. A Keystone server with Keystone content refuses vanilla clients and clients with different Keystone mods.</li></ol>
       ${codeBlock('bash', SERVER, 'server')}</div>
   </div>
-  ${callout('warn', '<strong>Upgrading</strong> from an older dev build has <b>not been tested</b>. Safe route: back up the world and <code>mods</code>, install dev7 as a new installation / Prism instance / server folder, then copy <code>mods</code> and the world across.')}
+  ${callout('warn', '<strong>Upgrading</strong> from an older dev build has <b>not been tested</b>. Safe route: back up the world and <code>mods</code>, install alpha.1 as a new installation / Prism instance / server folder, then copy <code>mods</code> and the world across.')}
   <p class="note-p">Using Fabric, NeoForge or Forge mods? Just drop the jar into <code>mods</code>; see the <a href="docs/players.html#using-fabric-neoforge-and-forge-mods">player guide</a>. Something wrong? <a href="docs/faq.html">Troubleshooting</a>.</p>
 </div></section>`;
 
@@ -86,6 +98,6 @@ export function downloads() {
   </div>
 </div></section>`;
 
-  return layout({ title: 'Downloads · Keystone Loader', desc: 'Download the Keystone v0.1.0-dev7 pre-release: Windows installer, universal jar, Prism instance zips, dedicated server folders and the modder kit. The repository is private for now.', active: 'downloads',
-    body: pageHead('Downloads', 'Get <span class="grad">Keystone</span>', 'Installers for players and a kit for mod developers. Currently a development pre-release, hosted on private GitHub Releases.') + players + modders });
+  return layout({ title: 'Downloads · Keystone', desc: 'Download Keystone v0.1.0-alpha.1: Windows installer, universal jar, Prism instance zips, dedicated server folders and example mods. Pre-built packages cover 26.3, 1.21.1 and 1.20.1.', active: 'downloads', path: 'downloads.html',
+    body: pageHead('Downloads', 'Get <span class="grad">Keystone</span>', 'Installers for players and a kit for mod developers. This is an alpha pre-release, hosted on GitHub Releases.') + players + modders });
 }
