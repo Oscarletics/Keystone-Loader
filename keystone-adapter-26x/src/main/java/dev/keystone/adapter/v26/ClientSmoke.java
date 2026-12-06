@@ -112,6 +112,8 @@ final class ClientSmoke {
         if (worldTicks == 80) {
             runWorldCommand(mc, "setblock 1 -60 5 glowberries:glow_jar");
             if (hasMod("pythonberries")) runWorldCommand(mc, "setblock 1 -60 7 pythonberries:python_jar");
+            if (hasMod("starloom")) runWorldCommand(mc, "setblock 1 -60 9 starloom:star_loom");
+            if (hasMod("starloompy")) runWorldCommand(mc, "setblock 1 -60 11 starloompy:star_loom");
             KeystoneLoader.log("CLIENT-SMOKE placed glow_jar at 1,-60,5");
         }
         if (worldTicks == 90) {
@@ -143,14 +145,35 @@ final class ClientSmoke {
         if (worldTicks == 134) {
             int keys = clientGlowStat("KEY_PRESSES");
             check("G key binding ran (KEY_PRESSES=" + keys + ")", keys > 0);
-            boolean chimeBound = false, hissBound = false;
+            boolean chimeBound = false, hissBound = false, starBound = false, starPyBound = false;
             for (var km : mc.options.keyMappings) {
                 if (km.getName().equals("key.glowberries.chime")) chimeBound = true;
                 if (km.getName().equals("key.pythonberries.hiss")) hissBound = true;
+                if (km.getName().equals("key.starloom.weave")) starBound = true;
+                if (km.getName().equals("key.starloompy.weave")) starPyBound = true;
             }
             check("glow chime is in the Controls key list", chimeBound);
             if (hasMod("pythonberries")) check("python hiss is in the Controls key list", hissBound);
+            if (hasMod("starloom")) check("starloom weave is in the Controls key list", starBound);
+            if (hasMod("starloompy")) check("starloompy weave is in the Controls key list", starPyBound);
+            if (hasMod("starloom")) pressKey(mc, "J");
+            if (hasMod("starloompy")) pressKey(mc, "K");
 
+        }
+
+        if (worldTicks == 138) {
+            if (hasMod("starloom")) {
+                int keys = clientStarloomStat("KEY_PRESSES");
+                check("J key binding ran (STARLOOM KEY_PRESSES=" + keys + ")", keys > 0);
+            }
+            if (hasMod("starloompy")) {
+                String raw;
+                try { raw = dev.keystone.loader.python.PythonSupport.host(ClientSmoke.class.getClassLoader()).eval("str(__import__('starloompy.main').main.stats.get('key_presses', 0))"); }
+                catch (Exception e) { raw = e.toString(); }
+                int keys = 0;
+                try { keys = Integer.parseInt(raw.trim()); } catch (NumberFormatException ignored) {}
+                check("K key binding ran (STARLOOMPY key_presses=" + raw + ")", keys > 0);
+            }
         }
         if (worldTicks == 120) {
             if (!REMOTE) check("Keystone handshake passed (integrated server)", Net26.HANDSHAKES_PASSED.get() > 0);
@@ -165,6 +188,7 @@ final class ClientSmoke {
             check("lang block.glowberries.glow_lamp = '" + I18n.get("block.glowberries.glow_lamp") + "'", I18n.get("block.glowberries.glow_lamp").equals("Glow Lamp"));
             check("lang block.glowberries.glow_jar = '" + I18n.get("block.glowberries.glow_jar") + "'", I18n.get("block.glowberries.glow_jar").equals("Glow Jar"));
             pythonClientChecks();
+            starloomClientChecks();
             for (String m : itemIds()) {
                 Object model = mc.getModelManager().getItemModel(Identifier.parse(m));
                 check("item model " + m + " = " + model.getClass().getSimpleName(), !(model instanceof MissingItemModel));
@@ -247,13 +271,25 @@ final class ClientSmoke {
     private static boolean hasMod(String id) { return KeystoneLoader.mods().stream().anyMatch(c -> c.manifest().id().equals(id)); }
 
     /** Adds the Python example's commands when it is installed. */
+
+    /** Adds the other example mods' kit commands when they are installed. */
     private static String[] withPython(String[] cmds) {
-        if (!hasMod("pythonberries")) return cmds;
         java.util.List<String> l = new java.util.ArrayList<>(java.util.Arrays.asList(cmds));
-        l.addAll(java.util.List.of("pyberries", "give @s pythonberries:snake_lamp 4", "setblock ~3 ~2 ~ pythonberries:snake_lamp",
-                "setblock ~3 ~ ~-1 pythonberries:snake_lamp", "setblock ~3 ~1 ~-1 pythonberries:snake_lamp"));
+        if (hasMod("pythonberries")) {
+            l.addAll(java.util.Arrays.asList("pyberries", "give @s pythonberries:snake_lamp 4", "setblock ~3 ~2 ~ pythonberries:snake_lamp",
+                    "setblock ~3 ~ ~-1 pythonberries:snake_lamp", "setblock ~3 ~1 ~-1 pythonberries:snake_lamp"));
+        }
+        if (hasMod("starloom")) {
+            l.addAll(java.util.Arrays.asList("starloom", "give @s starloom:star_glass 4", "setblock ~4 ~ ~ starloom:star_glass",
+                    "setblock ~4 ~1 ~ starloom:star_glass"));
+        }
+        if (hasMod("starloompy")) {
+            l.addAll(java.util.Arrays.asList("pystarloo", "give @s starloompy:star_glass 4", "setblock ~4 ~ ~-1 starloompy:star_glass",
+                    "setblock ~4 ~1 ~-1 starloompy:star_glass"));
+        }
         return l.toArray(new String[0]);
     }
+
 
     private static String[] itemIds() {
         return hasMod("pythonberries") ? new String[]{"glowberries:glow_pie", "glowberries:glow_lamp", "glowberries:glow_jar", "glowberries:glow_blade", "glowberries:glow_cap", "pythonberries:python_pie", "pythonberries:snake_lamp", "pythonberries:python_jar", "pythonberries:python_fang", "pythonberries:python_hood"}
@@ -271,6 +307,36 @@ final class ClientSmoke {
         check("Python client receiver got the server's packet: " + st, st.contains("'msg': 'hello from Python'"));
         check("Python started in " + dev.keystone.loader.python.PythonSupport.startupMillis() + " ms", dev.keystone.loader.python.PythonSupport.startupMillis() >= 0);
     }
+
+    /** Client-side checks for the Starloom showcase (Java and Python twins). */
+    private static void starloomClientChecks() {
+        if (hasMod("starloom")) {
+            check("lang item.starloom.star_shard = '" + I18n.get("item.starloom.star_shard") + "'", I18n.get("item.starloom.star_shard").equals("Star Shard"));
+            check("lang block.starloom.star_loom = '" + I18n.get("block.starloom.star_loom") + "'", I18n.get("block.starloom.star_loom").equals("Starloom"));
+            check("lang item.starloom.star_needle = '" + I18n.get("item.starloom.star_needle") + "'", I18n.get("item.starloom.star_needle").equals("Star Needle"));
+            String st;
+            try { st = (String) Class.forName("com.example.starloom.StarloomClient", true, ClientSmoke.class.getClassLoader()).getField("lastStatus").get(null); }
+            catch (ReflectiveOperationException e) { st = e.toString(); }
+            check("Starloom status packet: '" + st + "'", "loom ready".equals(st));
+            int frames = clientStarloomStat("HUD_FRAMES");
+            check("Starloom HUD overlay ran (HUD_FRAMES=" + frames + ")", frames > 0);
+        }
+        if (hasMod("starloompy")) {
+            check("lang item.starloompy.star_shard = '" + I18n.get("item.starloompy.star_shard") + "'", I18n.get("item.starloompy.star_shard").equals("Star Shard"));
+            check("lang block.starloompy.star_loom = '" + I18n.get("block.starloompy.star_loom") + "'", I18n.get("block.starloompy.star_loom").equals("Starloom"));
+            String st;
+            try { st = dev.keystone.loader.python.PythonSupport.host(ClientSmoke.class.getClassLoader()).eval("repr(__import__('starloompy.client').client.last_status)"); }
+            catch (Exception e) { st = e.toString(); }
+            check("Starloom (Python) status packet: " + st, st.contains("'msg': 'loom ready'"));
+        }
+    }
+
+    private static int clientStarloomStat(String field) {
+        try {
+            return ((java.util.concurrent.atomic.AtomicInteger) Class.forName("com.example.starloom.StarloomStats", true, ClientSmoke.class.getClassLoader()).getField(field).get(null)).get();
+        } catch (ReflectiveOperationException e) { return -1; }
+    }
+
 
     private static String screenName(Minecraft mc) {
         return ClientGui.screen(mc) == null ? "none" : ClientGui.screen(mc).getClass().getName();

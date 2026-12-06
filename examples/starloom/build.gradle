@@ -1,0 +1,11 @@
+description = 'Showcase Keystone mod (Java); see examples/starloom-python for the Python twin'
+dependencies {
+    compileOnly project(':keystone-api')
+}
+def checkJar = tasks.register('keystoneCheck', JavaExec) {
+    dependsOn tasks.named('jar')
+    classpath = project(':keystone-checker').sourceSets.main.runtimeClasspath
+    mainClass = 'dev.keystone.checker.Main'
+    args = [tasks.named('jar').get().archiveFile.get().asFile.path]
+}
+tasks.named('check') { dependsOn checkJar }

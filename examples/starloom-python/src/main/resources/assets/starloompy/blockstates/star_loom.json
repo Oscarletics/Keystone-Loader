@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "starloompy:block/star_loom"
+    },
+    "lit=true": {
+      "model": "starloompy:block/star_loom"
+    }
+  }
+}

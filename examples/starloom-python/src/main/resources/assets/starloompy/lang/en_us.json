@@ -1,0 +1,12 @@
+{
+  "item.starloompy.star_shard": "Star Shard",
+  "item.starloompy.star_needle": "Star Needle",
+  "item.starloompy.star_circlet": "Star Circlet",
+  "block.starloompy.star_glass": "Star Glass",
+  "block.starloompy.star_loom": "Starloom",
+  "effect.starloompy.starblessed": "Starblessed",
+  "subtitles.starloompy.star_chime": "Starloom chimes",
+  "key.starloompy.weave": "Weave starlight",
+  "key.categories.starloompy": "Starloom (Python)",
+  "key.category.starloompy.starloom_python": "Starloom (Python)"
+}

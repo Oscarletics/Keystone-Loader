@@ -82,6 +82,8 @@ Also: `mod.items.register(..., tool=("sword", "iron"))` or `armor=("head", "iron
 
 Errors in event handlers are logged with the mod id and a Python traceback and don't crash the game. A failing command replies in red.
 
+ [examples/starloom-python](../examples/starloom-python) is the Python twin of the Starloom showcase (same features as the Java loft, with `/pystarloo` and a K key).
+
 The full example is [examples/pythonberries](../examples/pythonberries): an item, a light-emitting block, a `python_jar` with a ticking block entity, a one-slot container menu (sneak-use still toggles `lit`), `/pyberries screen` for a simple info panel, a HUD overlay, a `python_fang` sword and `python_hood` helmet, `/pyberries fx` (sound, custom `python_spark` particles, `python_rush` effect), an H key binding, a command, a config file, block-break and Stage 1 events, and a server→client packet. Its assets and recipes use the same version overlays as Java mods.
 
 ## Errors

@@ -1,0 +1,32 @@
+{
+  "$schema": "../../../../../docs/keystone.mod.schema.json",
+  "schema": 1,
+  "id": "starloompy",
+  "version": "1.0.0",
+  "name": "Starloom (Python)",
+  "description": "The Starloom stargazer's workbench, written only in Python.",
+  "authors": [
+    "Oscar (Oscarletics)",
+    "Grok Bot"
+  ],
+  "license": "LGPL-3.0-only",
+  "api": ">=0.1 <1.0",
+  "depends": {
+    "minecraft": ">=1.18"
+  },
+  "modules": [
+    "core",
+    "blocks",
+    "items",
+    "events",
+    "commands",
+    "config",
+    "networking"
+  ],
+  "entrypoints": {
+    "main": "py:starloompy.main:init",
+    "client": "py:starloompy.client:init"
+  },
+  "side": "both",
+  "icon": "assets/starloompy/icon.png"
+}

@@ -98,6 +98,8 @@ On the client, `KeyEvents.KEY` fires for each key press, repeat and release (`ke
 
 The Glow Berries example adds a `glow_blade` and `glow_cap`, a `glow_chime` sound, a `glow_spark` particle, a `glow_boost` effect (`/glow fx` or using the blade), and a G key binding.
 
+The [Starloom](../examples/starloom) showcase (with a [Python twin](../examples/starloom-python)) is a small stargazer's workbench that uses the Stage 1–3 APIs together: shards and glass, a ticking loom and menu, a needle and circlet, a custom `star_glint` particle, a player-only chime, Starblessed, Controls-menu keys (J / K), and a short status packet.
+
 ## Python mods
 Python mods are implemented (phase 4). They use a Pythonic `keystone` package (`mod.items.register`, `@mod.on(...)`, `@mod.command`, `mod.channel`, `mod.config`) rather than the Java API directly. See [PYTHON_MODS.md](PYTHON_MODS.md) and [examples/pythonberries](../examples/pythonberries).
 

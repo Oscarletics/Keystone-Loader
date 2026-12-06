@@ -83,6 +83,8 @@ final class SmokeTest {
         var stack = new Wrappers.StackW(new ItemStack(pieItem, 5));
         check("ItemStack wrapper: " + stack + " item.id=" + stack.item().id() + " maxStack=" + stack.item().maxStackSize(), stack.count() == 5 && stack.item().id().toString().equals("glowberries:glow_pie"));
         if (hasMod("pythonberries")) pythonChecks(server, level, fake, asPlayer);
+        if (hasMod("starloom")) starloomChecks(server, level, fake, asPlayer);
+        if (hasMod("starloompy")) starloomPyChecks(server, level, fake, asPlayer);
         modContentChecks(server, level);
     }
 
@@ -167,6 +169,106 @@ final class SmokeTest {
                 fake.containerMenu.getClass().getName().contains("KeystoneContainerMenu")
                         && fake.containerMenu.getSlot(0).getItem().getCount() == 4);
         Menus1211.closeOffline(fake);
+    }
+
+
+    private static void starloomChecks(MinecraftServer server, ServerLevel level, ServerPlayer fake, CommandSourceStack asPlayer) {
+        var ksShard = dev.keystone.api.registry.Registries.items().get(dev.keystone.api.Identifier.parse("starloom:star_shard"));
+        var ksGlass = dev.keystone.api.registry.Registries.blocks().get(dev.keystone.api.Identifier.parse("starloom:star_glass"));
+        check("Starloom item starloom:star_shard (Keystone registry): " + ksShard.map(i -> i.id().toString()).orElse("missing"), ksShard.isPresent());
+        check("Starloom block starloom:star_glass light=" + ksGlass.map(b -> b.definition().light()).orElse(-1), ksGlass.isPresent() && ksGlass.get().definition().light() == 10);
+        var shard = BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("starloom:star_shard"));
+        var glass = BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse("starloom:star_glass"));
+        var loom = BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse("starloom:star_loom"));
+        var needle = BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("starloom:star_needle"));
+        var circlet = BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("starloom:star_circlet"));
+        check("vanilla registry has starloom shard/glass/loom/needle/circlet", shard != net.minecraft.world.item.Items.AIR && glass != Blocks.AIR && loom != Blocks.AIR && needle != net.minecraft.world.item.Items.AIR && circlet != net.minecraft.world.item.Items.AIR);
+        BlockPos at = new BlockPos(0, 204, 0);
+        cmd(server, server.createCommandSourceStack(), "setblock 0 204 0 starloom:star_glass");
+        check("setblock placed star_glass: " + level.getBlockState(at) + " light=" + level.getBlockState(at).getLightEmission(), level.getBlockState(at).is(glass) && level.getBlockState(at).getLightEmission() == 10);
+        int before = fake.getInventory().countItem(shard);
+        cmd(server, asPlayer, "starloom");
+        check("command /starloom gave 4 Star Shards: " + before + " -> " + fake.getInventory().countItem(shard), fake.getInventory().countItem(shard) == before + 4);
+        check("pack keystone/starloom enabled", server.getPackRepository().getSelectedIds().contains("keystone/starloom"));
+        BlockPos loomAt = new BlockPos(1, 204, 0);
+        level.setBlock(loomAt, Blocks.AIR.defaultBlockState(), 3);
+        cmd(server, server.createCommandSourceStack(), "setblock 1 204 0 starloom:star_loom");
+        var st = level.getBlockState(loomAt);
+        check("star_loom placed unlit light=" + st.getLightEmission(), st.is(loom) && st.getLightEmission() == 0);
+        var be = level.getBlockEntity(loomAt);
+        check("star_loom has a Keystone block entity", be != null);
+        if (be != null && loom instanceof net.minecraft.world.level.block.EntityBlock eb) {
+            var ticker = eb.getTicker(level, st, be.getType());
+            check("star_loom has a ticker", ticker != null);
+            if (ticker != null) {
+                int ticks = starloomStat("LOOM_TICKS");
+                @SuppressWarnings("unchecked")
+                var raw = (net.minecraft.world.level.block.entity.BlockEntityTicker) ticker;
+                raw.tick(level, loomAt, level.getBlockState(loomAt), be);
+                raw.tick(level, loomAt, level.getBlockState(loomAt), be);
+                check("star_loom ticked (LOOM_TICKS " + ticks + " -> " + starloomStat("LOOM_TICKS") + ")", starloomStat("LOOM_TICKS") >= ticks + 2);
+            }
+        }
+        int interacts = starloomStat("BLOCK_INTERACT");
+        useBlock(fake, level, loomAt, true);
+        st = level.getBlockState(loomAt);
+        check("sneak-using star_loom toggles lit light=" + st.getLightEmission() + " state=" + st, st.getLightEmission() == 12);
+        check("Starloom BLOCK_INTERACT fired (" + starloomStat("BLOCK_INTERACT") + ")", starloomStat("BLOCK_INTERACT") > interacts);
+        int menus = starloomStat("MENU_OPENED");
+        jarMenuChecks(level, fake, loomAt, shard, "star_loom");
+        check("star_loom MENU_OPENED (" + starloomStat("MENU_OPENED") + ")", starloomStat("MENU_OPENED") > menus);
+        int screens = starloomStat("SCREEN_COMMAND");
+        cmd(server, fake.createCommandSourceStack(), "starloom screen");
+        check(" /starloom screen ran (SCREEN_COMMAND " + starloomStat("SCREEN_COMMAND") + ")", starloomStat("SCREEN_COMMAND") > screens);
+        check("star_needle registered", BuiltInRegistries.ITEM.containsKey(net.minecraft.resources.ResourceLocation.parse("starloom:star_needle")));
+        check("star_circlet registered", BuiltInRegistries.ITEM.containsKey(net.minecraft.resources.ResourceLocation.parse("starloom:star_circlet")));
+        check("star_needle is a SwordItem", needle instanceof net.minecraft.world.item.SwordItem);
+        check("star_circlet is an ArmorItem", circlet instanceof net.minecraft.world.item.ArmorItem);
+        check("sound starloom:star_chime registered", BuiltInRegistries.SOUND_EVENT.containsKey(net.minecraft.resources.ResourceLocation.parse("starloom:star_chime")));
+        check("effect starloom:starblessed registered", BuiltInRegistries.MOB_EFFECT.containsKey(net.minecraft.resources.ResourceLocation.parse("starloom:starblessed")));
+        check("particle starloom:star_glint registered", BuiltInRegistries.PARTICLE_TYPE.containsKey(net.minecraft.resources.ResourceLocation.parse("starloom:star_glint")));
+        int weave = starloomStat("WEAVE");
+        cmd(server, fake.createCommandSourceStack(), "starloom weave");
+        check(" /starloom weave ran (WEAVE " + starloomStat("WEAVE") + ")", starloomStat("WEAVE") > weave);
+        var effect = BuiltInRegistries.MOB_EFFECT.getHolder(net.minecraft.resources.ResourceLocation.parse("starloom:starblessed"));
+        check("player has starblessed after /starloom weave", effect.isPresent() && fake.hasEffect(effect.get()));
+    }
+
+    private static void starloomPyChecks(MinecraftServer server, ServerLevel level, ServerPlayer fake, CommandSourceStack asPlayer) {
+        var shard = BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("starloompy:star_shard"));
+        var glass = BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse("starloompy:star_glass"));
+        var loom = BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse("starloompy:star_loom"));
+        check("vanilla registry has starloompy shard/glass/loom", shard != net.minecraft.world.item.Items.AIR && glass != Blocks.AIR && loom != Blocks.AIR);
+        check("Python-registered block starloompy:star_glass light=10",
+                dev.keystone.api.registry.Registries.blocks().get(dev.keystone.api.Identifier.parse("starloompy:star_glass")).map(b -> b.definition().light()).orElse(-1) == 10);
+        BlockPos at = new BlockPos(0, 206, 0);
+        cmd(server, server.createCommandSourceStack(), "setblock 0 206 0 starloompy:star_glass");
+        check("setblock placed starloompy star_glass light=" + level.getBlockState(at).getLightEmission(), level.getBlockState(at).is(glass) && level.getBlockState(at).getLightEmission() == 10);
+        int before = fake.getInventory().countItem(shard);
+        cmd(server, asPlayer, "pystarloo");
+        check("command /pystarloo gave 4 Star Shards: " + before + " -> " + fake.getInventory().countItem(shard), fake.getInventory().countItem(shard) == before + 4);
+        check("pack keystone/starloompy enabled", server.getPackRepository().getSelectedIds().contains("keystone/starloompy"));
+        BlockPos loomAt = new BlockPos(1, 206, 0);
+        level.setBlock(loomAt, Blocks.AIR.defaultBlockState(), 3);
+        cmd(server, server.createCommandSourceStack(), "setblock 1 206 0 starloompy:star_loom");
+        var st = level.getBlockState(loomAt);
+        check("starloompy star_loom placed unlit light=" + st.getLightEmission(), st.is(loom) && st.getLightEmission() == 0);
+        useBlock(fake, level, loomAt, true);
+        st = level.getBlockState(loomAt);
+        check("sneak-using starloompy star_loom toggles lit light=" + st.getLightEmission(), st.getLightEmission() == 12);
+        jarMenuChecks(level, fake, loomAt, shard, "starloompy star_loom");
+        check("sound starloompy:star_chime registered", BuiltInRegistries.SOUND_EVENT.containsKey(net.minecraft.resources.ResourceLocation.parse("starloompy:star_chime")));
+        check("effect starloompy:starblessed registered", BuiltInRegistries.MOB_EFFECT.containsKey(net.minecraft.resources.ResourceLocation.parse("starloompy:starblessed")));
+        check("particle starloompy:star_glint registered", BuiltInRegistries.PARTICLE_TYPE.containsKey(net.minecraft.resources.ResourceLocation.parse("starloompy:star_glint")));
+        cmd(server, fake.createCommandSourceStack(), "pystarloo weave");
+        var effect = BuiltInRegistries.MOB_EFFECT.getHolder(net.minecraft.resources.ResourceLocation.parse("starloompy:starblessed"));
+        check("player has starloompy starblessed after /pystarloo weave", effect.isPresent() && fake.hasEffect(effect.get()));
+    }
+
+    private static int starloomStat(String field) {
+        try {
+            return ((java.util.concurrent.atomic.AtomicInteger) Class.forName("com.example.starloom.StarloomStats", true, SmokeTest.class.getClassLoader()).getField(field).get(null)).get();
+        } catch (ReflectiveOperationException e) { return -1; }
     }
 
     private static int glowStat(String field) {

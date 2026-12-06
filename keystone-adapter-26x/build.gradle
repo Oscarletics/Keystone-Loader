@@ -316,7 +316,7 @@ dependencies {
 // Requires -Pkeystone.acceptEula=true: you must agree to the Minecraft EULA (https://aka.ms/MinecraftEULA).
 tasks.register('runServer', JavaExec) {
     group = 'keystone'
-    dependsOn tasks.named('jar'), ':examples:glowberries:jar', ':examples:pythonberries:jar', ':keystone-python:jar', downloadMinecraft
+    dependsOn tasks.named('jar'), ':examples:glowberries:jar', ':examples:pythonberries:jar', ':examples:starloom:jar', ':examples:starloom-python:jar', ':keystone-python:jar', downloadMinecraft
     def runDir = rootProject.file("run/${mcVersion}")
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
     classpath = project(':keystone-loader').sourceSets.main.runtimeClasspath
@@ -330,10 +330,11 @@ tasks.register('runServer', JavaExec) {
         new File(runDir, 'eula.txt').text = 'eula=true\n'
         new File(runDir, 'server.properties').with { if (!exists()) text = 'online-mode=false\nspawn-protection=0\nserver-port=25599\n' }
         def mods = new File(runDir, 'mods'); mods.mkdirs()
-        // -Pkeystone.mods=glowberries,pythonberries picks the example mods (default: both)
-        (findProperty('keystone.mods') ?: 'glowberries,pythonberries').split(',').each { m ->
-            project(":examples:${m.trim()}").tasks.jar.outputs.files.each { f -> ant.copy(file: f, todir: mods, overwrite: true) } }
-        ['glowberries', 'pythonberries'].each { m -> if (!(findProperty('keystone.mods') ?: 'glowberries,pythonberries').contains(m)) project.delete(fileTree(mods) { include "${m}-*.jar" }) }
+        // -Pkeystone.mods=glowberries,pythonberries,starloom,starloom-python picks the example mods (default: all four)
+        def selectedMods = (findProperty('keystone.mods') ?: 'glowberries,pythonberries,starloom,starloom-python').split(',').collect { it.trim() }
+        selectedMods.each { m ->
+            project(":examples:${m}").tasks.jar.outputs.files.each { f -> ant.copy(file: f, todir: mods, overwrite: true) } }
+        ['glowberries', 'pythonberries', 'starloom', 'starloom-python'].each { m -> if (!selectedMods.contains(m)) project.delete(fileTree(mods) { include "${m}-*.jar" }) }
         // -Pkeystone.extraMods=<dir> also copies every jar from a folder (e.g. Fabric/NeoForge mods to test the compatibility layer)
         def marker = new File(mods, '.extra-mods')
         if (marker.exists()) marker.readLines().each { new File(mods, it).delete() }
@@ -369,7 +370,7 @@ tasks.named('test') {
 // (Prism: Add Instance > Import > choose the zip). Keystone jars ship as local libraries of a
 // "dev.keystone.loader" component that replaces the main class with KeystoneLauncher.
 def prismStage = tasks.register('prismStage') {
-    dependsOn tasks.named('jar'), ':keystone-loader:jar', ':keystone-python:jar', ':examples:glowberries:jar'
+    dependsOn tasks.named('jar'), ':keystone-loader:jar', ':keystone-python:jar', ':examples:glowberries:jar', ':examples:starloom:jar', ':examples:starloom-python:jar'
     def ver = rootProject.version.toString()
     def loaderRt = project(':keystone-loader').configurations.runtimeClasspath
     def libJars = { (loaderRt.files.findAll { !it.name.startsWith("gson") && !it.name.startsWith("error_prone") } + project(':keystone-loader').tasks.jar.archiveFile.get().asFile
@@ -405,6 +406,8 @@ OverrideJavaArgs=true
 JvmArgs=-Dkeystone.gameVersion=${mcVersion} --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow
 """
         project.copy { from project(':examples:glowberries').tasks.jar; into new File(stage, 'minecraft/mods') }
+        project.copy { from project(':examples:starloom').tasks.jar; into new File(stage, 'minecraft/mods') }
+        project.copy { from project(':examples:starloom-python').tasks.jar; into new File(stage, 'minecraft/mods') }
     }
 }
 // Per-version Prism zips: same Keystone jars, version-specific instance metadata and -Dkeystone.gameVersion.
@@ -461,6 +464,8 @@ ext.mc26Versions.each { String gameVer ->
         destinationDirectory = layout.buildDirectory.dir('distributions')
         from(stageTask)
         from(project(':examples:pythonberries').tasks.named('jar')) { into 'minecraft/mods' }
+    from(project(':examples:starloom').tasks.named('jar')) { into 'minecraft/mods' }
+    from(project(':examples:starloom-python').tasks.named('jar')) { into 'minecraft/mods' }
     }
     prismInstanceTasks.add(zipTask)
     prismInstanceTasks.add(zipPyTask)
@@ -490,6 +495,8 @@ if (tasks.names.contains("prismInstance${currentToken}")) {
         destinationDirectory = layout.buildDirectory.dir('distributions')
         from(prismStage)
         from(project(':examples:pythonberries').tasks.named('jar')) { into 'minecraft/mods' }
+    from(project(':examples:starloom').tasks.named('jar')) { into 'minecraft/mods' }
+    from(project(':examples:starloom-python').tasks.named('jar')) { into 'minecraft/mods' }
     }
 }
 tasks.named('assemble') { dependsOn 'prismInstances', 'prismInstancePython' }
@@ -499,7 +506,7 @@ tasks.named('jar') { manifest { attributes('Keystone-Adapter-For': '26.*') } }
 // -Pkeystone.clientSmokeTest=true, plus -Pkeystone.clientWorld=true to open a copy of the runServer world.
 tasks.register('runClient', JavaExec) {
     group = 'keystone'
-    dependsOn tasks.named('jar'), ':examples:glowberries:jar', ':examples:pythonberries:jar', ':keystone-python:jar', downloadClient
+    dependsOn tasks.named('jar'), ':examples:glowberries:jar', ':examples:pythonberries:jar', ':examples:starloom:jar', ':examples:starloom-python:jar', ':keystone-python:jar', downloadClient
     def runDir = rootProject.file("run/client-${mcVersion}")
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
     mainClass = 'dev.keystone.loader.launch.KeystoneLauncher'
@@ -517,10 +524,11 @@ tasks.register('runClient', JavaExec) {
     doFirst {
         runDir.mkdirs()
         def mods = new File(runDir, 'mods'); mods.mkdirs()
-        // -Pkeystone.mods=glowberries,pythonberries picks the example mods (default: both)
-        (findProperty('keystone.mods') ?: 'glowberries,pythonberries').split(',').each { m ->
-            project(":examples:${m.trim()}").tasks.jar.outputs.files.each { f -> ant.copy(file: f, todir: mods, overwrite: true) } }
-        ['glowberries', 'pythonberries'].each { m -> if (!(findProperty('keystone.mods') ?: 'glowberries,pythonberries').contains(m)) project.delete(fileTree(mods) { include "${m}-*.jar" }) }
+        // -Pkeystone.mods=glowberries,pythonberries,starloom,starloom-python picks the example mods (default: all four)
+        def selectedMods = (findProperty('keystone.mods') ?: 'glowberries,pythonberries,starloom,starloom-python').split(',').collect { it.trim() }
+        selectedMods.each { m ->
+            project(":examples:${m}").tasks.jar.outputs.files.each { f -> ant.copy(file: f, todir: mods, overwrite: true) } }
+        ['glowberries', 'pythonberries', 'starloom', 'starloom-python'].each { m -> if (!selectedMods.contains(m)) project.delete(fileTree(mods) { include "${m}-*.jar" }) }
         // -Pkeystone.extraMods=<dir> also copies every jar from a folder (e.g. Fabric/NeoForge mods to test the compatibility layer)
         def marker = new File(mods, '.extra-mods')
         if (marker.exists()) marker.readLines().each { new File(mods, it).delete() }

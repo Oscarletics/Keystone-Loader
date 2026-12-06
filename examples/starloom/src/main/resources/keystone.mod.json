@@ -1,0 +1,29 @@
+{
+  "$schema": "../../../../../docs/keystone.mod.schema.json",
+  "schema": 1,
+  "id": "starloom",
+  "version": "1.0.0",
+  "name": "Starloom",
+  "description": "A stargazer's workbench: shards, glass, a loom that weaves starlight, and a needle to stitch the sky.",
+  "authors": [
+    "Oscar (Oscarletics)",
+    "Grok Bot"
+  ],
+  "license": "LGPL-3.0-only",
+  "api": ">=0.1 <1.0",
+  "modules": [
+    "core",
+    "blocks",
+    "items",
+    "events",
+    "commands",
+    "config",
+    "networking"
+  ],
+  "entrypoints": {
+    "main": "com.example.starloom.Starloom",
+    "client": "com.example.starloom.StarloomClient"
+  },
+  "side": "both",
+  "icon": "assets/starloom/icon.png"
+}

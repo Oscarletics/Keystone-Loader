@@ -22,6 +22,8 @@ tasks.named('processResources') {
     obfAdapters.each { a -> from(project(a).tasks.named('jar')) { into 'keystone-install/libraries' } }
     from(project(':examples:glowberries').tasks.named('jar')) { into 'keystone-install/example'; rename { 'glowberries.jar' } }
     from(project(':examples:pythonberries').tasks.named('jar')) { into 'keystone-install/example'; rename { 'pythonberries.jar' } }
+    from(project(':examples:starloom').tasks.named('jar')) { into 'keystone-install/example'; rename { 'starloom.jar' } }
+    from(project(':examples:starloom-python').tasks.named('jar')) { into 'keystone-install/example'; rename { 'starloom-python.jar' } }
     def v = project.version.toString()
     doLast {
         def names = new File(destinationDir, 'keystone-install/libraries').list().findAll { it.endsWith('.jar') }.sort()
@@ -108,6 +110,8 @@ def serverZips = targets.collect { mc, javaMajor ->
         from(project(':examples:glowberries').tasks.named('jar')) { into 'mods' }
         // Python example: Java 17+ servers only (all supported versions qualify); GraalPy downloads on first start.
         from(project(':examples:pythonberries').tasks.named('jar')) { into 'mods' }
+        from(project(':examples:starloom').tasks.named('jar')) { into 'mods' }
+        from(project(':examples:starloom-python').tasks.named('jar')) { into 'mods' }
     }
 }
 tasks.register('serverZip') {

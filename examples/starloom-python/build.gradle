@@ -1,0 +1,9 @@
+description = 'Showcase Keystone mod written only in Python (needs Minecraft 1.18+)'
+tasks.named('jar') { from('src/main/python') { into 'python'; exclude '**/__pycache__/**' } }
+def checkJar = tasks.register('keystoneCheck', JavaExec) {
+    dependsOn tasks.named('jar')
+    classpath = project(':keystone-checker').sourceSets.main.runtimeClasspath
+    mainClass = 'dev.keystone.checker.Main'
+    args = [tasks.named('jar').get().archiveFile.get().asFile.path]
+}
+tasks.named('check') { dependsOn checkJar }
