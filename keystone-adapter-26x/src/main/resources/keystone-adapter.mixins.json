@@ -26,7 +26,9 @@
     "TitleScreenMixin",
     "GuiExtractMixin",
     "GuiRenderMixin",
-    "KeyboardHandlerMixin"
+    "KeyboardHandlerMixin",
+    "OptionsMixin",
+    "ParticleResourcesMixin"
   ],
   "injectors": {
     "defaultRequire": 1

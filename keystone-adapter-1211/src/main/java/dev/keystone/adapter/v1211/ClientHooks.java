@@ -30,6 +30,7 @@ public final class ClientHooks {
         }
         final long n = ++clientTicks;
         Hooks.EVENTS.post(LifecycleEvents.CLIENT_TICK, () -> n);
+        KeyBindings1211.tick();
         if (ClientSmoke.ENABLED) ClientSmoke.tick(mc);
     }
     private static long clientTicks;

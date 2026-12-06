@@ -21,7 +21,7 @@ import java as _java
 
 __all__ = ["Mod", "Food", "Text", "Color", "Bool", "Int", "Str", "events", "tabs", "materials",
            "Player", "World", "BlockState", "ItemRef", "BlockRef", "MenuRef", "CommandSource", "item", "block", "menus",
-           "BooleanProperty", "IntProperty", "BlockEntityDef", "Interaction", "panel_screen", "Sound", "Particles"]
+           "BooleanProperty", "IntProperty", "BlockEntityDef", "Interaction", "panel_screen", "Sound", "Particles", "ParticleRef"]
 
 _J = _java.type
 _Identifier = _J("dev.keystone.api.Identifier")
@@ -49,6 +49,7 @@ _MenuHandler = _J("dev.keystone.api.gui.MenuHandler")
 _Gui = _J("dev.keystone.api.gui.Gui")
 _SimpleScreen = _J("dev.keystone.api.gui.SimpleScreen")
 _SoundDefinition = _J("dev.keystone.api.sound.SoundDefinition")
+_ParticleDefinition = _J("dev.keystone.api.particle.ParticleDefinition")
 _Sound = _J("dev.keystone.api.sound.Sound")
 _Particles = _J("dev.keystone.api.particle.Particles")
 _MobEffectDefinition = _J("dev.keystone.api.effect.MobEffectDefinition")
@@ -314,8 +315,26 @@ class Sound:
             raise TypeError("Sound.play target must be a Player or World")
 
 
+class ParticleRef:
+    def __init__(self, ref):
+        self._ref = ref
+
+    @property
+    def id(self):
+        return str(self._ref.id())
+
+    def __repr__(self):
+        return "ParticleRef(%s)" % self.id
+
+
+class _ParticlesReg:
+    def register(self, path):
+        """Registers <modid>:<path>. List sprites in assets/<mod>/particles/<path>.json."""
+        return ParticleRef(_Registries.particles().register(path, _ParticleDefinition.of()))
+
+
 class Particles:
-    """Spawn vanilla particles (custom types are experimental)."""
+    """Spawn vanilla or custom-registered particles."""
 
     @staticmethod
     def spawn(world, typ, x, y, z, count=8):
@@ -324,6 +343,7 @@ class Particles:
 
 sounds = _Sounds()
 effects = _Effects()
+particles = _ParticlesReg()
 
 
 def panel_screen(title, *lines):
@@ -838,6 +858,7 @@ class Mod:
     menus = menus
     sounds = sounds
     effects = effects
+    particles = particles
 
     def __init__(self, jctx, mod_id):
         self.java = jctx

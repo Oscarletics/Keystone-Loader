@@ -12,6 +12,8 @@ import dev.keystone.api.gui.MenuType;
 import dev.keystone.api.gui.SimpleScreen;
 import dev.keystone.api.item.Item;
 import dev.keystone.api.item.ItemDefinition;
+import dev.keystone.api.particle.ParticleDefinition;
+import dev.keystone.api.particle.ParticleType;
 import dev.keystone.api.sound.SoundDefinition;
 import dev.keystone.api.sound.SoundEvent;
 import dev.keystone.api.item.ItemStack;
@@ -47,6 +49,10 @@ public interface KeystoneRuntime {
      * @return the mob-effect registry
      */
     Registry<MobEffectDefinition, MobEffect> effects();
+    /**
+     * @return the particle-type registry
+     */
+    Registry<ParticleDefinition, ParticleType> particles();
     /**
      * @param item the item
      * @param count stack size

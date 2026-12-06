@@ -253,6 +253,7 @@ final class SmokeTest {
         check("glow_cap is an ArmorItem", cap instanceof net.minecraft.world.item.ArmorItem);
         check("sound glowberries:glow_chime registered", BuiltInRegistries.SOUND_EVENT.containsKey(chimeId));
         check("effect glowberries:glow_boost registered", BuiltInRegistries.MOB_EFFECT.containsKey(boostId));
+        check("particle glowberries:glow_spark registered", BuiltInRegistries.PARTICLE_TYPE.containsKey(net.minecraft.resources.ResourceLocation.parse("glowberries:glow_spark")));
         int fx = glowStat("FX");
         cmd(server, fake.createCommandSourceStack(), "glow fx");
         check(" /glow fx ran (FX " + glowStat("FX") + ")", glowStat("FX") > fx);
@@ -263,6 +264,7 @@ final class SmokeTest {
             check("python_hood registered", BuiltInRegistries.ITEM.containsKey(net.minecraft.resources.ResourceLocation.parse("pythonberries:python_hood")));
             check("sound pythonberries:python_hiss registered", BuiltInRegistries.SOUND_EVENT.containsKey(net.minecraft.resources.ResourceLocation.parse("pythonberries:python_hiss")));
             check("effect pythonberries:python_rush registered", BuiltInRegistries.MOB_EFFECT.containsKey(net.minecraft.resources.ResourceLocation.parse("pythonberries:python_rush")));
+            check("particle pythonberries:python_spark registered", BuiltInRegistries.PARTICLE_TYPE.containsKey(net.minecraft.resources.ResourceLocation.parse("pythonberries:python_spark")));
             cmd(server, fake.createCommandSourceStack(), "pyberries fx");
             var rush = BuiltInRegistries.MOB_EFFECT.getHolder(net.minecraft.resources.ResourceLocation.parse("pythonberries:python_rush"));
             check("player has python_rush after /pyberries fx", rush.isPresent() && fake.hasEffect(rush.get()));

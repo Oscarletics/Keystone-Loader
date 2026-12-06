@@ -18,6 +18,7 @@ def init(mod: ks.Mod):
     fang = mod.items.register("python_fang", tool="sword", tier="iron")
     hood = mod.items.register("python_hood", armor="head", material="iron")
     hiss = mod.sounds.register("python_hiss")
+    spark = mod.particles.register("python_spark")
 
     def on_rush(entity, amp):
         stats["effect_ticks"] = stats.get("effect_ticks", 0) + 1
@@ -68,7 +69,7 @@ def init(mod: ks.Mod):
         stats["fx"] = stats.get("fx", 0) + 1
         player.play_sound(hiss.id)
         if player.world is not None:
-            ks.Particles.spawn(player.world, "minecraft:happy_villager", player.x, player.y + 1, player.z, 16)
+            ks.Particles.spawn(player.world, spark.id, player.x, player.y + 1, player.z, 16)
         player.add_effect(rush.id, 200, 0)
 
     @mod.on(ks.events.USE_ITEM)

@@ -24,7 +24,9 @@ import dev.keystone.api.item.ArmorMaterial;
 import dev.keystone.api.item.ArmorSlot;
 import dev.keystone.api.item.ToolTier;
 import dev.keystone.api.item.ToolType;
+import dev.keystone.api.particle.ParticleDefinition;
 import dev.keystone.api.particle.Particles;
+import dev.keystone.api.particle.ParticleType;
 import dev.keystone.api.sound.Sound;
 import dev.keystone.api.sound.SoundDefinition;
 import dev.keystone.api.sound.SoundEvent;
@@ -56,6 +58,7 @@ public final class GlowBerries implements ModInitializer {
     static RegistryRef<Item> glowCap;
     static RegistryRef<SoundEvent> glowChime;
     static RegistryRef<MobEffect> glowBoost;
+    static RegistryRef<ParticleType> glowSpark;
     /** Shared {@code lit} property for {@code glow_jar}. */
     public static final BooleanProperty LIT = BooleanProperty.of("lit");
 
@@ -91,6 +94,7 @@ public final class GlowBerries implements ModInitializer {
                 .color(0x66FF88).beneficial(true)
                 .onTick((entity, amp) -> GlowStats.EFFECT_TICKS.incrementAndGet())
                 .build());
+        glowSpark = Registries.particles().register("glow_spark", ParticleDefinition.of());
 
         final Identifier berryBush = Identifier.parse("minecraft:sweet_berry_bush");
         ctx.events().on(PlayerEvents.JOIN, e -> ctx.logger().info("Glow Berries: {} joined", e.player().name()));
@@ -146,7 +150,7 @@ public final class GlowBerries implements ModInitializer {
         GlowStats.FX.incrementAndGet();
         Sound.play(player, glowChime.get().id(), 1.0f, 1.0f);
         if (player.world() != null) {
-            Particles.spawn(player.world(), Identifier.parse("minecraft:happy_villager"),
+            Particles.spawn(player.world(), glowSpark.get().id(),
                     player.x(), player.y() + 1.0, player.z(), 16);
         }
         player.addEffect(glowBoost.get().id(), 200, 0);

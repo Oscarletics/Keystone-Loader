@@ -4,5 +4,9 @@
   "block.pythonberries.python_jar": "Python Jar",
   "item.pythonberries.python_fang": "Python Fang",
   "item.pythonberries.python_hood": "Python Hood",
-  "effect.pythonberries.python_rush": "Python Rush"
+  "effect.pythonberries.python_rush": "Python Rush",
+  "key.pythonberries.hiss": "Python Hiss",
+  "key.categories.pythonberries": "Python Berries",
+  "key.category.pythonberries.pythonberries": "Python Berries",
+  "subtitles.pythonberries.python_hiss": "Snake hisses"
 }

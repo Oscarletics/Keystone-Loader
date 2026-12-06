@@ -8,6 +8,8 @@ import dev.keystone.api.effect.MobEffect;
 import dev.keystone.api.effect.MobEffectDefinition;
 import dev.keystone.api.item.Item;
 import dev.keystone.api.item.ItemDefinition;
+import dev.keystone.api.particle.ParticleDefinition;
+import dev.keystone.api.particle.ParticleType;
 import dev.keystone.api.sound.SoundDefinition;
 import dev.keystone.api.sound.SoundEvent;
 import dev.keystone.api.spi.KeystoneRuntime;
@@ -35,5 +37,9 @@ public final class Registries {
      * @return the mob-effect registry
      */
     public static Registry<MobEffectDefinition, MobEffect> effects() { return KeystoneRuntime.get().effects(); }
+    /**
+     * @return the particle-type registry
+     */
+    public static Registry<ParticleDefinition, ParticleType> particles() { return KeystoneRuntime.get().particles(); }
 }
 

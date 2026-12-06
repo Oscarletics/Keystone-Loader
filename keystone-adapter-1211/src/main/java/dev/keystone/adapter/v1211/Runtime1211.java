@@ -7,6 +7,8 @@ import dev.keystone.api.item.CreativeTabs;
 import dev.keystone.api.item.Item;
 import dev.keystone.api.item.ItemDefinition;
 import dev.keystone.api.item.ItemStack;
+import dev.keystone.api.particle.ParticleDefinition;
+import dev.keystone.api.particle.ParticleType;
 import dev.keystone.api.sound.SoundDefinition;
 import dev.keystone.api.sound.SoundEvent;
 import dev.keystone.api.world.BlockPos;
@@ -84,6 +86,7 @@ public final class Runtime1211 implements KeystoneRuntime {
     @Override public Registry<MenuDefinition, MenuType> menus() { return Menus1211.registry(); }
     @Override public Registry<SoundDefinition, SoundEvent> sounds() { return Fx1211.sounds(); }
     @Override public Registry<MobEffectDefinition, MobEffect> effects() { return Fx1211.effects(); }
+    @Override public Registry<ParticleDefinition, ParticleType> particles() { return Fx1211.particles(); }
     @Override public ItemStack createStack(Item item, int count) {
         net.minecraft.world.item.Item mc = item instanceof Wrappers.ItemW w ? w.mc() : BuiltInRegistries.ITEM.get(Wrappers.mc(item.id()));
         return new Wrappers.StackW(new net.minecraft.world.item.ItemStack(mc, count));

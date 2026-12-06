@@ -5,6 +5,8 @@ import dev.keystone.api.effect.MobEffect;
 import dev.keystone.api.effect.MobEffectDefinition;
 import dev.keystone.api.entity.Player;
 import dev.keystone.api.event.KeyEvents;
+import dev.keystone.api.particle.ParticleDefinition;
+import dev.keystone.api.particle.ParticleType;
 import dev.keystone.api.registry.Registry;
 import dev.keystone.api.sound.SoundDefinition;
 import dev.keystone.api.sound.SoundEvent;
@@ -39,11 +41,24 @@ public final class Fx26 {
                 return new EffectW(e, Identifier.parse("minecraft:unknown"));
             });
 
-    static final List<Binding> BINDINGS = new ArrayList<>();
-    record Binding(Identifier id, String key, String category, Runnable onPress) {}
+    record ParticleW(net.minecraft.core.particles.SimpleParticleType mc, Identifier id) implements ParticleType {}
+
+    static final Runtime26.Deferred<ParticleDefinition, ParticleType, net.minecraft.core.particles.ParticleType<?>> PARTICLES =
+            new Runtime26.Deferred<>(Identifier.of("minecraft", "particle_type"), BuiltInRegistries.PARTICLE_TYPE, p ->
+                    p instanceof SimpleParticleType s ? new ParticleW(s, Wrappers.id(BuiltInRegistries.PARTICLE_TYPE.getKey(p))) : null);
 
     static Registry<SoundDefinition, SoundEvent> sounds() { return SOUNDS; }
     static Registry<MobEffectDefinition, MobEffect> effects() { return EFFECTS; }
+    static Registry<ParticleDefinition, ParticleType> particles() { return PARTICLES; }
+
+    /** Custom simple types registered by Keystone mods; used to bind client sprite providers. */
+    public static java.util.List<SimpleParticleType> customSimpleTypes() {
+        java.util.List<SimpleParticleType> out = new ArrayList<>();
+        for (ParticleType t : PARTICLES.bound.values()) {
+            if (t instanceof ParticleW w) out.add(w.mc());
+        }
+        return out;
+    }
 
     static void bindAll() {
         for (var e : SOUNDS.pending.entrySet()) {
@@ -60,6 +75,12 @@ public final class Fx26 {
             net.minecraft.core.Registry.register(BuiltInRegistries.MOB_EFFECT, key, mc);
             EFFECTS.bound.put(e.getKey(), new EffectW(mc, e.getKey()));
         }
+        for (var e : PARTICLES.pending.entrySet()) {
+            var type = new KeystoneSimpleParticleType(false);
+            var key = ResourceKey.create(Registries.PARTICLE_TYPE, Wrappers.mc(e.getKey()));
+            net.minecraft.core.Registry.register(BuiltInRegistries.PARTICLE_TYPE, key, type);
+            PARTICLES.bound.put(e.getKey(), new ParticleW(type, e.getKey()));
+        }
     }
 
     static void playSound(World world, double x, double y, double z, Identifier sound, float volume, float pitch) {
@@ -70,8 +91,22 @@ public final class Fx26 {
     }
 
     static void playSound(Player player, Identifier sound, float volume, float pitch) {
-        // 26.x dropped Player.playNotifySound; play at the player so they (and anyone nearby) hear it.
-        if (player.world() != null) playSound(player.world(), player.x(), player.y(), player.z(), sound, volume, pitch);
+        // 26.x dropped Player.playNotifySound; send a sound packet only to this player.
+        if (!(player instanceof Wrappers.PlayerW w)) {
+            if (player.world() != null) playSound(player.world(), player.x(), player.y(), player.z(), sound, volume, pitch);
+            return;
+        }
+        var ev = soundEvent(sound);
+        if (ev == null) { KeystoneLoader.log("WARN unknown sound " + sound); return; }
+        var sp = w.mc();
+        if (sp.connection != null) {
+            Holder<net.minecraft.sounds.SoundEvent> holder = BuiltInRegistries.SOUND_EVENT.wrapAsHolder(ev);
+            long seed = sp.getRandom().nextLong();
+            sp.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(
+                    holder, SoundSource.PLAYERS, sp.getX(), sp.getY(), sp.getZ(), volume, pitch, seed));
+        } else if (player.world() != null) {
+            playSound(player.world(), player.x(), player.y(), player.z(), sound, volume, pitch);
+        }
     }
 
     static void spawnParticles(World world, Identifier type, double x, double y, double z, int count, double vx, double vy, double vz, double speed) {
@@ -86,7 +121,7 @@ public final class Fx26 {
     }
 
     static void registerKeyBinding(Identifier id, String defaultKey, String category, Runnable onPress) {
-        BINDINGS.add(new Binding(id, normalizeKey(defaultKey), category == null ? "keystone" : category, onPress));
+        KeyBindings26.register(id, defaultKey, category, onPress);
     }
 
     /** Called from {@code KeyboardHandlerMixin}. @return whether a listener cancelled the event */
@@ -111,14 +146,6 @@ public final class Fx26 {
             public boolean isCancelled() { return cancelled[0]; }
             public void setCancelled(boolean c) { cancelled[0] = c; }
         });
-        if (pressed && !repeat) {
-            for (Binding b : BINDINGS) {
-                if (b.key.equals(key)) {
-                    try { b.onPress.run(); }
-                    catch (Throwable t) { KeystoneLoader.log("Key binding " + b.id + " failed: " + t); }
-                }
-            }
-        }
         return cancelled[0];
     }
 

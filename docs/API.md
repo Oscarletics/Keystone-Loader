@@ -72,7 +72,7 @@ Registration takes a version-independent *definition* (`ItemDefinition`, `BlockD
 | Client tick | `LifecycleEvents.CLIENT_TICK` | `events.CLIENT_TICK` | api-expansion stage 1 |
 | Chunk first-ticked / unloaded | `WorldEvents.CHUNK_LOAD` / `CHUNK_UNLOAD` | `events.CHUNK_LOAD` / `CHUNK_UNLOAD` | api-expansion stage 1 |
 
-All events fire identically on 1.20.1, 1.21.1 and 26.x. The Glow Berries example (`glow_jar`) shows a `BooleanProperty` (`lit`), a sneak-use light toggle, a ticking block entity with `PersistentData`, a one-slot container menu, and counters on the new events. `Features.Feature.BLOCK_ENTITIES`, `GUI_MENUS`, `HUD`, `EQUIPMENT`, `SOUNDS`, `PARTICLES`, `MOB_EFFECTS` and `KEY_INPUT` are available on every supported version. `KEY_INPUT` is experimental (1.20.1/1.21.1 use GLFW, 26.x uses SDL, so key names are best-effort). `GUI_MENUS` is experimental: slot layout helpers may change. Custom particle *types* and a vanilla controls-menu entry for key bindings are not in this stage.
+All events fire identically on 1.20.1, 1.21.1 and 26.x. The Glow Berries example (`glow_jar`) shows a `BooleanProperty` (`lit`), a sneak-use light toggle, a ticking block entity with `PersistentData`, a one-slot container menu, and counters on the new events. `Features.Feature.BLOCK_ENTITIES`, `GUI_MENUS`, `HUD`, `EQUIPMENT`, `SOUNDS`, `PARTICLES`, `MOB_EFFECTS` and `KEY_INPUT` are available on every supported version. `KEY_INPUT` is experimental (1.20.1/1.21.1 use GLFW, 26.x uses SDL, so key names are best-effort). `GUI_MENUS` is experimental: slot layout helpers may change.
 
 Blocks may declare `property(...)`, `onUse(...)` and `blockEntity(BlockEntityDefinition)` on `BlockDefinition`. `World.getBlockEntity` returns Keystone block entities only. `Player` extends `LivingEntity` (`health`, `addEffect`, `hasEffect`) and adds `sneaking()`, `openMenu(...)` and `openSimpleScreen(...)`.
 
@@ -88,15 +88,15 @@ Register a HUD overlay with `Gui.hud(ctx -> { ctx.text(8, 8, Text.literal("Hello
 ## Tools, armour, sounds, particles, effects and keys
 `ItemDefinition.builder().tool(ToolType.SWORD, ToolTier.IRON)` or `.armor(ArmorSlot.HEAD, ArmorMaterial.IRON)` turns a registered item into a tool or a piece of humanoid armour (vanilla-equivalent tiers and materials; `COPPER` falls back to iron on 1.20.1 and 1.21.1). Put them in `CreativeTabs.COMBAT` or `TOOLS`.
 
-Register a sound event with `Registries.sounds().register("chime", SoundDefinition.of())` and list its samples in `assets/<modid>/sounds.json`. `Sound.play(world, x, y, z, id, volume, pitch)` or `player.playSound(id, volume, pitch)` plays a registered or vanilla sound (`minecraft:...`).
+Register a sound event with `Registries.sounds().register("chime", SoundDefinition.of())` and list its samples in `assets/<modid>/sounds.json`. `Sound.play(world, x, y, z, id, volume, pitch)` plays a registered or vanilla sound (`minecraft:...`) at a position so nearby players hear it. `player.playSound(id, volume, pitch)` (and `Sound.play(player, ...)`) plays it only for that player (on 26.x this is a sound packet to their connection; on 1.20.1/1.21.1 it uses `playNotifySound`).
 
-`Particles.spawn(world, Identifier.parse("minecraft:happy_villager"), x, y, z, count)` spawns simple vanilla particles. Registering custom particle types is experimental and not implemented yet.
+Register a custom particle type with `Registries.particles().register("spark", ParticleDefinition.of())`, list its sprites in `assets/<modid>/particles/spark.json`, and put the textures in `assets/<modid>/textures/particle/`. `Particles.spawn(world, type.get().id(), x, y, z, count)` (or a vanilla id such as `minecraft:happy_villager`) spawns them for nearby players.
 
 Register a mob effect with `Registries.effects().register("boost", MobEffectDefinition.builder().color(0x66FF88).beneficial(true).onTick((entity, amp) -> {}).build())`. `player.addEffect(id, durationTicks, amplifier)` and `hasEffect(id)` work for both custom and vanilla effects (`minecraft:speed`, and so on).
 
-On the client, `KeyEvents.KEY` fires for each key press, repeat and release (`key()` is a best-effort name such as `G`). `KeyBinding.register(id, "G", "My Mod", () -> ...)` runs once per press. Bindings are not yet listed in the vanilla Controls screen.
+On the client, `KeyEvents.KEY` fires for each key press, repeat and release (`key()` is a best-effort name such as `G`). `KeyBinding.register(id, "G", "My Mod", () -> ...)` runs once per press, appears in the vanilla Controls screen under a category named for the mod (`key.categories.<modid>` on 1.20.1/1.21.1; `key.category.<modid>.<slug>` on 26.x), can be rebound, and is saved in `options.txt`.
 
-The Glow Berries example adds a `glow_blade` and `glow_cap`, a `glow_chime` sound, a `glow_boost` effect (`/glow fx` or using the blade), and a G key binding.
+The Glow Berries example adds a `glow_blade` and `glow_cap`, a `glow_chime` sound, a `glow_spark` particle, a `glow_boost` effect (`/glow fx` or using the blade), and a G key binding.
 
 ## Python mods
 Python mods are implemented (phase 4). They use a Pythonic `keystone` package (`mod.items.register`, `@mod.on(...)`, `@mod.command`, `mod.channel`, `mod.config`) rather than the Java API directly. See [PYTHON_MODS.md](PYTHON_MODS.md) and [examples/pythonberries](../examples/pythonberries).

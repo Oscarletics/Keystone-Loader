@@ -5,8 +5,9 @@ import dev.keystone.api.spi.KeystoneRuntime;
 import dev.keystone.api.world.World;
 
 /**
- * Spawn particles in a world. Custom particle <em>types</em> are experimental and not
- * registered in this stage; pass a vanilla id such as {@code minecraft:happy_villager}.
+ * Spawn particles in a world. {@code type} may be a vanilla id such as
+ * {@code minecraft:happy_villager}, or a custom type registered with
+ * {@code Registries.particles().register(path, ParticleDefinition.of())}.
  */
 public final class Particles {
     private Particles() {}

@@ -21,7 +21,9 @@
     "ClientPacketListenerMixin",
     "TitleScreenMixin",
     "GuiMixin",
-    "KeyboardHandlerMixin"
+    "KeyboardHandlerMixin",
+    "OptionsMixin",
+    "ParticleEngineMixin"
   ],
   "injectors": {
     "defaultRequire": 1

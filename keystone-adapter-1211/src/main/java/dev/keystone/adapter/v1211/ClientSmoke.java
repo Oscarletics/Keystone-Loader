@@ -131,6 +131,14 @@ final class ClientSmoke {
         if (worldTicks == 134) {
             int keys = clientGlowStat("KEY_PRESSES");
             check("G key binding ran (KEY_PRESSES=" + keys + ")", keys > 0);
+            boolean chimeBound = false, hissBound = false;
+            for (var km : mc.options.keyMappings) {
+                if (km.getName().equals("key.glowberries.chime")) chimeBound = true;
+                if (km.getName().equals("key.pythonberries.hiss")) hissBound = true;
+            }
+            check("glow chime is in the Controls key list", chimeBound);
+            if (hasMod("pythonberries")) check("python hiss is in the Controls key list", hissBound);
+
         }
         if (worldTicks == 120) {
             if (mc.getSingleplayerServer() == null) check("answered the dedicated server's Keystone handshake and stayed connected", ClientNet1211.ANSWERED.get() > 0 && mc.getConnection() != null && mc.getConnection().getConnection().isConnected());

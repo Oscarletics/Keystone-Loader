@@ -5,6 +5,8 @@ import dev.keystone.api.effect.MobEffect;
 import dev.keystone.api.effect.MobEffectDefinition;
 import dev.keystone.api.entity.Player;
 import dev.keystone.api.event.KeyEvents;
+import dev.keystone.api.particle.ParticleDefinition;
+import dev.keystone.api.particle.ParticleType;
 import dev.keystone.api.registry.Registry;
 import dev.keystone.api.sound.SoundDefinition;
 import dev.keystone.api.sound.SoundEvent;
@@ -35,11 +37,23 @@ public final class Fx1211 {
     static final Runtime1211.Deferred<MobEffectDefinition, MobEffect, net.minecraft.world.effect.MobEffect> EFFECTS =
             new Runtime1211.Deferred<>(Identifier.of("minecraft", "mob_effect"), BuiltInRegistries.MOB_EFFECT, e -> new EffectW(e, Identifier.parse("minecraft:unknown")));
 
-    static final List<Binding> BINDINGS = new ArrayList<>();
-    record Binding(Identifier id, String key, String category, Runnable onPress) {}
+    record ParticleW(net.minecraft.core.particles.SimpleParticleType mc, Identifier id) implements ParticleType {}
+
+    static final Runtime1211.Deferred<ParticleDefinition, ParticleType, net.minecraft.core.particles.ParticleType<?>> PARTICLES =
+            new Runtime1211.Deferred<>(Identifier.of("minecraft", "particle_type"), BuiltInRegistries.PARTICLE_TYPE, p ->
+                    p instanceof SimpleParticleType s ? new ParticleW(s, Wrappers.id(BuiltInRegistries.PARTICLE_TYPE.getKey(p))) : null);
 
     static Registry<SoundDefinition, SoundEvent> sounds() { return SOUNDS; }
     static Registry<MobEffectDefinition, MobEffect> effects() { return EFFECTS; }
+    static Registry<ParticleDefinition, ParticleType> particles() { return PARTICLES; }
+
+    public static java.util.List<SimpleParticleType> customSimpleTypes() {
+        java.util.List<SimpleParticleType> out = new ArrayList<>();
+        for (ParticleType t : PARTICLES.bound.values()) {
+            if (t instanceof ParticleW w) out.add(w.mc());
+        }
+        return out;
+    }
 
     static void bindAll() {
         for (var e : SOUNDS.pending.entrySet()) {
@@ -54,6 +68,12 @@ public final class Fx1211 {
             var key = ResourceKey.create(Registries.MOB_EFFECT, Wrappers.mc(e.getKey()));
             net.minecraft.core.Registry.register(BuiltInRegistries.MOB_EFFECT, key, mc);
             EFFECTS.bound.put(e.getKey(), new EffectW(mc, e.getKey()));
+        }
+        for (var e : PARTICLES.pending.entrySet()) {
+            var type = new KeystoneSimpleParticleType(false);
+            var key = ResourceKey.create(Registries.PARTICLE_TYPE, Wrappers.mc(e.getKey()));
+            net.minecraft.core.Registry.register(BuiltInRegistries.PARTICLE_TYPE, key, type);
+            PARTICLES.bound.put(e.getKey(), new ParticleW(type, e.getKey()));
         }
     }
 
@@ -87,7 +107,7 @@ public final class Fx1211 {
     }
 
     static void registerKeyBinding(Identifier id, String defaultKey, String category, Runnable onPress) {
-        BINDINGS.add(new Binding(id, normalizeKey(defaultKey), category == null ? "keystone" : category, onPress));
+        KeyBindings1211.register(id, defaultKey, category, onPress);
     }
 
     public static boolean onKey(int keyCode, int action, int modifiers, String name) {
@@ -107,14 +127,6 @@ public final class Fx1211 {
             public boolean isCancelled() { return cancelled[0]; }
             public void setCancelled(boolean c) { cancelled[0] = c; }
         });
-        if (pressed && !repeat) {
-            for (Binding b : BINDINGS) {
-                if (b.key.equals(key)) {
-                    try { b.onPress.run(); }
-                    catch (Throwable t) { KeystoneLoader.log("Key binding " + b.id + " failed: " + t); }
-                }
-            }
-        }
         return cancelled[0];
     }
 

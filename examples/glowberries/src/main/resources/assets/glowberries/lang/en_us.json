@@ -5,5 +5,8 @@
   "item.glowberries.glow_blade": "Glow Blade",
   "item.glowberries.glow_cap": "Glow Cap",
   "effect.glowberries.glow_boost": "Glow Boost",
-  "key.glowberries.chime": "Glow Chime"
+  "key.glowberries.chime": "Glow Chime",
+  "key.categories.glowberries": "Glow Berries",
+  "key.category.glowberries.glow_berries": "Glow Berries",
+  "subtitles.glowberries.glow_chime": "Chime twinkles"
 }
