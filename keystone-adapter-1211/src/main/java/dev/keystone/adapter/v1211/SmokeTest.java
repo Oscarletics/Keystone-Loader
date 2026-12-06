@@ -146,6 +146,29 @@ final class SmokeTest {
 
 
 
+    private static void useBlock(ServerPlayer fake, ServerLevel level, BlockPos at, boolean sneak) {
+        fake.setShiftKeyDown(sneak);
+        fake.gameMode.useItemOn(fake, level, net.minecraft.world.item.ItemStack.EMPTY, net.minecraft.world.InteractionHand.MAIN_HAND,
+                new net.minecraft.world.phys.BlockHitResult(new net.minecraft.world.phys.Vec3(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5), net.minecraft.core.Direction.UP, at, false));
+        fake.setShiftKeyDown(false);
+    }
+
+    private static void jarMenuChecks(ServerLevel level, ServerPlayer fake, BlockPos at, net.minecraft.world.item.Item fill, String label) {
+        useBlock(fake, level, at, false);
+        check(label + " opened a container menu (" + fake.containerMenu.getClass().getName() + ")",
+                fake.containerMenu.getClass().getName().contains("KeystoneContainerMenu"));
+        if (!fake.containerMenu.getClass().getName().contains("KeystoneContainerMenu")) return;
+        fake.containerMenu.getSlot(0).set(new ItemStack(fill, 4));
+        fake.containerMenu.broadcastChanges();
+        check(label + " slot 0 accepted 4 items", fake.containerMenu.getSlot(0).getItem().getCount() == 4);
+        Menus1211.closeOffline(fake);
+        useBlock(fake, level, at, false);
+        check(label + " reopened with persisted slot 0 count=" + fake.containerMenu.getSlot(0).getItem().getCount(),
+                fake.containerMenu.getClass().getName().contains("KeystoneContainerMenu")
+                        && fake.containerMenu.getSlot(0).getItem().getCount() == 4);
+        Menus1211.closeOffline(fake);
+    }
+
     private static int glowStat(String field) {
         try {
             return ((java.util.concurrent.atomic.AtomicInteger) Class.forName("com.example.glowberries.GlowStats", true, SmokeTest.class.getClassLoader()).getField(field).get(null)).get();
@@ -171,10 +194,11 @@ final class SmokeTest {
         var st = level.getBlockState(at);
         check("python_jar placed unlit light=" + st.getLightEmission(), st.is(jarBlock) && st.getLightEmission() == 0);
         check("python_jar has a block entity", level.getBlockEntity(at) != null);
-        fake.gameMode.useItemOn(fake, level, net.minecraft.world.item.ItemStack.EMPTY, net.minecraft.world.InteractionHand.MAIN_HAND,
-                new net.minecraft.world.phys.BlockHitResult(new net.minecraft.world.phys.Vec3(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5), net.minecraft.core.Direction.UP, at, false));
+        useBlock(fake, level, at, true);
         st = level.getBlockState(at);
-        check("python_jar toggled lit light=" + st.getLightEmission(), st.getLightEmission() == 12);
+        check("python_jar sneak-use toggled lit light=" + st.getLightEmission(), st.getLightEmission() == 12);
+        var pyPie = BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("pythonberries:python_pie"));
+        jarMenuChecks(level, fake, at, pyPie, "python_jar");
     }
 
     private static void stage1Checks(MinecraftServer server, ServerLevel level, ServerPlayer fake, net.minecraft.world.item.Item pieItem) {
@@ -204,12 +228,18 @@ final class SmokeTest {
                         glowStat("JAR_TICKS") >= before + 2);
             }
         }
+        check("menu type glowberries:glow_jar registered", BuiltInRegistries.MENU.containsKey(jar));
         int interacts = glowStat("BLOCK_INTERACT");
-        fake.gameMode.useItemOn(fake, level, net.minecraft.world.item.ItemStack.EMPTY, net.minecraft.world.InteractionHand.MAIN_HAND,
-                new net.minecraft.world.phys.BlockHitResult(new net.minecraft.world.phys.Vec3(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5), net.minecraft.core.Direction.UP, at, false));
+        useBlock(fake, level, at, true);
         st = level.getBlockState(at);
-        check("using glow_jar toggles lit light=" + st.getLightEmission() + " state=" + st, st.getLightEmission() == 12);
+        check("sneak-using glow_jar toggles lit light=" + st.getLightEmission() + " state=" + st, st.getLightEmission() == 12);
         check("BLOCK_INTERACT fired (" + glowStat("BLOCK_INTERACT") + ")", glowStat("BLOCK_INTERACT") > interacts);
+        int menus = glowStat("MENU_OPENED");
+        jarMenuChecks(level, fake, at, pieItem, "glow_jar");
+        check("glow_jar MENU_OPENED (" + glowStat("MENU_OPENED") + ")", glowStat("MENU_OPENED") > menus);
+        int screens = glowStat("SCREEN_COMMAND");
+        cmd(server, fake.createCommandSourceStack(), "glow screen");
+        check(" /glow screen ran (SCREEN_COMMAND " + glowStat("SCREEN_COMMAND") + ")", glowStat("SCREEN_COMMAND") > screens);
         int uses = glowStat("USE_ITEM");
         fake.gameMode.useItem(fake, level, new ItemStack(pieItem), net.minecraft.world.InteractionHand.MAIN_HAND);
         check("USE_ITEM fired (" + glowStat("USE_ITEM") + ")", glowStat("USE_ITEM") > uses);

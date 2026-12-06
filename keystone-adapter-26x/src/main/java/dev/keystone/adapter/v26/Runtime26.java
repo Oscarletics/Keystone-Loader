@@ -7,6 +7,13 @@ import dev.keystone.api.item.CreativeTabs;
 import dev.keystone.api.item.Item;
 import dev.keystone.api.item.ItemDefinition;
 import dev.keystone.api.item.ItemStack;
+import dev.keystone.api.world.BlockPos;
+import dev.keystone.api.text.Text;
+import dev.keystone.api.gui.SimpleScreen;
+import dev.keystone.api.gui.MenuType;
+import dev.keystone.api.gui.MenuDefinition;
+import dev.keystone.api.gui.HudOverlay;
+import dev.keystone.api.entity.Player;
 import dev.keystone.api.registry.Registry;
 import dev.keystone.api.registry.RegistryRef;
 import dev.keystone.api.spi.KeystoneRuntime;
@@ -70,10 +77,16 @@ public final class Runtime26 implements KeystoneRuntime {
 
     @Override public Registry<BlockDefinition, Block> blocks() { return BLOCKS; }
     @Override public Registry<ItemDefinition, Item> items() { return ITEMS; }
+    @Override public Registry<MenuDefinition, MenuType> menus() { return Menus26.registry(); }
     @Override public ItemStack createStack(Item item, int count) {
         net.minecraft.world.item.Item mc = item instanceof Wrappers.ItemW w ? w.mc() : BuiltInRegistries.ITEM.getValue(Wrappers.mc(item.id()));
         return new Wrappers.StackW(new net.minecraft.world.item.ItemStack(mc, count));
     }
+    @Override public void openMenu(Player player, MenuType type, Text title, BlockPos pos) { Menus26.openMenu(player, type, title, pos); }
+    @Override public void openSimpleScreen(Player player, Identifier id, Text title) { Menus26.openSimpleScreen(player, id, title); }
+    @Override public void registerSimpleScreen(Identifier id, java.util.function.Function<Text, SimpleScreen> factory) { Menus26.registerSimpleScreen(id, factory); }
+    @Override public void registerHud(HudOverlay overlay) { Menus26.registerHud(overlay); }
+    @Override public void openClientScreen(SimpleScreen screen) { Menus26.openClientScreen(screen); }
 
     /** Keystone tab id to vanilla 26.x creative tab id. */
     static String vanillaTab(Identifier tab) {
@@ -145,6 +158,7 @@ public final class Runtime26 implements KeystoneRuntime {
             ITEMS.bound.put(e.getKey(), new Wrappers.ItemW(it));
             TAB_ADDITIONS.computeIfAbsent(vanillaTab(d.tab()), k -> new ArrayList<>()).add(it);
         }
+        Menus26.bindAll();
         frozen = true;
     }
 

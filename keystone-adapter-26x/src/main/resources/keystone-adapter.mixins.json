@@ -4,6 +4,6 @@
   "package": "dev.keystone.adapter.v26.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": ["DiscardedPayloadMixin", "ServerGamePacketListenerMixin", "ServerConfigurationPacketListenerMixin", "ServerConfigurationStartMixin", "PlayerListMixin", "ServerBrandMixin", "ServerPlayerGameModeMixin", "PlayerInteractMixin", "LivingHurtMixin", "ChatEventMixin", "ResultSlotMixin", "ServerLevelChunkMixin"],
-  "client": ["ClientBrandMixin", "ClientPacketListenerMixin", "ClientCommonConnectionAccess", "ClientConfigurationPacketListenerMixin", "TitleScreenMixin"],
+  "client": ["ClientBrandMixin", "ClientPacketListenerMixin", "ClientCommonConnectionAccess", "ClientConfigurationPacketListenerMixin", "TitleScreenMixin", "GuiExtractMixin", "GuiRenderMixin"],
   "injectors": { "defaultRequire": 1 }
 }

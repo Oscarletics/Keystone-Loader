@@ -29,6 +29,7 @@ public final class ClientNet26 {
         Minecraft mc = Minecraft.getInstance();
         mc.execute(() -> {
             if (p.id().equals(Net26.HELLO)) { onServerHello(mc, p.data()); return; }
+            if (p.id().equals(Net26.OPEN_SCREEN)) { ClientMenus.handleOpen(p.data()); return; }
             Net26.Channel c = Net26.CHANNELS.get(p.id());
             if (c == null || c.dir() != Networking.Direction.TO_CLIENT || mc.player == null) { Net26.LOG.warn("Dropped packet {} from the server", p.id()); return; }
             try { c.handler().accept(Net26.decode(c, p.data()), new LocalPlayerW(mc.player)); }
@@ -53,5 +54,6 @@ public final class ClientNet26 {
         public String name() { return mc.getGameProfile().name(); }
         public void sendMessage(Text m) { mc.sendSystemMessage(Wrappers.text(m)); }
         public void give(ItemStack s) { throw new UnsupportedOperationException("give() runs on the server"); }
+        public boolean sneaking() { return mc.isShiftKeyDown(); }
     }
 }

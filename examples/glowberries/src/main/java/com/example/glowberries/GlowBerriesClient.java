@@ -1,9 +1,12 @@
 package com.example.glowberries;
 
 import dev.keystone.api.ClientModInitializer;
+import dev.keystone.api.Identifier;
 import dev.keystone.api.ModContext;
 import dev.keystone.api.event.LifecycleEvents;
 import dev.keystone.api.entity.Player;
+import dev.keystone.api.gui.Gui;
+import dev.keystone.api.gui.SimpleScreen;
 import dev.keystone.api.text.Color;
 import dev.keystone.api.text.Text;
 
@@ -17,6 +20,15 @@ public final class GlowBerriesClient implements ClientModInitializer {
     public void initClient(ModContext context) {
         ctx = context;
         ctx.events().on(LifecycleEvents.CLIENT_TICK, e -> GlowStats.CLIENT_TICKS.incrementAndGet());
+        Gui.registerScreen(Identifier.of("glowberries", "info"), title -> SimpleScreen.panel(title,
+                Text.literal("The Glow Jar stores one stack.").color(Color.WHITE),
+                Text.literal("Sneak-use the jar to toggle its light.").color(Color.rgb(0xAAAAAA)),
+                Text.literal("Click anywhere to close.").color(Color.rgb(0xAAAAAA))));
+        Gui.hud(hud -> {
+            GlowStats.HUD_FRAMES.incrementAndGet();
+            hud.fill(4, 4, 130, 22, 0x80101018);
+            hud.text(8, 8, Text.literal("Glow Berries").color(Color.GOLD));
+        });
         ctx.logger().info("Glow Berries client ready (side={}, textures/models/lang come from this jar's assets/)", ctx.side());
     }
 

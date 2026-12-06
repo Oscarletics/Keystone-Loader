@@ -32,6 +32,7 @@ public final class ClientNet1211 {
         Minecraft mc = Minecraft.getInstance();
         mc.execute(() -> {
             if (p.id().equals(Net1211.HELLO)) { onServerHello(mc, p.data()); return; }
+            if (p.id().equals(Net1211.OPEN_SCREEN)) { ClientMenus.handleOpen(p.data()); return; }
             Net1211.Channel c = Net1211.CHANNELS.get(p.id());
             if (c == null || c.dir() != Networking.Direction.TO_CLIENT || mc.player == null) { Net1211.LOG.warn("Dropped packet {} from the server", p.id()); return; }
             try { c.handler().accept(Net1211.decode(c, p.data()), new LocalPlayerW(mc.player)); }
@@ -57,5 +58,6 @@ public final class ClientNet1211 {
         public String name() { return mc.getGameProfile().getName(); }
         public void sendMessage(Text m) { mc.sendSystemMessage(Wrappers.text(m)); }
         public void give(ItemStack s) { throw new UnsupportedOperationException("give() runs on the server"); }
+        public boolean sneaking() { return mc.isShiftKeyDown(); }
     }
 }

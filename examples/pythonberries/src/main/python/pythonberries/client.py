@@ -13,4 +13,13 @@ def init(mod: ks.Mod):
         last_status = data
         player.send("[Python Berries] server says: %s (%d pies)" % (data["msg"], data["pies"]), ks.Color.AQUA)
 
+    @mod.screen("info")
+    def info(title):
+        return ks.panel_screen(title, "The Python Jar stores one stack.", "Sneak-use the jar to toggle its light.")
+
+    @mod.hud
+    def hud(ctx):
+        ctx.fill(4, 24, 130, 42, 0x80101018)
+        ctx.text(8, 28, "Python Berries", ks.Color.AQUA)
+
     mod.log.info("Python Berries client ready")

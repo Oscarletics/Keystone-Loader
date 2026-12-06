@@ -109,6 +109,36 @@ final class ClientSmoke {
                 KeystoneLoader.log("CLIENT-SMOKE sent glowberries:ping");
             } catch (ReflectiveOperationException e) { check("ping sent: " + e, false); }
         }
+        if (worldTicks == 80) {
+            runWorldCommand(mc, "setblock 1 -60 5 glowberries:glow_jar");
+            if (hasMod("pythonberries")) runWorldCommand(mc, "setblock 1 -60 7 pythonberries:python_jar");
+            KeystoneLoader.log("CLIENT-SMOKE placed glow_jar at 1,-60,5");
+        }
+        if (worldTicks == 90) {
+            useWorldBlock(mc, 1, -60, 5, false);
+        }
+        if (worldTicks == 110) {
+            String name = screenName(mc);
+            check("glow_jar container screen is open (" + name + ")", name.toLowerCase().contains("keystonecontainer") || name.toLowerCase().contains("container"));
+            ClientGui.grab(mc);
+            KeystoneLoader.log("CLIENT-SMOKE screenshot taken (glow_jar menu)");
+            closeWorldMenu(mc);
+            ClientGui.setScreen(mc, null);
+        }
+        if (worldTicks == 118) {
+            runWorldCommand(mc, "glow screen");
+        }
+        if (worldTicks == 126) {
+            String name = screenName(mc);
+            check(" /glow screen opened a simple screen (" + name + ")", name.toLowerCase().contains("keystonesimple") || name.toLowerCase().contains("glow"));
+            ClientGui.grab(mc);
+            KeystoneLoader.log("CLIENT-SMOKE screenshot taken (glow info screen)");
+            ClientGui.setScreen(mc, null);
+        }
+        if (worldTicks == 130) {
+            int frames = clientGlowStat("HUD_FRAMES");
+            check("HUD overlay ran (HUD_FRAMES=" + frames + ")", frames > 0);
+        }
         if (worldTicks == 120) {
             if (!REMOTE) check("Keystone handshake passed (integrated server)", Net26.HANDSHAKES_PASSED.get() > 0);
             String st = null;
@@ -522,6 +552,43 @@ final class ClientSmoke {
         }
     }
 
+
+    private static void closeWorldMenu(Minecraft mc) {
+        MinecraftServer srv = mc.getSingleplayerServer();
+        if (srv == null || mc.player == null) return;
+        var id = mc.player.getUUID();
+        srv.execute(() -> {
+            var pl = srv.getPlayerList().getPlayer(id);
+            if (pl != null) pl.closeContainer();
+        });
+    }
+
+
+    private static void useWorldBlock(Minecraft mc, int x, int y, int z, boolean sneak) {
+        MinecraftServer srv = mc.getSingleplayerServer();
+        if (srv == null) { KeystoneLoader.log("CLIENT-SMOKE no integrated server to use block"); return; }
+        var id = mc.player.getUUID();
+        srv.execute(() -> {
+            var pl = srv.getPlayerList().getPlayer(id);
+            if (pl == null) return;
+            // Place beside the player so useItemOn is in reach (absolute -60 is usually too far from spawn).
+            var at = pl.blockPosition().offset(1, 0, 0);
+            var jar = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.parse("glowberries:glow_jar"));
+            pl.level().setBlock(at, jar.defaultBlockState(), 3);
+            pl.setShiftKeyDown(sneak);
+            var r = pl.gameMode.useItemOn(pl, pl.level(), net.minecraft.world.item.ItemStack.EMPTY, net.minecraft.world.InteractionHand.MAIN_HAND,
+                    new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at), net.minecraft.core.Direction.UP, at, false));
+            pl.setShiftKeyDown(false);
+            KeystoneLoader.log("CLIENT-SMOKE used glow_jar at " + at + " result=" + r + " menu=" + pl.containerMenu.getClass().getName());
+        });
+    }
+
+    private static int clientGlowStat(String field) {
+        try {
+            return ((java.util.concurrent.atomic.AtomicInteger) Class.forName("com.example.glowberries.GlowStats", true, ClientSmoke.class.getClassLoader())
+                    .getField(field).get(null)).get();
+        } catch (ReflectiveOperationException e) { return -1; }
+    }
 
     /** Runs a command as the local player on the integrated server, or sends it to a dedicated server. */
     private static void runWorldCommand(Minecraft mc, String command) {

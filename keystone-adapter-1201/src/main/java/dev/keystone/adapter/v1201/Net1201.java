@@ -25,6 +25,7 @@ import java.util.function.BiConsumer;
 public final class Net1201 {
     static final Logger LOG = LoggerFactory.getLogger("Keystone");
     static final ResourceLocation HELLO = new ResourceLocation("keystone", "hello");
+    static final ResourceLocation OPEN_SCREEN = new ResourceLocation("keystone", "open_screen");
     /** Seconds a joining player has to answer the handshake before being told to install Keystone. */
     static final int HANDSHAKE_TICKS = 100;
 

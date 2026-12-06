@@ -72,9 +72,17 @@ Registration takes a version-independent *definition* (`ItemDefinition`, `BlockD
 | Client tick | `LifecycleEvents.CLIENT_TICK` | `events.CLIENT_TICK` | api-expansion stage 1 |
 | Chunk first-ticked / unloaded | `WorldEvents.CHUNK_LOAD` / `CHUNK_UNLOAD` | `events.CHUNK_LOAD` / `CHUNK_UNLOAD` | api-expansion stage 1 |
 
-All events fire identically on 1.20.1, 1.21.1 and 26.x. The Glow Berries example (`glow_jar`) shows a `BooleanProperty` (`lit`), an `onUse` toggle, a ticking block entity with `PersistentData`, and counters on the new events. `Features.Feature.BLOCK_ENTITIES` is available on every supported version. `GUI_MENUS`, `HUD`, `EQUIPMENT`, `SOUNDS`, `PARTICLES`, `MOB_EFFECTS` and `KEY_INPUT` are declared but not implemented until later stages; `has()` returns false for those. `KEY_INPUT` is experimental (GLFW vs SDL on 26.x).
+All events fire identically on 1.20.1, 1.21.1 and 26.x. The Glow Berries example (`glow_jar`) shows a `BooleanProperty` (`lit`), a sneak-use light toggle, a ticking block entity with `PersistentData`, a one-slot container menu, and counters on the new events. `Features.Feature.BLOCK_ENTITIES`, `GUI_MENUS` and `HUD` are available on every supported version. `EQUIPMENT`, `SOUNDS`, `PARTICLES`, `MOB_EFFECTS` and `KEY_INPUT` are declared but not implemented until later stages; `has()` returns false for those. `KEY_INPUT` is experimental (GLFW vs SDL on 26.x). `GUI_MENUS` is experimental: slot layout helpers may change.
 
-Blocks may declare `property(...)`, `onUse(...)` and `blockEntity(BlockEntityDefinition)` on `BlockDefinition`. `World.getBlockEntity` returns Keystone block entities only. `Player` extends `LivingEntity` (`health`, `addEffect`, `hasEffect`).
+Blocks may declare `property(...)`, `onUse(...)` and `blockEntity(BlockEntityDefinition)` on `BlockDefinition`. `World.getBlockEntity` returns Keystone block entities only. `Player` extends `LivingEntity` (`health`, `addEffect`, `hasEffect`) and adds `sneaking()`, `openMenu(...)` and `openSimpleScreen(...)`.
+
+## Menus, screens and HUD
+Register a container menu with `Registries.menus().register(path, MenuDefinition.builder().slots(n).playerInventory().handler(...).build())`. On the server, `player.openMenu(type, title, pos)` opens it for that player. If `pos` is set and the block has a Keystone block entity, the slots load from and save to `PersistentData`. The client gets a texture-less container screen (filled rectangles and vanilla slot rendering).
+
+Register a simple (non-container) screen with `Gui.registerScreen(id, title -> SimpleScreen.panel(title, ...))` or your own `SimpleScreen` implementation. `player.openSimpleScreen(id, title)` tells that player's client to open it. `Gui.openScreen(screen)` opens one directly on the client.
+
+Register a HUD overlay with `Gui.hud(ctx -> { ctx.text(8, 8, Text.literal("Hello")); })`. It is called every client frame while a world is loaded, in scaled GUI coordinates (`fill` and `text`). The Glow Berries client draws a small label; `/glow screen` opens the info panel. A normal use of a `glow_jar` opens the jar menu. Sneak-use toggles `lit` (handled on `BLOCK_INTERACT`, because vanilla does not call the block's `onUse` while sneaking).
+
 
 ## Python mods
 Python mods are implemented (phase 4). They use a Pythonic `keystone` package (`mod.items.register`, `@mod.on(...)`, `@mod.command`, `mod.channel`, `mod.config`) rather than the Java API directly. See [PYTHON_MODS.md](PYTHON_MODS.md) and [examples/pythonberries](../examples/pythonberries).

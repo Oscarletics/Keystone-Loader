@@ -13,6 +13,9 @@ import dev.keystone.api.config.ModConfig;
 import dev.keystone.api.event.LifecycleEvents;
 import dev.keystone.api.event.PlayerEvents;
 import dev.keystone.api.event.WorldEvents;
+import dev.keystone.api.gui.MenuType;
+import dev.keystone.api.gui.MenuHandler;
+import dev.keystone.api.gui.MenuDefinition;
 import dev.keystone.api.item.CreativeTabs;
 import dev.keystone.api.item.Food;
 import dev.keystone.api.item.Item;
@@ -38,6 +41,7 @@ public final class GlowBerries implements ModInitializer {
     static RegistryRef<Item> glowPie;
     static RegistryRef<Block> glowLamp;
     static RegistryRef<Block> glowJar;
+    static RegistryRef<MenuType> glowJarMenu;
     /** Shared {@code lit} property for {@code glow_jar}. */
     public static final BooleanProperty LIT = BooleanProperty.of("lit");
 
@@ -53,7 +57,7 @@ public final class GlowBerries implements ModInitializer {
                 BlockDefinition.builder().material(BlockDefinition.Material.GLASS).light(12).strength(0.3f).withItem()
                         .property(LIT)
                         .onUse((world, pos, state, player, hand, stack) -> {
-                            world.setBlock(pos, state.with(LIT, !Boolean.TRUE.equals(state.get(LIT))));
+                            player.openMenu(glowJarMenu, Text.literal("Glow Jar"), pos);
                             return Interaction.SUCCESS;
                         })
                         .blockEntity(BlockEntityDefinition.builder().ticking(be -> {
@@ -61,6 +65,8 @@ public final class GlowBerries implements ModInitializer {
                             GlowStats.JAR_TICKS.incrementAndGet();
                         }).build())
                         .build());
+        glowJarMenu = Registries.menus().register("glow_jar", MenuDefinition.builder().slots(1).playerInventory()
+                .handler(MenuHandler.of(m -> GlowStats.MENU_OPENED.incrementAndGet(), null)).build());
 
         final Identifier berryBush = Identifier.parse("minecraft:sweet_berry_bush");
         ctx.events().on(PlayerEvents.JOIN, e -> ctx.logger().info("Glow Berries: {} joined", e.player().name()));
@@ -70,12 +76,24 @@ public final class GlowBerries implements ModInitializer {
                 e.player().sendMessage(Text.literal("Berries!").color(Color.GOLD));
         });
         ctx.events().on(PlayerEvents.USE_ITEM, e -> GlowStats.USE_ITEM.incrementAndGet());
-        ctx.events().on(PlayerEvents.BLOCK_INTERACT, e -> GlowStats.BLOCK_INTERACT.incrementAndGet());
+        ctx.events().on(PlayerEvents.BLOCK_INTERACT, e -> {
+            GlowStats.BLOCK_INTERACT.incrementAndGet();
+            // Vanilla does not call onUse when the player is sneaking, so the light toggle lives here.
+            if (e.player().sneaking() && e.state().is(glowJar.get().id())) {
+                e.world().setBlock(e.pos(), e.state().with(LIT, !Boolean.TRUE.equals(e.state().get(LIT))));
+                e.setCancelled(true);
+            }
+        });
         ctx.events().on(PlayerEvents.DAMAGE, e -> GlowStats.DAMAGE.incrementAndGet());
         ctx.events().on(WorldEvents.CHUNK_LOAD, e -> GlowStats.CHUNK_LOAD.incrementAndGet());
 
         ctx.commands().register("glow", (source, args) -> {
             if (source.player() == null) { source.reply(Text.literal("Players only")); return 0; }
+            if (args.length > 0 && "screen".equals(args[0])) {
+                GlowStats.SCREEN_COMMAND.incrementAndGet();
+                source.player().openSimpleScreen(Identifier.of("glowberries", "info"), Text.literal("Glow Berries"));
+                return 1;
+            }
             source.player().give(glowPie.get().stack(config.get(PIE_COUNT)));
             return 1;
         });

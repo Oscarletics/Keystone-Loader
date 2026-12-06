@@ -54,8 +54,6 @@ final class Context26 implements ModContext {
         return new Features() {
             public boolean has(Feature f) {
                 switch (f) {
-                    case GUI_MENUS:
-                    case HUD:
                     case EQUIPMENT:
                     case SOUNDS:
                     case PARTICLES:

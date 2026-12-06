@@ -20,8 +20,8 @@ import traceback as _traceback
 import java as _java
 
 __all__ = ["Mod", "Food", "Text", "Color", "Bool", "Int", "Str", "events", "tabs", "materials",
-           "Player", "World", "BlockState", "ItemRef", "BlockRef", "CommandSource", "item", "block",
-           "BooleanProperty", "IntProperty", "BlockEntityDef", "Interaction"]
+           "Player", "World", "BlockState", "ItemRef", "BlockRef", "MenuRef", "CommandSource", "item", "block", "menus",
+           "BooleanProperty", "IntProperty", "BlockEntityDef", "Interaction", "panel_screen"]
 
 _J = _java.type
 _Identifier = _J("dev.keystone.api.Identifier")
@@ -44,6 +44,10 @@ _LifecycleEvents = _J("dev.keystone.api.event.LifecycleEvents")
 _Priority = _J("dev.keystone.api.event.Priority")
 _Direction = _J("dev.keystone.api.network.Networking$Direction")
 _BlockPos = _J("dev.keystone.api.world.BlockPos")
+_MenuDefinition = _J("dev.keystone.api.gui.MenuDefinition")
+_MenuHandler = _J("dev.keystone.api.gui.MenuHandler")
+_Gui = _J("dev.keystone.api.gui.Gui")
+_SimpleScreen = _J("dev.keystone.api.gui.SimpleScreen")
 _PyPackets = _J("dev.keystone.python.PyPackets")
 
 
@@ -203,6 +207,66 @@ class _Blocks:
 item = _Items()
 block = _Blocks()
 
+class MenuRef:
+    """A registered container menu type."""
+
+    def __init__(self, ref):
+        self._ref = ref
+
+    @property
+    def id(self):
+        return str(self._ref.id())
+
+    @property
+    def java(self):
+        return self._ref
+
+    def __repr__(self):
+        return "MenuRef(%s)" % self.id
+
+
+class _Menus:
+    def register(self, path, *, slots=1, player_inventory=True, on_open=None, on_close=None):
+        """Registers <modid>:<path>. Returns a MenuRef."""
+        b = _MenuDefinition.builder().slots(int(slots)).playerInventory(bool(player_inventory))
+        if on_open is not None or on_close is not None:
+            b = b.handler(_MenuHandler.of(on_open, on_close))
+        return MenuRef(_Registries.menus().register(path, b.build()))
+
+
+menus = _Menus()
+
+
+def panel_screen(title, *lines):
+    """A simple centred text panel; a click closes it. title/lines may be str or Text."""
+    jlines = [_text(line) for line in lines]
+    return _SimpleScreen.panel(_text(title), *jlines)
+
+
+def _jint(v):
+    """Python int to signed Java int (ARGB literals like 0x80101018 overflow otherwise)."""
+    v = int(v) & 0xFFFFFFFF
+    return v - 0x100000000 if v >= 0x80000000 else v
+
+
+class _HudCtx:
+    def __init__(self, j):
+        self.java = j
+
+    width = property(lambda self: int(self.java.width()))
+    height = property(lambda self: int(self.java.height()))
+
+    def fill(self, x1, y1, x2, y2, argb):
+        self.java.fill(_jint(x1), _jint(y1), _jint(x2), _jint(y2), _jint(argb))
+
+    def text(self, x, y, message, color=None):
+        if color is None:
+            self.java.text(int(x), int(y), _text(message))
+        else:
+            self.java.text(_jint(x), _jint(y), _text(message), _jint(color if color > 0xFFFFFF else (0xFF000000 | int(color))))
+
+
+
 
 
 class BooleanProperty:
@@ -337,6 +401,26 @@ class Player:
         else:
             stack = what
         self.java.give(stack)
+
+    sneaking = property(lambda self: bool(self.java.sneaking()))
+
+    def open_menu(self, menu, title, pos=None):
+        """Open a registered container menu. pos is (x, y, z), a BlockPos, or omitted."""
+        ref = menu.java if isinstance(menu, MenuRef) else menu
+        if pos is None:
+            self.java.openMenu(ref, _text(title))
+            return
+        if isinstance(pos, (tuple, list)):
+            bp = _BlockPos(int(pos[0]), int(pos[1]), int(pos[2]))
+        elif hasattr(pos, 'x') and not hasattr(pos, 'getX'):
+            bp = _BlockPos(int(pos.x()), int(pos.y()), int(pos.z())) if callable(getattr(pos, 'x', None)) else _BlockPos(int(pos.x), int(pos.y), int(pos.z))
+        else:
+            bp = pos
+        self.java.openMenu(ref, _text(title), bp)
+
+    def open_screen(self, screen_id, title):
+        """Ask this player's client to open a registered simple screen."""
+        self.java.openSimpleScreen(_id(screen_id), _text(title))
 
     def __eq__(self, other):
         return isinstance(other, Player) and self.uuid == other.uuid
@@ -633,6 +717,7 @@ class Mod:
 
     items = item
     blocks = block
+    menus = menus
 
     def __init__(self, jctx, mod_id):
         self.java = jctx
@@ -693,6 +778,23 @@ class Mod:
     def config(self, **keys):
         """cfg = mod.config(pies=keystone.Int(1, 1, 64, "Pies per /cmd"), chat=keystone.Bool(True))"""
         return Config(self.java, keys)
+
+    def hud(self, fn=None):
+        """Decorator or call: @mod.hud def draw(ctx): ctx.text(8, 8, 'Hi')."""
+        def deco(f):
+            safe = self._guard("HUD overlay", lambda ctx: f(_HudCtx(ctx)))
+            _Gui.hud(safe)
+            return f
+        return deco if fn is None else deco(fn)
+
+    def screen(self, path):
+        """Decorator: @mod.screen('info') def factory(title): return ks.panel_screen(title, 'Hi')."""
+        def deco(factory):
+            def java_factory(title):
+                return factory(title)
+            _Gui.registerScreen(_Identifier.of(self.id, path), self._guard("simple screen " + path, java_factory))
+            return factory
+        return deco
 
     def channel(self, name, to):
         """Declares a packet channel (call it on both sides, e.g. in the main entrypoint);

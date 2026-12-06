@@ -2,6 +2,8 @@ package dev.keystone.api.registry;
 
 import dev.keystone.api.block.Block;
 import dev.keystone.api.block.BlockDefinition;
+import dev.keystone.api.gui.MenuDefinition;
+import dev.keystone.api.gui.MenuType;
 import dev.keystone.api.item.Item;
 import dev.keystone.api.item.ItemDefinition;
 import dev.keystone.api.spi.KeystoneRuntime;
@@ -17,4 +19,8 @@ public final class Registries {
      * @return the item registry
      */
     public static Registry<ItemDefinition, Item> items() { return KeystoneRuntime.get().items(); }
+    /**
+     * @return the container menu registry
+     */
+    public static Registry<MenuDefinition, MenuType> menus() { return KeystoneRuntime.get().menus(); }
 }

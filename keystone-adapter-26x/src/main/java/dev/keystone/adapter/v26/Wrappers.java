@@ -109,6 +109,7 @@ final class Wrappers {
         public float maxHealth() { return mc.getMaxHealth(); }
         public void addEffect(Identifier effect, int durationTicks, int amplifier) { LivingW.add(mc, effect, durationTicks, amplifier); }
         public boolean hasEffect(Identifier effect) { return LivingW.has(mc, effect); }
+        public boolean sneaking() { return mc.isShiftKeyDown(); }
     }
 
     static final class LivingW implements LivingEntity {

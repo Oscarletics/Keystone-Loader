@@ -97,6 +97,36 @@ final class ClientSmoke {
                 KeystoneLoader.log("CLIENT-SMOKE sent glowberries:ping");
             } catch (ReflectiveOperationException e) { check("ping sent: " + e, false); }
         }
+        if (worldTicks == 80) {
+            runWorldCommand(mc, "setblock 1 -60 5 glowberries:glow_jar");
+            if (hasMod("pythonberries")) runWorldCommand(mc, "setblock 1 -60 7 pythonberries:python_jar");
+            KeystoneLoader.log("CLIENT-SMOKE placed glow_jar at 1,-60,5");
+        }
+        if (worldTicks == 90) {
+            useWorldBlock(mc, 1, -60, 5, false);
+        }
+        if (worldTicks == 110) {
+            String name = (mc.screen == null ? "none" : mc.screen.getClass().getSimpleName());
+            check("glow_jar container screen is open (" + name + ")", name.toLowerCase().contains("keystonecontainer") || name.toLowerCase().contains("container"));
+            Compat.screenshot(mc);
+            KeystoneLoader.log("CLIENT-SMOKE screenshot taken (glow_jar menu)");
+            closeWorldMenu(mc);
+            mc.setScreen(null);
+        }
+        if (worldTicks == 118) {
+            runWorldCommand(mc, "glow screen");
+        }
+        if (worldTicks == 126) {
+            String name = (mc.screen == null ? "none" : mc.screen.getClass().getSimpleName());
+            check(" /glow screen opened a simple screen (" + name + ")", name.toLowerCase().contains("keystonesimple") || name.toLowerCase().contains("glow"));
+            Compat.screenshot(mc);
+            KeystoneLoader.log("CLIENT-SMOKE screenshot taken (glow info screen)");
+            mc.setScreen(null);
+        }
+        if (worldTicks == 130) {
+            int frames = clientGlowStat("HUD_FRAMES");
+            check("HUD overlay ran (HUD_FRAMES=" + frames + ")", frames > 0);
+        }
         if (worldTicks == 120) {
             if (mc.getSingleplayerServer() == null) check("answered the dedicated server's Keystone handshake and stayed connected", ClientNet1211.ANSWERED.get() > 0 && mc.getConnection() != null && mc.getConnection().getConnection().isConnected());
             else check("Keystone handshake passed (integrated server)", Net1211.HANDSHAKES_PASSED.get() > 0);
@@ -128,6 +158,52 @@ final class ClientSmoke {
         }
         CompatProbe.tick(mc, worldTicks);
         if (worldTicks == (CompatProbe.ENABLED ? 760 : 160)) finish(mc);
+    }
+
+    private static void runWorldCommand(Minecraft mc, String command) {
+        MinecraftServer srv = mc.getSingleplayerServer();
+        var id = mc.player.getUUID();
+        if (srv == null) { mc.player.connection.sendCommand(command); return; }
+        srv.execute(() -> {
+            var pl = srv.getPlayerList().getPlayer(id);
+            if (pl == null) return;
+            srv.getCommands().performPrefixedCommand(pl.createCommandSourceStack().withPermission(4), command);
+        });
+    }
+
+    private static void closeWorldMenu(Minecraft mc) {
+        MinecraftServer srv = mc.getSingleplayerServer();
+        if (srv == null || mc.player == null) return;
+        var id = mc.player.getUUID();
+        srv.execute(() -> {
+            var pl = srv.getPlayerList().getPlayer(id);
+            if (pl != null) pl.closeContainer();
+        });
+    }
+
+    private static void useWorldBlock(Minecraft mc, int x, int y, int z, boolean sneak) {
+        MinecraftServer srv = mc.getSingleplayerServer();
+        if (srv == null) { KeystoneLoader.log("CLIENT-SMOKE no integrated server to use block"); return; }
+        var id = mc.player.getUUID();
+        srv.execute(() -> {
+            var pl = srv.getPlayerList().getPlayer(id);
+            if (pl == null) return;
+            var at = pl.blockPosition().offset(1, 0, 0);
+            var jar = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse("glowberries:glow_jar"));
+            pl.level().setBlock(at, jar.defaultBlockState(), 3);
+            pl.setShiftKeyDown(sneak);
+            var r = pl.gameMode.useItemOn(pl, pl.level(), net.minecraft.world.item.ItemStack.EMPTY, net.minecraft.world.InteractionHand.MAIN_HAND,
+                    new net.minecraft.world.phys.BlockHitResult(new net.minecraft.world.phys.Vec3(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5), net.minecraft.core.Direction.UP, at, false));
+            pl.setShiftKeyDown(false);
+            KeystoneLoader.log("CLIENT-SMOKE used glow_jar at " + at + " result=" + r + " menu=" + pl.containerMenu.getClass().getName());
+        });
+    }
+
+    private static int clientGlowStat(String field) {
+        try {
+            return ((java.util.concurrent.atomic.AtomicInteger) Class.forName("com.example.glowberries.GlowStats", true, ClientSmoke.class.getClassLoader())
+                    .getField(field).get(null)).get();
+        } catch (ReflectiveOperationException e) { return -1; }
     }
 
     private static boolean hasMod(String id) { return KeystoneLoader.mods().stream().anyMatch(c -> c.manifest().id().equals(id)); }

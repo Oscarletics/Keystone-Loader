@@ -26,6 +26,7 @@ import java.util.function.BiConsumer;
 public final class Net26 {
     static final Logger LOG = LoggerFactory.getLogger("Keystone");
     static final Identifier HELLO = Identifier.fromNamespaceAndPath("keystone", "hello");
+    static final Identifier OPEN_SCREEN = Identifier.fromNamespaceAndPath("keystone", "open_screen");
     /** Seconds a joining player has to answer the handshake before being told to install Keystone. */
     static final int HANDSHAKE_TICKS = 100;
 
@@ -39,7 +40,7 @@ public final class Net26 {
 
     /** Called by the DiscardedPayload mixin for unknown ids: claim Keystone's ones. */
     public static StreamCodec<FriendlyByteBuf, KeystonePayload> codecFor(Identifier id) {
-        if (id.equals(HELLO) || CHANNELS.containsKey(id)) return KeystonePayload.codec(id);
+        if (id.equals(HELLO) || id.equals(OPEN_SCREEN) || CHANNELS.containsKey(id)) return KeystonePayload.codec(id);
         @SuppressWarnings("unchecked") StreamCodec<FriendlyByteBuf, KeystonePayload> fabric = (StreamCodec<FriendlyByteBuf, KeystonePayload>) (StreamCodec<?, ?>) dev.keystone.compat.VersionHooks.codec(id);
         return fabric; // a converted Fabric mod's payload type (null: unknown, vanilla discards it)
     }

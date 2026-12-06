@@ -18,8 +18,8 @@ def init(mod: ks.Mod):
 
     LIT = ks.BooleanProperty.of("lit")
 
-    def toggle_jar(world, pos, state, player, hand, stack):
-        world.set_state(pos, state.with_(LIT, not state.get(LIT)))
+    def open_jar(world, pos, state, player, hand, stack):
+        player.open_menu(jar_menu, "Python Jar", pos)
         return ks.Interaction.SUCCESS
 
     def tick_jar(be):
@@ -31,9 +31,10 @@ def init(mod: ks.Mod):
         light=12,
         strength=0.3,
         properties=[LIT],
-        on_use=toggle_jar,
+        on_use=open_jar,
         block_entity=ks.BlockEntityDef(ticking=tick_jar),
     )
+    jar_menu = mod.menus.register("python_jar", slots=1)
 
     @mod.on(ks.events.PLAYER_JOIN)
     def on_join(e):
@@ -62,6 +63,10 @@ def init(mod: ks.Mod):
     @mod.on(ks.events.BLOCK_INTERACT)
     def on_block_interact(e):
         stats["block_interact"] = stats.get("block_interact", 0) + 1
+        # Vanilla does not call on_use when sneaking, so the light toggle lives here.
+        if e.player.sneaking and e.state.is_("pythonberries:python_jar"):
+            e.world.set_state(e.pos, e.state.with_(LIT, not e.state.get(LIT)))
+            e.cancel()
 
     @mod.on(ks.events.CHUNK_LOAD)
     def on_chunk_load(e):
@@ -75,6 +80,9 @@ def init(mod: ks.Mod):
         player = source.player
         if player is None:
             source.reply("Python Berries: %d bushes harvested" % stats["bushes"])
+            return 1
+        if args and args[0] == "screen":
+            player.open_screen("pythonberries:info", "Python Berries")
             return 1
         stats["commands"] += 1
         n = cfg.pies_per_command

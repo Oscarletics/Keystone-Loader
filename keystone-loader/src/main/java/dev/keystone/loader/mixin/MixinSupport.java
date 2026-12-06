@@ -31,6 +31,8 @@ public final class MixinSupport {
         List<String> configs = new ArrayList<String>();
         // The version adapter's own Mixins (networking, branding, screens), if it ships any.
         if (loader.getResource("keystone-adapter.mixins.json") != null) configs.add("keystone-adapter.mixins.json");
+        // Optional: 26.3 Hud class. required=false so earlier 26.x (no Hud) still start.
+        if (loader.getResource("keystone-adapter-hud.mixins.json") != null) configs.add("keystone-adapter-hud.mixins.json");
         if (loader.getResource("keystone-compat.mixins.json") != null) configs.add("keystone-compat.mixins.json");
         // version-specific hooks of one loader layer (1.21.1: NeoForge events), shipped only by the adapters that have them
         if (loader.getResource("keystone-compat-neoforge.mixins.json") != null) configs.add("keystone-compat-neoforge.mixins.json");

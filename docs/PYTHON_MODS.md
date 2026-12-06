@@ -38,6 +38,7 @@ def init(mod: ks.Mod):
     pie = mod.items.register("python_pie", food=ks.Food(6, 0.6), tab=ks.tabs.FOOD)     # also max_stack=, durability=
     lamp = mod.blocks.register("snake_lamp", material=ks.materials.GLASS, light=12, strength=0.3)  # item=True, requires_tool=False
     # also properties=[ks.BooleanProperty.of("lit")], on_use=fn, block_entity=ks.BlockEntityDef(ticking=fn)
+    jar_menu = mod.menus.register("python_jar", slots=1)   # also player_inventory=, on_open=, on_close=
 
     @mod.on(ks.events.BLOCK_BREAK)        # also PLAYER_JOIN, PLAYER_LEAVE, SERVER_TICK, SERVER_STARTED,
                                        # USE_ITEM, BLOCK_INTERACT, ENTITY_INTERACT, DAMAGE, DEATH, CHAT, CRAFT,
@@ -46,6 +47,7 @@ def init(mod: ks.Mod):
         if e.state.is_("minecraft:sweet_berry_bush") and cfg.bonus:
             e.player.give(pie)
             e.player.send("Sss!", ks.Color.AQUA)   # e.cancel() cancels the break
+            # e.player.sneaking, e.player.open_menu(jar_menu, "Jar", e.pos), e.player.open_screen("mymod:info", "Info")
 
     status = mod.channel("status", to="client")  # declare on both sides; payload is any JSON-able value
 
@@ -64,13 +66,21 @@ from . import main
 def init(mod):
     @main.status.receiver
     def got(data, player): player.send("server says %s" % data)
+
+    @mod.screen("info")
+    def info(title):
+        return ks.panel_screen(title, "Hello from Python")
+
+    @mod.hud
+    def hud(ctx):
+        ctx.text(8, 8, "Python Berries", ks.Color.AQUA)
 ```
 
-Wrappers: `Player` (`name`, `pos`, `world`, `health`, `send`, `give`), `World` (`dimension`, `is_client`, `time`, `block_at`, `set_block`, `set_state`, `block_entity_at`), `BlockState` (`id`, `is_air`, `is_`, `get`, `with_`, `has`), `CommandSource` (`player`, `reply`, `has_permission`). Block helpers: `ks.BooleanProperty.of`, `ks.IntProperty.of`, `ks.BlockEntityDef`, `ks.Interaction`. Each wrapper has `.java` for the underlying Keystone API object, and Python code can call any Java API directly (`import java`).
+Wrappers: `Player` (`name`, `pos`, `world`, `health`, `sneaking`, `send`, `give`, `open_menu`, `open_screen`), `World` (`dimension`, `is_client`, `time`, `block_at`, `set_block`, `set_state`, `block_entity_at`), `BlockState` (`id`, `is_air`, `is_`, `get`, `with_`, `has`), `CommandSource` (`player`, `reply`, `has_permission`). Block helpers: `ks.BooleanProperty.of`, `ks.IntProperty.of`, `ks.BlockEntityDef`, `ks.Interaction`. Each wrapper has `.java` for the underlying Keystone API object, and Python code can call any Java API directly (`import java`).
 
 Errors in event handlers are logged with the mod id and a Python traceback and don't crash the game. A failing command replies in red.
 
-The full example is [examples/pythonberries](../examples/pythonberries): an item, a light-emitting block, a toggling `python_jar` with a ticking block entity, a command, a config file, block-break and Stage 1 events, and a server→client packet. Its assets and recipes use the same version overlays as Java mods.
+The full example is [examples/pythonberries](../examples/pythonberries): an item, a light-emitting block, a `python_jar` with a ticking block entity, a one-slot container menu (sneak-use still toggles `lit`), `/pyberries screen` for a simple info panel, a HUD overlay, a command, a config file, block-break and Stage 1 events, and a server→client packet. Its assets and recipes use the same version overlays as Java mods.
 
 ## Errors
 

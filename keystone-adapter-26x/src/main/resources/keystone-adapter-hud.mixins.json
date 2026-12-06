@@ -1,0 +1,9 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "dev.keystone.adapter.v26.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [],
+  "client": ["HudMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
