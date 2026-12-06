@@ -15,7 +15,9 @@
     "ServerLevelChunkMixin",
     "ServerPlayerEffectMixin",
     "DefaultAttributesMixin",
-    "MobSpawnSettingsMixin"
+    "MobSpawnSettingsMixin",
+    "EntityDataMixin",
+    "ServerLevelSaveMixin"
   ],
   "client": [
     "ClientBrandMixin",
@@ -26,7 +28,8 @@
     "OptionsMixin",
     "ParticleEngineMixin",
     "LayerDefinitionsMixin",
-    "EntityRenderersMixin"
+    "EntityRenderersMixin",
+    "ClientDisconnectMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -3,6 +3,7 @@ package dev.keystone.api.world;
 import dev.keystone.api.Identifier;
 import dev.keystone.api.block.BlockEntity;
 import dev.keystone.api.block.BlockState;
+import dev.keystone.api.block.PersistentData;
 
 /** A loaded dimension. Methods must be called on that world's thread. */
 public interface World {
@@ -76,6 +77,13 @@ public interface World {
     default dev.keystone.api.entity.Entity spawnEntity(Identifier type, double x, double y, double z) {
         return dev.keystone.api.entity.Entities.spawn(this, type, x, y, z);
     }
+    /**
+     * Persistent data for this dimension, saved in the world's {@code data/keystone.dat}.
+     * Use namespaced keys so mods do not collide. Server-side writes are saved with the
+     * world and synced to connected clients.
+     * @return the data store
+     */
+    default PersistentData data() { return new PersistentData(); }
 }
 
 

@@ -26,6 +26,10 @@ public final class Net1201 {
     static final Logger LOG = LoggerFactory.getLogger("Keystone");
     static final ResourceLocation HELLO = new ResourceLocation("keystone", "hello");
     static final ResourceLocation OPEN_SCREEN = new ResourceLocation("keystone", "open_screen");
+    static final ResourceLocation CONFIG_SYNC = new ResourceLocation("keystone", "config_sync");
+    static final ResourceLocation CONFIG_CHANGE = new ResourceLocation("keystone", "config_change");
+    static final ResourceLocation OPEN_CONFIG = new ResourceLocation("keystone", "open_config");
+    static final ResourceLocation DATA_SYNC = new ResourceLocation("keystone", "data_sync");
     /** Seconds a joining player has to answer the handshake before being told to install Keystone. */
     static final int HANDSHAKE_TICKS = 100;
 
@@ -102,6 +106,7 @@ public final class Net1201 {
         MinecraftServer server = player.level().getServer();
         server.execute(() -> {
             if (p.id().equals(HELLO)) { onClientHello(player, p.data()); return; }
+            if (p.id().equals(CONFIG_CHANGE)) { Sync1201.onConfigChange(player, p.data()); return; }
             Channel c = CHANNELS.get(p.id());
             if (c == null || c.dir() != Networking.Direction.TO_SERVER) { LOG.warn("Dropped packet {} from {}", p.id(), player.getGameProfile().getName()); return; }
             try { c.handler().accept(decode(c, p.data()), new Wrappers.PlayerW(player)); }
@@ -146,6 +151,7 @@ public final class Net1201 {
             player.connection.disconnect(Component.literal(problem));
         } else {
             HANDSHAKES_PASSED.incrementAndGet();
+            Sync1201.sendJoin(player);
             LOG.info("{} passed the Keystone handshake ({} mod(s))", player.getGameProfile().getName(), theirs.size());
         }
     }

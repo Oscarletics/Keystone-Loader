@@ -71,7 +71,18 @@ final class ClientSmoke {
                 ClientGui.setScreen(mc, ms);
             }
             if (titleTicks == 150) { ClientGui.grab(mc); KeystoneLoader.log("CLIENT-SMOKE screenshot taken (mods screen)"); }
-            if (titleTicks == 170) finish(mc);
+            if (titleTicks == 155) {
+                String id = System.getProperty("keystone.clientSmokeMod", "glowberries");
+                if (dev.keystone.loader.config.ConfigRegistry.get(id) != null)
+                    ClientGui.setScreen(mc, new ConfigScreen(ClientGui.screen(mc), id));
+            }
+            if (titleTicks == 165) {
+                String name = screenName(mc);
+                check("mods Config opened the config screen (" + name + ")", name.toLowerCase().contains("configscreen"));
+                ClientGui.grab(mc);
+                KeystoneLoader.log("CLIENT-SMOKE screenshot taken (config screen)");
+            }
+            if (titleTicks == 185) finish(mc);
             return;
         }
         if (mc.player == null || mc.level == null) {
@@ -92,7 +103,7 @@ final class ClientSmoke {
         if (worldTicks == 60) {
             KeystoneLoader.log("CLIENT-SMOKE in world as " + mc.player.getName().getString());
             ensureIntegratedOps(mc);
-            for (String c : withPython(new String[]{"time set noon", "gamemode creative", "clear", "glow", "glow mite", "summon glowberries:glow_mite ~2 ~ ~1", "give @s glowberries:glow_mite_spawn_egg",
+            for (String c : withPython(new String[]{"time set noon", "gamemode creative", "clear", "glow", "glow data", "glow mite", "summon glowberries:glow_mite ~2 ~ ~1", "give @s glowberries:glow_mite_spawn_egg",
                     "give @s glowberries:glow_lamp 16", "give @s minecraft:glow_berries 8",
                     "give @s sophisticatedbackpacks:backpack", "give @s travelersbackpack:standard",
                     "tp @s ~ ~ ~ -90 15", "setblock ~3 ~ ~ glowberries:glow_lamp", "setblock ~3 ~1 ~ glowberries:glow_lamp",
@@ -137,12 +148,26 @@ final class ClientSmoke {
             KeystoneLoader.log("CLIENT-SMOKE screenshot taken (glow info screen)");
             ClientGui.setScreen(mc, null);
         }
-        if (worldTicks == 130) {
+        if (worldTicks == 127) {
+            int checks = clientGlowStat("DATA_CHECKS");
+            check(" /glow data wrote saved data (DATA_CHECKS=" + checks + ")", checks > 0);
+            boolean worldOk = !ClientData.WORLD.isEmpty() || ClientData.WORLD.getInt("glowberries:data_checks", 0) > 0;
+            check("client received synced world saved data", ClientData.WORLD.getInt("glowberries:data_checks", 0) > 0 || ClientData.WORLD.contains("glowberries:data_checks"));
+            runWorldCommand(mc, "glow config");
+        }
+        if (worldTicks == 145) {
+            String name = screenName(mc);
+            check(" /glow config opened the config screen (" + name + ")", name.toLowerCase().contains("configscreen"));
+            ClientGui.grab(mc);
+            KeystoneLoader.log("CLIENT-SMOKE screenshot taken (glow config screen)");
+            ClientGui.setScreen(mc, null);
+        }
+        if (worldTicks == 146) {
             int frames = clientGlowStat("HUD_FRAMES");
             check("HUD overlay ran (HUD_FRAMES=" + frames + ")", frames > 0);
             pressKey(mc, "G");
         }
-        if (worldTicks == 134) {
+        if (worldTicks == 150) {
             int keys = clientGlowStat("KEY_PRESSES");
             check("G key binding ran (KEY_PRESSES=" + keys + ")", keys > 0);
             boolean chimeBound = false, hissBound = false, starBound = false, starPyBound = false;
@@ -161,7 +186,7 @@ final class ClientSmoke {
 
         }
 
-        if (worldTicks == 138) {
+        if (worldTicks == 154) {
             if (hasMod("starloom")) {
                 int keys = clientStarloomStat("KEY_PRESSES");
                 check("J key binding ran (STARLOOM KEY_PRESSES=" + keys + ")", keys > 0);
@@ -216,7 +241,7 @@ final class ClientSmoke {
             ClientGui.grab(mc);
             KeystoneLoader.log("CLIENT-SMOKE screenshot taken (placed backpacks)");
         }
-        if (worldTicks == 140) {
+        if (worldTicks == 160) {
             ClientGui.setScreen(mc, new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
             KeystoneLoader.log("CLIENT-SMOKE opened inventory");
         }
@@ -278,15 +303,15 @@ final class ClientSmoke {
     private static String[] withPython(String[] cmds) {
         java.util.List<String> l = new java.util.ArrayList<>(java.util.Arrays.asList(cmds));
         if (hasMod("pythonberries")) {
-            l.addAll(java.util.Arrays.asList("pyberries", "pyberries mite", "summon pythonberries:python_mite ~2 ~ ~-1", "give @s pythonberries:python_mite_spawn_egg", "give @s pythonberries:snake_lamp 4", "setblock ~3 ~2 ~ pythonberries:snake_lamp",
+            l.addAll(java.util.Arrays.asList("pyberries", "pyberries data", "pyberries mite", "summon pythonberries:python_mite ~2 ~ ~-1", "give @s pythonberries:python_mite_spawn_egg", "give @s pythonberries:snake_lamp 4", "setblock ~3 ~2 ~ pythonberries:snake_lamp",
                     "setblock ~3 ~ ~-1 pythonberries:snake_lamp", "setblock ~3 ~1 ~-1 pythonberries:snake_lamp"));
         }
         if (hasMod("starloom")) {
-            l.addAll(java.util.Arrays.asList("starloom", "starloom mite", "starloom bolt", "summon starloom:star_mite ~1 ~ ~2", "give @s starloom:star_mite_spawn_egg", "give @s starloom:star_glass 4", "setblock ~4 ~ ~ starloom:star_glass",
+            l.addAll(java.util.Arrays.asList("starloom", "starloom data", "starloom mite", "starloom bolt", "summon starloom:star_mite ~1 ~ ~2", "give @s starloom:star_mite_spawn_egg", "give @s starloom:star_glass 4", "setblock ~4 ~ ~ starloom:star_glass",
                     "setblock ~4 ~1 ~ starloom:star_glass"));
         }
         if (hasMod("starloompy")) {
-            l.addAll(java.util.Arrays.asList("pystarloo", "pystarloo mite", "pystarloo bolt", "summon starloompy:star_mite ~-1 ~ ~2", "give @s starloompy:star_mite_spawn_egg", "give @s starloompy:star_glass 4", "setblock ~4 ~ ~-1 starloompy:star_glass",
+            l.addAll(java.util.Arrays.asList("pystarloo", "pystarloo data", "pystarloo mite", "pystarloo bolt", "summon starloompy:star_mite ~-1 ~ ~2", "give @s starloompy:star_mite_spawn_egg", "give @s starloompy:star_glass 4", "setblock ~4 ~ ~-1 starloompy:star_glass",
                     "setblock ~4 ~1 ~-1 starloompy:star_glass"));
         }
         return l.toArray(new String[0]);
@@ -726,6 +751,7 @@ final class ClientSmoke {
             KeystoneLoader.log("CLIENT-SMOKE holding window open for " + hold + "s");
             try { Thread.sleep(hold * 1000L); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); }
         }
+        if (failures != 0) System.exit(1);
         mc.stop();
     }
 }

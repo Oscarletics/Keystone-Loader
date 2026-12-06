@@ -99,6 +99,9 @@ public final class Runtime26 implements KeystoneRuntime {
     }
     @Override public void openMenu(Player player, MenuType type, Text title, BlockPos pos) { Menus26.openMenu(player, type, title, pos); }
     @Override public void openSimpleScreen(Player player, Identifier id, Text title) { Menus26.openSimpleScreen(player, id, title); }
+    @Override public void openConfigScreen(Player player, String modId) {
+        if (player instanceof Wrappers.PlayerW pw) Sync26.sendOpenConfig(pw.mc(), modId);
+    }
     @Override public void registerSimpleScreen(Identifier id, java.util.function.Function<Text, SimpleScreen> factory) { Menus26.registerSimpleScreen(id, factory); }
     @Override public void registerHud(HudOverlay overlay) { Menus26.registerHud(overlay); }
     @Override public void openClientScreen(SimpleScreen screen) { Menus26.openClientScreen(screen); }

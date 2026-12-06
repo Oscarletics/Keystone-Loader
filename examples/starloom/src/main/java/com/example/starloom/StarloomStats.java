@@ -25,5 +25,7 @@ public final class StarloomStats {
     public static final AtomicInteger KEY_PRESSES = new AtomicInteger();
     public static final AtomicInteger ENTITY_SPAWN = new AtomicInteger();
     public static final AtomicInteger MITE_TICKS = new AtomicInteger();
+    /** Incremented by {@code /starloom data}. */
+    public static final AtomicInteger DATA_CHECKS = new AtomicInteger();
     private StarloomStats() {}
 }

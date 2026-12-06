@@ -1,6 +1,7 @@
 package dev.keystone.api.entity;
 
 import dev.keystone.api.Identifier;
+import dev.keystone.api.block.PersistentData;
 import dev.keystone.api.world.World;
 import java.util.UUID;
 
@@ -27,5 +28,11 @@ public interface Entity {
     default Identifier typeId() { return Identifier.of("minecraft", "unknown"); }
     /** Removes this entity from the world. */
     default void discard() {}
+    /**
+     * Persistent data saved with this entity (including players). Server-side writes are
+     * stored in the entity's NBT; the local player's data is also synced to the client.
+     * @return the data store
+     */
+    default PersistentData data() { return new PersistentData(); }
 }
 

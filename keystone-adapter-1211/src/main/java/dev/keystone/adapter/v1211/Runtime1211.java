@@ -99,6 +99,9 @@ public final class Runtime1211 implements KeystoneRuntime {
     }
     @Override public void openMenu(Player player, MenuType type, Text title, BlockPos pos) { Menus1211.openMenu(player, type, title, pos); }
     @Override public void openSimpleScreen(Player player, Identifier id, Text title) { Menus1211.openSimpleScreen(player, id, title); }
+    @Override public void openConfigScreen(Player player, String modId) {
+        if (player instanceof Wrappers.PlayerW pw) Sync1211.sendOpenConfig(pw.mc(), modId);
+    }
     @Override public void registerSimpleScreen(Identifier id, java.util.function.Function<Text, SimpleScreen> factory) { Menus1211.registerSimpleScreen(id, factory); }
     @Override public void registerHud(HudOverlay overlay) { Menus1211.registerHud(overlay); }
     @Override public void openClientScreen(SimpleScreen screen) { Menus1211.openClientScreen(screen); }

@@ -29,5 +29,7 @@ public final class GlowStats {
     public static final AtomicInteger ENTITY_SPAWN = new AtomicInteger();
     /** Incremented each server tick of a glow_mite. */
     public static final AtomicInteger MITE_TICKS = new AtomicInteger();
+    /** Incremented by {@code /glow data}. */
+    public static final AtomicInteger DATA_CHECKS = new AtomicInteger();
     private GlowStats() {}
 }

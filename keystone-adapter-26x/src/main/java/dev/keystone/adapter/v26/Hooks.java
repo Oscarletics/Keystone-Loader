@@ -140,9 +140,12 @@ public final class Hooks {
      * @param server the server
      */
     public static void onServerTick(MinecraftServer server) {
+        Sync26.server = server;
         Net26.tick(server);
+        if (server.getTickCount() % 20 == 0) dev.keystone.loader.config.ConfigRegistry.tickReload();
         if (!started) {
             started = true;
+            Sync26.install();
             Runtime26.bindTabs(); // integrated (client) servers skip DedicatedServer.initServer
             EVENTS.post(LifecycleEvents.SERVER_STARTED, new LifecycleEvents.ServerStarted() {});
             KeystoneLoader.log("Server started on tick " + server.getTickCount() + " with " + KeystoneLoader.mods().size() + " Keystone mod(s)");

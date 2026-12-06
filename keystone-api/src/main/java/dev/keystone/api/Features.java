@@ -37,7 +37,13 @@ public interface Features {
          */
         KEY_INPUT,
         /** Custom entity types, spawn eggs and simple AI. */
-        ENTITIES
+        ENTITIES,
+        /** Persistent per-world, per-player and per-entity data. */
+        SAVED_DATA,
+        /** In-game config screen for registered mod configs. */
+        CONFIG_SCREEN,
+        /** Server-authoritative config values synced to clients. */
+        CONFIG_SYNC
     }
     /**
      * @param feature the feature to test

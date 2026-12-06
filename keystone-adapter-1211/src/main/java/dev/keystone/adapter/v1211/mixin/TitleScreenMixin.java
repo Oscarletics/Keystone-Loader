@@ -22,6 +22,8 @@ abstract class TitleScreenMixin extends Screen {
 
     @Inject(method = "init", at = @At("TAIL"))
     private void keystone$modsButton(CallbackInfo ci) {
+        dev.keystone.adapter.v1211.ClientNet1211.onDisconnect();
+
         AbstractWidget realms = null;
         for (GuiEventListener l : children())
             if (l instanceof AbstractWidget w && w.getMessage().getContents() instanceof TranslatableContents t && t.getKey().equals("menu.online")) realms = w;

@@ -11,6 +11,8 @@ def init(mod: ks.Mod):
     cfg = mod.config(
         shards_per_command=ks.Int(4, 1, 64, "Shards given by /pystarloo"),
         shard_on_amethyst=ks.Bool(True, "Breaking an amethyst cluster also yields a Star Shard"),
+        loose_message=ks.Str("A shard of starlight comes loose."),
+        sync_to_clients=True,
     )
 
     shard = mod.items.register("star_shard")
@@ -22,7 +24,7 @@ def init(mod: ks.Mod):
     mite = mod.entities.register(
         "star_mite", width=0.4, height=0.4, health=8, movement_speed=0.25, follow_range=16,
         spawn_egg=(0xF4D35E, 0x3D2B6B), natural_spawn=(5, 1, 2),
-        on_tick=lambda e: stats.__setitem__("mite_ticks", stats.get("mite_ticks", 0) + 1),
+        on_tick=lambda e: (e.data.put_int("starloompy:ticks", e.data.get_int("starloompy:ticks") + 1), stats.__setitem__("mite_ticks", stats.get("mite_ticks", 0) + 1)),
     )
     bolt = mod.entities.register(
         "star_bolt", kind="projectile", width=0.25, height=0.25,
@@ -68,7 +70,9 @@ def init(mod: ks.Mod):
         if cfg.shard_on_amethyst and e.state.is_("minecraft:amethyst_cluster"):
             stats["clusters"] = stats.get("clusters", 0) + 1
             e.player.give(shard)
-            e.player.send("A shard of starlight comes loose.", ks.Color.AQUA)
+            e.world.data.put_int("starloompy:shards", e.world.data.get_int("starloompy:shards") + 1)
+            e.player.data.put_int("starloompy:shards", e.player.data.get_int("starloompy:shards") + 1)
+            e.player.send(cfg.loose_message, ks.Color.AQUA)
 
     @mod.on(ks.events.SERVER_STARTED)
     def started(e):
@@ -119,6 +123,18 @@ def init(mod: ks.Mod):
             return 1
         if args and args[0] == "weave":
             apply_weave(player)
+            return 1
+        if args and args[0] == "data":
+            stats["data_checks"] = stats.get("data_checks", 0) + 1
+            w = player.world.data
+            n = w.get_int("starloompy:data_checks") + 1
+            w.put_int("starloompy:data_checks", n)
+            pv = player.data.get_int("starloompy:data_checks") + 1
+            player.data.put_int("starloompy:data_checks", pv)
+            source.reply("Starloom (Python) data world=%d player=%d" % (n, pv))
+            return 1
+        if args and args[0] == "config":
+            mod.open_config(player)
             return 1
         if args and args[0] == "mite":
             ks.Entities.spawn(player.world, mite.id, player.x, player.y, player.z)

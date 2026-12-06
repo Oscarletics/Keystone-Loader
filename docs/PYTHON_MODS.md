@@ -34,7 +34,8 @@ A jar may mix Java and Python entrypoints (e.g. Java `main` and Python `client`)
 import keystone as ks
 
 def init(mod: ks.Mod):
-    cfg = mod.config(bonus=ks.Bool(True, "comment"), count=ks.Int(2, 1, 64, "comment"), name=ks.Str("x", "comment"))
+    cfg = mod.config(bonus=ks.Bool(True, "comment"), count=ks.Int(2, 1, 64, "comment"), name=ks.Str("x", "comment"), sync_to_clients=True)
+    # cfg.bonus, cfg['count']; mod.open_config(player) opens the in-game screen
     pie = mod.items.register("python_pie", food=ks.Food(6, 0.6), tab=ks.tabs.FOOD)     # also max_stack=, durability=
     lamp = mod.blocks.register("snake_lamp", material=ks.materials.GLASS, light=12, strength=0.3)  # item=True, requires_tool=False
     # also properties=[ks.BooleanProperty.of("lit")], on_use=fn, block_entity=ks.BlockEntityDef(ticking=fn)
@@ -76,7 +77,7 @@ def init(mod):
         ctx.text(8, 8, "Python Berries", ks.Color.AQUA)
 ```
 
-Wrappers: `Player` (`name`, `pos`, `world`, `health`, `sneaking`, `send`, `give`, `open_menu`, `open_screen`, `play_sound`, `add_effect`, `has_effect`), `Entity` (`type_id`, `pos` via `x/y/z`, `world`, `health`, `discard`), `World` (`dimension`, `is_client`, `time`, `block_at`, `set_block`, `set_state`, `block_entity_at`, `play_sound`, `spawn_particles`, `spawn_entity`), `BlockState` (`id`, `is_air`, `is_`, `get`, `with_`, `has`), `CommandSource` (`player`, `reply`, `has_permission`). Block helpers: `ks.BooleanProperty.of`, `ks.IntProperty.of`, `ks.BlockEntityDef`, `ks.Interaction`. Each wrapper has `.java` for the underlying Keystone API object, and Python code can call any Java API directly (`import java`).
+Wrappers: `Player` (`name`, `pos`, `world`, `health`, `data`, `sneaking`, `send`, `give`, `open_menu`, `open_screen`, `play_sound`, `add_effect`, `has_effect`), `Entity` (`type_id`, `pos` via `x/y/z`, `world`, `health`, `data`, `discard`), `World` (`dimension`, `is_client`, `time`, `data`, `block_at`, `set_block`, `set_state`, `block_entity_at`, `play_sound`, `spawn_particles`, `spawn_entity`), `Data` (`get_int`/`put_int`, `get_str`/`put_str`, `get_bool`/`put_bool`, `contains`, `remove`, `clear`), `BlockState` (`id`, `is_air`, `is_`, `get`, `with_`, `has`), `CommandSource` (`player`, `reply`, `has_permission`). Block helpers: `ks.BooleanProperty.of`, `ks.IntProperty.of`, `ks.BlockEntityDef`, `ks.Interaction`. Each wrapper has `.java` for the underlying Keystone API object, and Python code can call any Java API directly (`import java`).
 
 Also: `mod.items.register(..., tool=("sword", "iron"))` or `armor=("head", "iron")` (vanilla-equivalent tiers and materials; `copper` falls back to iron on 1.20.1 and 1.21.1); `mod.sounds.register("hiss")` plus `assets/<modid>/sounds.json`; `ks.Sound.play` / `player.play_sound`; `mod.particles.register("spark")` plus `assets/<modid>/particles/spark.json`; `ks.Particles.spawn` for vanilla or custom types; `mod.effects.register("rush", color=0x88FFAA, beneficial=True, on_tick=fn)` and `player.add_effect` / `has_effect`; `mod.entities.register("mite", health=8, movement_speed=0.28, spawn_egg=(0x7CFF6A, 0x2A6B22), natural_spawn=(6, 1, 2))` (projectiles use `kind="projectile"` and `projectile_item=...`); `ks.Entities.spawn` / `world.spawn_entity`; `ks.events.ENTITY_SPAWN`; `@mod.keybind("hiss", key="H")` (listed in the vanilla Controls screen, rebindable and saved in options) and `ks.events.KEY` (raw key names are still best-effort).
 
@@ -84,7 +85,7 @@ Errors in event handlers are logged with the mod id and a Python traceback and d
 
  [examples/starloom-python](../examples/starloom-python) is the Python twin of the Starloom showcase (same features as the Java loft, with `/pystarloo`, a K key, a `star_mite` and a thrown `star_bolt`).
 
-The full example is [examples/pythonberries](../examples/pythonberries): an item, a light-emitting block, a `python_jar` with a ticking block entity, a one-slot container menu (sneak-use still toggles `lit`), `/pyberries screen` for a simple info panel, a HUD overlay, a `python_fang` sword and `python_hood` helmet, `/pyberries fx` (sound, custom `python_spark` particles, `python_rush` effect), an H key binding, a wandering `python_mite` (`/pyberries mite`), a command, a config file, block-break and Stage 1 events, and a server→client packet. Its assets and recipes use the same version overlays as Java mods.
+The full example is [examples/pythonberries](../examples/pythonberries): an item, a light-emitting block, a `python_jar` with a ticking block entity, a one-slot container menu (sneak-use still toggles `lit`), `/pyberries screen` for a simple info panel, a HUD overlay, a `python_fang` sword and `python_hood` helmet, `/pyberries fx` (sound, custom `python_spark` particles, `python_rush` effect), an H key binding, a wandering `python_mite` (`/pyberries mite`), a command, a synced config file and in-game screen (`/pyberries config`), persistent world/player/mite data (`/pyberries data`), block-break and Stage 1 events, and a server→client packet. Its assets and recipes use the same version overlays as Java mods.
 
 ## Errors
 
@@ -125,4 +126,4 @@ GraalPy runs in **interpreter mode** on stock JDKs, because the Graal JIT needs 
 - All Python mods share one GraalPy context. Each mod's sources are extracted to `~/.keystone/cache/python/mods/<id>-<hash>`.
 - Native extensions (numpy, etc.) and pip packages are not supported, only pure Python bundled in the jar.
 - Minecraft 1.18+ / Java 17+ only (all current Keystone targets qualify). The Gradle plugin's `runClient`/`runServer` target 26.3; use the adapters' run tasks in this repo for 1.21.1 and 1.20.1.
-- The API covers items, blocks, food, tabs, events, commands, config, packets and logging. Anything else is reachable through Java interop.
+- The API covers items, blocks, food, tabs, events, commands, config (including a config screen and server sync), saved data, packets and logging. Anything else is reachable through Java interop.

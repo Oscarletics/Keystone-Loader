@@ -19,7 +19,7 @@ public record KeystonePayload(ResourceLocation id, byte[] data) {
      * @return the payload, or null if the id is not one of Keystone's
      */
     public static KeystonePayload read(ResourceLocation id, FriendlyByteBuf buf) {
-        if (!id.equals(Net1201.HELLO) && !id.equals(Net1201.OPEN_SCREEN) && !Net1201.CHANNELS.containsKey(id)) return null;
+        if (!id.equals(Net1201.HELLO) && !id.equals(Net1201.OPEN_SCREEN) && !id.equals(Net1201.CONFIG_SYNC) && !id.equals(Net1201.CONFIG_CHANGE) && !id.equals(Net1201.OPEN_CONFIG) && !id.equals(Net1201.DATA_SYNC) && !Net1201.CHANNELS.containsKey(id)) return null;
         int n = buf.readableBytes();
         if (n > MAX) throw new IllegalArgumentException("Keystone payload " + id + " too large: " + n);
         byte[] b = new byte[n];

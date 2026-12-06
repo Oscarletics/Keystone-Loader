@@ -43,6 +43,7 @@ final class Context1211 implements ModContext {
         try {
             dev.keystone.loader.config.ConfigFile c = dev.keystone.loader.config.ConfigFile.load(f, spec);
             for (String w : c.warnings()) log.warn("{}: {}", f, w);
+            dev.keystone.loader.config.ConfigRegistry.register(m.id(), spec, c);
             log.info("Config loaded from {}", f.toAbsolutePath());
             return c;
         } catch (java.io.IOException e) { throw new java.io.UncheckedIOException("Cannot load " + f, e); }

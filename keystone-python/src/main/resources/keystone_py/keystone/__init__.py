@@ -20,7 +20,7 @@ import traceback as _traceback
 import java as _java
 
 __all__ = ["Mod", "Food", "Text", "Color", "Bool", "Int", "Str", "events", "tabs", "materials",
-           "Player", "World", "BlockState", "ItemRef", "BlockRef", "MenuRef", "CommandSource", "item", "block", "menus",
+           "Player", "World", "Data", "BlockState", "ItemRef", "BlockRef", "MenuRef", "CommandSource", "item", "block", "menus",
            "BooleanProperty", "IntProperty", "BlockEntityDef", "Interaction", "panel_screen", "Sound", "Particles", "ParticleRef", "EntityRef", "Entities", "Entity"]
 
 _J = _java.type
@@ -39,6 +39,7 @@ _CreativeTabs = _J("dev.keystone.api.item.CreativeTabs")
 _JText = _J("dev.keystone.api.text.Text")
 _JColor = _J("dev.keystone.api.text.Color")
 _ConfigSpec = _J("dev.keystone.api.config.ConfigSpec")
+_ConfigScreens = _J("dev.keystone.api.config.ConfigScreens")
 _PlayerEvents = _J("dev.keystone.api.event.PlayerEvents")
 _LifecycleEvents = _J("dev.keystone.api.event.LifecycleEvents")
 _Priority = _J("dev.keystone.api.event.Priority")
@@ -302,7 +303,8 @@ class _Effects:
         """Registers a custom mob effect. on_tick(entity, amplifier) is optional."""
         b = _MobEffectDefinition.builder().color(int(color)).beneficial(bool(beneficial))
         if on_tick is not None:
-            b = b.onTick(on_tick)
+            cb = on_tick
+            b = b.onTick(lambda entity, amplifier: cb(Entity(entity), amplifier))
         return EffectRef(_Registries.effects().register(path, b.build()))
 
 
@@ -403,7 +405,8 @@ class _EntitiesReg:
         if projectile_item is not None:
             b = b.projectileItem(_id(projectile_item))
         if on_tick is not None:
-            b = b.onTick(on_tick)
+            cb = on_tick
+            b = b.onTick(lambda entity: cb(Entity(entity)))
         return EntityRef(_Registries.entities().register(path, b.build()))
 
 
@@ -516,6 +519,43 @@ class BlockState:
         return "BlockState(%s)" % self.id
 
 
+class Data:
+    """Persistent key-value store on a world, player, entity or block entity."""
+
+    def __init__(self, j):
+        self.java = j
+
+    def get_int(self, key, default=0):
+        return int(self.java.getInt(str(key), int(default)))
+
+    def put_int(self, key, value):
+        self.java.putInt(str(key), int(value))
+
+    def get_str(self, key, default=""):
+        return str(self.java.getString(str(key), str(default)))
+
+    def put_str(self, key, value):
+        self.java.putString(str(key), str(value))
+
+    def get_bool(self, key, default=False):
+        return bool(self.java.getBoolean(str(key), bool(default)))
+
+    def put_bool(self, key, value):
+        self.java.putBoolean(str(key), bool(value))
+
+    def contains(self, key):
+        return bool(self.java.contains(str(key)))
+
+    def remove(self, key):
+        self.java.remove(str(key))
+
+    def clear(self):
+        self.java.clear()
+
+    def __repr__(self):
+        return "Data()"
+
+
 class Entity:
     def __init__(self, j):
         self.java = j
@@ -539,6 +579,11 @@ class Entity:
 
     def discard(self):
         self.java.discard()
+
+    @property
+    def data(self):
+        d = self.java.data()
+        return Data(d) if d is not None else None
 
     def __repr__(self):
         return "Entity(%s)" % self.type_id
@@ -592,6 +637,12 @@ class World:
         """Spawn a registered or vanilla entity. Server-side only."""
         return Entities.spawn(self, typ, x, y, z)
 
+    @property
+    def data(self):
+        """Persistent per-dimension data (saved with the world, synced to clients)."""
+        d = self.java.data()
+        return Data(d) if d is not None else None
+
 
 class Player:
     def __init__(self, j):
@@ -613,6 +664,11 @@ class Player:
     def send(self, message, color=None):
         """Chat message: a str (optionally coloured) or a Text."""
         self.java.sendMessage(_text(message, color))
+
+    @property
+    def data(self):
+        d = self.java.data()
+        return Data(d) if d is not None else None
 
     def give(self, what, count=1):
         """what: ItemRef, 'namespace:item' or a Java ItemStack."""
@@ -760,13 +816,13 @@ class BlockInteractEvent(_Cancellable):
 class EntityInteractEvent(_Cancellable):
     player = property(lambda self: Player(self.java.player()))
     world = property(lambda self: World(self.java.world()))
-    target = property(lambda self: self.java.target())
+    target = property(lambda self: Entity(self.java.target()) if self.java.target() is not None else None)
     stack = property(lambda self: self.java.stack())
     hand = property(lambda self: self.java.hand())
 
 
 class DamageEvent(_Cancellable):
-    entity = property(lambda self: self.java.entity())
+    entity = property(lambda self: Entity(self.java.entity()) if self.java.entity() is not None else None)
     source = property(lambda self: self.java.source())
     amount = property(lambda self: float(self.java.amount()))
 
@@ -775,7 +831,7 @@ class DamageEvent(_Cancellable):
 
 
 class DeathEvent(_Event):
-    entity = property(lambda self: self.java.entity())
+    entity = property(lambda self: Entity(self.java.entity()) if self.java.entity() is not None else None)
     source = property(lambda self: self.java.source())
 
 
@@ -869,7 +925,7 @@ class Str(_Key):
 class Config:
     """config/<modid>.toml. Read values as attributes or items: cfg.pies, cfg['pies']."""
 
-    def __init__(self, jctx, keys):
+    def __init__(self, jctx, keys, sync_to_clients=False):
         spec = _ConfigSpec()
         self._keys = {}
         for name, k in keys.items():
@@ -881,6 +937,8 @@ class Config:
                 self._keys[name] = (spec.string(name, k.default, k.comment), str)
             else:
                 raise TypeError("config key %r must be keystone.Bool, Int or Str" % name)
+        if sync_to_clients:
+            spec.syncToClients()
         object.__setattr__(self, "_java", jctx.config(spec))
 
     def __getitem__(self, name):
@@ -1030,9 +1088,13 @@ class Mod:
             return fn
         return deco
 
-    def config(self, **keys):
-        """cfg = mod.config(pies=keystone.Int(1, 1, 64, "Pies per /cmd"), chat=keystone.Bool(True))"""
-        return Config(self.java, keys)
+    def config(self, sync_to_clients=False, **keys):
+        """cfg = mod.config(pies=keystone.Int(1, 1, 64, "Pies per /cmd"), chat=keystone.Bool(True), sync_to_clients=True)"""
+        return Config(self.java, keys, sync_to_clients=sync_to_clients)
+
+    def open_config(self, player):
+        """Open this mod's in-game config screen for the player."""
+        _ConfigScreens.open(player.java if isinstance(player, Player) else player, self.id)
 
     def hud(self, fn=None):
         """Decorator or call: @mod.hud def draw(ctx): ctx.text(8, 8, 'Hi')."""

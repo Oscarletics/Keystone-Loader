@@ -174,5 +174,6 @@ public final class Entities1211 {
             return k == null ? Identifier.of("minecraft", "unknown") : Wrappers.id(k);
         }
         public void discard() { mc.discard(); }
+        public dev.keystone.api.block.PersistentData data() { return Wrappers.entityData(mc); }
     }
 }

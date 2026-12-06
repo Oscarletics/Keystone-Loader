@@ -14,4 +14,5 @@ abstract class ClientPacketListenerMixin {
     private void keystone$payload(CustomPacketPayload payload, CallbackInfo ci) {
         if (ClientNet26.onClientPayload(payload)) ci.cancel();
     }
+
 }

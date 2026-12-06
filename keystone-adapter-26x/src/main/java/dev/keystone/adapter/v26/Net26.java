@@ -27,6 +27,10 @@ public final class Net26 {
     static final Logger LOG = LoggerFactory.getLogger("Keystone");
     static final Identifier HELLO = Identifier.fromNamespaceAndPath("keystone", "hello");
     static final Identifier OPEN_SCREEN = Identifier.fromNamespaceAndPath("keystone", "open_screen");
+    static final Identifier CONFIG_SYNC = Identifier.fromNamespaceAndPath("keystone", "config_sync");
+    static final Identifier CONFIG_CHANGE = Identifier.fromNamespaceAndPath("keystone", "config_change");
+    static final Identifier OPEN_CONFIG = Identifier.fromNamespaceAndPath("keystone", "open_config");
+    static final Identifier DATA_SYNC = Identifier.fromNamespaceAndPath("keystone", "data_sync");
     /** Seconds a joining player has to answer the handshake before being told to install Keystone. */
     static final int HANDSHAKE_TICKS = 100;
 
@@ -40,7 +44,7 @@ public final class Net26 {
 
     /** Called by the DiscardedPayload mixin for unknown ids: claim Keystone's ones. */
     public static StreamCodec<FriendlyByteBuf, KeystonePayload> codecFor(Identifier id) {
-        if (id.equals(HELLO) || id.equals(OPEN_SCREEN) || CHANNELS.containsKey(id)) return KeystonePayload.codec(id);
+        if (id.equals(HELLO) || id.equals(OPEN_SCREEN) || id.equals(CONFIG_SYNC) || id.equals(CONFIG_CHANGE) || id.equals(OPEN_CONFIG) || id.equals(DATA_SYNC) || CHANNELS.containsKey(id)) return KeystonePayload.codec(id);
         @SuppressWarnings("unchecked") StreamCodec<FriendlyByteBuf, KeystonePayload> fabric = (StreamCodec<FriendlyByteBuf, KeystonePayload>) (StreamCodec<?, ?>) dev.keystone.compat.VersionHooks.codec(id);
         return fabric; // a converted Fabric mod's payload type (null: unknown, vanilla discards it)
     }
@@ -108,6 +112,7 @@ public final class Net26 {
         MinecraftServer server = player.level().getServer();
         server.execute(() -> {
             if (p.id().equals(HELLO)) { onClientHello(player, p.data()); return; }
+            if (p.id().equals(CONFIG_CHANGE)) { Sync26.onConfigChange(player, p.data()); return; }
             Channel c = CHANNELS.get(p.id());
             if (c == null || c.dir() != Networking.Direction.TO_SERVER) { LOG.warn("Dropped packet {} from {}", p.id(), player.getGameProfile().name()); return; }
             try { c.handler().accept(decode(c, p.data()), new Wrappers.PlayerW(player)); }
@@ -153,6 +158,7 @@ public final class Net26 {
         } else {
             HANDSHAKES_PASSED.incrementAndGet();
             LOG.info("{} passed the Keystone handshake ({} mod(s))", player.getGameProfile().name(), theirs.size());
+            Sync26.sendJoin(player);
         }
     }
 

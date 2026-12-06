@@ -8,6 +8,7 @@ import dev.keystone.api.block.Block;
 import dev.keystone.api.block.BlockDefinition;
 import dev.keystone.api.block.BlockEntityDefinition;
 import dev.keystone.api.block.BooleanProperty;
+import dev.keystone.api.config.ConfigScreens;
 import dev.keystone.api.config.ConfigSpec;
 import dev.keystone.api.config.ModConfig;
 import dev.keystone.api.entity.Entities;
@@ -51,6 +52,7 @@ public final class Starloom implements ModInitializer {
     private static final ConfigSpec SPEC = new ConfigSpec();
     private static final ConfigSpec.Key<Integer> SHARD_COUNT = SPEC.integer("shards_per_command", 4, 1, 64, "Shards given by /starloom");
     private static final ConfigSpec.Key<Boolean> SHARD_ON_AMETHYST = SPEC.bool("shard_on_amethyst", true, "Breaking an amethyst cluster also yields a Star Shard");
+    private static final ConfigSpec.Key<String> LOOSE_MESSAGE = SPEC.string("loose_message", "A shard of starlight comes loose.", "Chat shown when an amethyst cluster yields a shard");
 
     static RegistryRef<Item> starShard;
     static RegistryRef<Block> starGlass;
@@ -68,6 +70,7 @@ public final class Starloom implements ModInitializer {
 
     @Override
     public void init(ModContext ctx) {
+        SPEC.syncToClients();
         final ModConfig config = ctx.config(SPEC);
 
         starShard = Registries.items().register("star_shard",
@@ -104,7 +107,7 @@ public final class Starloom implements ModInitializer {
                 .attributes(EntityAttributes.builder().health(8).movementSpeed(0.25).followRange(16).build())
                 .spawnEgg(0xF4D35E, 0x3D2B6B)
                 .naturalSpawn(5, 1, 2)
-                .onTick(e -> StarloomStats.MITE_TICKS.incrementAndGet())
+                .onTick(e -> { e.data().putInt("starloom:ticks", e.data().getInt("starloom:ticks", 0) + 1); StarloomStats.MITE_TICKS.incrementAndGet(); })
                 .build());
         starBolt = Registries.entities().register("star_bolt", EntityDefinition.projectile()
                 .size(0.25f, 0.25f)
@@ -117,7 +120,10 @@ public final class Starloom implements ModInitializer {
         ctx.events().on(PlayerEvents.BLOCK_BREAK, e -> {
             if (config.get(SHARD_ON_AMETHYST) && e.state().is(amethyst)) {
                 e.player().give(starShard.get().stack(1));
-                e.player().sendMessage(Text.literal("A shard of starlight comes loose.").color(Color.GOLD));
+                dev.keystone.api.block.PersistentData data = e.world().data();
+                data.putInt("starloom:shards", data.getInt("starloom:shards", 0) + 1);
+                e.player().data().putInt("starloom:shards", e.player().data().getInt("starloom:shards", 0) + 1);
+                e.player().sendMessage(Text.literal(config.get(LOOSE_MESSAGE)).color(Color.GOLD));
             }
         });
         ctx.events().on(PlayerEvents.USE_ITEM, e -> {
@@ -147,6 +153,20 @@ public final class Starloom implements ModInitializer {
             }
             if (args.length > 0 && "weave".equals(args[0])) {
                 applyWeave(source.player());
+                return 1;
+            }
+            if (args.length > 0 && "data".equals(args[0])) {
+                StarloomStats.DATA_CHECKS.incrementAndGet();
+                dev.keystone.api.block.PersistentData w = source.player().world().data();
+                int n = w.getInt("starloom:data_checks", 0) + 1;
+                w.putInt("starloom:data_checks", n);
+                int p = source.player().data().getInt("starloom:data_checks", 0) + 1;
+                source.player().data().putInt("starloom:data_checks", p);
+                source.reply(Text.literal("Starloom data world=" + n + " player=" + p + " shards=" + w.getInt("starloom:shards", 0)));
+                return 1;
+            }
+            if (args.length > 0 && "config".equals(args[0])) {
+                ConfigScreens.open(source.player(), "starloom");
                 return 1;
             }
             if (args.length > 0 && "mite".equals(args[0])) {

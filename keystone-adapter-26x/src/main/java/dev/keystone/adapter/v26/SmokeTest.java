@@ -92,6 +92,7 @@ final class SmokeTest {
         if (hasMod("starloompy")) starloomPyChecks(server, level, fake, asPlayer);
         if (hasMod("advancednetherite")) advancedNetheriteChecks(server, level, fake, asPlayer);
         modContentChecks(server, level);
+        savedDataChecks(server, level, fake);
     }
 
     /** Generic checks for converted mod content (Project Tester findings at 65feb52), run when the mods are present. */
@@ -359,6 +360,7 @@ final class SmokeTest {
         tickKeystoneEntities(level);
         check(" /glow mite ran (ENTITY_SPAWN " + glowStat("ENTITY_SPAWN") + ")", glowStat("ENTITY_SPAWN") > mites);
         checkSpawnedMob(level, "glowberries:glow_mite", 8.0f, "glow_mite");
+        checkEntityTickData(level, "glowberries:glow_mite", "glowberries:ticks", "glow_mite");
 
         int fx = glowStat("FX");
         cmd(server, fake.createCommandSourceStack(), "glow fx");
@@ -375,6 +377,7 @@ final class SmokeTest {
             cmd(server, fake.createCommandSourceStack(), "pyberries mite");
             tickKeystoneEntities(level);
             checkSpawnedMob(level, "pythonberries:python_mite", 8.0f, "python_mite");
+            checkEntityTickData(level, "pythonberries:python_mite", "pythonberries:ticks", "python_mite");
 
             cmd(server, fake.createCommandSourceStack(), "pyberries fx");
             var rush = BuiltInRegistries.MOB_EFFECT.get(Identifier.parse("pythonberries:python_rush"));
@@ -487,6 +490,7 @@ final class SmokeTest {
         tickKeystoneEntities(level);
         check(" /starloom mite ran (ENTITY_SPAWN " + starloomStat("ENTITY_SPAWN") + ")", starloomStat("ENTITY_SPAWN") > starMites);
         checkSpawnedMob(level, "starloom:star_mite", 8.0f, "star_mite");
+        checkEntityTickData(level, "starloom:star_mite", "starloom:ticks", "star_mite");
         cmd(server, fake.createCommandSourceStack(), "starloom bolt");
         tickKeystoneEntities(level);
         checkSpawned(level, "starloom:star_bolt", "star_bolt");
@@ -529,6 +533,7 @@ final class SmokeTest {
         cmd(server, fake.createCommandSourceStack(), "pystarloo mite");
         tickKeystoneEntities(level);
         checkSpawnedMob(level, "starloompy:star_mite", 8.0f, "starloompy star_mite");
+        checkEntityTickData(level, "starloompy:star_mite", "starloompy:ticks", "starloompy star_mite");
         cmd(server, fake.createCommandSourceStack(), "pystarloo bolt");
         tickKeystoneEntities(level);
         checkSpawned(level, "starloompy:star_bolt", "starloompy star_bolt");
@@ -587,6 +592,17 @@ final class SmokeTest {
         check(label + " is in the world", findByType(level, typeId) != null);
     }
 
+    private static void checkEntityTickData(ServerLevel level, String typeId, String dataKey, String label) {
+        var e = findByType(level, typeId);
+        if (e == null) {
+            check(label + " present for tick data", false);
+            return;
+        }
+        int ticks = ((KeystoneDataHolder) e).keystone$data().getInt(dataKey, 0);
+        check(label + " on_tick wrote " + dataKey + "=" + ticks, ticks >= 1);
+    }
+
+
     private static int glowStat(String field) {
         try {
             return ((java.util.concurrent.atomic.AtomicInteger) Class.forName("com.example.glowberries.GlowStats", true, SmokeTest.class.getClassLoader()).getField(field).get(null)).get();
@@ -601,4 +617,65 @@ final class SmokeTest {
         KeystoneLoader.log("SMOKE console> /" + c);
         server.getCommands().performPrefixedCommand(src, c);
     }
+
+    private static void savedDataChecks(MinecraftServer server, ServerLevel level, ServerPlayer fake) {
+        var world = new Wrappers.WorldW(level).data();
+        world.putInt("keystone:smoke_i", 42);
+        world.putString("keystone:smoke_s", "ok");
+        world.putBoolean("keystone:smoke_b", true);
+        WorldData.save(level);
+        java.nio.file.Path file = WorldData.file(level);
+        check("world data file written (" + file + ")", file != null && java.nio.file.Files.exists(file));
+        var reloaded = WorldData.reloadFromDisk(level);
+        check("world data survived disk reload (i=" + reloaded.getInt("keystone:smoke_i", 0) + ", s=" + reloaded.getString("keystone:smoke_s", "") + ")",
+                reloaded.getInt("keystone:smoke_i", 0) == 42 && "ok".equals(reloaded.getString("keystone:smoke_s", "")) && reloaded.getBoolean("keystone:smoke_b", false));
+
+        checkEntityDataRoundTrip(level, fake, "player");
+        var mite = findByType(level, "glowberries:glow_mite");
+        if (mite != null) checkEntityDataRoundTrip(level, mite, "glow_mite");
+        else check("glow_mite present for entity data test", false);
+
+        var entry = dev.keystone.loader.config.ConfigRegistry.get("glowberries");
+        check("glowberries config is registered", entry != null);
+        check("glowberries config is marked for client sync", entry != null && entry.spec.isSynced());
+        if (entry != null) {
+            dev.keystone.api.config.ConfigSpec.Key<Integer> pies = null;
+            for (var k : entry.spec.keys()) if (k.path().equals("glow_command_pies") && k.type() == Integer.class) {
+                @SuppressWarnings("unchecked") dev.keystone.api.config.ConfigSpec.Key<Integer> kk = (dev.keystone.api.config.ConfigSpec.Key<Integer>) k;
+                pies = kk;
+            }
+            if (pies != null) {
+                int was = entry.file.get(pies);
+                int next = was == 2 ? 3 : 2;
+                entry.file.set(pies, next);
+                check("config set writes the new value", entry.file.get(pies) == next);
+                entry.file.reload();
+                check("config reload keeps the saved value", entry.file.get(pies) == next);
+                entry.file.set(pies, was);
+                boolean rejected = false;
+                try { entry.file.set(pies, 0); } catch (IllegalArgumentException ex) { rejected = true; }
+                check("config integer rejects out of range", rejected);
+            }
+        }
+    }
+
+    private static void checkEntityDataRoundTrip(ServerLevel level, net.minecraft.world.entity.Entity entity, String label) {
+        var data = ((KeystoneDataHolder) entity).keystone$data();
+        data.putInt("keystone:smoke", 11);
+        data.putString("keystone:smoke_s", "ent");
+        data.putBoolean("keystone:smoke_b", true);
+        net.minecraft.world.level.storage.TagValueOutput out = net.minecraft.world.level.storage.TagValueOutput.createWithContext(
+                net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess());
+        entity.saveWithoutId(out);
+        net.minecraft.nbt.CompoundTag tag = out.buildResult();
+        check(label + " NBT contains KeystoneData", tag.contains("KeystoneData"));
+        data.clear();
+        check(label + " data cleared before reload", data.getInt("keystone:smoke", 0) == 0);
+        entity.load(net.minecraft.world.level.storage.TagValueInput.create(
+                net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(), tag));
+        var loaded = ((KeystoneDataHolder) entity).keystone$data();
+        check(label + " data survived NBT round-trip",
+                loaded.getInt("keystone:smoke", 0) == 11 && "ent".equals(loaded.getString("keystone:smoke_s", "")) && loaded.getBoolean("keystone:smoke_b", false));
+    }
+
 }

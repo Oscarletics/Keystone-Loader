@@ -8,6 +8,7 @@ import dev.keystone.api.block.Block;
 import dev.keystone.api.block.BlockDefinition;
 import dev.keystone.api.block.BlockEntityDefinition;
 import dev.keystone.api.block.BooleanProperty;
+import dev.keystone.api.config.ConfigScreens;
 import dev.keystone.api.config.ConfigSpec;
 import dev.keystone.api.config.ModConfig;
 import dev.keystone.api.entity.Entities;
@@ -51,8 +52,9 @@ import dev.keystone.api.world.Interaction;
 @Mod("glowberries")
 public final class GlowBerries implements ModInitializer {
     private static final ConfigSpec SPEC = new ConfigSpec();
-    private static final ConfigSpec.Key<Boolean> CHAT = SPEC.bool("chat_on_harvest", true, "Say 'Berries!' when a bush is harvested");
+    private static final ConfigSpec.Key<Boolean> CHAT = SPEC.bool("chat_on_harvest", true, "Say a message when a bush is harvested");
     private static final ConfigSpec.Key<Integer> PIE_COUNT = SPEC.integer("glow_command_pies", 1, 1, 64, "Pies given by /glow");
+    private static final ConfigSpec.Key<String> CHAT_TEXT = SPEC.string("harvest_message", "Berries!", "Chat shown when harvesting if chat_on_harvest is on");
 
     /** Created during init, once a runtime exists. */
     static RegistryRef<Item> glowPie;
@@ -70,6 +72,7 @@ public final class GlowBerries implements ModInitializer {
 
     @Override
     public void init(ModContext ctx) {
+        SPEC.syncToClients();
         ModConfig config = ctx.config(SPEC);
 
         glowPie = Registries.items().register("glow_pie",
@@ -106,15 +109,20 @@ public final class GlowBerries implements ModInitializer {
                 .attributes(EntityAttributes.builder().health(8).movementSpeed(0.28).followRange(12).build())
                 .spawnEgg(0x7CFF6A, 0x2A6B22)
                 .naturalSpawn(6, 1, 2)
-                .onTick(e -> GlowStats.MITE_TICKS.incrementAndGet())
+                .onTick(e -> { e.data().putInt("glowberries:ticks", e.data().getInt("glowberries:ticks", 0) + 1); GlowStats.MITE_TICKS.incrementAndGet(); })
                 .build());
 
         final Identifier berryBush = Identifier.parse("minecraft:sweet_berry_bush");
         ctx.events().on(PlayerEvents.JOIN, e -> ctx.logger().info("Glow Berries: {} joined", e.player().name()));
         ctx.events().on(PlayerEvents.LEAVE, e -> ctx.logger().info("Glow Berries: {} left", e.player().name()));
         ctx.events().on(PlayerEvents.BLOCK_BREAK, e -> {
-            if (config.get(CHAT) && e.state().is(berryBush))
-                e.player().sendMessage(Text.literal("Berries!").color(Color.GOLD));
+            if (e.state().is(berryBush)) {
+                dev.keystone.api.block.PersistentData data = e.world().data();
+                data.putInt("glowberries:harvests", data.getInt("glowberries:harvests", 0) + 1);
+                e.player().data().putInt("glowberries:harvests", e.player().data().getInt("glowberries:harvests", 0) + 1);
+                if (config.get(CHAT))
+                    e.player().sendMessage(Text.literal(config.get(CHAT_TEXT)).color(Color.GOLD));
+            }
         });
         ctx.events().on(PlayerEvents.USE_ITEM, e -> {
             GlowStats.USE_ITEM.incrementAndGet();
@@ -143,6 +151,20 @@ public final class GlowBerries implements ModInitializer {
             }
             if (args.length > 0 && "fx".equals(args[0])) {
                 applyFx(source.player());
+                return 1;
+            }
+            if (args.length > 0 && "data".equals(args[0])) {
+                GlowStats.DATA_CHECKS.incrementAndGet();
+                dev.keystone.api.block.PersistentData w = source.player().world().data();
+                int n = w.getInt("glowberries:data_checks", 0) + 1;
+                w.putInt("glowberries:data_checks", n);
+                int p = source.player().data().getInt("glowberries:data_checks", 0) + 1;
+                source.player().data().putInt("glowberries:data_checks", p);
+                source.reply(Text.literal("Glow data world=" + n + " player=" + p + " harvests=" + w.getInt("glowberries:harvests", 0)));
+                return 1;
+            }
+            if (args.length > 0 && "config".equals(args[0])) {
+                ConfigScreens.open(source.player(), "glowberries");
                 return 1;
             }
             if (args.length > 0 && "mite".equals(args[0])) {

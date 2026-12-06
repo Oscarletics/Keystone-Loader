@@ -92,7 +92,14 @@ public final class ModsScreen extends Screen {
             addRenderableWidget(Button.builder(Component.literal("<"), b -> { page--; rebuildWidgets(); }).bounds(10, height - 52, 20, 20).build()).active = page > 0;
             addRenderableWidget(Button.builder(Component.literal(">"), b -> { page++; rebuildWidgets(); }).bounds(LIST_W - 10, height - 52, 20, 20).build()).active = (page + 1) * per < entries.size();
         }
-        addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose()).bounds(width / 2 - 100, height - 28, 200, 20).build());
+        boolean hasConfig = dev.keystone.loader.config.ConfigRegistry.get(entries.get(selected).id()) != null;
+        if (hasConfig) {
+            addRenderableWidget(Button.builder(Component.literal("Config"), b -> ClientGui.setScreen(minecraft, new ConfigScreen(this, entries.get(selected).id())))
+                    .bounds(width / 2 - 100, height - 28, 98, 20).build());
+            addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose()).bounds(width / 2 + 2, height - 28, 98, 20).build());
+        } else {
+            addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose()).bounds(width / 2 - 100, height - 28, 200, 20).build());
+        }
     }
 
     @Override

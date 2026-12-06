@@ -87,6 +87,7 @@ final class Wrappers {
             net.minecraft.world.level.block.entity.BlockEntity be = mc.getBlockEntity(pos(p));
             return be instanceof KeystoneBlockEntity k ? k : null;
         }
+        public dev.keystone.api.block.PersistentData data() { return WorldData.get(mc); }
     }
 
     record PlayerW(ServerPlayer mc) implements Player {
@@ -112,6 +113,7 @@ final class Wrappers {
         public void addEffect(Identifier effect, int durationTicks, int amplifier) { LivingW.add(mc, effect, durationTicks, amplifier); }
         public boolean hasEffect(Identifier effect) { return LivingW.has(mc, effect); }
         public boolean sneaking() { return mc.isShiftKeyDown(); }
+        public dev.keystone.api.block.PersistentData data() { return Wrappers.entityData(mc); }
     }
 
     static final class LivingW implements LivingEntity {
@@ -133,6 +135,7 @@ final class Wrappers {
         public float maxHealth() { return mc.getMaxHealth(); }
         public void addEffect(Identifier effect, int durationTicks, int amplifier) { add(mc, effect, durationTicks, amplifier); }
         public boolean hasEffect(Identifier effect) { return has(mc, effect); }
+        public dev.keystone.api.block.PersistentData data() { return Wrappers.entityData(mc); }
 
         static void add(net.minecraft.world.entity.LivingEntity e, Identifier effect, int duration, int amp) {
             var holder = BuiltInRegistries.MOB_EFFECT.get(mc(effect));
@@ -163,6 +166,12 @@ final class Wrappers {
             if (e instanceof net.minecraft.world.entity.LivingEntity l) return new LivingW(l);
             return null;
         }
+    }
+
+    static dev.keystone.api.block.PersistentData entityData(net.minecraft.world.entity.Entity e) {
+        dev.keystone.api.block.PersistentData d = ((KeystoneDataHolder) e).keystone$data();
+        if (e instanceof ServerPlayer sp) d.setOnChange(() -> Sync26.sendPlayerData(sp));
+        return d;
     }
 
     /**

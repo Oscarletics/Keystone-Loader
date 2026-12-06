@@ -152,4 +152,12 @@ public interface KeystoneRuntime {
      * @param world world @param type type id @param x x @param y y @param z z
      */
     Entity spawnEntity(dev.keystone.api.world.World world, dev.keystone.api.Identifier type, double x, double y, double z);
+
+    /**
+     * Opens the in-game config screen for a mod. No-op if the mod has no registered config.
+     * @param player the player
+     * @param modId the mod id
+     */
+    default void openConfigScreen(dev.keystone.api.entity.Player player, String modId) {}
 }
+
