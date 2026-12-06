@@ -17,6 +17,10 @@ def init(mod: ks.Mod):
     def info(title):
         return ks.panel_screen(title, "The Python Jar stores one stack.", "Sneak-use the jar to toggle its light.")
 
+    @mod.keybind("hiss", key="H")
+    def on_hiss():
+        main.stats["key_presses"] = main.stats.get("key_presses", 0) + 1
+
     @mod.hud
     def hud(ctx):
         ctx.fill(4, 24, 130, 42, 0x80101018)

@@ -72,7 +72,7 @@ Registration takes a version-independent *definition* (`ItemDefinition`, `BlockD
 | Client tick | `LifecycleEvents.CLIENT_TICK` | `events.CLIENT_TICK` | api-expansion stage 1 |
 | Chunk first-ticked / unloaded | `WorldEvents.CHUNK_LOAD` / `CHUNK_UNLOAD` | `events.CHUNK_LOAD` / `CHUNK_UNLOAD` | api-expansion stage 1 |
 
-All events fire identically on 1.20.1, 1.21.1 and 26.x. The Glow Berries example (`glow_jar`) shows a `BooleanProperty` (`lit`), a sneak-use light toggle, a ticking block entity with `PersistentData`, a one-slot container menu, and counters on the new events. `Features.Feature.BLOCK_ENTITIES`, `GUI_MENUS` and `HUD` are available on every supported version. `EQUIPMENT`, `SOUNDS`, `PARTICLES`, `MOB_EFFECTS` and `KEY_INPUT` are declared but not implemented until later stages; `has()` returns false for those. `KEY_INPUT` is experimental (GLFW vs SDL on 26.x). `GUI_MENUS` is experimental: slot layout helpers may change.
+All events fire identically on 1.20.1, 1.21.1 and 26.x. The Glow Berries example (`glow_jar`) shows a `BooleanProperty` (`lit`), a sneak-use light toggle, a ticking block entity with `PersistentData`, a one-slot container menu, and counters on the new events. `Features.Feature.BLOCK_ENTITIES`, `GUI_MENUS`, `HUD`, `EQUIPMENT`, `SOUNDS`, `PARTICLES`, `MOB_EFFECTS` and `KEY_INPUT` are available on every supported version. `KEY_INPUT` is experimental (1.20.1/1.21.1 use GLFW, 26.x uses SDL, so key names are best-effort). `GUI_MENUS` is experimental: slot layout helpers may change. Custom particle *types* and a vanilla controls-menu entry for key bindings are not in this stage.
 
 Blocks may declare `property(...)`, `onUse(...)` and `blockEntity(BlockEntityDefinition)` on `BlockDefinition`. `World.getBlockEntity` returns Keystone block entities only. `Player` extends `LivingEntity` (`health`, `addEffect`, `hasEffect`) and adds `sneaking()`, `openMenu(...)` and `openSimpleScreen(...)`.
 
@@ -83,6 +83,20 @@ Register a simple (non-container) screen with `Gui.registerScreen(id, title -> S
 
 Register a HUD overlay with `Gui.hud(ctx -> { ctx.text(8, 8, Text.literal("Hello")); })`. It is called every client frame while a world is loaded, in scaled GUI coordinates (`fill` and `text`). The Glow Berries client draws a small label; `/glow screen` opens the info panel. A normal use of a `glow_jar` opens the jar menu. Sneak-use toggles `lit` (handled on `BLOCK_INTERACT`, because vanilla does not call the block's `onUse` while sneaking).
 
+
+
+## Tools, armour, sounds, particles, effects and keys
+`ItemDefinition.builder().tool(ToolType.SWORD, ToolTier.IRON)` or `.armor(ArmorSlot.HEAD, ArmorMaterial.IRON)` turns a registered item into a tool or a piece of humanoid armour (vanilla-equivalent tiers and materials; `COPPER` falls back to iron on 1.20.1 and 1.21.1). Put them in `CreativeTabs.COMBAT` or `TOOLS`.
+
+Register a sound event with `Registries.sounds().register("chime", SoundDefinition.of())` and list its samples in `assets/<modid>/sounds.json`. `Sound.play(world, x, y, z, id, volume, pitch)` or `player.playSound(id, volume, pitch)` plays a registered or vanilla sound (`minecraft:...`).
+
+`Particles.spawn(world, Identifier.parse("minecraft:happy_villager"), x, y, z, count)` spawns simple vanilla particles. Registering custom particle types is experimental and not implemented yet.
+
+Register a mob effect with `Registries.effects().register("boost", MobEffectDefinition.builder().color(0x66FF88).beneficial(true).onTick((entity, amp) -> {}).build())`. `player.addEffect(id, durationTicks, amplifier)` and `hasEffect(id)` work for both custom and vanilla effects (`minecraft:speed`, and so on).
+
+On the client, `KeyEvents.KEY` fires for each key press, repeat and release (`key()` is a best-effort name such as `G`). `KeyBinding.register(id, "G", "My Mod", () -> ...)` runs once per press. Bindings are not yet listed in the vanilla Controls screen.
+
+The Glow Berries example adds a `glow_blade` and `glow_cap`, a `glow_chime` sound, a `glow_boost` effect (`/glow fx` or using the blade), and a G key binding.
 
 ## Python mods
 Python mods are implemented (phase 4). They use a Pythonic `keystone` package (`mod.items.register`, `@mod.on(...)`, `@mod.command`, `mod.channel`, `mod.config`) rather than the Java API directly. See [PYTHON_MODS.md](PYTHON_MODS.md) and [examples/pythonberries](../examples/pythonberries).

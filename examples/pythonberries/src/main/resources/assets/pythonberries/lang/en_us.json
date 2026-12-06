@@ -1,5 +1,8 @@
 {
   "item.pythonberries.python_pie": "Python Pie",
   "block.pythonberries.snake_lamp": "Snake Lamp",
-  "block.pythonberries.python_jar": "Python Jar"
+  "block.pythonberries.python_jar": "Python Jar",
+  "item.pythonberries.python_fang": "Python Fang",
+  "item.pythonberries.python_hood": "Python Hood",
+  "effect.pythonberries.python_rush": "Python Rush"
 }

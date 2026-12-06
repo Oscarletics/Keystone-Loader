@@ -4,8 +4,12 @@ import dev.keystone.api.block.Block;
 import dev.keystone.api.block.BlockDefinition;
 import dev.keystone.api.gui.MenuDefinition;
 import dev.keystone.api.gui.MenuType;
+import dev.keystone.api.effect.MobEffect;
+import dev.keystone.api.effect.MobEffectDefinition;
 import dev.keystone.api.item.Item;
 import dev.keystone.api.item.ItemDefinition;
+import dev.keystone.api.sound.SoundDefinition;
+import dev.keystone.api.sound.SoundEvent;
 import dev.keystone.api.spi.KeystoneRuntime;
 
 /** Entry point to the built-in registries. */
@@ -23,4 +27,13 @@ public final class Registries {
      * @return the container menu registry
      */
     public static Registry<MenuDefinition, MenuType> menus() { return KeystoneRuntime.get().menus(); }
+    /**
+     * @return the sound-event registry
+     */
+    public static Registry<SoundDefinition, SoundEvent> sounds() { return KeystoneRuntime.get().sounds(); }
+    /**
+     * @return the mob-effect registry
+     */
+    public static Registry<MobEffectDefinition, MobEffect> effects() { return KeystoneRuntime.get().effects(); }
 }
+

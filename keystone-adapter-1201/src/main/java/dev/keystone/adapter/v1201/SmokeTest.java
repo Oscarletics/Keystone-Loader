@@ -209,6 +209,33 @@ final class SmokeTest {
         int screens = glowStat("SCREEN_COMMAND");
         cmd(server, fake.createCommandSourceStack(), "glow screen");
         check(" /glow screen ran (SCREEN_COMMAND " + glowStat("SCREEN_COMMAND") + ")", glowStat("SCREEN_COMMAND") > screens);
+
+        var bladeId = new net.minecraft.resources.ResourceLocation("glowberries", "glow_blade");
+        var capId = new net.minecraft.resources.ResourceLocation("glowberries", "glow_cap");
+        var chimeId = new net.minecraft.resources.ResourceLocation("glowberries", "glow_chime");
+        var boostId = new net.minecraft.resources.ResourceLocation("glowberries", "glow_boost");
+        var blade = BuiltInRegistries.ITEM.get(bladeId);
+        var cap = BuiltInRegistries.ITEM.get(capId);
+        check("glow_blade registered", BuiltInRegistries.ITEM.containsKey(bladeId) && blade != null);
+        check("glow_blade is a SwordItem", blade instanceof net.minecraft.world.item.SwordItem);
+        check("glow_cap registered", BuiltInRegistries.ITEM.containsKey(capId) && cap != null);
+        check("glow_cap is an ArmorItem", cap instanceof net.minecraft.world.item.ArmorItem);
+        check("sound glowberries:glow_chime registered", BuiltInRegistries.SOUND_EVENT.containsKey(chimeId));
+        check("effect glowberries:glow_boost registered", BuiltInRegistries.MOB_EFFECT.containsKey(boostId));
+        int fx = glowStat("FX");
+        cmd(server, fake.createCommandSourceStack(), "glow fx");
+        check(" /glow fx ran (FX " + glowStat("FX") + ")", glowStat("FX") > fx);
+        var boost = BuiltInRegistries.MOB_EFFECT.get(boostId);
+        check("player has glow_boost after /glow fx", boost != null && fake.hasEffect(boost));
+        if (hasMod("pythonberries")) {
+            check("python_fang registered", BuiltInRegistries.ITEM.containsKey(new net.minecraft.resources.ResourceLocation("pythonberries", "python_fang")));
+            check("python_hood registered", BuiltInRegistries.ITEM.containsKey(new net.minecraft.resources.ResourceLocation("pythonberries", "python_hood")));
+            check("sound pythonberries:python_hiss registered", BuiltInRegistries.SOUND_EVENT.containsKey(new net.minecraft.resources.ResourceLocation("pythonberries", "python_hiss")));
+            check("effect pythonberries:python_rush registered", BuiltInRegistries.MOB_EFFECT.containsKey(new net.minecraft.resources.ResourceLocation("pythonberries", "python_rush")));
+            cmd(server, fake.createCommandSourceStack(), "pyberries fx");
+            var rush = BuiltInRegistries.MOB_EFFECT.get(new net.minecraft.resources.ResourceLocation("pythonberries", "python_rush"));
+            check("player has python_rush after /pyberries fx", rush != null && fake.hasEffect(rush));
+        }
         int uses = glowStat("USE_ITEM");
         fake.gameMode.useItem(fake, level, new ItemStack(pieItem), net.minecraft.world.InteractionHand.MAIN_HAND);
         check("USE_ITEM fired (" + glowStat("USE_ITEM") + ")", glowStat("USE_ITEM") > uses);

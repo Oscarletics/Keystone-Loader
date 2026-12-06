@@ -3,6 +3,8 @@ package dev.keystone.api.spi;
 import dev.keystone.api.Identifier;
 import dev.keystone.api.block.Block;
 import dev.keystone.api.block.BlockDefinition;
+import dev.keystone.api.effect.MobEffect;
+import dev.keystone.api.effect.MobEffectDefinition;
 import dev.keystone.api.entity.Player;
 import dev.keystone.api.gui.HudOverlay;
 import dev.keystone.api.gui.MenuDefinition;
@@ -10,6 +12,8 @@ import dev.keystone.api.gui.MenuType;
 import dev.keystone.api.gui.SimpleScreen;
 import dev.keystone.api.item.Item;
 import dev.keystone.api.item.ItemDefinition;
+import dev.keystone.api.sound.SoundDefinition;
+import dev.keystone.api.sound.SoundEvent;
 import dev.keystone.api.item.ItemStack;
 import dev.keystone.api.registry.Registry;
 import dev.keystone.api.text.Text;
@@ -35,6 +39,14 @@ public interface KeystoneRuntime {
      * @return the container menu registry
      */
     Registry<MenuDefinition, MenuType> menus();
+    /**
+     * @return the sound-event registry
+     */
+    Registry<SoundDefinition, SoundEvent> sounds();
+    /**
+     * @return the mob-effect registry
+     */
+    Registry<MobEffectDefinition, MobEffect> effects();
     /**
      * @param item the item
      * @param count stack size
@@ -68,6 +80,43 @@ public interface KeystoneRuntime {
      * @param screen screen to open on the client
      */
     void openClientScreen(SimpleScreen screen);
+    /**
+     * @param world world
+     * @param x x
+     * @param y y
+     * @param z z
+     * @param sound sound id
+     * @param volume volume
+     * @param pitch pitch
+     */
+    void playSound(dev.keystone.api.world.World world, double x, double y, double z, Identifier sound, float volume, float pitch);
+    /**
+     * @param player player
+     * @param sound sound id
+     * @param volume volume
+     * @param pitch pitch
+     */
+    void playSound(Player player, Identifier sound, float volume, float pitch);
+    /**
+     * @param world world
+     * @param type particle type id
+     * @param x x
+     * @param y y
+     * @param z z
+     * @param count count
+     * @param vx x spread
+     * @param vy y spread
+     * @param vz z spread
+     * @param speed speed
+     */
+    void spawnParticles(dev.keystone.api.world.World world, Identifier type, double x, double y, double z, int count, double vx, double vy, double vz, double speed);
+    /**
+     * @param id binding id
+     * @param defaultKey default key name
+     * @param category grouping label
+     * @param onPress press callback
+     */
+    void registerKeyBinding(Identifier id, String defaultKey, String category, Runnable onPress);
 
     /**
      * Finds the active runtime via {@link ServiceLoader}.

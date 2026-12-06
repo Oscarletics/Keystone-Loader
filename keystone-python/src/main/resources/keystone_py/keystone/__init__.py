@@ -21,7 +21,7 @@ import java as _java
 
 __all__ = ["Mod", "Food", "Text", "Color", "Bool", "Int", "Str", "events", "tabs", "materials",
            "Player", "World", "BlockState", "ItemRef", "BlockRef", "MenuRef", "CommandSource", "item", "block", "menus",
-           "BooleanProperty", "IntProperty", "BlockEntityDef", "Interaction", "panel_screen"]
+           "BooleanProperty", "IntProperty", "BlockEntityDef", "Interaction", "panel_screen", "Sound", "Particles"]
 
 _J = _java.type
 _Identifier = _J("dev.keystone.api.Identifier")
@@ -48,6 +48,16 @@ _MenuDefinition = _J("dev.keystone.api.gui.MenuDefinition")
 _MenuHandler = _J("dev.keystone.api.gui.MenuHandler")
 _Gui = _J("dev.keystone.api.gui.Gui")
 _SimpleScreen = _J("dev.keystone.api.gui.SimpleScreen")
+_SoundDefinition = _J("dev.keystone.api.sound.SoundDefinition")
+_Sound = _J("dev.keystone.api.sound.Sound")
+_Particles = _J("dev.keystone.api.particle.Particles")
+_MobEffectDefinition = _J("dev.keystone.api.effect.MobEffectDefinition")
+_ToolType = _J("dev.keystone.api.item.ToolType")
+_ToolTier = _J("dev.keystone.api.item.ToolTier")
+_ArmorSlot = _J("dev.keystone.api.item.ArmorSlot")
+_ArmorMaterial = _J("dev.keystone.api.item.ArmorMaterial")
+_KeyEvents = _J("dev.keystone.api.event.KeyEvents")
+_KeyBinding = _J("dev.keystone.api.client.KeyBinding")
 _PyPackets = _J("dev.keystone.python.PyPackets")
 
 
@@ -152,8 +162,10 @@ class BlockRef(ItemRef):
 
 
 class _Items:
-    def register(self, path, *, food=None, tab=None, max_stack=None, durability=None):
-        """Registers <modid>:<path>. Returns an ItemRef."""
+    def register(self, path, *, food=None, tab=None, max_stack=None, durability=None, tool=None, tier=None, armor=None, material=None):
+        """Registers <modid>:<path>. Returns an ItemRef.
+        tool: 'sword'|'pickaxe'|'axe'|'shovel'|'hoe' with tier (default iron).
+        armor: 'head'|'chest'|'legs'|'feet' with material (default iron)."""
         b = _ItemDefinition.builder()
         if max_stack is not None:
             b = b.maxStack(int(max_stack))
@@ -163,6 +175,16 @@ class _Items:
                 tab = tabs.FOOD
         if durability is not None:
             b = b.durability(int(durability))
+        if tool is not None:
+            b = b.tool(_ToolType.valueOf(str(tool).upper()), _ToolTier.of(str(tier or "iron")))
+            if tab is None:
+                tab = tabs.COMBAT if str(tool).lower() == "sword" else tabs.TOOLS
+        if armor is not None:
+            slot = {"head": "HEAD", "helmet": "HEAD", "chest": "CHEST", "chestplate": "CHEST",
+                    "legs": "LEGS", "leggings": "LEGS", "feet": "FEET", "boots": "FEET"}[str(armor).lower()]
+            b = b.armor(_ArmorSlot.valueOf(slot), _ArmorMaterial.of(str(material or "iron")))
+            if tab is None:
+                tab = tabs.COMBAT
         if tab is not None:
             b = b.tab(_id(tab, "keystone"))
         return ItemRef(_Registries.items().register(path, b.build()))
@@ -235,6 +257,73 @@ class _Menus:
 
 
 menus = _Menus()
+
+
+
+class SoundRef:
+    def __init__(self, ref):
+        self._ref = ref
+
+    @property
+    def id(self):
+        return str(self._ref.id())
+
+    def __repr__(self):
+        return "SoundRef(%s)" % self.id
+
+
+class EffectRef:
+    def __init__(self, ref):
+        self._ref = ref
+
+    @property
+    def id(self):
+        return str(self._ref.id())
+
+    def __repr__(self):
+        return "EffectRef(%s)" % self.id
+
+
+class _Sounds:
+    def register(self, path):
+        """Registers <modid>:<path>. Wire samples in assets/<mod>/sounds.json."""
+        return SoundRef(_Registries.sounds().register(path, _SoundDefinition.of()))
+
+
+class _Effects:
+    def register(self, path, *, color=0xFFFFFF, beneficial=True, on_tick=None):
+        """Registers a custom mob effect. on_tick(entity, amplifier) is optional."""
+        b = _MobEffectDefinition.builder().color(int(color)).beneficial(bool(beneficial))
+        if on_tick is not None:
+            b = b.onTick(on_tick)
+        return EffectRef(_Registries.effects().register(path, b.build()))
+
+
+class Sound:
+    """Play a registered or vanilla sound."""
+
+    @staticmethod
+    def play(target, sound, volume=1.0, pitch=1.0, x=None, y=None, z=None):
+        """target is a Player (heard only by them) or a World (x,y,z required)."""
+        sid = _id(sound)
+        if isinstance(target, Player):
+            _Sound.play(target.java, sid, float(volume), float(pitch))
+        elif isinstance(target, World):
+            _Sound.play(target.java, float(x), float(y), float(z), sid, float(volume), float(pitch))
+        else:
+            raise TypeError("Sound.play target must be a Player or World")
+
+
+class Particles:
+    """Spawn vanilla particles (custom types are experimental)."""
+
+    @staticmethod
+    def spawn(world, typ, x, y, z, count=8):
+        _Particles.spawn(world.java if isinstance(world, World) else world, _id(typ), float(x), float(y), float(z), int(count))
+
+
+sounds = _Sounds()
+effects = _Effects()
 
 
 def panel_screen(title, *lines):
@@ -370,6 +459,12 @@ class World:
         be = self.java.getBlockEntity(_BlockPos(int(x), int(y), int(z)))
         return be
 
+    def play_sound(self, sound, x, y, z, volume=1.0, pitch=1.0):
+        Sound.play(self, sound, volume, pitch, x, y, z)
+
+    def spawn_particles(self, typ, x, y, z, count=8):
+        Particles.spawn(self, typ, x, y, z, count)
+
 
 class Player:
     def __init__(self, j):
@@ -421,6 +516,17 @@ class Player:
     def open_screen(self, screen_id, title):
         """Ask this player's client to open a registered simple screen."""
         self.java.openSimpleScreen(_id(screen_id), _text(title))
+
+    def play_sound(self, sound, volume=1.0, pitch=1.0):
+        """Play a sound only this player can hear."""
+        Sound.play(self, sound, volume, pitch)
+
+    def add_effect(self, effect, duration_ticks, amplifier=0):
+        """Apply a mob effect (vanilla or registered). amplifier 0 = level I."""
+        self.java.addEffect(_id(effect), int(duration_ticks), int(amplifier))
+
+    def has_effect(self, effect):
+        return bool(self.java.hasEffect(_id(effect)))
 
     def __eq__(self, other):
         return isinstance(other, Player) and self.uuid == other.uuid
@@ -573,6 +679,17 @@ class _EventType:
         return "events." + self.name
 
 
+class KeyInputEvent(_Event):
+    key = property(lambda self: str(self.java.key()))
+    key_code = property(lambda self: int(self.java.keyCode()))
+    pressed = property(lambda self: bool(self.java.pressed()))
+    released = property(lambda self: bool(self.java.released()))
+    repeat = property(lambda self: bool(self.java.repeat()))
+    shift = property(lambda self: bool(self.java.shift()))
+    ctrl = property(lambda self: bool(self.java.ctrl()))
+    alt = property(lambda self: bool(self.java.alt()))
+
+
 class events:
     """Event types for @mod.on(...)."""
     BLOCK_BREAK = _EventType(_PlayerEvents.BLOCK_BREAK, BlockBreakEvent, "BLOCK_BREAK")
@@ -590,6 +707,7 @@ class events:
     CRAFT = _EventType(_PlayerEvents.CRAFT, CraftEvent, "CRAFT")
     CHUNK_LOAD = _EventType(_WorldEvents.CHUNK_LOAD, ChunkLoadEvent, "CHUNK_LOAD")
     CHUNK_UNLOAD = _EventType(_WorldEvents.CHUNK_UNLOAD, ChunkLoadEvent, "CHUNK_UNLOAD")
+    KEY = _EventType(_KeyEvents.KEY, KeyInputEvent, "KEY")
 
 
 # ---------------------------------------------------------------- config
@@ -718,6 +836,8 @@ class Mod:
     items = item
     blocks = block
     menus = menus
+    sounds = sounds
+    effects = effects
 
     def __init__(self, jctx, mod_id):
         self.java = jctx
@@ -786,6 +906,14 @@ class Mod:
             _Gui.hud(safe)
             return f
         return deco if fn is None else deco(fn)
+
+    def keybind(self, path, key="G", category=None):
+        """Decorator: @mod.keybind('chime', key='G') def on_press(): ... (client only)."""
+        def deco(fn):
+            safe = self._guard("key binding " + path, lambda: fn())
+            _KeyBinding.register(_Identifier.of(self.id, path), str(key), category or self.id, safe)
+            return fn
+        return deco
 
     def screen(self, path):
         """Decorator: @mod.screen('info') def factory(title): return ks.panel_screen(title, 'Hi')."""

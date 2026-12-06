@@ -2,7 +2,7 @@ package com.example.glowberries;
 
 import java.util.concurrent.atomic.AtomicInteger;
 
-/** Counters updated by the example Mixin and by Stage 1–2 event, menu and HUD hooks. */
+/** Counters updated by the example Mixin and by Stage 1–3 event, menu, HUD, equipment and key hooks. */
 public final class GlowStats {
     /** Server ticks seen by {@code ServerTickMixin}. */
     public static final AtomicInteger SERVER_TICKS = new AtomicInteger();
@@ -19,5 +19,11 @@ public final class GlowStats {
     public static final AtomicInteger SCREEN_COMMAND = new AtomicInteger();
     /** Incremented every client HUD frame by the Glow Berries overlay. */
     public static final AtomicInteger HUD_FRAMES = new AtomicInteger();
+    /** Incremented when {@code /glow fx} runs or the glow blade is used. */
+    public static final AtomicInteger FX = new AtomicInteger();
+    /** Incremented by the glow_boost effect tick. */
+    public static final AtomicInteger EFFECT_TICKS = new AtomicInteger();
+    /** Incremented by the client G key binding. */
+    public static final AtomicInteger KEY_PRESSES = new AtomicInteger();
     private GlowStats() {}
 }

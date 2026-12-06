@@ -1,0 +1,11 @@
+{
+  "glow_chime": {
+    "subtitle": "subtitles.glowberries.glow_chime",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event"
+      }
+    ]
+  }
+}

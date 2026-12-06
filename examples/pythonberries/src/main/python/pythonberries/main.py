@@ -15,6 +15,14 @@ def init(mod: ks.Mod):
 
     pie = mod.items.register("python_pie", food=ks.Food(6, 0.6))
     lamp = mod.blocks.register("snake_lamp", material=ks.materials.GLASS, light=12, strength=0.3)
+    fang = mod.items.register("python_fang", tool="sword", tier="iron")
+    hood = mod.items.register("python_hood", armor="head", material="iron")
+    hiss = mod.sounds.register("python_hiss")
+
+    def on_rush(entity, amp):
+        stats["effect_ticks"] = stats.get("effect_ticks", 0) + 1
+
+    rush = mod.effects.register("python_rush", color=0x33CC88, beneficial=True, on_tick=on_rush)
 
     LIT = ks.BooleanProperty.of("lit")
 
@@ -56,9 +64,18 @@ def init(mod: ks.Mod):
     def started(e):
         mod.log.info("Python Berries is ready on Minecraft %s", mod.game_version)
 
+    def apply_fx(player):
+        stats["fx"] = stats.get("fx", 0) + 1
+        player.play_sound(hiss.id)
+        if player.world is not None:
+            ks.Particles.spawn(player.world, "minecraft:happy_villager", player.x, player.y + 1, player.z, 16)
+        player.add_effect(rush.id, 200, 0)
+
     @mod.on(ks.events.USE_ITEM)
     def on_use_item(e):
         stats["use_item"] = stats.get("use_item", 0) + 1
+        if e.stack is not None and str(e.stack.item().id()) == fang.id:
+            apply_fx(e.player)
 
     @mod.on(ks.events.BLOCK_INTERACT)
     def on_block_interact(e):
@@ -83,6 +100,9 @@ def init(mod: ks.Mod):
             return 1
         if args and args[0] == "screen":
             player.open_screen("pythonberries:info", "Python Berries")
+            return 1
+        if args and args[0] == "fx":
+            apply_fx(player)
             return 1
         stats["commands"] += 1
         n = cfg.pies_per_command

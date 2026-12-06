@@ -18,6 +18,16 @@ import dev.keystone.api.gui.MenuHandler;
 import dev.keystone.api.gui.MenuDefinition;
 import dev.keystone.api.item.CreativeTabs;
 import dev.keystone.api.item.Food;
+import dev.keystone.api.effect.MobEffect;
+import dev.keystone.api.effect.MobEffectDefinition;
+import dev.keystone.api.item.ArmorMaterial;
+import dev.keystone.api.item.ArmorSlot;
+import dev.keystone.api.item.ToolTier;
+import dev.keystone.api.item.ToolType;
+import dev.keystone.api.particle.Particles;
+import dev.keystone.api.sound.Sound;
+import dev.keystone.api.sound.SoundDefinition;
+import dev.keystone.api.sound.SoundEvent;
 import dev.keystone.api.item.Item;
 import dev.keystone.api.item.ItemDefinition;
 import dev.keystone.api.network.Networking;
@@ -42,6 +52,10 @@ public final class GlowBerries implements ModInitializer {
     static RegistryRef<Block> glowLamp;
     static RegistryRef<Block> glowJar;
     static RegistryRef<MenuType> glowJarMenu;
+    static RegistryRef<Item> glowBlade;
+    static RegistryRef<Item> glowCap;
+    static RegistryRef<SoundEvent> glowChime;
+    static RegistryRef<MobEffect> glowBoost;
     /** Shared {@code lit} property for {@code glow_jar}. */
     public static final BooleanProperty LIT = BooleanProperty.of("lit");
 
@@ -68,6 +82,16 @@ public final class GlowBerries implements ModInitializer {
         glowJarMenu = Registries.menus().register("glow_jar", MenuDefinition.builder().slots(1).playerInventory()
                 .handler(MenuHandler.of(m -> GlowStats.MENU_OPENED.incrementAndGet(), null)).build());
 
+        glowBlade = Registries.items().register("glow_blade",
+                ItemDefinition.builder().tool(ToolType.SWORD, ToolTier.IRON).tab(CreativeTabs.COMBAT).build());
+        glowCap = Registries.items().register("glow_cap",
+                ItemDefinition.builder().armor(ArmorSlot.HEAD, ArmorMaterial.IRON).tab(CreativeTabs.COMBAT).build());
+        glowChime = Registries.sounds().register("glow_chime", SoundDefinition.of());
+        glowBoost = Registries.effects().register("glow_boost", MobEffectDefinition.builder()
+                .color(0x66FF88).beneficial(true)
+                .onTick((entity, amp) -> GlowStats.EFFECT_TICKS.incrementAndGet())
+                .build());
+
         final Identifier berryBush = Identifier.parse("minecraft:sweet_berry_bush");
         ctx.events().on(PlayerEvents.JOIN, e -> ctx.logger().info("Glow Berries: {} joined", e.player().name()));
         ctx.events().on(PlayerEvents.LEAVE, e -> ctx.logger().info("Glow Berries: {} left", e.player().name()));
@@ -75,7 +99,10 @@ public final class GlowBerries implements ModInitializer {
             if (config.get(CHAT) && e.state().is(berryBush))
                 e.player().sendMessage(Text.literal("Berries!").color(Color.GOLD));
         });
-        ctx.events().on(PlayerEvents.USE_ITEM, e -> GlowStats.USE_ITEM.incrementAndGet());
+        ctx.events().on(PlayerEvents.USE_ITEM, e -> {
+            GlowStats.USE_ITEM.incrementAndGet();
+            if (e.stack() != null && e.stack().item().id().equals(glowBlade.get().id())) applyFx(e.player());
+        });
         ctx.events().on(PlayerEvents.BLOCK_INTERACT, e -> {
             GlowStats.BLOCK_INTERACT.incrementAndGet();
             // Vanilla does not call onUse when the player is sneaking, so the light toggle lives here.
@@ -94,7 +121,13 @@ public final class GlowBerries implements ModInitializer {
                 source.player().openSimpleScreen(Identifier.of("glowberries", "info"), Text.literal("Glow Berries"));
                 return 1;
             }
+            if (args.length > 0 && "fx".equals(args[0])) {
+                applyFx(source.player());
+                return 1;
+            }
             source.player().give(glowPie.get().stack(config.get(PIE_COUNT)));
+            source.player().give(glowBlade.get().stack(1));
+            source.player().give(glowCap.get().stack(1));
             return 1;
         });
         // Networking: registered on both sides; handlers run on the receiving side's game thread.
@@ -107,5 +140,15 @@ public final class GlowBerries implements ModInitializer {
         });
 
         ctx.logger().info("Glow Berries ready on Minecraft {} (side={})", ctx.features().gameVersion(), ctx.side());
+    }
+
+    static void applyFx(dev.keystone.api.entity.Player player) {
+        GlowStats.FX.incrementAndGet();
+        Sound.play(player, glowChime.get().id(), 1.0f, 1.0f);
+        if (player.world() != null) {
+            Particles.spawn(player.world(), Identifier.parse("minecraft:happy_villager"),
+                    player.x(), player.y() + 1.0, player.z(), 16);
+        }
+        player.addEffect(glowBoost.get().id(), 200, 0);
     }
 }

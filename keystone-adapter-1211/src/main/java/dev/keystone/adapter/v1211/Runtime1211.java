@@ -7,11 +7,15 @@ import dev.keystone.api.item.CreativeTabs;
 import dev.keystone.api.item.Item;
 import dev.keystone.api.item.ItemDefinition;
 import dev.keystone.api.item.ItemStack;
+import dev.keystone.api.sound.SoundDefinition;
+import dev.keystone.api.sound.SoundEvent;
 import dev.keystone.api.world.BlockPos;
 import dev.keystone.api.text.Text;
 import dev.keystone.api.gui.SimpleScreen;
 import dev.keystone.api.gui.MenuType;
 import dev.keystone.api.gui.MenuDefinition;
+import dev.keystone.api.effect.MobEffect;
+import dev.keystone.api.effect.MobEffectDefinition;
 import dev.keystone.api.gui.HudOverlay;
 import dev.keystone.api.entity.Player;
 import dev.keystone.api.registry.Registry;
@@ -78,6 +82,8 @@ public final class Runtime1211 implements KeystoneRuntime {
     @Override public Registry<BlockDefinition, Block> blocks() { return BLOCKS; }
     @Override public Registry<ItemDefinition, Item> items() { return ITEMS; }
     @Override public Registry<MenuDefinition, MenuType> menus() { return Menus1211.registry(); }
+    @Override public Registry<SoundDefinition, SoundEvent> sounds() { return Fx1211.sounds(); }
+    @Override public Registry<MobEffectDefinition, MobEffect> effects() { return Fx1211.effects(); }
     @Override public ItemStack createStack(Item item, int count) {
         net.minecraft.world.item.Item mc = item instanceof Wrappers.ItemW w ? w.mc() : BuiltInRegistries.ITEM.get(Wrappers.mc(item.id()));
         return new Wrappers.StackW(new net.minecraft.world.item.ItemStack(mc, count));
@@ -87,6 +93,10 @@ public final class Runtime1211 implements KeystoneRuntime {
     @Override public void registerSimpleScreen(Identifier id, java.util.function.Function<Text, SimpleScreen> factory) { Menus1211.registerSimpleScreen(id, factory); }
     @Override public void registerHud(HudOverlay overlay) { Menus1211.registerHud(overlay); }
     @Override public void openClientScreen(SimpleScreen screen) { Menus1211.openClientScreen(screen); }
+    @Override public void playSound(dev.keystone.api.world.World world, double x, double y, double z, Identifier sound, float volume, float pitch) { Fx1211.playSound(world, x, y, z, sound, volume, pitch); }
+    @Override public void playSound(Player player, Identifier sound, float volume, float pitch) { Fx1211.playSound(player, sound, volume, pitch); }
+    @Override public void spawnParticles(dev.keystone.api.world.World world, Identifier type, double x, double y, double z, int count, double vx, double vy, double vz, double speed) { Fx1211.spawnParticles(world, type, x, y, z, count, vx, vy, vz, speed); }
+    @Override public void registerKeyBinding(Identifier id, String defaultKey, String category, Runnable onPress) { Fx1211.registerKeyBinding(id, defaultKey, category, onPress); }
 
     /** Keystone tab id to vanilla 1211 creative tab id. */
     static String vanillaTab(Identifier tab) {
@@ -152,13 +162,16 @@ public final class Runtime1211 implements KeystoneRuntime {
             ItemDefinition d = e.getValue();
             ResourceKey<net.minecraft.world.item.Item> key = ResourceKey.create(Registries.ITEM, Wrappers.mc(e.getKey()));
             net.minecraft.world.item.Item.Properties p = new net.minecraft.world.item.Item.Properties();
-            if (d.durability() > 0) p.durability(d.durability()); else p.stacksTo(d.maxStack());
+            if (d.toolType() == null && d.armorSlot() == null) {
+                if (d.durability() > 0) p.durability(d.durability()); else p.stacksTo(d.maxStack());
+            } else p.stacksTo(1);
             if (d.food() != null) p.food(Compat.food(d.food().nutrition(), d.food().saturation(), d.food().isAlwaysEdible()));
-            net.minecraft.world.item.Item it = net.minecraft.core.Registry.register(BuiltInRegistries.ITEM, key, new net.minecraft.world.item.Item(p));
+            net.minecraft.world.item.Item it = net.minecraft.core.Registry.register(BuiltInRegistries.ITEM, key, Equipment1211.create(p, d));
             ITEMS.bound.put(e.getKey(), new Wrappers.ItemW(it));
             TAB_ADDITIONS.computeIfAbsent(vanillaTab(d.tab()), k -> new ArrayList<>()).add(it);
         }
         Menus1211.bindAll();
+        Fx1211.bindAll();
         frozen = true;
     }
 

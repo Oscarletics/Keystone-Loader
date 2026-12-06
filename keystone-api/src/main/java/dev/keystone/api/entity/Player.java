@@ -48,4 +48,13 @@ public interface Player extends LivingEntity {
     default void openSimpleScreen(Identifier id, Text title) {
         KeystoneRuntime.get().openSimpleScreen(this, id, title);
     }
+    /**
+     * Plays a sound only this player can hear.
+     * @param sound sound id
+     * @param volume volume
+     * @param pitch pitch
+     */
+    default void playSound(Identifier sound, float volume, float pitch) {
+        dev.keystone.api.sound.Sound.play(this, sound, volume, pitch);
+    }
 }

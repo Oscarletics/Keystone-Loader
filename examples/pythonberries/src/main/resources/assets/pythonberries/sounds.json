@@ -1,0 +1,10 @@
+{
+  "python_hiss": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.cat.purr",
+        "type": "event"
+      }
+    ]
+  }
+}

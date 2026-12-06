@@ -53,16 +53,7 @@ final class Context1211 implements ModContext {
     @Override public Features features() {
         return new Features() {
             public boolean has(Feature f) {
-                switch (f) {
-                    case EQUIPMENT:
-                    case SOUNDS:
-                    case PARTICLES:
-                    case MOB_EFFECTS:
-                    case KEY_INPUT:
-                        return false;
-                    default:
-                        return true;
-                }
+                return true;
             }
             public String gameVersion() { return SharedConstants.getCurrentVersion().getName(); }
             public String apiVersion() { return dev.keystone.loader.KeystoneLoader.API_VERSION; }

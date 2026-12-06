@@ -126,6 +126,11 @@ final class ClientSmoke {
         if (worldTicks == 130) {
             int frames = clientGlowStat("HUD_FRAMES");
             check("HUD overlay ran (HUD_FRAMES=" + frames + ")", frames > 0);
+            pressKey(mc, "G");
+        }
+        if (worldTicks == 134) {
+            int keys = clientGlowStat("KEY_PRESSES");
+            check("G key binding ran (KEY_PRESSES=" + keys + ")", keys > 0);
         }
         if (worldTicks == 120) {
             if (mc.getSingleplayerServer() == null) check("answered the dedicated server's Keystone handshake and stayed connected", ClientNet1211.ANSWERED.get() > 0 && mc.getConnection() != null && mc.getConnection().getConnection().isConnected());
@@ -136,6 +141,8 @@ final class ClientSmoke {
             check("network round trip ping -> status: '" + st + "'", "pong: hello from the client".equals(st));
             check("client brand is '" + net.minecraft.client.ClientBrandRetriever.getClientModName() + "'", "keystone".equals(net.minecraft.client.ClientBrandRetriever.getClientModName()));
             check("lang item.glowberries.glow_pie = '" + I18n.get("item.glowberries.glow_pie") + "'", I18n.get("item.glowberries.glow_pie").equals("Glow Pie"));
+            check("lang item.glowberries.glow_blade = '" + I18n.get("item.glowberries.glow_blade") + "'", I18n.get("item.glowberries.glow_blade").equals("Glow Blade"));
+            check("lang item.glowberries.glow_cap = '" + I18n.get("item.glowberries.glow_cap") + "'", I18n.get("item.glowberries.glow_cap").equals("Glow Cap"));
             check("lang block.glowberries.glow_lamp = '" + I18n.get("block.glowberries.glow_lamp") + "'", I18n.get("block.glowberries.glow_lamp").equals("Glow Lamp"));
             check("lang block.glowberries.glow_jar = '" + I18n.get("block.glowberries.glow_jar") + "'", I18n.get("block.glowberries.glow_jar").equals("Glow Jar"));
             pythonClientChecks();
@@ -181,6 +188,18 @@ final class ClientSmoke {
         });
     }
 
+    private static void pressKey(Minecraft mc, String name) {
+        try {
+            var key = com.mojang.blaze3d.platform.InputConstants.getKey("key.keyboard." + name.toLowerCase(java.util.Locale.ROOT));
+            long win = mc.getWindow().getWindow();
+            mc.keyboardHandler.keyPress(win, key.getValue(), 0, 1, 0);
+            mc.keyboardHandler.keyPress(win, key.getValue(), 0, 0, 0);
+            KeystoneLoader.log("CLIENT-SMOKE pressed key " + name + " (" + key.getName() + ")");
+        } catch (Throwable t) {
+            KeystoneLoader.log("CLIENT-SMOKE pressKey failed: " + t);
+        }
+    }
+
     private static void useWorldBlock(Minecraft mc, int x, int y, int z, boolean sneak) {
         MinecraftServer srv = mc.getSingleplayerServer();
         if (srv == null) { KeystoneLoader.log("CLIENT-SMOKE no integrated server to use block"); return; }
@@ -218,8 +237,8 @@ final class ClientSmoke {
     }
 
     private static String[] itemIds() {
-        return hasMod("pythonberries") ? new String[]{"glowberries:glow_pie", "glowberries:glow_lamp", "glowberries:glow_jar", "pythonberries:python_pie", "pythonberries:snake_lamp", "pythonberries:python_jar"}
-                : new String[]{"glowberries:glow_pie", "glowberries:glow_lamp", "glowberries:glow_jar"};
+        return hasMod("pythonberries") ? new String[]{"glowberries:glow_pie", "glowberries:glow_lamp", "glowberries:glow_jar", "glowberries:glow_blade", "glowberries:glow_cap", "pythonberries:python_pie", "pythonberries:snake_lamp", "pythonberries:python_jar", "pythonberries:python_fang", "pythonberries:python_hood"}
+                : new String[]{"glowberries:glow_pie", "glowberries:glow_lamp", "glowberries:glow_jar", "glowberries:glow_blade", "glowberries:glow_cap"};
     }
 
     /** Client-side checks for the pure-Python example (its client entrypoint received a packet from /pyberries). */

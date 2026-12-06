@@ -76,11 +76,13 @@ def init(mod):
         ctx.text(8, 8, "Python Berries", ks.Color.AQUA)
 ```
 
-Wrappers: `Player` (`name`, `pos`, `world`, `health`, `sneaking`, `send`, `give`, `open_menu`, `open_screen`), `World` (`dimension`, `is_client`, `time`, `block_at`, `set_block`, `set_state`, `block_entity_at`), `BlockState` (`id`, `is_air`, `is_`, `get`, `with_`, `has`), `CommandSource` (`player`, `reply`, `has_permission`). Block helpers: `ks.BooleanProperty.of`, `ks.IntProperty.of`, `ks.BlockEntityDef`, `ks.Interaction`. Each wrapper has `.java` for the underlying Keystone API object, and Python code can call any Java API directly (`import java`).
+Wrappers: `Player` (`name`, `pos`, `world`, `health`, `sneaking`, `send`, `give`, `open_menu`, `open_screen`, `play_sound`, `add_effect`, `has_effect`), `World` (`dimension`, `is_client`, `time`, `block_at`, `set_block`, `set_state`, `block_entity_at`, `play_sound`, `spawn_particles`), `BlockState` (`id`, `is_air`, `is_`, `get`, `with_`, `has`), `CommandSource` (`player`, `reply`, `has_permission`). Block helpers: `ks.BooleanProperty.of`, `ks.IntProperty.of`, `ks.BlockEntityDef`, `ks.Interaction`. Each wrapper has `.java` for the underlying Keystone API object, and Python code can call any Java API directly (`import java`).
+
+Also: `mod.items.register(..., tool=("sword", "iron"))` or `armor=("head", "iron")` (vanilla-equivalent tiers and materials; `copper` falls back to iron on 1.20.1 and 1.21.1); `mod.sounds.register("hiss")` plus `assets/<modid>/sounds.json`; `ks.Sound.play` / `player.play_sound`; `ks.Particles.spawn` for simple vanilla particles (custom particle types are not registered yet); `mod.effects.register("rush", color=0x88FFAA, beneficial=True, on_tick=fn)` and `player.add_effect` / `has_effect`; `@mod.keybind("hiss", key="H")` and `ks.events.KEY` (experimental; not a vanilla Controls-menu entry; key names are best-effort).
 
 Errors in event handlers are logged with the mod id and a Python traceback and don't crash the game. A failing command replies in red.
 
-The full example is [examples/pythonberries](../examples/pythonberries): an item, a light-emitting block, a `python_jar` with a ticking block entity, a one-slot container menu (sneak-use still toggles `lit`), `/pyberries screen` for a simple info panel, a HUD overlay, a command, a config file, block-break and Stage 1 events, and a server→client packet. Its assets and recipes use the same version overlays as Java mods.
+The full example is [examples/pythonberries](../examples/pythonberries): an item, a light-emitting block, a `python_jar` with a ticking block entity, a one-slot container menu (sneak-use still toggles `lit`), `/pyberries screen` for a simple info panel, a HUD overlay, a `python_fang` sword and `python_hood` helmet, `/pyberries fx` (sound, particles, `python_rush` effect), an H key binding, a command, a config file, block-break and Stage 1 events, and a server→client packet. Its assets and recipes use the same version overlays as Java mods.
 
 ## Errors
 

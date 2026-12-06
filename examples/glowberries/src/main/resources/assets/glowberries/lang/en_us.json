@@ -1,5 +1,9 @@
 {
   "item.glowberries.glow_pie": "Glow Pie",
   "block.glowberries.glow_lamp": "Glow Lamp",
-  "block.glowberries.glow_jar": "Glow Jar"
+  "block.glowberries.glow_jar": "Glow Jar",
+  "item.glowberries.glow_blade": "Glow Blade",
+  "item.glowberries.glow_cap": "Glow Cap",
+  "effect.glowberries.glow_boost": "Glow Boost",
+  "key.glowberries.chime": "Glow Chime"
 }

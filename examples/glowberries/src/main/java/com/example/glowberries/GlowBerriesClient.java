@@ -5,6 +5,7 @@ import dev.keystone.api.Identifier;
 import dev.keystone.api.ModContext;
 import dev.keystone.api.event.LifecycleEvents;
 import dev.keystone.api.entity.Player;
+import dev.keystone.api.client.KeyBinding;
 import dev.keystone.api.gui.Gui;
 import dev.keystone.api.gui.SimpleScreen;
 import dev.keystone.api.text.Color;
@@ -24,6 +25,8 @@ public final class GlowBerriesClient implements ClientModInitializer {
                 Text.literal("The Glow Jar stores one stack.").color(Color.WHITE),
                 Text.literal("Sneak-use the jar to toggle its light.").color(Color.rgb(0xAAAAAA)),
                 Text.literal("Click anywhere to close.").color(Color.rgb(0xAAAAAA))));
+        KeyBinding.register(Identifier.of("glowberries", "chime"), "G", "Glow Berries",
+                () -> GlowStats.KEY_PRESSES.incrementAndGet());
         Gui.hud(hud -> {
             GlowStats.HUD_FRAMES.incrementAndGet();
             hud.fill(4, 4, 130, 22, 0x80101018);

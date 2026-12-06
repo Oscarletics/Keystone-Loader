@@ -47,4 +47,26 @@ public interface World {
      * @return the block entity there, or {@code null}
      */
     BlockEntity getBlockEntity(BlockPos pos);
+    /**
+     * @param sound sound id
+     * @param x x
+     * @param y y
+     * @param z z
+     * @param volume volume
+     * @param pitch pitch
+     */
+    default void playSound(Identifier sound, double x, double y, double z, float volume, float pitch) {
+        dev.keystone.api.sound.Sound.play(this, x, y, z, sound, volume, pitch);
+    }
+    /**
+     * @param type particle type id
+     * @param x x
+     * @param y y
+     * @param z z
+     * @param count count
+     */
+    default void spawnParticles(Identifier type, double x, double y, double z, int count) {
+        dev.keystone.api.particle.Particles.spawn(this, type, x, y, z, count);
+    }
 }
+
