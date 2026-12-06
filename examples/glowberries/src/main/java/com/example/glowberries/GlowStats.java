@@ -25,5 +25,9 @@ public final class GlowStats {
     public static final AtomicInteger EFFECT_TICKS = new AtomicInteger();
     /** Incremented by the client G key binding. */
     public static final AtomicInteger KEY_PRESSES = new AtomicInteger();
+    /** Incremented when a glow_mite is spawned. */
+    public static final AtomicInteger ENTITY_SPAWN = new AtomicInteger();
+    /** Incremented each server tick of a glow_mite. */
+    public static final AtomicInteger MITE_TICKS = new AtomicInteger();
     private GlowStats() {}
 }

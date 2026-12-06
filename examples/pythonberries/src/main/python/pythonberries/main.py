@@ -19,6 +19,11 @@ def init(mod: ks.Mod):
     hood = mod.items.register("python_hood", armor="head", material="iron")
     hiss = mod.sounds.register("python_hiss")
     spark = mod.particles.register("python_spark")
+    mite = mod.entities.register(
+        "python_mite", width=0.4, height=0.4, health=8, movement_speed=0.28, follow_range=12,
+        spawn_egg=(0x2EC4B6, 0x1B4D3E), natural_spawn=(6, 1, 2),
+        on_tick=lambda e: stats.__setitem__("mite_ticks", stats.get("mite_ticks", 0) + 1),
+    )
 
     def on_rush(entity, amp):
         stats["effect_ticks"] = stats.get("effect_ticks", 0) + 1
@@ -90,6 +95,12 @@ def init(mod: ks.Mod):
     def on_chunk_load(e):
         stats["chunk_load"] = stats.get("chunk_load", 0) + 1
 
+    @mod.on(ks.events.ENTITY_SPAWN)
+    def on_mite_spawn(e):
+        if str(e.entity.type_id) == str(mite.id):
+            stats["entity_spawn"] = stats.get("entity_spawn", 0) + 1
+
+
     # Server -> client packet. Channels are declared on both sides; client.py adds the receiver.
     status = mod.channel("status", to="client")
 
@@ -104,6 +115,10 @@ def init(mod: ks.Mod):
             return 1
         if args and args[0] == "fx":
             apply_fx(player)
+            return 1
+        if args and args[0] == "mite":
+            ks.Entities.spawn(player.world, mite.id, player.x, player.y, player.z)
+            player.give("pythonberries:python_mite_spawn_egg", 1)
             return 1
         stats["commands"] += 1
         n = cfg.pies_per_command

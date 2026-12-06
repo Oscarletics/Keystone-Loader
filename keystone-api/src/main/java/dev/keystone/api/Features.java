@@ -35,7 +35,9 @@ public interface Features {
          * Client key-input events. Experimental: 26.1–26.2 use GLFW, 26.3 uses SDL,
          * so key names are best-effort.
          */
-        KEY_INPUT
+        KEY_INPUT,
+        /** Custom entity types, spawn eggs and simple AI. */
+        ENTITIES
     }
     /**
      * @param feature the feature to test

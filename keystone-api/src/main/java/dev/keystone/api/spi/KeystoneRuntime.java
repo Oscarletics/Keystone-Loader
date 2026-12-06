@@ -5,6 +5,9 @@ import dev.keystone.api.block.Block;
 import dev.keystone.api.block.BlockDefinition;
 import dev.keystone.api.effect.MobEffect;
 import dev.keystone.api.effect.MobEffectDefinition;
+import dev.keystone.api.entity.Entity;
+import dev.keystone.api.entity.EntityDefinition;
+import dev.keystone.api.entity.EntityType;
 import dev.keystone.api.entity.Player;
 import dev.keystone.api.gui.HudOverlay;
 import dev.keystone.api.gui.MenuDefinition;
@@ -141,4 +144,12 @@ public interface KeystoneRuntime {
             return it.next();
         }
     }
+
+    /** @return entity-type registry */
+    Registry<EntityDefinition, EntityType> entities();
+    /**
+     * Spawns an entity on the server. Returns null on the client or if the type is unknown.
+     * @param world world @param type type id @param x x @param y y @param z z
+     */
+    Entity spawnEntity(dev.keystone.api.world.World world, dev.keystone.api.Identifier type, double x, double y, double z);
 }

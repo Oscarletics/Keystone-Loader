@@ -68,5 +68,14 @@ public interface World {
     default void spawnParticles(Identifier type, double x, double y, double z, int count) {
         dev.keystone.api.particle.Particles.spawn(this, type, x, y, z, count);
     }
+    /**
+     * Spawns a registered or vanilla entity at a position. Server-side only.
+     * @param type type id @param x x @param y y @param z z
+     * @return the spawned entity, or {@code null}
+     */
+    default dev.keystone.api.entity.Entity spawnEntity(Identifier type, double x, double y, double z) {
+        return dev.keystone.api.entity.Entities.spawn(this, type, x, y, z);
+    }
 }
+
 

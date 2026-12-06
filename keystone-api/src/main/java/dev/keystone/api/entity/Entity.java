@@ -1,5 +1,6 @@
 package dev.keystone.api.entity;
 
+import dev.keystone.api.Identifier;
 import dev.keystone.api.world.World;
 import java.util.UUID;
 
@@ -20,4 +21,11 @@ public interface Entity {
     /**
      * @return z
      */ double z();
+    /**
+     * @return this entity's type id, if known
+     */
+    default Identifier typeId() { return Identifier.of("minecraft", "unknown"); }
+    /** Removes this entity from the world. */
+    default void discard() {}
 }
+

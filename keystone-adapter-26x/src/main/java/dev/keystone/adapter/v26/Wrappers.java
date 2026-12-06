@@ -95,6 +95,8 @@ final class Wrappers {
         public double x() { return mc.getX(); }
         public double y() { return mc.getY(); }
         public double z() { return mc.getZ(); }
+        public Identifier typeId() { return Identifier.of("minecraft", "player"); }
+        public void discard() { mc.discard(); }
         public String name() { return mc.getGameProfile().name(); }
         public void sendMessage(Text m) {
             if (mc.connection == null) org.slf4j.LoggerFactory.getLogger("Keystone").info("[to {}] {}", name(), m.plain());
@@ -122,6 +124,11 @@ final class Wrappers {
         public double x() { return mc.getX(); }
         public double y() { return mc.getY(); }
         public double z() { return mc.getZ(); }
+        public Identifier typeId() {
+            var k = BuiltInRegistries.ENTITY_TYPE.getKey(mc.getType());
+            return k == null ? Identifier.of("minecraft", "unknown") : Wrappers.id(k);
+        }
+        public void discard() { mc.discard(); }
         public float health() { return mc.getHealth(); }
         public float maxHealth() { return mc.getMaxHealth(); }
         public void addEffect(Identifier effect, int durationTicks, int amplifier) { add(mc, effect, durationTicks, amplifier); }

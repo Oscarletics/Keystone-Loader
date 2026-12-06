@@ -8,5 +8,8 @@
   "subtitles.starloom.star_chime": "Starloom chimes",
   "key.starloom.weave": "Weave starlight",
   "key.categories.starloom": "Starloom",
-  "key.category.starloom.starloom": "Starloom"
+  "key.category.starloom.starloom": "Starloom",
+  "entity.starloom.star_mite": "Star Mite",
+  "item.starloom.star_mite_spawn_egg": "Star Mite Spawn Egg",
+  "entity.starloom.star_bolt": "Star Bolt"
 }

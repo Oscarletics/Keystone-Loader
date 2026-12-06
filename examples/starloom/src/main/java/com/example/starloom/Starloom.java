@@ -10,6 +10,11 @@ import dev.keystone.api.block.BlockEntityDefinition;
 import dev.keystone.api.block.BooleanProperty;
 import dev.keystone.api.config.ConfigSpec;
 import dev.keystone.api.config.ModConfig;
+import dev.keystone.api.entity.Entities;
+import dev.keystone.api.entity.EntityAttributes;
+import dev.keystone.api.entity.EntityDefinition;
+import dev.keystone.api.entity.EntityType;
+import dev.keystone.api.event.EntityEvents;
 import dev.keystone.api.event.PlayerEvents;
 import dev.keystone.api.event.WorldEvents;
 import dev.keystone.api.gui.MenuType;
@@ -56,6 +61,8 @@ public final class Starloom implements ModInitializer {
     static RegistryRef<SoundEvent> starChime;
     static RegistryRef<MobEffect> starblessed;
     static RegistryRef<ParticleType> starGlint;
+    static RegistryRef<EntityType> starMite;
+    static RegistryRef<EntityType> starBolt;
     /** Shared {@code lit} property for {@code star_loom}. */
     public static final BooleanProperty LIT = BooleanProperty.of("lit");
 
@@ -92,6 +99,17 @@ public final class Starloom implements ModInitializer {
                 .onTick((entity, amp) -> StarloomStats.EFFECT_TICKS.incrementAndGet())
                 .build());
         starGlint = Registries.particles().register("star_glint", ParticleDefinition.of());
+        starMite = Registries.entities().register("star_mite", EntityDefinition.mob()
+                .size(0.4f, 0.4f)
+                .attributes(EntityAttributes.builder().health(8).movementSpeed(0.25).followRange(16).build())
+                .spawnEgg(0xF4D35E, 0x3D2B6B)
+                .naturalSpawn(5, 1, 2)
+                .onTick(e -> StarloomStats.MITE_TICKS.incrementAndGet())
+                .build());
+        starBolt = Registries.entities().register("star_bolt", EntityDefinition.projectile()
+                .size(0.25f, 0.25f)
+                .projectileItem(Identifier.of("starloom", "star_shard"))
+                .build());
 
         final Identifier amethyst = Identifier.parse("minecraft:amethyst_cluster");
         ctx.events().on(PlayerEvents.JOIN, e -> ctx.logger().info("Starloom: {} arrived at the loft", e.player().name()));
@@ -116,6 +134,9 @@ public final class Starloom implements ModInitializer {
         });
         ctx.events().on(PlayerEvents.DAMAGE, e -> StarloomStats.DAMAGE.incrementAndGet());
         ctx.events().on(WorldEvents.CHUNK_LOAD, e -> StarloomStats.CHUNK_LOAD.incrementAndGet());
+        ctx.events().on(EntityEvents.SPAWN, e -> {
+            if (starMite.get().id().equals(e.entity().typeId())) StarloomStats.ENTITY_SPAWN.incrementAndGet();
+        });
 
         ctx.commands().register("starloom", (source, args) -> {
             if (source.player() == null) { source.reply(Text.literal("Players only")); return 0; }
@@ -126,6 +147,18 @@ public final class Starloom implements ModInitializer {
             }
             if (args.length > 0 && "weave".equals(args[0])) {
                 applyWeave(source.player());
+                return 1;
+            }
+            if (args.length > 0 && "mite".equals(args[0])) {
+                dev.keystone.api.entity.Player p = source.player();
+                Entities.spawn(p.world(), starMite.get().id(), p.x(), p.y(), p.z());
+                Registries.items().get(Identifier.of("starloom", "star_mite_spawn_egg"))
+                        .ifPresent(item -> p.give(item.stack(1)));
+                return 1;
+            }
+            if (args.length > 0 && "bolt".equals(args[0])) {
+                dev.keystone.api.entity.Player p = source.player();
+                Entities.spawn(p.world(), starBolt.get().id(), p.x(), p.y() + 1.2, p.z() + 1.0);
                 return 1;
             }
             int n = config.get(SHARD_COUNT);

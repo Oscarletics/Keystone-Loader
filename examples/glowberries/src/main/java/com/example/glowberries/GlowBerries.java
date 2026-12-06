@@ -10,6 +10,11 @@ import dev.keystone.api.block.BlockEntityDefinition;
 import dev.keystone.api.block.BooleanProperty;
 import dev.keystone.api.config.ConfigSpec;
 import dev.keystone.api.config.ModConfig;
+import dev.keystone.api.entity.Entities;
+import dev.keystone.api.entity.EntityAttributes;
+import dev.keystone.api.entity.EntityDefinition;
+import dev.keystone.api.entity.EntityType;
+import dev.keystone.api.event.EntityEvents;
 import dev.keystone.api.event.LifecycleEvents;
 import dev.keystone.api.event.PlayerEvents;
 import dev.keystone.api.event.WorldEvents;
@@ -59,6 +64,7 @@ public final class GlowBerries implements ModInitializer {
     static RegistryRef<SoundEvent> glowChime;
     static RegistryRef<MobEffect> glowBoost;
     static RegistryRef<ParticleType> glowSpark;
+    static RegistryRef<EntityType> glowMite;
     /** Shared {@code lit} property for {@code glow_jar}. */
     public static final BooleanProperty LIT = BooleanProperty.of("lit");
 
@@ -95,6 +101,13 @@ public final class GlowBerries implements ModInitializer {
                 .onTick((entity, amp) -> GlowStats.EFFECT_TICKS.incrementAndGet())
                 .build());
         glowSpark = Registries.particles().register("glow_spark", ParticleDefinition.of());
+        glowMite = Registries.entities().register("glow_mite", EntityDefinition.mob()
+                .size(0.4f, 0.4f)
+                .attributes(EntityAttributes.builder().health(8).movementSpeed(0.28).followRange(12).build())
+                .spawnEgg(0x7CFF6A, 0x2A6B22)
+                .naturalSpawn(6, 1, 2)
+                .onTick(e -> GlowStats.MITE_TICKS.incrementAndGet())
+                .build());
 
         final Identifier berryBush = Identifier.parse("minecraft:sweet_berry_bush");
         ctx.events().on(PlayerEvents.JOIN, e -> ctx.logger().info("Glow Berries: {} joined", e.player().name()));
@@ -117,6 +130,9 @@ public final class GlowBerries implements ModInitializer {
         });
         ctx.events().on(PlayerEvents.DAMAGE, e -> GlowStats.DAMAGE.incrementAndGet());
         ctx.events().on(WorldEvents.CHUNK_LOAD, e -> GlowStats.CHUNK_LOAD.incrementAndGet());
+        ctx.events().on(EntityEvents.SPAWN, e -> {
+            if (glowMite.get().id().equals(e.entity().typeId())) GlowStats.ENTITY_SPAWN.incrementAndGet();
+        });
 
         ctx.commands().register("glow", (source, args) -> {
             if (source.player() == null) { source.reply(Text.literal("Players only")); return 0; }
@@ -127,6 +143,13 @@ public final class GlowBerries implements ModInitializer {
             }
             if (args.length > 0 && "fx".equals(args[0])) {
                 applyFx(source.player());
+                return 1;
+            }
+            if (args.length > 0 && "mite".equals(args[0])) {
+                dev.keystone.api.entity.Player p = source.player();
+                Entities.spawn(p.world(), glowMite.get().id(), p.x(), p.y(), p.z());
+                Registries.items().get(Identifier.of("glowberries", "glow_mite_spawn_egg"))
+                        .ifPresent(item -> p.give(item.stack(1)));
                 return 1;
             }
             source.player().give(glowPie.get().stack(config.get(PIE_COUNT)));

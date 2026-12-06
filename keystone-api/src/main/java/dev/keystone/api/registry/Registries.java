@@ -12,6 +12,8 @@ import dev.keystone.api.particle.ParticleDefinition;
 import dev.keystone.api.particle.ParticleType;
 import dev.keystone.api.sound.SoundDefinition;
 import dev.keystone.api.sound.SoundEvent;
+import dev.keystone.api.entity.EntityDefinition;
+import dev.keystone.api.entity.EntityType;
 import dev.keystone.api.spi.KeystoneRuntime;
 
 /** Entry point to the built-in registries. */
@@ -41,5 +43,10 @@ public final class Registries {
      * @return the particle-type registry
      */
     public static Registry<ParticleDefinition, ParticleType> particles() { return KeystoneRuntime.get().particles(); }
+    /**
+     * @return the entity-type registry
+     */
+    public static Registry<EntityDefinition, EntityType> entities() { return KeystoneRuntime.get().entities(); }
 }
+
 

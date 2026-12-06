@@ -1,0 +1,197 @@
+package dev.keystone.adapter.v26;
+
+import dev.keystone.api.Identifier;
+import dev.keystone.api.Side;
+import dev.keystone.api.entity.EntityAttributes;
+import dev.keystone.api.entity.EntityCategory;
+import dev.keystone.api.entity.EntityDefinition;
+import dev.keystone.api.entity.EntityType;
+import dev.keystone.api.item.CreativeTabs;
+import dev.keystone.api.world.World;
+import dev.keystone.loader.KeystoneLoader;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.level.biome.MobSpawnSettings;
+import net.minecraft.util.random.Weighted;
+import net.minecraft.util.random.WeightedList;
+import net.minecraft.util.valueproviders.UniformInt;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+/** Deferred entity types, spawn eggs, attributes, spawn placement and natural spawns on 26.x. */
+public final class Entities26 {
+    private Entities26() {}
+
+    static final Runtime26.Deferred<EntityDefinition, EntityType, net.minecraft.world.entity.EntityType<?>> ENTITIES =
+            new Runtime26.Deferred<>(Identifier.of("minecraft", "entity_type"), BuiltInRegistries.ENTITY_TYPE, Entities26::wrapUnknown);
+
+    public static final Map<net.minecraft.world.entity.EntityType<? extends LivingEntity>, AttributeSupplier> ATTRIBUTES = new ConcurrentHashMap<>();
+    static final List<NaturalRule> NATURAL = new ArrayList<>();
+    static final Map<Identifier, EntityDefinition> DEFINITIONS = new ConcurrentHashMap<>();
+
+    record NaturalRule(net.minecraft.world.entity.EntityType<?> type, MobCategory category, int weight, int min, int max) {}
+    record TypeW(net.minecraft.world.entity.EntityType<?> mc, Identifier id) implements EntityType {
+        @Override public Identifier id() { return id; }
+    }
+
+    static EntityType wrapUnknown(net.minecraft.world.entity.EntityType<?> t) {
+        var key = BuiltInRegistries.ENTITY_TYPE.getKey(t);
+        return new TypeW(t, key == null ? Identifier.of("minecraft", "unknown") : Wrappers.id(key));
+    }
+
+    static Runtime26.Deferred<EntityDefinition, EntityType, net.minecraft.world.entity.EntityType<?>> entities() { return ENTITIES; }
+
+    static void bindAll() {
+        for (var e : ENTITIES.pending.entrySet()) {
+            Identifier id = e.getKey();
+            EntityDefinition d = e.getValue();
+            DEFINITIONS.put(id, d);
+            ResourceKey<net.minecraft.world.entity.EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, Wrappers.mc(id));
+            MobCategory cat = category(d.category());
+            net.minecraft.world.entity.EntityType<?> type;
+            if (d.kind() == EntityDefinition.Kind.PROJECTILE) {
+                var builder = net.minecraft.world.entity.EntityType.Builder.<KeystoneProjectile>of(
+                        (t, level) -> new KeystoneProjectile((net.minecraft.world.entity.EntityType<KeystoneProjectile>) t, level, d, id), cat)
+                        .sized(d.width(), d.height())
+                        .clientTrackingRange(4)
+                        .updateInterval(10);
+                if (d.fireImmune()) builder.fireImmune();
+                type = builder.build(key);
+            } else {
+                var builder = net.minecraft.world.entity.EntityType.Builder.<KeystoneMob>of(
+                        (t, level) -> new KeystoneMob((net.minecraft.world.entity.EntityType<KeystoneMob>) t, level, d, id), cat)
+                        .sized(d.width(), d.height())
+                        .clientTrackingRange(8);
+                if (d.fireImmune()) builder.fireImmune();
+                type = builder.build(key);
+                ATTRIBUTES.put((net.minecraft.world.entity.EntityType<? extends LivingEntity>) type, attributesOf(d));
+            }
+            net.minecraft.core.Registry.register(BuiltInRegistries.ENTITY_TYPE, key, type);
+            ENTITIES.bound.put(id, new TypeW(type, id));
+            if (d.hasSpawnEgg()) registerEgg(id, type);
+            if (d.kind() == EntityDefinition.Kind.MOB) registerPlacement(type);
+            if (d.naturalWeight() > 0) NATURAL.add(new NaturalRule(type, cat, d.naturalWeight(), d.naturalMin(), d.naturalMax()));
+        }
+    }
+
+    private static void registerEgg(Identifier entityId, net.minecraft.world.entity.EntityType<?> type) {
+        Identifier eggId = Identifier.of(entityId.namespace(), entityId.path() + "_spawn_egg");
+        ResourceKey<Item> ik = ResourceKey.create(Registries.ITEM, Wrappers.mc(eggId));
+        Item.Properties p = new Item.Properties().setId(ik).spawnEgg(type);
+        Item egg = new SpawnEggItem(p);
+        net.minecraft.core.Registry.register(BuiltInRegistries.ITEM, ik, egg);
+        Runtime26.ITEMS.bound.put(eggId, new Wrappers.ItemW(egg));
+        Runtime26.TAB_ADDITIONS.computeIfAbsent(Runtime26.vanillaTab(CreativeTabs.MISC), k -> new ArrayList<>()).add(egg);
+    }
+
+    private static void registerPlacement(net.minecraft.world.entity.EntityType<?> type) {
+        try {
+            var m = net.minecraft.world.entity.SpawnPlacements.class.getDeclaredMethod("register",
+                    net.minecraft.world.entity.EntityType.class,
+                    net.minecraft.world.entity.SpawnPlacementType.class,
+                    net.minecraft.world.level.levelgen.Heightmap.Types.class,
+                    net.minecraft.world.entity.SpawnPlacements.SpawnPredicate.class);
+            m.setAccessible(true);
+            m.invoke(null, type, net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
+                    net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                    (net.minecraft.world.entity.SpawnPlacements.SpawnPredicate<KeystoneMob>)
+                            (et, level, reason, pos, random) -> net.minecraft.world.entity.Mob.checkMobSpawnRules(et, level, reason, pos, random));
+        } catch (Throwable t) {
+            KeystoneLoader.log("WARN could not register spawn placement for " + type + ": " + t);
+        }
+    }
+
+    static AttributeSupplier attributesOf(EntityDefinition d) {
+        AttributeSupplier.Builder b = net.minecraft.world.entity.Mob.createMobAttributes();
+        EntityAttributes a = d.attributes();
+        if (a != null) {
+            if (a.health() != null) b.add(Attributes.MAX_HEALTH, a.health());
+            if (a.movementSpeed() != null) b.add(Attributes.MOVEMENT_SPEED, a.movementSpeed());
+            if (a.followRange() != null) b.add(Attributes.FOLLOW_RANGE, a.followRange());
+            if (a.attackDamage() != null) b.add(Attributes.ATTACK_DAMAGE, a.attackDamage());
+            if (a.armor() != null) b.add(Attributes.ARMOR, a.armor());
+        }
+        return b.build();
+    }
+
+    static MobCategory category(EntityCategory c) {
+        return switch (c) {
+            case MONSTER -> MobCategory.MONSTER;
+            case AMBIENT -> MobCategory.AMBIENT;
+            case WATER_AMBIENT -> MobCategory.WATER_AMBIENT;
+            case WATER_CREATURE -> MobCategory.WATER_CREATURE;
+            case MISC -> MobCategory.MISC;
+            default -> MobCategory.CREATURE;
+        };
+    }
+
+
+    /** 26.3 is (type, IntProvider); 26.1–26.2 is (type, min, max). */
+    static MobSpawnSettings.SpawnerData spawnerData(net.minecraft.world.entity.EntityType<?> type, int min, int max) {
+        try {
+            try {
+                return MobSpawnSettings.SpawnerData.class
+                        .getConstructor(net.minecraft.world.entity.EntityType.class, net.minecraft.util.valueproviders.IntProvider.class)
+                        .newInstance(type, UniformInt.of(min, max));
+            } catch (NoSuchMethodException e) {
+                return (MobSpawnSettings.SpawnerData) MobSpawnSettings.SpawnerData.class
+                        .getConstructor(net.minecraft.world.entity.EntityType.class, int.class, int.class)
+                        .newInstance(type, min, max);
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    /** Appends Keystone natural-spawn entries for the given category. */
+    public static WeightedList<MobSpawnSettings.SpawnerData> withNatural(WeightedList<MobSpawnSettings.SpawnerData> current, MobCategory category) {
+        if (NATURAL.isEmpty()) return current;
+        List<Weighted<MobSpawnSettings.SpawnerData>> list = new ArrayList<>(current.unwrap());
+        boolean added = false;
+        for (NaturalRule rule : NATURAL) {
+            if (rule.category != category) continue;
+            MobSpawnSettings.SpawnerData data = spawnerData(rule.type, rule.min, rule.max);
+            list.add(new Weighted<>(data, rule.weight));
+            added = true;
+        }
+        return added ? WeightedList.of(list) : current;
+    }
+
+    static dev.keystone.api.entity.Entity spawnEntity(World world, Identifier type, double x, double y, double z) {
+        if (!(world instanceof Wrappers.WorldW ww)) return null;
+        ServerLevel level = ww.mc();
+        if (!BuiltInRegistries.ENTITY_TYPE.containsKey(Wrappers.mc(type))) return null;
+        var vanilla = BuiltInRegistries.ENTITY_TYPE.getValue(Wrappers.mc(type));
+        net.minecraft.world.entity.Entity e = vanilla.create(level, EntitySpawnReason.COMMAND);
+        if (e == null) return null;
+        e.snapTo(x, y, z, 0, 0);
+        if (!level.addFreshEntity(e)) return null;
+        if (e instanceof LivingEntity living) return new Wrappers.LivingW(living);
+        return new EntityW(e);
+    }
+
+    record EntityW(net.minecraft.world.entity.Entity mc) implements dev.keystone.api.entity.Entity {
+        public java.util.UUID uuid() { return mc.getUUID(); }
+        public World world() { return mc.level() instanceof ServerLevel sl ? new Wrappers.WorldW(sl) : null; }
+        public double x() { return mc.getX(); }
+        public double y() { return mc.getY(); }
+        public double z() { return mc.getZ(); }
+        public Identifier typeId() {
+            var k = BuiltInRegistries.ENTITY_TYPE.getKey(mc.getType());
+            return k == null ? Identifier.of("minecraft", "unknown") : Wrappers.id(k);
+        }
+        public void discard() { mc.discard(); }
+    }
+}

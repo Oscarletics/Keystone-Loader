@@ -8,5 +8,8 @@
   "subtitles.starloompy.star_chime": "Starloom chimes",
   "key.starloompy.weave": "Weave starlight",
   "key.categories.starloompy": "Starloom (Python)",
-  "key.category.starloompy.starloom_python": "Starloom (Python)"
+  "key.category.starloompy.starloom_python": "Starloom (Python)",
+  "entity.starloompy.star_mite": "Star Mite",
+  "item.starloompy.star_mite_spawn_egg": "Star Mite Spawn Egg",
+  "entity.starloompy.star_bolt": "Star Bolt"
 }

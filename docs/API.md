@@ -94,11 +94,16 @@ Register a custom particle type with `Registries.particles().register("spark", P
 
 Register a mob effect with `Registries.effects().register("boost", MobEffectDefinition.builder().color(0x66FF88).beneficial(true).onTick((entity, amp) -> {}).build())`. `player.addEffect(id, durationTicks, amplifier)` and `hasEffect(id)` work for both custom and vanilla effects (`minecraft:speed`, and so on).
 
+
+Register a custom mob with `Registries.entities().register("mite", EntityDefinition.mob().size(0.4f, 0.4f).attributes(EntityAttributes.builder().health(8).movementSpeed(0.28).build()).spawnEgg(0x7CFF6A, 0x2A6B22).naturalSpawn(6, 1, 2).build())`. The default AI is a peaceful wanderer (`EntityAi.peaceful()`: float, panic, stroll, look at the player, look around). Hostile steps such as `meleeAttack` and `nearestPlayerTarget` are also available. The adapter supplies a shared mite model; put an original texture in `assets/<modid>/textures/entity/<path>.png`. A spawn egg is registered as `<path>_spawn_egg` (1.20.1/1.21.1 tint the vanilla template with the two colours; 26.x uses `assets/<modid>/textures/item/<path>_spawn_egg.png`). `Entities.spawn(world, id, x, y, z)` and `/summon` both work once the type is registered. Optional `naturalSpawn` adds the mob to overworld biome lists of its category.
+
+A non-living thrown projectile is `EntityDefinition.projectile().projectileItem(itemId).build()`. It is rendered as a flying item and deals a little thrown damage on hit. `EntityEvents.SPAWN` fires on the first server tick of a Keystone mob (command, egg or natural spawn).
+
 On the client, `KeyEvents.KEY` fires for each key press, repeat and release (`key()` is a best-effort name such as `G`). `KeyBinding.register(id, "G", "My Mod", () -> ...)` runs once per press, appears in the vanilla Controls screen under a category named for the mod (`key.categories.<modid>` on 1.20.1/1.21.1; `key.category.<modid>.<slug>` on 26.x), can be rebound, and is saved in `options.txt`.
 
-The Glow Berries example adds a `glow_blade` and `glow_cap`, a `glow_chime` sound, a `glow_spark` particle, a `glow_boost` effect (`/glow fx` or using the blade), and a G key binding.
+The Glow Berries example adds a `glow_blade` and `glow_cap`, a `glow_chime` sound, a `glow_spark` particle, a `glow_boost` effect (`/glow fx` or using the blade), a G key binding, and a wandering `glow_mite` (`/glow mite`) with a spawn egg.
 
-The [Starloom](../examples/starloom) showcase (with a [Python twin](../examples/starloom-python)) is a small stargazer's workbench that uses the Stage 1–3 APIs together: shards and glass, a ticking loom and menu, a needle and circlet, a custom `star_glint` particle, a player-only chime, Starblessed, Controls-menu keys (J / K), and a short status packet.
+The [Starloom](../examples/starloom) showcase (with a [Python twin](../examples/starloom-python)) is a small stargazer's workbench that uses the Stage 1–3 APIs together: shards and glass, a ticking loom and menu, a needle and circlet, a custom `star_glint` particle, a player-only chime, Starblessed, Controls-menu keys (J / K), a short status packet, a wandering `star_mite`, and a thrown `star_bolt` (`/starloom mite` / `/starloom bolt`).
 
 ## Python mods
 Python mods are implemented (phase 4). They use a Pythonic `keystone` package (`mod.items.register`, `@mod.on(...)`, `@mod.command`, `mod.channel`, `mod.config`) rather than the Java API directly. See [PYTHON_MODS.md](PYTHON_MODS.md) and [examples/pythonberries](../examples/pythonberries).

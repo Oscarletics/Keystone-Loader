@@ -23,5 +23,7 @@ public final class StarloomStats {
     public static final AtomicInteger EFFECT_TICKS = new AtomicInteger();
     /** Incremented by the client J key binding. */
     public static final AtomicInteger KEY_PRESSES = new AtomicInteger();
+    public static final AtomicInteger ENTITY_SPAWN = new AtomicInteger();
+    public static final AtomicInteger MITE_TICKS = new AtomicInteger();
     private StarloomStats() {}
 }

@@ -92,7 +92,7 @@ final class ClientSmoke {
         if (worldTicks == 60) {
             KeystoneLoader.log("CLIENT-SMOKE in world as " + mc.player.getName().getString());
             ensureIntegratedOps(mc);
-            for (String c : withPython(new String[]{"time set noon", "gamemode creative", "clear", "glow",
+            for (String c : withPython(new String[]{"time set noon", "gamemode creative", "clear", "glow", "glow mite", "summon glowberries:glow_mite ~2 ~ ~1", "give @s glowberries:glow_mite_spawn_egg",
                     "give @s glowberries:glow_lamp 16", "give @s minecraft:glow_berries 8",
                     "give @s sophisticatedbackpacks:backpack", "give @s travelersbackpack:standard",
                     "tp @s ~ ~ ~ -90 15", "setblock ~3 ~ ~ glowberries:glow_lamp", "setblock ~3 ~1 ~ glowberries:glow_lamp",
@@ -185,6 +185,8 @@ final class ClientSmoke {
             check("lang item.glowberries.glow_pie = '" + I18n.get("item.glowberries.glow_pie") + "'", I18n.get("item.glowberries.glow_pie").equals("Glow Pie"));
             check("lang item.glowberries.glow_blade = '" + I18n.get("item.glowberries.glow_blade") + "'", I18n.get("item.glowberries.glow_blade").equals("Glow Blade"));
             check("lang item.glowberries.glow_cap = '" + I18n.get("item.glowberries.glow_cap") + "'", I18n.get("item.glowberries.glow_cap").equals("Glow Cap"));
+            check("lang entity.glowberries.glow_mite = '" + I18n.get("entity.glowberries.glow_mite") + "'", I18n.get("entity.glowberries.glow_mite").equals("Glow Mite"));
+            check("lang item.glowberries.glow_mite_spawn_egg = '" + I18n.get("item.glowberries.glow_mite_spawn_egg") + "'", I18n.get("item.glowberries.glow_mite_spawn_egg").equals("Glow Mite Spawn Egg"));
             check("lang block.glowberries.glow_lamp = '" + I18n.get("block.glowberries.glow_lamp") + "'", I18n.get("block.glowberries.glow_lamp").equals("Glow Lamp"));
             check("lang block.glowberries.glow_jar = '" + I18n.get("block.glowberries.glow_jar") + "'", I18n.get("block.glowberries.glow_jar").equals("Glow Jar"));
             pythonClientChecks();
@@ -276,15 +278,15 @@ final class ClientSmoke {
     private static String[] withPython(String[] cmds) {
         java.util.List<String> l = new java.util.ArrayList<>(java.util.Arrays.asList(cmds));
         if (hasMod("pythonberries")) {
-            l.addAll(java.util.Arrays.asList("pyberries", "give @s pythonberries:snake_lamp 4", "setblock ~3 ~2 ~ pythonberries:snake_lamp",
+            l.addAll(java.util.Arrays.asList("pyberries", "pyberries mite", "summon pythonberries:python_mite ~2 ~ ~-1", "give @s pythonberries:python_mite_spawn_egg", "give @s pythonberries:snake_lamp 4", "setblock ~3 ~2 ~ pythonberries:snake_lamp",
                     "setblock ~3 ~ ~-1 pythonberries:snake_lamp", "setblock ~3 ~1 ~-1 pythonberries:snake_lamp"));
         }
         if (hasMod("starloom")) {
-            l.addAll(java.util.Arrays.asList("starloom", "give @s starloom:star_glass 4", "setblock ~4 ~ ~ starloom:star_glass",
+            l.addAll(java.util.Arrays.asList("starloom", "starloom mite", "starloom bolt", "summon starloom:star_mite ~1 ~ ~2", "give @s starloom:star_mite_spawn_egg", "give @s starloom:star_glass 4", "setblock ~4 ~ ~ starloom:star_glass",
                     "setblock ~4 ~1 ~ starloom:star_glass"));
         }
         if (hasMod("starloompy")) {
-            l.addAll(java.util.Arrays.asList("pystarloo", "give @s starloompy:star_glass 4", "setblock ~4 ~ ~-1 starloompy:star_glass",
+            l.addAll(java.util.Arrays.asList("pystarloo", "pystarloo mite", "pystarloo bolt", "summon starloompy:star_mite ~-1 ~ ~2", "give @s starloompy:star_mite_spawn_egg", "give @s starloompy:star_glass 4", "setblock ~4 ~ ~-1 starloompy:star_glass",
                     "setblock ~4 ~1 ~-1 starloompy:star_glass"));
         }
         return l.toArray(new String[0]);
@@ -292,8 +294,12 @@ final class ClientSmoke {
 
 
     private static String[] itemIds() {
-        return hasMod("pythonberries") ? new String[]{"glowberries:glow_pie", "glowberries:glow_lamp", "glowberries:glow_jar", "glowberries:glow_blade", "glowberries:glow_cap", "pythonberries:python_pie", "pythonberries:snake_lamp", "pythonberries:python_jar", "pythonberries:python_fang", "pythonberries:python_hood"}
-                : new String[]{"glowberries:glow_pie", "glowberries:glow_lamp", "glowberries:glow_jar", "glowberries:glow_blade", "glowberries:glow_cap"};
+        java.util.List<String> ids = new java.util.ArrayList<>(java.util.Arrays.asList(
+                "glowberries:glow_pie", "glowberries:glow_lamp", "glowberries:glow_jar", "glowberries:glow_blade", "glowberries:glow_cap", "glowberries:glow_mite_spawn_egg"));
+        if (hasMod("pythonberries")) ids.addAll(java.util.Arrays.asList("pythonberries:python_pie", "pythonberries:snake_lamp", "pythonberries:python_jar", "pythonberries:python_fang", "pythonberries:python_hood", "pythonberries:python_mite_spawn_egg"));
+        if (hasMod("starloom")) ids.add("starloom:star_mite_spawn_egg");
+        if (hasMod("starloompy")) ids.add("starloompy:star_mite_spawn_egg");
+        return ids.toArray(new String[0]);
     }
 
     /** Client-side checks for the pure-Python example (its client entrypoint received a packet from /pyberries). */
@@ -301,6 +307,8 @@ final class ClientSmoke {
         if (!hasMod("pythonberries")) return;
         check("lang item.pythonberries.python_pie = '" + I18n.get("item.pythonberries.python_pie") + "'", I18n.get("item.pythonberries.python_pie").equals("Python Pie"));
         check("lang block.pythonberries.snake_lamp = '" + I18n.get("block.pythonberries.snake_lamp") + "'", I18n.get("block.pythonberries.snake_lamp").equals("Snake Lamp"));
+        check("lang entity.pythonberries.python_mite = '" + I18n.get("entity.pythonberries.python_mite") + "'", I18n.get("entity.pythonberries.python_mite").equals("Python Mite"));
+        check("lang item.pythonberries.python_mite_spawn_egg = '" + I18n.get("item.pythonberries.python_mite_spawn_egg") + "'", I18n.get("item.pythonberries.python_mite_spawn_egg").equals("Python Mite Spawn Egg"));
         String st;
         try { st = dev.keystone.loader.python.PythonSupport.host(ClientSmoke.class.getClassLoader()).eval("repr(__import__('pythonberries.client').client.last_status)"); }
         catch (Exception e) { st = e.toString(); }
@@ -314,6 +322,8 @@ final class ClientSmoke {
             check("lang item.starloom.star_shard = '" + I18n.get("item.starloom.star_shard") + "'", I18n.get("item.starloom.star_shard").equals("Star Shard"));
             check("lang block.starloom.star_loom = '" + I18n.get("block.starloom.star_loom") + "'", I18n.get("block.starloom.star_loom").equals("Starloom"));
             check("lang item.starloom.star_needle = '" + I18n.get("item.starloom.star_needle") + "'", I18n.get("item.starloom.star_needle").equals("Star Needle"));
+            check("lang entity.starloom.star_mite = '" + I18n.get("entity.starloom.star_mite") + "'", I18n.get("entity.starloom.star_mite").equals("Star Mite"));
+            check("lang item.starloom.star_mite_spawn_egg = '" + I18n.get("item.starloom.star_mite_spawn_egg") + "'", I18n.get("item.starloom.star_mite_spawn_egg").equals("Star Mite Spawn Egg"));
             String st;
             try { st = (String) Class.forName("com.example.starloom.StarloomClient", true, ClientSmoke.class.getClassLoader()).getField("lastStatus").get(null); }
             catch (ReflectiveOperationException e) { st = e.toString(); }
@@ -324,6 +334,8 @@ final class ClientSmoke {
         if (hasMod("starloompy")) {
             check("lang item.starloompy.star_shard = '" + I18n.get("item.starloompy.star_shard") + "'", I18n.get("item.starloompy.star_shard").equals("Star Shard"));
             check("lang block.starloompy.star_loom = '" + I18n.get("block.starloompy.star_loom") + "'", I18n.get("block.starloompy.star_loom").equals("Starloom"));
+            check("lang entity.starloompy.star_mite = '" + I18n.get("entity.starloompy.star_mite") + "'", I18n.get("entity.starloompy.star_mite").equals("Star Mite"));
+            check("lang item.starloompy.star_mite_spawn_egg = '" + I18n.get("item.starloompy.star_mite_spawn_egg") + "'", I18n.get("item.starloompy.star_mite_spawn_egg").equals("Star Mite Spawn Egg"));
             String st;
             try { st = dev.keystone.loader.python.PythonSupport.host(ClientSmoke.class.getClassLoader()).eval("repr(__import__('starloompy.client').client.last_status)"); }
             catch (Exception e) { st = e.toString(); }

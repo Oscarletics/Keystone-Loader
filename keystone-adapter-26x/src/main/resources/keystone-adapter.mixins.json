@@ -16,7 +16,9 @@
     "ChatEventMixin",
     "ResultSlotMixin",
     "ServerLevelChunkMixin",
-    "ServerPlayerEffectMixin"
+    "ServerPlayerEffectMixin",
+    "DefaultAttributesMixin",
+    "MobSpawnSettingsMixin"
   ],
   "client": [
     "ClientBrandMixin",
@@ -28,7 +30,9 @@
     "GuiRenderMixin",
     "KeyboardHandlerMixin",
     "OptionsMixin",
-    "ParticleResourcesMixin"
+    "ParticleResourcesMixin",
+    "LayerDefinitionsMixin",
+    "EntityRenderersMixin"
   ],
   "injectors": {
     "defaultRequire": 1

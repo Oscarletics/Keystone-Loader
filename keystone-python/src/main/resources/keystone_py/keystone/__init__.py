@@ -21,7 +21,7 @@ import java as _java
 
 __all__ = ["Mod", "Food", "Text", "Color", "Bool", "Int", "Str", "events", "tabs", "materials",
            "Player", "World", "BlockState", "ItemRef", "BlockRef", "MenuRef", "CommandSource", "item", "block", "menus",
-           "BooleanProperty", "IntProperty", "BlockEntityDef", "Interaction", "panel_screen", "Sound", "Particles", "ParticleRef"]
+           "BooleanProperty", "IntProperty", "BlockEntityDef", "Interaction", "panel_screen", "Sound", "Particles", "ParticleRef", "EntityRef", "Entities", "Entity"]
 
 _J = _java.type
 _Identifier = _J("dev.keystone.api.Identifier")
@@ -53,6 +53,12 @@ _ParticleDefinition = _J("dev.keystone.api.particle.ParticleDefinition")
 _Sound = _J("dev.keystone.api.sound.Sound")
 _Particles = _J("dev.keystone.api.particle.Particles")
 _MobEffectDefinition = _J("dev.keystone.api.effect.MobEffectDefinition")
+_EntityDefinition = _J("dev.keystone.api.entity.EntityDefinition")
+_EntityAttributes = _J("dev.keystone.api.entity.EntityAttributes")
+_EntityAi = _J("dev.keystone.api.entity.EntityAi")
+_EntityCategory = _J("dev.keystone.api.entity.EntityCategory")
+_Entities = _J("dev.keystone.api.entity.Entities")
+_EntityEvents = _J("dev.keystone.api.event.EntityEvents")
 _ToolType = _J("dev.keystone.api.item.ToolType")
 _ToolTier = _J("dev.keystone.api.item.ToolTier")
 _ArmorSlot = _J("dev.keystone.api.item.ArmorSlot")
@@ -64,7 +70,7 @@ _PyPackets = _J("dev.keystone.python.PyPackets")
 
 def _id(value, default_ns="minecraft"):
     """'stone' -> minecraft:stone; accepts Identifier, ItemRef/BlockRef or 'ns:path'."""
-    if isinstance(value, (ItemRef, BlockRef)):
+    if isinstance(value, (ItemRef, BlockRef, EntityRef)):
         return value._ref.id()
     if not isinstance(value, str):
         return value
@@ -345,6 +351,75 @@ sounds = _Sounds()
 effects = _Effects()
 particles = _ParticlesReg()
 
+class EntityRef:
+    def __init__(self, ref):
+        self._ref = ref
+
+    @property
+    def id(self):
+        return str(self._ref.id())
+
+    def __repr__(self):
+        return "EntityRef(%s)" % self.id
+
+
+class _EntitiesReg:
+    def register(self, path, *, kind="mob", width=0.6, height=0.6, category=None,
+                 health=None, movement_speed=None, follow_range=None, attack_damage=None, armor=None,
+                 ai="peaceful", spawn_egg=None, natural_spawn=None, fire_immune=False,
+                 projectile_item=None, on_tick=None):
+        """Registers <modid>:<path>. Mobs may take attributes, AI, a spawn egg and natural spawning.
+        Projectiles need kind='projectile' and projectile_item=... Put the mob texture in
+        assets/<mod>/textures/entity/<path>.png; spawn eggs use <path>_spawn_egg."""
+        if kind == "projectile":
+            b = _EntityDefinition.projectile()
+        else:
+            b = _EntityDefinition.mob()
+        b = b.size(float(width), float(height))
+        if category is not None:
+            b = b.category(getattr(_EntityCategory, str(category).upper()))
+        if any(v is not None for v in (health, movement_speed, follow_range, attack_damage, armor)):
+            ab = _EntityAttributes.builder()
+            if health is not None:
+                ab = ab.health(float(health))
+            if movement_speed is not None:
+                ab = ab.movementSpeed(float(movement_speed))
+            if follow_range is not None:
+                ab = ab.followRange(float(follow_range))
+            if attack_damage is not None:
+                ab = ab.attackDamage(float(attack_damage))
+            if armor is not None:
+                ab = ab.armor(float(armor))
+            b = b.attributes(ab.build())
+        if kind != "projectile" and ai == "peaceful":
+            b = b.ai(_EntityAi.peaceful())
+        if spawn_egg is not None:
+            b = b.spawnEgg(int(spawn_egg[0]), int(spawn_egg[1]))
+        if natural_spawn is not None:
+            weight, mn, mx = natural_spawn
+            b = b.naturalSpawn(int(weight), int(mn), int(mx))
+        if fire_immune:
+            b = b.fireImmune()
+        if projectile_item is not None:
+            b = b.projectileItem(_id(projectile_item))
+        if on_tick is not None:
+            b = b.onTick(on_tick)
+        return EntityRef(_Registries.entities().register(path, b.build()))
+
+
+class Entities:
+    """Spawn a registered or vanilla entity on the server."""
+
+    @staticmethod
+    def spawn(world, typ, x, y, z):
+        w = world.java if isinstance(world, World) else world
+        spawned = _Entities.spawn(w, _id(typ), float(x), float(y), float(z))
+        return Entity(spawned) if spawned is not None else None
+
+
+entities = _EntitiesReg()
+
+
 
 def panel_screen(title, *lines):
     """A simple centred text panel; a click closes it. title/lines may be str or Text."""
@@ -441,6 +516,34 @@ class BlockState:
         return "BlockState(%s)" % self.id
 
 
+class Entity:
+    def __init__(self, j):
+        self.java = j
+
+    uuid = property(lambda self: str(self.java.uuid()))
+    x = property(lambda self: float(self.java.x()))
+    y = property(lambda self: float(self.java.y()))
+    z = property(lambda self: float(self.java.z()))
+    type_id = property(lambda self: str(self.java.typeId()))
+
+    @property
+    def world(self):
+        w = self.java.world()
+        return World(w) if w is not None else None
+
+    @property
+    def health(self):
+        if hasattr(self.java, "health"):
+            return float(self.java.health())
+        return None
+
+    def discard(self):
+        self.java.discard()
+
+    def __repr__(self):
+        return "Entity(%s)" % self.type_id
+
+
 class World:
     def __init__(self, j):
         self.java = j
@@ -484,6 +587,10 @@ class World:
 
     def spawn_particles(self, typ, x, y, z, count=8):
         Particles.spawn(self, typ, x, y, z, count)
+
+    def spawn_entity(self, typ, x, y, z):
+        """Spawn a registered or vanilla entity. Server-side only."""
+        return Entities.spawn(self, typ, x, y, z)
 
 
 class Player:
@@ -699,6 +806,11 @@ class _EventType:
         return "events." + self.name
 
 
+class EntitySpawnEvent(_Event):
+    world = property(lambda self: World(self.java.world()))
+    entity = property(lambda self: Entity(self.java.entity()))
+
+
 class KeyInputEvent(_Event):
     key = property(lambda self: str(self.java.key()))
     key_code = property(lambda self: int(self.java.keyCode()))
@@ -728,6 +840,7 @@ class events:
     CHUNK_LOAD = _EventType(_WorldEvents.CHUNK_LOAD, ChunkLoadEvent, "CHUNK_LOAD")
     CHUNK_UNLOAD = _EventType(_WorldEvents.CHUNK_UNLOAD, ChunkLoadEvent, "CHUNK_UNLOAD")
     KEY = _EventType(_KeyEvents.KEY, KeyInputEvent, "KEY")
+    ENTITY_SPAWN = _EventType(_EntityEvents.SPAWN, EntitySpawnEvent, "ENTITY_SPAWN")
 
 
 # ---------------------------------------------------------------- config
@@ -859,6 +972,7 @@ class Mod:
     sounds = sounds
     effects = effects
     particles = particles
+    entities = entities
 
     def __init__(self, jctx, mod_id):
         self.java = jctx

@@ -8,5 +8,7 @@
   "key.glowberries.chime": "Glow Chime",
   "key.categories.glowberries": "Glow Berries",
   "key.category.glowberries.glow_berries": "Glow Berries",
-  "subtitles.glowberries.glow_chime": "Chime twinkles"
+  "subtitles.glowberries.glow_chime": "Chime twinkles",
+  "entity.glowberries.glow_mite": "Glow Mite",
+  "item.glowberries.glow_mite_spawn_egg": "Glow Mite Spawn Egg"
 }

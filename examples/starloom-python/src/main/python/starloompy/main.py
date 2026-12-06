@@ -19,6 +19,15 @@ def init(mod: ks.Mod):
     circlet = mod.items.register("star_circlet", armor="head", material="iron")
     chime = mod.sounds.register("star_chime")
     glint = mod.particles.register("star_glint")
+    mite = mod.entities.register(
+        "star_mite", width=0.4, height=0.4, health=8, movement_speed=0.25, follow_range=16,
+        spawn_egg=(0xF4D35E, 0x3D2B6B), natural_spawn=(5, 1, 2),
+        on_tick=lambda e: stats.__setitem__("mite_ticks", stats.get("mite_ticks", 0) + 1),
+    )
+    bolt = mod.entities.register(
+        "star_bolt", kind="projectile", width=0.25, height=0.25,
+        projectile_item="starloompy:star_shard",
+    )
 
     def on_blessed(entity, amp):
         stats["effect_ticks"] = stats.get("effect_ticks", 0) + 1
@@ -90,6 +99,12 @@ def init(mod: ks.Mod):
     def on_chunk_load(e):
         stats["chunk_load"] = stats.get("chunk_load", 0) + 1
 
+    @mod.on(ks.events.ENTITY_SPAWN)
+    def on_mite_spawn(e):
+        if str(e.entity.type_id) == str(mite.id):
+            stats["entity_spawn"] = stats.get("entity_spawn", 0) + 1
+
+
     status = mod.channel("status", to="client")
 
     @mod.command("pystarloo")
@@ -104,6 +119,13 @@ def init(mod: ks.Mod):
             return 1
         if args and args[0] == "weave":
             apply_weave(player)
+            return 1
+        if args and args[0] == "mite":
+            ks.Entities.spawn(player.world, mite.id, player.x, player.y, player.z)
+            player.give("starloompy:star_mite_spawn_egg", 1)
+            return 1
+        if args and args[0] == "bolt":
+            ks.Entities.spawn(player.world, bolt.id, player.x, player.y + 1.2, player.z + 1.0)
             return 1
         stats["commands"] += 1
         n = cfg.shards_per_command

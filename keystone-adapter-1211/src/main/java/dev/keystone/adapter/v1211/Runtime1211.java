@@ -18,6 +18,8 @@ import dev.keystone.api.gui.MenuType;
 import dev.keystone.api.gui.MenuDefinition;
 import dev.keystone.api.effect.MobEffect;
 import dev.keystone.api.effect.MobEffectDefinition;
+import dev.keystone.api.entity.EntityDefinition;
+import dev.keystone.api.entity.EntityType;
 import dev.keystone.api.gui.HudOverlay;
 import dev.keystone.api.entity.Player;
 import dev.keystone.api.registry.Registry;
@@ -87,6 +89,10 @@ public final class Runtime1211 implements KeystoneRuntime {
     @Override public Registry<SoundDefinition, SoundEvent> sounds() { return Fx1211.sounds(); }
     @Override public Registry<MobEffectDefinition, MobEffect> effects() { return Fx1211.effects(); }
     @Override public Registry<ParticleDefinition, ParticleType> particles() { return Fx1211.particles(); }
+    @Override public Registry<EntityDefinition, EntityType> entities() { return Entities1211.entities(); }
+    @Override public dev.keystone.api.entity.Entity spawnEntity(dev.keystone.api.world.World world, Identifier type, double x, double y, double z) {
+        return Entities1211.spawnEntity(world, type, x, y, z);
+    }
     @Override public ItemStack createStack(Item item, int count) {
         net.minecraft.world.item.Item mc = item instanceof Wrappers.ItemW w ? w.mc() : BuiltInRegistries.ITEM.get(Wrappers.mc(item.id()));
         return new Wrappers.StackW(new net.minecraft.world.item.ItemStack(mc, count));
@@ -175,6 +181,7 @@ public final class Runtime1211 implements KeystoneRuntime {
         }
         Menus1211.bindAll();
         Fx1211.bindAll();
+        Entities1211.bindAll();
         frozen = true;
     }
 

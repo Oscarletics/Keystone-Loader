@@ -8,5 +8,7 @@
   "key.pythonberries.hiss": "Python Hiss",
   "key.categories.pythonberries": "Python Berries",
   "key.category.pythonberries.pythonberries": "Python Berries",
-  "subtitles.pythonberries.python_hiss": "Snake hisses"
+  "subtitles.pythonberries.python_hiss": "Snake hisses",
+  "entity.pythonberries.python_mite": "Python Mite",
+  "item.pythonberries.python_mite_spawn_egg": "Python Mite Spawn Egg"
 }

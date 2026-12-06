@@ -196,6 +196,17 @@ final class SmokeTest {
         check("sound starloom:star_chime registered", BuiltInRegistries.SOUND_EVENT.containsKey(new net.minecraft.resources.ResourceLocation("starloom", "star_chime")));
         check("effect starloom:starblessed registered", BuiltInRegistries.MOB_EFFECT.containsKey(new net.minecraft.resources.ResourceLocation("starloom", "starblessed")));
         check("particle starloom:star_glint registered", BuiltInRegistries.PARTICLE_TYPE.containsKey(new net.minecraft.resources.ResourceLocation("starloom", "star_glint")));
+        checkRegisteredMob(level, "starloom:star_mite", "starloom:star_mite_spawn_egg", "star_mite");
+        check("star_bolt registered", BuiltInRegistries.ENTITY_TYPE.containsKey(new net.minecraft.resources.ResourceLocation("starloom:star_bolt")));
+        int starMites = starloomStat("ENTITY_SPAWN");
+        cmd(server, fake.createCommandSourceStack(), "starloom mite");
+        tickKeystoneEntities(level);
+        check(" /starloom mite ran (ENTITY_SPAWN " + starloomStat("ENTITY_SPAWN") + ")", starloomStat("ENTITY_SPAWN") > starMites);
+        checkSpawnedMob(level, "starloom:star_mite", 8.0f, "star_mite");
+        cmd(server, fake.createCommandSourceStack(), "starloom bolt");
+        tickKeystoneEntities(level);
+        checkSpawned(level, "starloom:star_bolt", "star_bolt");
+
         int weave = starloomStat("WEAVE");
         cmd(server, fake.createCommandSourceStack(), "starloom weave");
         check(" /starloom weave ran (WEAVE " + starloomStat("WEAVE") + ")", starloomStat("WEAVE") > weave);
@@ -229,6 +240,15 @@ final class SmokeTest {
         check("sound starloompy:star_chime registered", BuiltInRegistries.SOUND_EVENT.containsKey(new net.minecraft.resources.ResourceLocation("starloompy", "star_chime")));
         check("effect starloompy:starblessed registered", BuiltInRegistries.MOB_EFFECT.containsKey(new net.minecraft.resources.ResourceLocation("starloompy", "starblessed")));
         check("particle starloompy:star_glint registered", BuiltInRegistries.PARTICLE_TYPE.containsKey(new net.minecraft.resources.ResourceLocation("starloompy", "star_glint")));
+        checkRegisteredMob(level, "starloompy:star_mite", "starloompy:star_mite_spawn_egg", "starloompy star_mite");
+        check("starloompy star_bolt registered", BuiltInRegistries.ENTITY_TYPE.containsKey(new net.minecraft.resources.ResourceLocation("starloompy:star_bolt")));
+        cmd(server, fake.createCommandSourceStack(), "pystarloo mite");
+        tickKeystoneEntities(level);
+        checkSpawnedMob(level, "starloompy:star_mite", 8.0f, "starloompy star_mite");
+        cmd(server, fake.createCommandSourceStack(), "pystarloo bolt");
+        tickKeystoneEntities(level);
+        checkSpawned(level, "starloompy:star_bolt", "starloompy star_bolt");
+
         cmd(server, fake.createCommandSourceStack(), "pystarloo weave");
         var effect = BuiltInRegistries.MOB_EFFECT.get(new net.minecraft.resources.ResourceLocation("starloompy", "starblessed"));
         check("player has starloompy starblessed after /pystarloo weave", effect != null && fake.hasEffect(effect));
@@ -238,6 +258,50 @@ final class SmokeTest {
         try {
             return ((java.util.concurrent.atomic.AtomicInteger) Class.forName("com.example.starloom.StarloomStats", true, SmokeTest.class.getClassLoader()).getField(field).get(null)).get();
         } catch (ReflectiveOperationException e) { return -1; }
+    }
+
+
+    private static void checkRegisteredMob(ServerLevel level, String typeId, String eggId, String label) {
+        var type = new net.minecraft.resources.ResourceLocation(typeId);
+        var egg = new net.minecraft.resources.ResourceLocation(eggId);
+        check(label + " registered", BuiltInRegistries.ENTITY_TYPE.containsKey(type));
+        check(label + " spawn egg registered", BuiltInRegistries.ITEM.containsKey(egg)
+                && BuiltInRegistries.ITEM.get(egg) != net.minecraft.world.item.Items.AIR);
+        var vanilla = BuiltInRegistries.ENTITY_TYPE.get(type);
+        var list = level.getBiome(new BlockPos(0, 64, 0)).value().getMobSettings()
+                .getMobs(net.minecraft.world.entity.MobCategory.CREATURE);
+        boolean natural = false;
+        for (var w : list.unwrap()) {
+            if (w.type == vanilla) { natural = true; break; }
+        }
+        check(label + " is on the natural creature spawn list", natural);
+    }
+
+    private static void tickKeystoneEntities(ServerLevel level) {
+        for (var e : level.getAllEntities()) {
+            var k = BuiltInRegistries.ENTITY_TYPE.getKey(e.getType());
+            if (k != null && (k.toString().endsWith("_mite") || k.toString().endsWith("_bolt"))) e.tick();
+        }
+    }
+
+    private static net.minecraft.world.entity.Entity findByType(ServerLevel level, String typeId) {
+        for (var e : level.getAllEntities()) {
+            var k = BuiltInRegistries.ENTITY_TYPE.getKey(e.getType());
+            if (k != null && k.toString().equals(typeId)) return e;
+        }
+        return null;
+    }
+
+    private static void checkSpawnedMob(ServerLevel level, String typeId, float expectedHealth, String label) {
+        var e = findByType(level, typeId);
+        check(label + " is in the world", e != null);
+        if (e instanceof net.minecraft.world.entity.LivingEntity le) {
+            check(label + " max health is " + le.getMaxHealth() + " (want " + expectedHealth + ")", Math.abs(le.getMaxHealth() - expectedHealth) < 0.01f);
+        }
+    }
+
+    private static void checkSpawned(ServerLevel level, String typeId, String label) {
+        check(label + " is in the world", findByType(level, typeId) != null);
     }
 
     private static int glowStat(String field) {
@@ -325,6 +389,13 @@ final class SmokeTest {
         check("sound glowberries:glow_chime registered", BuiltInRegistries.SOUND_EVENT.containsKey(chimeId));
         check("effect glowberries:glow_boost registered", BuiltInRegistries.MOB_EFFECT.containsKey(boostId));
         check("particle glowberries:glow_spark registered", BuiltInRegistries.PARTICLE_TYPE.containsKey(new net.minecraft.resources.ResourceLocation("glowberries", "glow_spark")));
+        checkRegisteredMob(level, "glowberries:glow_mite", "glowberries:glow_mite_spawn_egg", "glow_mite");
+        int mites = glowStat("ENTITY_SPAWN");
+        cmd(server, fake.createCommandSourceStack(), "glow mite");
+        tickKeystoneEntities(level);
+        check(" /glow mite ran (ENTITY_SPAWN " + glowStat("ENTITY_SPAWN") + ")", glowStat("ENTITY_SPAWN") > mites);
+        checkSpawnedMob(level, "glowberries:glow_mite", 8.0f, "glow_mite");
+
         int fx = glowStat("FX");
         cmd(server, fake.createCommandSourceStack(), "glow fx");
         check(" /glow fx ran (FX " + glowStat("FX") + ")", glowStat("FX") > fx);
@@ -336,6 +407,11 @@ final class SmokeTest {
             check("sound pythonberries:python_hiss registered", BuiltInRegistries.SOUND_EVENT.containsKey(new net.minecraft.resources.ResourceLocation("pythonberries", "python_hiss")));
             check("effect pythonberries:python_rush registered", BuiltInRegistries.MOB_EFFECT.containsKey(new net.minecraft.resources.ResourceLocation("pythonberries", "python_rush")));
             check("particle pythonberries:python_spark registered", BuiltInRegistries.PARTICLE_TYPE.containsKey(new net.minecraft.resources.ResourceLocation("pythonberries", "python_spark")));
+            checkRegisteredMob(level, "pythonberries:python_mite", "pythonberries:python_mite_spawn_egg", "python_mite");
+            cmd(server, fake.createCommandSourceStack(), "pyberries mite");
+            tickKeystoneEntities(level);
+            checkSpawnedMob(level, "pythonberries:python_mite", 8.0f, "python_mite");
+
             cmd(server, fake.createCommandSourceStack(), "pyberries fx");
             var rush = BuiltInRegistries.MOB_EFFECT.get(new net.minecraft.resources.ResourceLocation("pythonberries", "python_rush"));
             check("player has python_rush after /pyberries fx", rush != null && fake.hasEffect(rush));
