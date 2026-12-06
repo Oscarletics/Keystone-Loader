@@ -142,14 +142,23 @@ final class Stage6Smoke {
         check("vanilla enchantment minecraft:sharpness visible (max " + reg.get(ks("minecraft:sharpness")).map(e -> e.maxLevel()).orElse(-1) + ")",
                 reg.get(ks("minecraft:sharpness")).map(e -> e.maxLevel() == 5).orElse(false));
         check("enchantment glowberries:glowing_edge loaded into the game registry", Enchant1201.holder(ks("glowberries:glowing_edge")).isPresent());
-        // 1.20.1 has no enchantment tags; the same fact is the enchantment's treasure flag.
-        check("glowing_edge is not treasure-only (1.20.1 has no #minecraft:non_treasure tag)", Enchant1201.game(ks("glowberries:glowing_edge")).map(e -> !e.isTreasureOnly()).orElse(false));
+        check("enchantment tag: glowing_edge is in #minecraft:non_treasure (resolved by Keystone on 1.20.1)", Tags.contains(TagType.ENCHANTMENT, ks("minecraft:non_treasure"), ks("glowberries:glowing_edge")));
+        check("enchantment tag: berry_guard (treasure) is in #minecraft:treasure and not in #minecraft:non_treasure",
+                Tags.contains(TagType.ENCHANTMENT, ks("minecraft:treasure"), ks("glowberries:berry_guard")) && !Tags.contains(TagType.ENCHANTMENT, ks("minecraft:non_treasure"), ks("glowberries:berry_guard")));
+        check("vanilla enchantment tags exist on 1.20.1: sharpness is in #minecraft:exclusive_set/damage", Tags.contains(TagType.ENCHANTMENT, ks("minecraft:exclusive_set/damage"), ks("minecraft:sharpness")));
         var blade = new Wrappers.StackW(new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.tryParse("glowberries:glow_blade"))));
         boolean applied = Enchantments.apply(blade, ks("glowberries:glowing_edge"), 2);
         check("Enchantments.apply/level/all: " + Enchantments.all(blade), applied && Enchantments.level(blade, ks("glowberries:glowing_edge")) == 2
                 && Enchantments.all(blade).get(ks("glowberries:glowing_edge")) == 2);
         var book = Enchantments.book(ks("glowberries:berry_guard"), 1);
         check("Enchantments.book(berry_guard 1) = " + book + " " + Enchantments.all(book), Enchantments.level(book, ks("glowberries:berry_guard")) == 1);
+        var guard = Enchant1201.game(ks("glowberries:berry_guard")).get();
+        check("Berry Guard is exclusive with vanilla protection via #minecraft:exclusive_set/armor, not with unrelated enchantments",
+                !guard.isCompatibleWith(Enchant1201.game(ks("minecraft:protection")).get()) && guard.isCompatibleWith(Enchant1201.game(ks("minecraft:unbreaking")).get()));
+        var edgeInst = new net.minecraft.world.item.enchantment.EnchantmentInstance(Enchant1201.game(ks("glowberries:glowing_edge")).get(), 1);
+        check("exact enchantment weight honoured on 1.20.1: glowing_edge weight 4 -> " + edgeInst.getWeight().asInt() + " (the UNCOMMON rarity would be 5)", edgeInst.getWeight().asInt() == 4);
+        var sharp = new net.minecraft.world.item.enchantment.EnchantmentInstance(net.minecraft.world.item.enchantment.Enchantments.SHARPNESS, 1);
+        check("vanilla enchantments keep their rarity weight: sharpness " + sharp.getWeight().asInt(), sharp.getWeight().asInt() == 10);
         fake.setItemInHand(InteractionHand.MAIN_HAND, blade.mc());
         var mite = BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.tryParse("glowberries:glow_mite")).create(level);
         if (mite instanceof net.minecraft.world.entity.LivingEntity le) {

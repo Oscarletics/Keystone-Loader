@@ -73,7 +73,8 @@ final class Data1201 {
                 return ra.lookupOrThrow(Registries.BIOME).get(ResourceKey.create(Registries.BIOME, e)).map(h -> h.is(TagKey.create(Registries.BIOME, t))).orElse(false);
             }
             case ENCHANTMENT: {
-                return BuiltInRegistries.ENCHANTMENT.getHolder(ResourceKey.create(Registries.ENCHANTMENT, e)).map(h -> h.is(TagKey.create(Registries.ENCHANTMENT, t))).orElse(false);
+                // 1.20.1 reads no enchantment tags, so Keystone resolves them itself (EnchantTags1201).
+                return EnchantTags1201.contains(tag, entry);
             }
             default: return false;
         }

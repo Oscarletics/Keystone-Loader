@@ -21,7 +21,8 @@
     "NaturalSpawnerMixin",
     "ServerLevelSpawnMixin",
     "DataFixerMixin",
-    "ServerCreateLevelsMixin"
+    "ServerCreateLevelsMixin",
+    "EnchantmentInstanceMixin"
   ],
   "client": [
     "ClientBrandMixin",

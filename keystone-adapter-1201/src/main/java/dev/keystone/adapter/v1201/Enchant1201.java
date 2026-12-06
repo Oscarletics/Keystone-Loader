@@ -79,7 +79,7 @@ public final class Enchant1201 {
         }
     }
 
-    /** Vanilla weights 10/5/2/1 are the four 1.20.1 rarities; other weights round to the nearest. */
+    /** The nearest of the four 1.20.1 rarities (shown by mods that read it); selection itself uses the exact weight, see {@link #exactWeight}. */
     static net.minecraft.world.item.enchantment.Enchantment.Rarity rarity(int weight) {
         if (weight >= 8) return net.minecraft.world.item.enchantment.Enchantment.Rarity.COMMON;
         if (weight >= 4) return net.minecraft.world.item.enchantment.Enchantment.Rarity.UNCOMMON;
@@ -107,12 +107,21 @@ public final class Enchant1201 {
             if (key == null) return true;
             for (String ex : def.exclusiveWith()) {
                 if (ex.startsWith("#")) {
-                    var h = BuiltInRegistries.ENCHANTMENT.getHolder(ResourceKey.create(Registries.ENCHANTMENT, key));
-                    if (h.isPresent() && h.get().is(TagKey.create(Registries.ENCHANTMENT, net.minecraft.resources.ResourceLocation.tryParse(ex.substring(1))))) return false;
+                    if (EnchantTags1201.contains(Identifier.parse(ex.substring(1)), Wrappers.id(key))) return false;
                 } else if (key.toString().equals(ex)) return false;
             }
             return true;
         }
+    }
+
+    /**
+     * The weight enchanting and loot use for an enchantment: a Keystone enchantment's exact weight (1.20.1 only
+     * knows four rarities), or -1 for any other enchantment, which keeps its vanilla rarity weight.
+     * @param e an enchantment
+     * @return the exact weight or -1
+     */
+    public static int exactWeight(net.minecraft.world.item.enchantment.Enchantment e) {
+        return e instanceof KeystoneEnchantment k ? Math.max(1, k.def.weight()) : -1;
     }
 
     /** Registers every definition with the game; called from {@link Runtime1201#bindAll}. */
@@ -122,6 +131,7 @@ public final class Enchant1201 {
             net.minecraft.core.Registry.register(BuiltInRegistries.ENCHANTMENT, ResourceKey.create(Registries.ENCHANTMENT, Wrappers.mc(e.getKey())), k);
             BOUND.put(e.getKey(), k);
         }
+        EnchantTags1201.reset();
     }
 
     static net.minecraft.core.RegistryAccess access() {

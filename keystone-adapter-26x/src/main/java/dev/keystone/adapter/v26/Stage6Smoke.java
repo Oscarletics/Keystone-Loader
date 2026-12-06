@@ -145,6 +145,9 @@ final class Stage6Smoke {
                 && Enchantments.all(blade).get(ks("glowberries:glowing_edge")) == 2);
         var book = Enchantments.book(ks("glowberries:berry_guard"), 1);
         check("Enchantments.book(berry_guard 1) = " + book + " " + Enchantments.all(book), Enchantments.level(book, ks("glowberries:berry_guard")) == 1);
+        check("Berry Guard is exclusive with vanilla protection via #minecraft:exclusive_set/armor, not with unrelated enchantments",
+                !net.minecraft.world.item.enchantment.Enchantment.areCompatible(Enchant26.holder(ks("glowberries:berry_guard")).get(), Enchant26.holder(ks("minecraft:protection")).get())
+                        && net.minecraft.world.item.enchantment.Enchantment.areCompatible(Enchant26.holder(ks("glowberries:berry_guard")).get(), Enchant26.holder(ks("minecraft:unbreaking")).get()));
         fake.setItemInHand(InteractionHand.MAIN_HAND, blade.mc());
         var mite = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse("glowberries:glow_mite")).create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
         if (mite instanceof net.minecraft.world.entity.LivingEntity le) {

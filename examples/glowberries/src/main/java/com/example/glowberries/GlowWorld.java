@@ -82,6 +82,7 @@ final class GlowWorld {
                 .build());
         Registries.enchantments().register("berry_guard", EnchantmentDefinition.builder()
                 .target(EnchantmentTarget.HEAD).maxLevel(2).weight(3).treasure()
+                .exclusiveWith("#minecraft:exclusive_set/armor")
                 .protection((level, source) -> 0.1f * level)
                 .build());
 

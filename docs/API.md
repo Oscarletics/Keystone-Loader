@@ -120,7 +120,7 @@ The Glow Berries example increments harvest counts on the world and the player, 
 Everything below works on 26.x, 1.21.1 and 1.20.1, and Keystone writes each version's own data format. Data registered in code goes into a generated pack (`.keystone/generated` in the game folder), which is loaded after the mod jars. On 1.21.1 and 26.x it has a known-pack identity, so worlds open without the "experimental settings" warning.
 
 - **Recipes** (`dev.keystone.api.data.Recipes`): `shaped(id).pattern(...).key('P', "item or #tag").result(item, count).register()`, `shapeless(...)`, and `smelting`, `blasting`, `smoking`, `campfire` and `stonecutting` (each takes an ingredient, a result, XP and cooking ticks).
-- **Tags** (`Tags.add(TagType.BLOCK, tag, values...)`, `Tags.contains(type, tag, entry)`): block, item, entity type, biome and enchantment tags. Values can be ids or `#tags`. 1.20.1 has no enchantment tags.
+- **Tags** (`Tags.add(TagType.BLOCK, tag, values...)`, `Tags.contains(type, tag, entry)`): block, item, entity type, biome and enchantment tags. Values can be ids or `#tags`. Enchantment tags work the same on every version, including the vanilla ones such as `#minecraft:non_treasure` and `#minecraft:exclusive_set/armor`; 1.20.1 has no data-driven enchantments, so Keystone loads `data/<ns>/tags/enchantment/*.json` itself and computes the vanilla tags.
 - **Loot** (`LootTables`): `blockDropsSelf`, `blockDrops(block, item, min, max)`, `entityDrops`, `register(table, LootTableDefinition)` with `LootPool`, and `inject(vanillaTable, pool)`, which adds a pool to an existing table (for example a chest).
 - **Advancements** (`Advancements.register(id, AdvancementDefinition.builder()...)` with `hasItem`, `impossible` or `onJoin` criteria, a frame, an icon and text or translation keys), plus `grant`, `revoke` and `has` for a player.
 - **Data files** (`DataFiles.add(path, json)`): any other data file, written as-is.
@@ -135,7 +135,7 @@ Everything below works on 26.x, 1.21.1 and 1.20.1, and Keystone writes each vers
 - **Enchantments** (`Registries.enchantments().register(path, EnchantmentDefinition.builder()...)`):
   - Definition fields: target, max level, weight, costs, treasure, curse, `exclusiveWith`, `damageBonus`, `protection` and `onHit` hooks.
   - Helpers: `Enchantments.level`, `apply`, `all` and `book`.
-  - Enchantments are data-driven on 1.21 and later and registered as classes on 1.20.1.
+  - Enchantments are data-driven on 1.21 and later and registered as classes on 1.20.1. The weight, costs, treasure/curse flags and `exclusiveWith` (ids or `#tags`) are honoured exactly on every version, including 1.20.1's enchanting table and loot.
   - The hooks run the same way on every version.
 - **Rendering** (`dev.keystone.api.client.render.Rendering`, client only):
   - `blockEntity(block, renderer)`: draws extra items, blocks or text in the block's space after vanilla's renderer.
