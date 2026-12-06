@@ -10,5 +10,10 @@
   "key.category.glowberries.glow_berries": "Glow Berries",
   "subtitles.glowberries.glow_chime": "Chime twinkles",
   "entity.glowberries.glow_mite": "Glow Mite",
-  "item.glowberries.glow_mite_spawn_egg": "Glow Mite Spawn Egg"
+  "item.glowberries.glow_mite_spawn_egg": "Glow Mite Spawn Egg",
+  "block.glowberries.glow_ore": "Glow Ore",
+  "enchantment.glowberries.glowing_edge": "Glowing Edge",
+  "enchantment.glowberries.berry_guard": "Berry Guard",
+  "advancements.glowberries.root.title": "Glow Berries",
+  "advancements.glowberries.root.description": "Find some glow berries"
 }

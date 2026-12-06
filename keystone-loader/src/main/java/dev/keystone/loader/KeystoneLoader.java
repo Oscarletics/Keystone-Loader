@@ -33,9 +33,11 @@ public final class KeystoneLoader {
      */
     public static synchronized void setup(ClassLoader loader, String version, ModDiscovery.Result discovered) {
         gameLoader = loader; gameVersion = version; mods = discovered;
+        dev.keystone.api.Mods.install(new ModsProvider());
     }
 
     /** @return game version */ public static String gameVersion() { return gameVersion; }
+    /** @return the game class loader (null before setup) */ public static ClassLoader gameLoader() { return gameLoader; }
     /** @return discovered mods (empty before setup) */
     public static List<ModDiscovery.Candidate> mods() { return mods == null ? Collections.<ModDiscovery.Candidate>emptyList() : mods.mods(); }
 

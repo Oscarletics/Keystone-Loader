@@ -27,12 +27,21 @@ public final class ModPacks implements RepositorySource {
     @Override public void loadPacks(java.util.function.Consumer<Pack> out) {
         for (ModDiscovery.Candidate c : KeystoneLoader.mods()) {
             String id = "keystone/" + c.manifest().id();
-            PackLocationInfo info = new PackLocationInfo(id, Component.literal(c.manifest().name()), PackSource.BUILT_IN, Optional.empty());
+            // A known-pack identity makes worldgen/enchantment JSON load as "stable" (no experimental-settings warning).
+            PackLocationInfo info = new PackLocationInfo(id, Component.literal(c.manifest().name()), PackSource.BUILT_IN,
+                    Optional.of(new net.minecraft.server.packs.repository.KnownPack("keystone", c.manifest().id(), c.manifest().version() + "+" + Long.toHexString(c.jar().length()))));
             Pack.Metadata meta = new Pack.Metadata(Component.literal(c.manifest().name() + " (Keystone mod)"),
                     PackCompatibility.COMPATIBLE, FeatureFlagSet.of(), List.of(OVERLAY));
             out.accept(new Pack(info, new FilePackResources.FileResourcesSupplier(c.jar()), meta,
                     new PackSelectionConfig(true, Pack.Position.TOP, false)));
         }
+        java.nio.file.Path gen = dev.keystone.loader.data.GeneratedPack.write(Enchant1211.DEFS, OVERLAY + "/");
+        PackLocationInfo genInfo = new PackLocationInfo("keystone/generated", Component.literal("Keystone generated data"), PackSource.BUILT_IN,
+                Optional.of(new net.minecraft.server.packs.repository.KnownPack("keystone", "generated", dev.keystone.loader.data.GeneratedPack.version())));
+        out.accept(new Pack(genInfo, new net.minecraft.server.packs.PathPackResources.PathResourcesSupplier(gen),
+                new Pack.Metadata(Component.literal("Recipes, tags, loot, advancements, worldgen and enchantments registered by Keystone mods"),
+                        PackCompatibility.COMPATIBLE, FeatureFlagSet.of(), List.of()),
+                new PackSelectionConfig(true, Pack.Position.TOP, false)));
         if (!dev.keystone.loader.compat.CompatSupport.loaded().isEmpty()) compatData(out);
     }
 

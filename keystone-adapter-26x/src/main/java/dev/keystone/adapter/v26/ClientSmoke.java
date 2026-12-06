@@ -269,30 +269,35 @@ final class ClientSmoke {
             ClientGui.grab(mc);
             KeystoneLoader.log("CLIENT-SMOKE screenshot taken (jei recipes)");
         }
-        if (worldTicks == 250) {
+        // The backpack phases only run with those converted mods installed (the stage 6 phase follows them).
+        boolean sophisticated = hasMod("sophisticatedbackpacks"), travelers = hasMod("travelersbackpack");
+        if (worldTicks == 250 && sophisticated) {
             ClientGui.setScreen(mc, null);
             holdItem(mc, "sophisticatedbackpacks", "sophisticatedbackpacks:backpack");
         }
-        if (worldTicks == 260) useHeld(mc, "sophisticatedbackpacks:backpack");
-        if (worldTicks == 270) {
+        if (worldTicks == 260 && sophisticated) useHeld(mc, "sophisticatedbackpacks:backpack");
+        if (worldTicks == 270 && sophisticated) {
             check("Sophisticated Backpack GUI: " + screenName(mc), hasMod("sophisticatedbackpacks") && screenName(mc).toLowerCase().contains("backpack"));
             ClientGui.grab(mc);
             KeystoneLoader.log("CLIENT-SMOKE screenshot taken (sophisticated backpack)");
         }
-        if (worldTicks == 280) {
+        if (worldTicks == 280 && travelers) {
             ClientGui.setScreen(mc, null);
             holdItem(mc, "travelersbackpack", "travelersbackpack:standard");
         }
-        if (worldTicks == 290) useHeld(mc, "travelersbackpack:standard");
-        if (worldTicks == 300) {
+        if (worldTicks == 290 && travelers) useHeld(mc, "travelersbackpack:standard");
+        if (worldTicks == 300 && travelers) {
             check("Traveler's Backpack GUI: " + screenName(mc), hasMod("travelersbackpack") && screenName(mc).toLowerCase().contains("backpack"));
             ClientGui.grab(mc);
             KeystoneLoader.log("CLIENT-SMOKE screenshot taken (travelers backpack)");
         }
         int end = 200;
         if (hasMod("jei")) end = 250;
-        if (hasMod("sophisticatedbackpacks") || hasMod("travelersbackpack")) end = 320;
+        if (sophisticated || travelers) end = 320;
         if (end < 230) end = 230;
+        end += 40;
+        if (worldTicks == end - 36) Stage6ClientSmoke.setUp(mc);
+        if (worldTicks == end - 4) Stage6ClientSmoke.check(mc);
         if (worldTicks == end) finish(mc);
     }
 
@@ -767,6 +772,11 @@ final class ClientSmoke {
     }
 
     /** Runs a command as the local player on the integrated server, or sends it to a dedicated server. */
+    static void checkPublic(String what, boolean ok) { check(what, ok); }
+    static void runWorldCommandPublic(Minecraft mc, String command) { runWorldCommand(mc, command); }
+    static int clientGlowStatPublic(String field) { return clientGlowStat(field); }
+    static boolean hasModPublic(String id) { return hasMod(id); }
+
     private static void runWorldCommand(Minecraft mc, String command) {
         MinecraftServer srv = mc.getSingleplayerServer();
         if (srv != null) {

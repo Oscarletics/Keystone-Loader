@@ -113,6 +113,24 @@ public final class Runtime26 implements KeystoneRuntime {
     @Override public void spawnParticles(dev.keystone.api.world.World world, Identifier type, double x, double y, double z, int count, double vx, double vy, double vz, double speed) { Fx26.spawnParticles(world, type, x, y, z, count, vx, vy, vz, speed); }
     @Override public void registerKeyBinding(Identifier id, String defaultKey, String category, Runnable onPress) { Fx26.registerKeyBinding(id, defaultKey, category, onPress); }
 
+    @Override public Registry<dev.keystone.api.enchantment.EnchantmentDefinition, dev.keystone.api.enchantment.Enchantment> enchantments() { return Enchant26.REGISTRY; }
+    @Override public int enchantmentLevel(ItemStack stack, Identifier id) { return Enchant26.level(stack, id); }
+    @Override public boolean enchant(ItemStack stack, Identifier id, int level) { return Enchant26.enchant(stack, id, level); }
+    @Override public Map<Identifier, Integer> enchantments(ItemStack stack) { return Enchant26.all(stack); }
+    @Override public ItemStack enchantedBook(Identifier id, int level) { return Enchant26.book(id, level); }
+    @Override public boolean grantAdvancement(Player player, Identifier id) { return Data26.grant(player, id); }
+    @Override public boolean revokeAdvancement(Player player, Identifier id) { return Data26.revoke(player, id); }
+    @Override public boolean hasAdvancement(Player player, Identifier id) { return Data26.has(player, id); }
+    @Override public boolean isInTag(dev.keystone.api.data.TagType type, Identifier tag, Identifier entry) { return Data26.isInTag(type, tag, entry); }
+    @Override public boolean placeFeature(dev.keystone.api.world.World world, Identifier feature, BlockPos pos) { return Data26.placeFeature(world, feature, pos); }
+    @Override public Identifier biomeAt(dev.keystone.api.world.World world, BlockPos pos) { return Data26.biomeAt(world, pos); }
+    @Override public void registerBlockEntityRenderer(Identifier block, dev.keystone.api.client.render.BlockEntityRenderer renderer) { RenderHooks26.BLOCK_ENTITY.put(block, renderer); }
+    @Override public void registerEntityRenderHook(Identifier type, dev.keystone.api.client.render.EntityRenderHook hook) { RenderHooks26.entity(type, hook); }
+    @Override public void registerItemProperty(Identifier id, dev.keystone.api.client.render.ItemProperty property) { RenderHooks26.ITEM_PROPERTIES.put(id, property); }
+    @Override public void registerItemTint(Identifier item, dev.keystone.api.client.render.ItemTint tint) { RenderHooks26.ITEM_TINTS.put(item, tint); }
+    @Override public void registerBlockTint(Identifier block, dev.keystone.api.client.render.BlockTint tint) { RenderHooks26.blockTint(block, tint); }
+    @Override public void setBlockRenderLayer(Identifier block, dev.keystone.api.client.render.RenderLayer layer) { RenderHooks26.LAYERS.put(block, layer); }
+
     /** Keystone tab id to vanilla 26.x creative tab id. */
     static String vanillaTab(Identifier tab) {
         if (tab.equals(CreativeTabs.BUILDING)) return "minecraft:building_blocks";

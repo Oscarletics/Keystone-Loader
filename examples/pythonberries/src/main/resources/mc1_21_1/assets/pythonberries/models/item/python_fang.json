@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "pythonberries:item/python_fang"
+  },
+  "overrides": [
+    { "predicate": { "pythonberries:venomous": 1 }, "model": "pythonberries:item/python_fang_lit" }
+  ]
+}

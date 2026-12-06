@@ -17,6 +17,7 @@ public final class ClientHooks {
         KeystoneLoader.log("26.x adapter: client created; running client entrypoints");
         KeystoneLoader.initClientMods(m -> { Runtime26.currentMod = m.id(); return new Context26(m); });
         Runtime26.currentMod = "minecraft";
+        Render26.ClientSide.applyBlockTints();
     }
 
     /**

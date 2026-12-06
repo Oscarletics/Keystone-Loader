@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "glowberries:item/glow_blade"
+  },
+  "overrides": [
+    { "predicate": { "glowberries:glowing": 1 }, "model": "glowberries:item/glow_blade_lit" }
+  ]
+}

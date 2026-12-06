@@ -93,6 +93,7 @@ final class SmokeTest {
         if (hasMod("advancednetherite")) advancedNetheriteChecks(server, level, fake, asPlayer);
         modContentChecks(server, level);
         savedDataChecks(server, level, fake);
+        Stage6Smoke.run(server, level, fake, asPlayer);
     }
 
     /** Generic checks for converted mod content (Project Tester findings at 65feb52), run when the mods are present. */
@@ -680,6 +681,10 @@ final class SmokeTest {
             return ((java.util.concurrent.atomic.AtomicInteger) Class.forName("com.example.glowberries.GlowStats", true, SmokeTest.class.getClassLoader()).getField(field).get(null)).get();
         } catch (ReflectiveOperationException e) { return -1; }
     }
+
+    static int glowStatPublic(String f) { return glowStat(f); }
+    static void cmdPublic(MinecraftServer server, CommandSourceStack src, String c) { cmd(server, src, c); }
+    static boolean hasModPublic(String id) { return hasMod(id); }
 
     private static boolean hasMod(String id) {
         return KeystoneLoader.mods().stream().anyMatch(c -> c.manifest().id().equals(id));

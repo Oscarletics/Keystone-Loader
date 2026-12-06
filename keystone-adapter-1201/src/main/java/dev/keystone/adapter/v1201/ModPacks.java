@@ -34,6 +34,12 @@ public final class ModPacks implements RepositorySource {
             out.accept(Pack.create(id, Component.literal(c.manifest().name()), true, name -> new JarPack(name, c.jar()), info,
                     PackType.SERVER_DATA, Pack.Position.TOP, false, PackSource.BUILT_IN));
         }
+        // Recipes, tags, loot, advancements and worldgen registered through the API (1.20.1 enchantments are code-registered).
+        java.nio.file.Path gen = dev.keystone.loader.data.GeneratedPack.write(Collections.emptyMap(), OVERLAY + "/");
+        Pack.Info genInfo = new Pack.Info(Component.literal("Recipes, tags, loot, advancements and worldgen registered by Keystone mods"), 15, FeatureFlagSet.of());
+        out.accept(Pack.create("keystone/generated", Component.literal("Keystone generated data"), true,
+                name -> new net.minecraft.server.packs.PathPackResources(name, gen, true), genInfo,
+                PackType.SERVER_DATA, Pack.Position.TOP, false, PackSource.BUILT_IN));
     }
 
     /**

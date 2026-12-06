@@ -149,9 +149,20 @@ public final class Entities1201 {
      * A biome-restricted rule is skipped when biome is null.
      */
     public static WeightedRandomList<MobSpawnSettings.SpawnerData> withNatural(WeightedRandomList<MobSpawnSettings.SpawnerData> current, MobCategory category, Identifier biome) {
-        if (NATURAL.isEmpty()) return current;
+        List<dev.keystone.api.worldgen.BiomeModification> biomeMods = biome == null ? null : Biomes1201.SPAWNS.get(biome);
+        if (NATURAL.isEmpty() && biomeMods == null) return current;
         List<MobSpawnSettings.SpawnerData> list = new ArrayList<>(current.unwrap());
         boolean added = false;
+        if (biomeMods != null) for (dev.keystone.api.worldgen.BiomeModification m : biomeMods) {
+            if (m.category() != null && category(m.category()) != category) continue;
+            var t = BuiltInRegistries.ENTITY_TYPE.getOptional(Wrappers.mc(m.target()));
+            if (t.isEmpty()) continue;
+            if (m.kind() == dev.keystone.api.worldgen.BiomeModification.Kind.ADD_SPAWN) {
+                if (m.category() == null) continue;
+                list.add(new MobSpawnSettings.SpawnerData(t.get(), m.weight(), m.min(), m.max()));
+                added = true;
+            } else if (list.removeIf(w -> w.type == t.get())) added = true;
+        }
         for (NaturalRule rule : NATURAL) {
             if (rule.category != category) continue;
             if (!rule.biomes.isEmpty()) {

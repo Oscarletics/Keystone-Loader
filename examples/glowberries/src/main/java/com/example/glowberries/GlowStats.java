@@ -32,4 +32,22 @@ public final class GlowStats {
     /** Incremented by {@code /glow data}. */
     public static final AtomicInteger DATA_CHECKS = new AtomicInteger();
     private GlowStats() {}
+    /** Melee hits with Glowing Edge (enchantment onHit hook). */
+    public static final AtomicInteger ENCHANT_HITS = new AtomicInteger();
+    /** Glow Jar block entity renderer frames. */
+    public static final AtomicInteger BER_FRAMES = new AtomicInteger();
+    /** Glow Mite entity render hook frames. */
+    public static final AtomicInteger ENTITY_HOOK_FRAMES = new AtomicInteger();
+    /** Glow Blade item property reads. */
+    public static final AtomicInteger PROPERTY_CALLS = new AtomicInteger();
+    /** Glow Cap item tint reads. */
+    public static final AtomicInteger TINT_CALLS = new AtomicInteger();
+    /** Glow Ore block tint reads. */
+    public static final AtomicInteger BLOCK_TINT_CALLS = new AtomicInteger();
+    /** Calls into the glowberries:api inter-mod API. */
+    public static final AtomicInteger API_CALLS = new AtomicInteger();
+    /** Inter-mod messages received. */
+    public static final AtomicInteger MESSAGES = new AtomicInteger();
+    /** Last answer from pythonberries' function API. */
+    public static volatile String pythonAnswer;
 }

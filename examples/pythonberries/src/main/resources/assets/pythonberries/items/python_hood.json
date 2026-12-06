@@ -1,6 +1,9 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "pythonberries:item/python_hood"
+    "model": "pythonberries:item/python_hood",
+    "tints": [
+      { "type": "keystone:tint", "layer": 0 }
+    ]
   }
 }

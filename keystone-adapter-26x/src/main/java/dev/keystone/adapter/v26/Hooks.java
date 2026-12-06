@@ -264,7 +264,7 @@ public final class Hooks {
      */
     public static Float onDamage(net.minecraft.world.entity.LivingEntity victim, net.minecraft.world.damagesource.DamageSource source, float amount) {
         CANCEL_DAMAGE.set(Boolean.FALSE);
-        final float[] amt = {amount};
+        final float[] amt = {Enchant26.modifyDamage(victim, source, amount)};
         final boolean[] cancelled = {false};
         EVENTS.post(PlayerEvents.DAMAGE, new PlayerEvents.Damage() {
             public dev.keystone.api.entity.LivingEntity entity() {
@@ -278,6 +278,11 @@ public final class Hooks {
         });
         if (cancelled[0]) { CANCEL_DAMAGE.set(Boolean.TRUE); return null; }
         return amt[0];
+    }
+
+    /** Runs enchantment hit hooks after damage was dealt. */
+    public static void afterDamage(net.minecraft.world.entity.LivingEntity victim, net.minecraft.world.damagesource.DamageSource source) {
+        Enchant26.afterHit(victim, source);
     }
 
     public static boolean consumeDamageCancel() {

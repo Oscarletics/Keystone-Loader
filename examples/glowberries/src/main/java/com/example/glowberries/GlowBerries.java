@@ -69,6 +69,7 @@ public final class GlowBerries implements ModInitializer {
     static RegistryRef<MobEffect> glowBoost;
     static RegistryRef<ParticleType> glowSpark;
     static RegistryRef<EntityType> glowMite;
+    static RegistryRef<Block> glowOre;
     /** Shared {@code lit} property for {@code glow_jar}. */
     public static final BooleanProperty LIT = BooleanProperty.of("lit");
 
@@ -117,6 +118,10 @@ public final class GlowBerries implements ModInitializer {
                         .build())
                 .onTick(e -> { e.data().putInt("glowberries:ticks", e.data().getInt("glowberries:ticks", 0) + 1); GlowStats.MITE_TICKS.incrementAndGet(); })
                 .build());
+
+        glowOre = Registries.blocks().register("glow_ore",
+                BlockDefinition.builder().material(BlockDefinition.Material.STONE).strength(3.0f).requiresTool().light(5).withItem().build());
+        GlowWorld.init(ctx);
 
         final Identifier berryBush = Identifier.parse("minecraft:sweet_berry_bush");
         ctx.events().on(PlayerEvents.JOIN, e -> ctx.logger().info("Glow Berries: {} joined", e.player().name()));
@@ -176,12 +181,15 @@ public final class GlowBerries implements ModInitializer {
             if (args.length > 0 && "mite".equals(args[0])) {
                 dev.keystone.api.entity.Player p = source.player();
                 Entities.spawn(p.world(), glowMite.get().id(), p.x(), p.y(), p.z());
+                dev.keystone.api.data.Advancements.grant(p, Identifier.of("glowberries", "mite_friend"));
                 Registries.items().get(Identifier.of("glowberries", "glow_mite_spawn_egg"))
                         .ifPresent(item -> p.give(item.stack(1)));
                 return 1;
             }
             source.player().give(glowPie.get().stack(config.get(PIE_COUNT)));
-            source.player().give(glowBlade.get().stack(1));
+            dev.keystone.api.item.ItemStack blade = glowBlade.get().stack(1);
+            dev.keystone.api.enchantment.Enchantments.apply(blade, GlowWorld.GLOWING_EDGE, 2);
+            source.player().give(blade);
             source.player().give(glowCap.get().stack(1));
             return 1;
         });

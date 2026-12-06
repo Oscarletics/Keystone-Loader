@@ -47,6 +47,10 @@ public final class Registries {
      * @return the entity-type registry
      */
     public static Registry<EntityDefinition, EntityType> entities() { return KeystoneRuntime.get().entities(); }
+    /**
+     * @return enchantments (data-driven on 1.21+, registered classes on 1.20.1)
+     */
+    public static Registry<dev.keystone.api.enchantment.EnchantmentDefinition, dev.keystone.api.enchantment.Enchantment> enchantments() { return KeystoneRuntime.get().enchantments(); }
 }
 
 

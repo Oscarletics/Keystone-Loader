@@ -2,7 +2,7 @@
 import keystone as ks
 
 # Filled in by init(); handlers use them later.
-pie = lamp = status = None
+pie = lamp = status = venom_bite = None
 stats = {"bushes": 0, "commands": 0}
 
 
@@ -107,6 +107,9 @@ def init(mod: ks.Mod):
             stats["entity_spawn"] = stats.get("entity_spawn", 0) + 1
 
 
+    ore = mod.blocks.register("python_ore", material=ks.materials.STONE, strength=3.0, light=3, requires_tool=True)
+    stage6(mod, fang, mite)
+
     # Server -> client packet. Channels are declared on both sides; client.py adds the receiver.
     status = mod.channel("status", to="client")
 
@@ -134,6 +137,10 @@ def init(mod: ks.Mod):
         if args and args[0] == "config":
             mod.open_config(player)
             return 1
+        if args and args[0] == "stage6":
+            stats["stage6"] = stage6_selftest(player)
+            source.reply("Python stage 6 self-test: %s" % stats["stage6"])
+            return 1
         if args and args[0] == "mite":
             ks.Entities.spawn(player.world, mite.id, player.x, player.y, player.z)
             player.give("pythonberries:python_mite_spawn_egg", 1)
@@ -141,8 +148,96 @@ def init(mod: ks.Mod):
         stats["commands"] += 1
         n = cfg.pies_per_command
         player.give(pie, n)
+        blade = fang.stack(1)
+        ks.Enchantments.apply(blade, venom_bite.id, 2)
+        player.give(blade)
         player.send(ks.Text("Here are %d Python Pies, %s!" % (n, player.name), ks.Color.GOLD))
         status.send(player, {"pies": n, "bushes": stats["bushes"], "msg": "hello from Python"})
         return n
 
     mod.log.info("Python Berries registered %s, %s and %s (side=%s)", pie.id, lamp.id, jar.id, mod.side)
+
+
+def stage6(mod, fang, mite):
+    """Recipes, tags, loot, advancements, worldgen, an enchantment and cross-mod hooks."""
+    global venom_bite
+
+    # Recipes (written into Keystone's generated data pack in the right format for each Minecraft version).
+    mod.recipes.shapeless("python_pie_quick", ["minecraft:sweet_berries", "minecraft:sweet_berries", "minecraft:wheat"], pie.id)
+    mod.recipes.shaped("python_jar", ["GSG", "G G", "GGG"], {"G": "minecraft:glass", "S": "minecraft:slime_ball"}, "pythonberries:python_jar")
+    mod.recipes.smelting("python_pie_from_ore", "pythonberries:python_ore", pie.id, xp=0.2)
+    mod.recipes.stonecutting("snake_lamp_from_glass", "minecraft:glass", lamp.id)
+
+    # Tags: our own, and adding to vanilla ones (vanilla entries are kept).
+    mod.tags.add("item", "snake_foods", pie.id, "minecraft:sweet_berries")
+    mod.tags.add("block", "minecraft:mineable/pickaxe", "pythonberries:python_ore")
+    mod.tags.add("block", "minecraft:needs_stone_tool", "pythonberries:python_ore")
+
+    # Loot tables: block and entity drops, and an extra pool injected into a vanilla chest.
+    mod.loot.block_drops("pythonberries:python_ore", pie.id, 1, 2)
+    mod.loot.entity_drops(mite, "minecraft:sweet_berries", 0, 2)
+    mod.loot.inject("minecraft:chests/abandoned_mineshaft", ks.LootPool(1).item(pie.id, 1, 1, 3))
+
+    # Advancements: a new tab and a code-granted child.
+    mod.advancements.register("root", icon=pie.id, title_key="advancements.pythonberries.root.title",
+                              description_key="advancements.pythonberries.root.description",
+                              background="minecraft:block/moss_block", criteria={"pie": ks.has_item(pie.id)})
+    mod.advancements.register("snake_charmer", icon="pythonberries:python_mite_spawn_egg", parent="root",
+                              title="Snake Charmer", description="Befriend a Python Mite", frame="goal",
+                              criteria={"befriended": ks.IMPOSSIBLE}, reward_xp=10)
+
+    # Worldgen: an ore, a plant patch and biome changes.
+    mod.worldgen.ore("python_ore", "pythonberries:python_ore", vein_size=6, veins_per_chunk=6, height=(-16, 48),
+                     biomes=ks.biomes.overworld().excluding("#minecraft:is_ocean"))
+    mod.worldgen.patch("python_berry_patch", "minecraft:sweet_berry_bush", only_on="minecraft:grass_block", tries=24,
+                       rarity=4, biomes=ks.biomes.of("#minecraft:is_taiga", "minecraft:forest"))
+    mod.biomes.remove_feature("minecraft:snowy_plains", "minecraft:ore_coal_upper")
+    mod.biomes.add_spawn("minecraft:forest", "minecraft:rabbit", "creature", 4, 2, 3)
+    mod.biomes.remove_spawn("minecraft:forest", "minecraft:wolf")
+
+    # An enchantment with code-driven behaviour.
+    def venom_hit(attacker, target, level):
+        stats["venom_hits"] = stats.get("venom_hits", 0) + 1
+        target.add_effect("minecraft:poison", 60 * level, 0)
+
+    venom_bite = mod.enchantments.register("venom_bite", target="weapon", max_level=2, weight=2,
+                                           damage_bonus=lambda level, target: 1.0 * level, on_hit=venom_hit)
+
+    # Cross-mod: publish an API, use another mod's API when it shows up, and exchange messages.
+    ks.mods.provide("pythonberries:api", lambda name: "pythonberries greets " + str(name))
+
+    @ks.mods.when_available("glowberries:api")
+    def got_glow(api):
+        stats["glow_answer"] = str(api.greet("pythonberries"))
+
+    @mod.inter_mod.on_message
+    def got_message(msg):
+        stats["messages"] = stats.get("messages", 0) + 1
+        if msg.method == "ping":
+            mod.inter_mod.send(msg.sender, "pong", "from Python")
+
+    if ks.mods.is_loaded("glowberries"):
+        mod.inter_mod.send("glowberries", "ping", "hello from Python")
+
+
+def stage6_selftest(player):
+    """Exercises the Python wrappers in a running world; returns {check: bool}."""
+    r = {}
+    r["tag"] = ks.Tags.contains("item", "pythonberries:snake_foods", pie.id) and not ks.Tags.contains("item", "pythonberries:snake_foods", lamp.id)
+    r["mods"] = ks.mods.is_loaded("pythonberries") and ks.mods.version("pythonberries") is not None and "minecraft" in ks.mods.all()
+    r["call"] = ks.mods.call("pythonberries:api", "selftest") == "pythonberries greets selftest"
+    r["glow_api"] = (not ks.mods.is_loaded("glowberries")) or stats.get("glow_answer") == "Glow Berries greets pythonberries"
+    blade = ks.item.get("pythonberries:python_fang").stack(1)
+    r["enchant"] = ks.Enchantments.apply(blade, venom_bite.id, 2) and ks.Enchantments.level(blade, venom_bite) == 2 \
+        and ks.Enchantments.all(blade).get(venom_bite.id) == 2 and venom_bite.max_level == 2
+    r["book"] = ks.Enchantments.level(ks.Enchantments.book(venom_bite, 1), venom_bite) == 1
+    ks.Advancements.revoke(player, "pythonberries:snake_charmer")
+    before = ks.Advancements.has(player, "pythonberries:snake_charmer")
+    ks.Advancements.grant(player, "pythonberries:snake_charmer")
+    after = ks.Advancements.has(player, "pythonberries:snake_charmer")
+    ks.Advancements.revoke(player, "pythonberries:snake_charmer")
+    r["advancement"] = (not before) and after and not ks.Advancements.has(player, "pythonberries:snake_charmer")
+    r["biome_at"] = ks.Worldgen.biome_at(player.world, (0, 64, 0)) is not None
+    # The smoke test fills chunk 44,44 with stone first so this works on superflat worlds.
+    r["place"] = ks.Worldgen.place(player.world, "pythonberries:python_ore", (44 * 16, 0, 44 * 16))
+    return r

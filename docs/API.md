@@ -116,6 +116,42 @@ The Mods screen has a **Config** button for any mod that registered a spec. It e
 
 The Glow Berries example increments harvest counts on the world and the player, stores mite tick counts on the mite, and exposes `/glow data` and `/glow config`. Starloom does the same for shards (`/starloom data`, `/starloom config`).
 
+## Data, worldgen, enchantments, rendering and other mods (Stage 6)
+Everything below works on 26.x, 1.21.1 and 1.20.1, and Keystone writes each version's own data format. Data registered in code goes into a generated pack (`.keystone/generated` in the game folder), which is loaded after the mod jars. On 1.21.1 and 26.x it has a known-pack identity, so worlds open without the "experimental settings" warning.
+
+- **Recipes** (`dev.keystone.api.data.Recipes`): `shaped(id).pattern(...).key('P', "item or #tag").result(item, count).register()`, `shapeless(...)`, and `smelting`, `blasting`, `smoking`, `campfire` and `stonecutting` (each takes an ingredient, a result, XP and cooking ticks).
+- **Tags** (`Tags.add(TagType.BLOCK, tag, values...)`, `Tags.contains(type, tag, entry)`): block, item, entity type, biome and enchantment tags. Values can be ids or `#tags`. 1.20.1 has no enchantment tags.
+- **Loot** (`LootTables`): `blockDropsSelf`, `blockDrops(block, item, min, max)`, `entityDrops`, `register(table, LootTableDefinition)` with `LootPool`, and `inject(vanillaTable, pool)`, which adds a pool to an existing table (for example a chest).
+- **Advancements** (`Advancements.register(id, AdvancementDefinition.builder()...)` with `hasItem`, `impossible` or `onJoin` criteria, a frame, an icon and text or translation keys), plus `grant`, `revoke` and `has` for a player.
+- **Data files** (`DataFiles.add(path, json)`): any other data file, written as-is.
+- **Worldgen** (`Worldgen`):
+  - `ore(id, OreDefinition)`: a stone or deepslate target, vein size, veins per chunk and a height range.
+  - `patch(id, PatchDefinition)`: a block scattered on a surface.
+  - `feature(id, featureJson, placedJson, step, biomes)`.
+  - `place(world, placedFeature, pos)` and `biomeAt(world, pos)`.
+- **Biome modifications** (`BiomeModifications`): `addFeature`, `removeFeature`, `addSpawn(biomes, entity, category, weight, min, max)` and `removeSpawn`.
+  - `BiomeSelector` takes `all()`, `overworld()`, `nether()`, `end()`, `of("id or #tag", ...)` and `.excluding(...)`.
+  - Changes apply when a server's levels are created.
+- **Enchantments** (`Registries.enchantments().register(path, EnchantmentDefinition.builder()...)`):
+  - Definition fields: target, max level, weight, costs, treasure, curse, `exclusiveWith`, `damageBonus`, `protection` and `onHit` hooks.
+  - Helpers: `Enchantments.level`, `apply`, `all` and `book`.
+  - Enchantments are data-driven on 1.21 and later and registered as classes on 1.20.1.
+  - The hooks run the same way on every version.
+- **Rendering** (`dev.keystone.api.client.render.Rendering`, client only):
+  - `blockEntity(block, renderer)`: draws extra items, blocks or text in the block's space after vanilla's renderer.
+  - `entity(type, hook)`: draws after the entity.
+  - `itemProperty(id, fn)`: a number that item models can switch on.
+    - 26.x: the `keystone:property` range-dispatch model.
+    - 1.21.1 and 1.20.1: an `overrides` predicate.
+  - `itemTint`, `blockTint` (the block's item uses it too) and `blockLayer(block, RenderLayer.CUTOUT / CUTOUT_MIPPED / TRANSLUCENT)`.
+  - Glass and plant blocks get a cutout layer by default.
+- **Other mods** (`dev.keystone.api.Mods`):
+  - Finding mods: `isLoaded(id)` and `isLoaded(id, versionRange)`, `get`, `all`.
+  - Sharing an API: `provide(key, api)`, `api(key)`, `call(key, arg)` and `whenAvailable(key, callback)`.
+  - Messages: `ctx.interMod().send(targetMod, method, payload)` and `onMessage(handler)`. Messages sent before the target is listening are queued.
+
+The Glow Berries example uses all of these (`glow_ore`, `glow_jar` renderer, `glowing_edge`, `glowberries:api`), and Python Berries uses the same features from Python.
+
 ## Python mods
 Python mods are implemented (phase 4). They use a Pythonic `keystone` package (`mod.items.register`, `@mod.on(...)`, `@mod.command`, `mod.channel`, `mod.config`) rather than the Java API directly. See [PYTHON_MODS.md](PYTHON_MODS.md) and [examples/pythonberries](../examples/pythonberries).
 

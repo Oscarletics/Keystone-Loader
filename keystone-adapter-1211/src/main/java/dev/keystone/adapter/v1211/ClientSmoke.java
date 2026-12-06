@@ -223,8 +223,16 @@ final class ClientSmoke {
             KeystoneLoader.log("CLIENT-SMOKE screenshot taken (world)");
         }
         CompatProbe.tick(mc, worldTicks);
-        if (worldTicks == (CompatProbe.ENABLED ? 760 : 170)) finish(mc);
+        int end = (CompatProbe.ENABLED ? 760 : 170) + 40;
+        if (worldTicks == end - 36) Stage6ClientSmoke.setUp(mc);
+        if (worldTicks == end - 4) Stage6ClientSmoke.check(mc);
+        if (worldTicks == end) finish(mc);
     }
+
+    static void checkPublic(String what, boolean ok) { check(what, ok); }
+    static void runWorldCommandPublic(Minecraft mc, String command) { runWorldCommand(mc, command); }
+    static int clientGlowStatPublic(String field) { return clientGlowStat(field); }
+    static boolean hasModPublic(String id) { return hasMod(id); }
 
     private static void runWorldCommand(Minecraft mc, String command) {
         MinecraftServer srv = mc.getSingleplayerServer();

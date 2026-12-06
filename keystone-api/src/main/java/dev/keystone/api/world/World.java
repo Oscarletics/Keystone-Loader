@@ -84,6 +84,11 @@ public interface World {
      * @return the data store
      */
     default PersistentData data() { return new PersistentData(); }
+    /**
+     * @param pos a position
+     * @return the biome id there
+     */
+    default Identifier biomeAt(BlockPos pos) { return dev.keystone.api.spi.KeystoneRuntime.get().biomeAt(this, pos); }
 }
 
 

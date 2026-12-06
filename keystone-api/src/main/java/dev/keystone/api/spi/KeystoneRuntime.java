@@ -165,5 +165,45 @@ public interface KeystoneRuntime {
      * @param modId the mod id
      */
     default void openConfigScreen(dev.keystone.api.entity.Player player, String modId) {}
+
+    // ---- Stage 6: data, worldgen, enchantments, rendering ----
+
+    /** @return the enchantment registry */
+    default Registry<dev.keystone.api.enchantment.EnchantmentDefinition, dev.keystone.api.enchantment.Enchantment> enchantments() { throw unsupported("enchantments"); }
+    /** @param stack stack @param id enchantment @return level */
+    default int enchantmentLevel(ItemStack stack, Identifier id) { throw unsupported("enchantmentLevel"); }
+    /** @param stack stack @param id enchantment @param level level @return whether it exists */
+    default boolean enchant(ItemStack stack, Identifier id, int level) { throw unsupported("enchant"); }
+    /** @param stack stack @return enchantments with levels */
+    default java.util.Map<Identifier, Integer> enchantments(ItemStack stack) { throw unsupported("enchantments"); }
+    /** @param id enchantment @param level level @return an enchanted book */
+    default ItemStack enchantedBook(Identifier id, int level) { throw unsupported("enchantedBook"); }
+    /** @param player player @param id advancement @return changed */
+    default boolean grantAdvancement(Player player, Identifier id) { throw unsupported("grantAdvancement"); }
+    /** @param player player @param id advancement @return changed */
+    default boolean revokeAdvancement(Player player, Identifier id) { throw unsupported("revokeAdvancement"); }
+    /** @param player player @param id advancement @return done */
+    default boolean hasAdvancement(Player player, Identifier id) { throw unsupported("hasAdvancement"); }
+    /** @param type registry @param tag tag @param entry entry @return membership */
+    default boolean isInTag(dev.keystone.api.data.TagType type, Identifier tag, Identifier entry) { throw unsupported("isInTag"); }
+    /** @param world world @param feature placed feature @param pos origin @return placed */
+    default boolean placeFeature(dev.keystone.api.world.World world, Identifier feature, BlockPos pos) { throw unsupported("placeFeature"); }
+    /** @param world world @param pos position @return biome id */
+    default Identifier biomeAt(dev.keystone.api.world.World world, BlockPos pos) { throw unsupported("biomeAt"); }
+    /** @param block block @param renderer renderer */
+    default void registerBlockEntityRenderer(Identifier block, dev.keystone.api.client.render.BlockEntityRenderer renderer) { throw unsupported("registerBlockEntityRenderer"); }
+    /** @param type entity type @param hook hook */
+    default void registerEntityRenderHook(Identifier type, dev.keystone.api.client.render.EntityRenderHook hook) { throw unsupported("registerEntityRenderHook"); }
+    /** @param id property id @param property value */
+    default void registerItemProperty(Identifier id, dev.keystone.api.client.render.ItemProperty property) { throw unsupported("registerItemProperty"); }
+    /** @param item item @param tint colour */
+    default void registerItemTint(Identifier item, dev.keystone.api.client.render.ItemTint tint) { throw unsupported("registerItemTint"); }
+    /** @param block block @param tint colour */
+    default void registerBlockTint(Identifier block, dev.keystone.api.client.render.BlockTint tint) { throw unsupported("registerBlockTint"); }
+    /** @param block block @param layer layer */
+    default void setBlockRenderLayer(Identifier block, dev.keystone.api.client.render.RenderLayer layer) { throw unsupported("setBlockRenderLayer"); }
+
+    /** @param what the method @return the exception */
+    static UnsupportedOperationException unsupported(String what) { return new UnsupportedOperationException(what + " is not supported by this Keystone adapter"); }
 }
 

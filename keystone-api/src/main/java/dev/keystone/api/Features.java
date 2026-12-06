@@ -43,7 +43,17 @@ public interface Features {
         /** In-game config screen for registered mod configs. */
         CONFIG_SCREEN,
         /** Server-authoritative config values synced to clients. */
-        CONFIG_SYNC
+        CONFIG_SYNC,
+        /** recipes, tags, loot tables and advancements registered from code */
+        DATA_GENERATION,
+        /** ores, patches, raw features and biome modifications */
+        WORLDGEN,
+        /** custom enchantments with behaviour hooks */
+        ENCHANTMENTS,
+        /** block entity renderers, entity render hooks, item properties and tints, block tints and layers */
+        RENDERING,
+        /** mod detection and the inter-mod API */
+        INTER_MOD
     }
     /**
      * @param feature the feature to test

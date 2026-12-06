@@ -87,6 +87,7 @@ final class SmokeTest {
         if (hasMod("starloompy")) starloomPyChecks(server, level, fake, asPlayer);
         modContentChecks(server, level);
         savedDataChecks(server, level, fake);
+        Stage6Smoke.run(server, level, fake, asPlayer);
     }
 
     /** Checks for the pure-Python example mod (same jar on every version). */
@@ -382,14 +383,18 @@ final class SmokeTest {
     }
 
     private static void tickKeystoneEntities(ServerLevel level) {
-        for (var e : level.getAllEntities()) {
+        java.util.List<net.minecraft.world.entity.Entity> all = new java.util.ArrayList<>();
+        for (var e : level.getAllEntities()) if (e != null) all.add(e);
+        for (var e : all) {
             var k = BuiltInRegistries.ENTITY_TYPE.getKey(e.getType());
             if (k != null && (k.toString().endsWith("_mite") || k.toString().endsWith("_bolt"))) e.tick();
         }
     }
 
     private static net.minecraft.world.entity.Entity findByType(ServerLevel level, String typeId) {
-        for (var e : level.getAllEntities()) {
+        java.util.List<net.minecraft.world.entity.Entity> all = new java.util.ArrayList<>();
+        for (var e : level.getAllEntities()) if (e != null) all.add(e);
+        for (var e : all) {
             var k = BuiltInRegistries.ENTITY_TYPE.getKey(e.getType());
             if (k != null && k.toString().equals(typeId)) return e;
         }
@@ -418,6 +423,10 @@ final class SmokeTest {
         check(label + " on_tick wrote " + dataKey + "=" + ticks, ticks >= 1);
     }
 
+
+    static int glowStatPublic(String f) { return glowStat(f); }
+    static boolean hasModPublic(String id) { return hasMod(id); }
+    static void cmdPublic(MinecraftServer server, CommandSourceStack src, String c) { cmd(server, src, c); }
 
     private static int glowStat(String field) {
         try {

@@ -1,6 +1,11 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "glowberries:item/glow_blade"
+    "type": "minecraft:range_dispatch",
+    "property": "keystone:property",
+    "id": "glowberries:glowing",
+    "entries": [
+      { "threshold": 0.5, "model": { "type": "minecraft:model", "model": "glowberries:item/glow_blade_lit" } }
+    ],
+    "fallback": { "type": "minecraft:model", "model": "glowberries:item/glow_blade" }
   }
 }

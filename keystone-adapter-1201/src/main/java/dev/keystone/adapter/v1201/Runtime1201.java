@@ -188,6 +188,7 @@ public final class Runtime1201 implements KeystoneRuntime {
         Menus1201.bindAll();
         Fx1201.bindAll();
         Entities1201.bindAll();
+        Enchant1201.bindAll();
         frozen = true;
     }
 
@@ -252,4 +253,22 @@ public final class Runtime1201 implements KeystoneRuntime {
         }
     }
 
+    // ---- Stage 6: data, worldgen, enchantments, rendering ----
+    @Override public Registry<dev.keystone.api.enchantment.EnchantmentDefinition, dev.keystone.api.enchantment.Enchantment> enchantments() { return Enchant1201.REGISTRY; }
+    @Override public int enchantmentLevel(ItemStack stack, Identifier id) { return Enchant1201.level(stack, id); }
+    @Override public boolean enchant(ItemStack stack, Identifier id, int level) { return Enchant1201.enchant(stack, id, level); }
+    @Override public Map<Identifier, Integer> enchantments(ItemStack stack) { return Enchant1201.all(stack); }
+    @Override public ItemStack enchantedBook(Identifier id, int level) { return Enchant1201.book(id, level); }
+    @Override public boolean grantAdvancement(Player player, Identifier id) { return Data1201.grant(player, id); }
+    @Override public boolean revokeAdvancement(Player player, Identifier id) { return Data1201.revoke(player, id); }
+    @Override public boolean hasAdvancement(Player player, Identifier id) { return Data1201.has(player, id); }
+    @Override public boolean isInTag(dev.keystone.api.data.TagType type, Identifier tag, Identifier entry) { return Data1201.isInTag(type, tag, entry); }
+    @Override public boolean placeFeature(dev.keystone.api.world.World world, Identifier feature, BlockPos pos) { return Data1201.placeFeature(world, feature, pos); }
+    @Override public Identifier biomeAt(dev.keystone.api.world.World world, BlockPos pos) { return Data1201.biomeAt(world, pos); }
+    @Override public void registerBlockEntityRenderer(Identifier block, dev.keystone.api.client.render.BlockEntityRenderer renderer) { RenderHooks1201.BLOCK_ENTITY.put(block, renderer); }
+    @Override public void registerEntityRenderHook(Identifier type, dev.keystone.api.client.render.EntityRenderHook hook) { RenderHooks1201.entity(type, hook); }
+    @Override public void registerItemProperty(Identifier id, dev.keystone.api.client.render.ItemProperty property) { RenderHooks1201.ITEM_PROPERTIES.put(id, property); RenderHooks1201.changed(); }
+    @Override public void registerItemTint(Identifier item, dev.keystone.api.client.render.ItemTint tint) { RenderHooks1201.ITEM_TINTS.put(item, tint); RenderHooks1201.changed(); }
+    @Override public void registerBlockTint(Identifier block, dev.keystone.api.client.render.BlockTint tint) { RenderHooks1201.BLOCK_TINTS.put(block, tint); RenderHooks1201.changed(); }
+    @Override public void setBlockRenderLayer(Identifier block, dev.keystone.api.client.render.RenderLayer layer) { RenderHooks1201.LAYERS.put(block, layer); RenderHooks1201.changed(); }
 }

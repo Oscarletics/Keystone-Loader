@@ -10,5 +10,9 @@
   "key.category.pythonberries.pythonberries": "Python Berries",
   "subtitles.pythonberries.python_hiss": "Snake hisses",
   "entity.pythonberries.python_mite": "Python Mite",
-  "item.pythonberries.python_mite_spawn_egg": "Python Mite Spawn Egg"
+  "item.pythonberries.python_mite_spawn_egg": "Python Mite Spawn Egg",
+  "block.pythonberries.python_ore": "Python Ore",
+  "enchantment.pythonberries.venom_bite": "Venom Bite",
+  "advancements.pythonberries.root.title": "Python Berries",
+  "advancements.pythonberries.root.description": "Bake a Python Pie"
 }

@@ -49,4 +49,8 @@ public interface ModContext {
      * @return {@code modid:path}
      */
     default Identifier id(String path) { return Identifier.of(info().id(), path); }
+    /**
+     * @return inter-mod messaging for this mod; see {@link Mods}
+     */
+    default Mods.InterMod interMod() { return Mods.interMod(info().id()); }
 }

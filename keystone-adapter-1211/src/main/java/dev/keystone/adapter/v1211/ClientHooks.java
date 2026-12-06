@@ -17,6 +17,8 @@ public final class ClientHooks {
         KeystoneLoader.log("1211 adapter: client created; running client entrypoints");
         KeystoneLoader.initClientMods(m -> { Runtime1211.currentMod = m.id(); return new Context1211(m); });
         Runtime1211.currentMod = "minecraft";
+        RenderHooks1211.clientReady = true;
+        Render1211.apply();
     }
 
     /**

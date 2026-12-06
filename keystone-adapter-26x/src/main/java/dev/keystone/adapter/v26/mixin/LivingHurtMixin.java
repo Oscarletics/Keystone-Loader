@@ -24,6 +24,11 @@ public abstract class LivingHurtMixin {
         if (Hooks.consumeDamageCancel()) cir.setReturnValue(false);
     }
 
+    @Inject(method = "hurtServer", at = @At("RETURN"))
+    private void keystone$afterHurt(ServerLevel level, DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
+        if (Boolean.TRUE.equals(cir.getReturnValue())) Hooks.afterDamage((LivingEntity) (Object) this, source);
+    }
+
     @Inject(method = "die", at = @At("HEAD"))
     private void keystone$die(DamageSource source, CallbackInfo ci) {
         Hooks.onDeath((LivingEntity) (Object) this, source);

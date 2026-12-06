@@ -81,6 +81,26 @@ Wrappers: `Player` (`name`, `pos`, `world`, `health`, `data`, `sneaking`, `send`
 
 Also: `mod.items.register(..., tool=("sword", "iron"))` or `armor=("head", "iron")` (vanilla-equivalent tiers and materials; `copper` falls back to iron on 1.20.1 and 1.21.1); `mod.sounds.register("hiss")` plus `assets/<modid>/sounds.json`; `ks.Sound.play` / `player.play_sound`; `mod.particles.register("spark")` plus `assets/<modid>/particles/spark.json`; `ks.Particles.spawn` for vanilla or custom types; `mod.effects.register("rush", color=0x88FFAA, beneficial=True, on_tick=fn)` and `player.add_effect` / `has_effect`; `mod.entities.register("mite", health=8, movement_speed=0.28, spawn_egg=(0x7CFF6A, 0x2A6B22), natural_spawn=(6, 1, 2))` (add biome ids after the group size to limit natural spawning; pass `model=ks.MobModel.builder()...` for a custom shape and `ai=ks.Ai.builder()....custom(5, ks.Behaviours.ticking(fn)).build()` for custom goals; projectiles use `kind="projectile"` and `projectile_item=...`); `ks.Entities.spawn` / `world.spawn_entity`; `ks.Entities.shoot(player, type)` to throw along the look direction; `ks.events.ENTITY_SPAWN` (vanilla entities and projectiles too); `@mod.keybind("hiss", key="H")` (listed in the vanilla Controls screen, rebindable and saved in options) and `ks.events.KEY` (raw key names are still best-effort).
 
+Stage 6 (data, worldgen, enchantments, rendering and other mods; see [API.md](API.md) for what each does):
+- **Recipes:** `mod.recipes.shaped("pie", ["BB", "BB"], {"B": "pythonberries:python_berry"}, "pythonberries:python_pie")`, `shapeless`, `smelting`, `blasting`, `smoking`, `campfire` and `stonecutting`.
+- **Tags:** `mod.tags.add("item", "pythonberries:snake_foods", "minecraft:apple", "#minecraft:fishes")` and `ks.Tags.contains(kind, tag, entry)`.
+- **Loot:** `mod.loot.block_drops`, `block_drops_self`, `entity_drops`, `register(table, kind, *pools)` and `inject("minecraft:chests/abandoned_mineshaft", ks.LootPool(...))`.
+- **Advancements:** `mod.advancements.register("root", icon=..., title_key=..., criteria=ks.has_item(...) / ks.IMPOSSIBLE / ks.ON_JOIN)`, plus `ks.Advancements.grant`, `revoke` and `has`.
+- **Worldgen and biomes:**
+  - `mod.worldgen.ore("python_ore", block, veins_per_chunk=..., biomes=ks.biomes.overworld().excluding("#minecraft:is_ocean"))`, `mod.worldgen.patch(...)` and `mod.worldgen.feature(...)`.
+  - `mod.biomes.add_feature`, `remove_feature`, `add_spawn` and `remove_spawn`.
+  - `ks.Worldgen.place(world, feature, pos)` and `ks.Worldgen.biome_at(world, pos)`.
+- **Enchantments:** `mod.enchantments.register("venom_bite", target="weapon", max_level=2, damage_bonus=lambda lvl, target: 1.0 * lvl, on_hit=fn)`, plus `ks.Enchantments.level`, `apply`, `all` and `book`.
+- **Rendering (client.py):**
+  - `@mod.render.block_entity(id)` and `@mod.render.entity(id)` get a chainable `ks.RenderContext`: `push`, `pop`, `translate`, `scale`, `rotate_x`, `rotate_y`, `rotate_z`, `item`, `block` and `text`.
+  - `@mod.render.item_property(id)`, `@mod.render.item_tint(id)`, `@mod.render.block_tint(id)` and `mod.render.block_layer(id, "cutout")`.
+- **Other mods:**
+  - Finding mods and sharing an API: `ks.mods.is_loaded(id)`, `all()`, `version(id)`, `provide(key, fn)`, `api(key)`, `call(key, arg)` and `@ks.mods.when_available(key)`.
+  - Messages: `mod.inter_mod.send(target, method, payload)` and `@mod.inter_mod.on_message`.
+- **Data files:** `mod.data_file(path, json)`.
+
+Python Berries uses all of these: `python_ore`, venom_bite, the `python_jar` renderer, a `venomous` fang property, the `pythonberries:api` API, and `/pyberries stage6` for a self-test.
+
 Errors in event handlers are logged with the mod id and a Python traceback and don't crash the game. A failing command replies in red.
 
  [examples/starloom-python](../examples/starloom-python) is the Python twin of the Starloom showcase (same features as the Java loft, with `/pystarloo`, a K key, a custom-model `star_mite` (plains and forest) and an aimed `star_bolt`).

@@ -168,9 +168,20 @@ public final class Entities26 {
      * A biome-restricted rule is skipped when {@code biome} is {@code null}.
      */
     public static WeightedList<MobSpawnSettings.SpawnerData> withNatural(WeightedList<MobSpawnSettings.SpawnerData> current, MobCategory category, Identifier biome) {
-        if (NATURAL.isEmpty()) return current;
+        List<dev.keystone.api.worldgen.BiomeModification> biomeMods = biome == null ? null : Biomes26.SPAWNS.get(biome);
+        if (NATURAL.isEmpty() && biomeMods == null) return current;
         List<Weighted<MobSpawnSettings.SpawnerData>> list = new ArrayList<>(current.unwrap());
         boolean added = false;
+        if (biomeMods != null) for (dev.keystone.api.worldgen.BiomeModification m : biomeMods) {
+            if (m.category() != null && category(m.category()) != category) continue;
+            var t = BuiltInRegistries.ENTITY_TYPE.getOptional(Wrappers.mc(m.target()));
+            if (t.isEmpty()) continue;
+            if (m.kind() == dev.keystone.api.worldgen.BiomeModification.Kind.ADD_SPAWN) {
+                if (m.category() == null) continue;
+                list.add(new Weighted<>(spawnerData(t.get(), m.min(), m.max()), m.weight()));
+                added = true;
+            } else if (list.removeIf(w -> w.value().type() == t.get())) added = true;
+        }
         for (NaturalRule rule : NATURAL) {
             if (rule.category != category) continue;
             if (!rule.biomes.isEmpty()) {

@@ -23,7 +23,8 @@
     "ServerLevelSaveMixin",
     "NaturalSpawnerMixin",
     "ServerLevelSpawnMixin",
-    "DataFixerMixin"
+    "DataFixerMixin",
+    "ServerCreateLevelsMixin"
   ],
   "client": [
     "ClientBrandMixin",
@@ -38,7 +39,12 @@
     "ParticleResourcesMixin",
     "LayerDefinitionsMixin",
     "EntityRenderersMixin",
-    "ClientDisconnectMixin"
+    "ClientDisconnectMixin",
+    "BlockEntityRenderersMixin",
+    "EntityRenderHookMixin",
+    "EntityRenderDispatcherMixin",
+    "ItemModelPropertiesMixin",
+    "ItemTintSourcesKeystoneMixin"
   ],
   "injectors": {
     "defaultRequire": 1
