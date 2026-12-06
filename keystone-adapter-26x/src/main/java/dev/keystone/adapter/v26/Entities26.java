@@ -39,9 +39,9 @@ public final class Entities26 {
 
     public static final Map<net.minecraft.world.entity.EntityType<? extends LivingEntity>, AttributeSupplier> ATTRIBUTES = new ConcurrentHashMap<>();
     static final List<NaturalRule> NATURAL = new ArrayList<>();
-    static final Map<Identifier, EntityDefinition> DEFINITIONS = new ConcurrentHashMap<>();
+    public static final Map<Identifier, EntityDefinition> DEFINITIONS = new ConcurrentHashMap<>();
 
-    record NaturalRule(net.minecraft.world.entity.EntityType<?> type, MobCategory category, int weight, int min, int max) {}
+    record NaturalRule(net.minecraft.world.entity.EntityType<?> type, MobCategory category, int weight, int min, int max, java.util.List<Identifier> biomes) {}
     record TypeW(net.minecraft.world.entity.EntityType<?> mc, Identifier id) implements EntityType {
         @Override public Identifier id() { return id; }
     }
@@ -82,7 +82,7 @@ public final class Entities26 {
             ENTITIES.bound.put(id, new TypeW(type, id));
             if (d.hasSpawnEgg()) registerEgg(id, type);
             if (d.kind() == EntityDefinition.Kind.MOB) registerPlacement(type);
-            if (d.naturalWeight() > 0) NATURAL.add(new NaturalRule(type, cat, d.naturalWeight(), d.naturalMin(), d.naturalMax()));
+            if (d.naturalWeight() > 0) NATURAL.add(new NaturalRule(type, cat, d.naturalWeight(), d.naturalMin(), d.naturalMax(), List.copyOf(d.naturalBiomes())));
         }
     }
 
@@ -155,18 +155,56 @@ public final class Entities26 {
         }
     }
 
-    /** Appends Keystone natural-spawn entries for the given category. */
+    /** Biome currently being filled by {@code NaturalSpawner}; {@code null} outside a spawn pass. */
+    public static final ThreadLocal<Identifier> CURRENT_BIOME = new ThreadLocal<>();
+
+    /** Appends Keystone natural-spawn entries for the given category, filtered by {@link #CURRENT_BIOME}. */
     public static WeightedList<MobSpawnSettings.SpawnerData> withNatural(WeightedList<MobSpawnSettings.SpawnerData> current, MobCategory category) {
+        return withNatural(current, category, CURRENT_BIOME.get());
+    }
+
+    /**
+     * Appends Keystone natural-spawn entries for the given category and biome.
+     * A biome-restricted rule is skipped when {@code biome} is {@code null}.
+     */
+    public static WeightedList<MobSpawnSettings.SpawnerData> withNatural(WeightedList<MobSpawnSettings.SpawnerData> current, MobCategory category, Identifier biome) {
         if (NATURAL.isEmpty()) return current;
         List<Weighted<MobSpawnSettings.SpawnerData>> list = new ArrayList<>(current.unwrap());
         boolean added = false;
         for (NaturalRule rule : NATURAL) {
             if (rule.category != category) continue;
+            if (!rule.biomes.isEmpty()) {
+                if (biome == null || !rule.biomes.contains(biome)) continue;
+            }
             MobSpawnSettings.SpawnerData data = spawnerData(rule.type, rule.min, rule.max);
             list.add(new Weighted<>(data, rule.weight));
             added = true;
         }
         return added ? WeightedList.of(list) : current;
+    }
+
+    public static Identifier biomeId(net.minecraft.core.Holder<?> holder) {
+        if (holder == null) return null;
+        return holder.unwrapKey().map(k -> Wrappers.id(k.identifier())).orElse(null);
+    }
+
+    public static Identifier biomeId(net.minecraft.world.level.LevelAccessor level, net.minecraft.core.BlockPos pos) {
+        try { return biomeId(level.getBiome(pos)); }
+        catch (Throwable t) { return null; }
+    }
+
+    public static void postSpawn(ServerLevel level, net.minecraft.world.entity.Entity e) {
+        dev.keystone.api.entity.Entity wrapped = wrap(e);
+        Hooks.EVENTS.post(dev.keystone.api.event.EntityEvents.SPAWN, new dev.keystone.api.event.EntityEvents.Spawn() {
+            @Override public World world() { return new Wrappers.WorldW(level); }
+            @Override public dev.keystone.api.entity.Entity entity() { return wrapped; }
+        });
+    }
+
+    static dev.keystone.api.entity.Entity wrap(net.minecraft.world.entity.Entity e) {
+        if (e instanceof net.minecraft.server.level.ServerPlayer sp) return new Wrappers.PlayerW(sp);
+        if (e instanceof LivingEntity living) return new Wrappers.LivingW(living);
+        return new EntityW(e);
     }
 
     static dev.keystone.api.entity.Entity spawnEntity(World world, Identifier type, double x, double y, double z) {
@@ -178,8 +216,43 @@ public final class Entities26 {
         if (e == null) return null;
         e.snapTo(x, y, z, 0, 0);
         if (!level.addFreshEntity(e)) return null;
-        if (e instanceof LivingEntity living) return new Wrappers.LivingW(living);
-        return new EntityW(e);
+        return wrap(e);
+    }
+
+    static dev.keystone.api.entity.Entity shootEntity(dev.keystone.api.entity.Player player, Identifier type, double speed) {
+        if (player == null || !(player.world() instanceof Wrappers.WorldW ww)) return null;
+        ServerLevel level = ww.mc();
+        if (!BuiltInRegistries.ENTITY_TYPE.containsKey(Wrappers.mc(type))) return null;
+        var vanilla = BuiltInRegistries.ENTITY_TYPE.getValue(Wrappers.mc(type));
+        net.minecraft.world.entity.Entity e = vanilla.create(level, EntitySpawnReason.COMMAND);
+        if (e == null) return null;
+        net.minecraft.world.entity.player.Player mcPlayer = player instanceof Wrappers.PlayerW pw ? pw.mc() : null;
+        double yaw = player.yaw();
+        double pitch = player.pitch();
+        double eyeY = mcPlayer != null ? mcPlayer.getEyeY() : player.y() + 1.6;
+        double pr = Math.toRadians(pitch);
+        double yr = Math.toRadians(yaw);
+        double lx = -Math.cos(pr) * Math.sin(yr);
+        double ly = -Math.sin(pr);
+        double lz = Math.cos(pr) * Math.cos(yr);
+        if (mcPlayer != null) {
+            var look = mcPlayer.getLookAngle();
+            lx = look.x; ly = look.y; lz = look.z;
+            yaw = mcPlayer.getYRot();
+            pitch = mcPlayer.getXRot();
+        }
+        double x = player.x() + lx * 0.5;
+        double y = eyeY + ly * 0.5;
+        double z = player.z() + lz * 0.5;
+        e.snapTo(x, y, z, (float) yaw, (float) pitch);
+        if (e instanceof net.minecraft.world.entity.projectile.Projectile proj) {
+            if (mcPlayer != null) proj.setOwner(mcPlayer);
+            proj.shoot(lx, ly, lz, (float) speed, 1.0f);
+        } else {
+            e.setDeltaMovement(lx * speed, ly * speed, lz * speed);
+        }
+        if (!level.addFreshEntity(e)) return null;
+        return wrap(e);
     }
 
     record EntityW(net.minecraft.world.entity.Entity mc) implements dev.keystone.api.entity.Entity {
@@ -194,5 +267,8 @@ public final class Entities26 {
         }
         public void discard() { mc.discard(); }
         public dev.keystone.api.block.PersistentData data() { return Wrappers.entityData(mc); }
+        public float yaw() { return mc.getYRot(); }
+        public float pitch() { return mc.getXRot(); }
+        public void push(double x, double y, double z) { mc.push(x, y, z); }
     }
 }

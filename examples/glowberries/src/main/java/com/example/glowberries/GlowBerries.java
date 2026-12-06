@@ -13,6 +13,8 @@ import dev.keystone.api.config.ConfigSpec;
 import dev.keystone.api.config.ModConfig;
 import dev.keystone.api.entity.Entities;
 import dev.keystone.api.entity.EntityAttributes;
+import dev.keystone.api.entity.EntityBehaviours;
+import dev.keystone.api.entity.EntityAi;
 import dev.keystone.api.entity.EntityDefinition;
 import dev.keystone.api.entity.EntityType;
 import dev.keystone.api.event.EntityEvents;
@@ -109,6 +111,10 @@ public final class GlowBerries implements ModInitializer {
                 .attributes(EntityAttributes.builder().health(8).movementSpeed(0.28).followRange(12).build())
                 .spawnEgg(0x7CFF6A, 0x2A6B22)
                 .naturalSpawn(6, 1, 2)
+                .ai(EntityAi.builder().floatGoal(0).panic(1, 1.25).wander(2, 1.0).lookAtPlayer(3, 8.0f).lookAround(4)
+                        .custom(5, EntityBehaviours.ticking(e ->
+                                e.data().putInt("glowberries:ai_ticks", e.data().getInt("glowberries:ai_ticks", 0) + 1)))
+                        .build())
                 .onTick(e -> { e.data().putInt("glowberries:ticks", e.data().getInt("glowberries:ticks", 0) + 1); GlowStats.MITE_TICKS.incrementAndGet(); })
                 .build());
 

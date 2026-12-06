@@ -36,4 +36,29 @@ class EntityDefinitionTest {
         assertEquals("starloom:star_shard", d.projectileItem().toString());
         assertFalse(d.hasSpawnEgg());
     }
+
+    @Test
+    void biomeFilteredNaturalSpawnAndCustomModel() {
+        MobModel model = MobModel.builder().box("core", 0, 16, 0, -2, 0, -2, 4, 6, 4, 0, 0).build();
+        EntityDefinition d = EntityDefinition.mob()
+                .model(model)
+                .naturalSpawn(5, 1, 2, Identifier.parse("minecraft:plains"), Identifier.parse("minecraft:forest"))
+                .ai(EntityAi.builder().floatGoal(0).custom(5, EntityBehaviours.ticking(e -> {})).build())
+                .build();
+        assertSame(model, d.model());
+        assertEquals(2, d.naturalBiomes().size());
+        assertEquals("minecraft:plains", d.naturalBiomes().get(0).toString());
+        assertEquals(EntityAi.Kind.CUSTOM, d.ai().steps().get(1).kind());
+        assertFalse(d.ai().steps().get(1).target());
+    }
+
+    @Test
+    void miteModelHasFourLegs() {
+        MobModel m = MobModel.mite();
+        assertEquals(5, m.parts().size());
+        assertEquals(64, m.textureWidth());
+        long legs = 0;
+        for (MobModel.Part p : m.parts()) if (p.swing() != MobModel.Swing.NONE) legs++;
+        assertEquals(4, legs);
+    }
 }

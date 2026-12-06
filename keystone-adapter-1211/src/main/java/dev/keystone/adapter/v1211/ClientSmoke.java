@@ -204,6 +204,7 @@ final class ClientSmoke {
             check("lang block.glowberries.glow_jar = '" + I18n.get("block.glowberries.glow_jar") + "'", I18n.get("block.glowberries.glow_jar").equals("Glow Jar"));
             pythonClientChecks();
             starloomClientChecks();
+            stage4ClientChecks(mc);
             for (String m : itemIds()) {
                 Object model = mc.getItemRenderer().getItemModelShaper().getItemModel(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(ResourceLocation.parse(m)));
                 check("item model " + m + " = " + model.getClass().getSimpleName(), model != mc.getModelManager().getMissingModel());
@@ -330,6 +331,43 @@ final class ClientSmoke {
     }
 
     /** Client-side checks for the Starloom showcase (Java and Python twins). */
+
+    private static void stage4ClientChecks(Minecraft mc) {
+        checkBakedModel("starloom:star_mite", new String[]{"body", "spike"}, "star_mite");
+        checkBakedModel("starloompy:star_mite", new String[]{"body", "spike"}, "starloompy star_mite");
+        checkBakedModel("glowberries:glow_mite", new String[]{"body", "leg_fl"}, "glow_mite default");
+        try {
+            java.nio.file.Path log = java.nio.file.Path.of("logs/latest.log");
+            if (!java.nio.file.Files.isRegularFile(log)) {
+                check("latest.log present to confirm the data-fixer warning is quiet", false);
+            } else {
+                boolean bad = false;
+                String sample = "";
+                for (String line : java.nio.file.Files.readAllLines(log)) {
+                    if (line.contains("No data fixer registered")) { bad = true; sample = line.trim(); break; }
+                }
+                check("no 'No data fixer registered' in latest.log" + (bad ? " (" + sample + ")" : ""), !bad);
+            }
+        } catch (Exception e) {
+            check("could read latest.log for data-fixer warning: " + e, false);
+        }
+    }
+
+    private static void checkBakedModel(String typeId, String[] required, String label) {
+        if (!hasMod(typeId.split(":")[0])) return;
+        try {
+            var root = net.minecraft.client.Minecraft.getInstance().getEntityModels().bakeLayer(EntityRenderers1211.layer(dev.keystone.api.Identifier.parse(typeId)));
+            boolean ok = true;
+            String missing = "";
+            for (String name : required) {
+                if (!root.hasChild(name)) { ok = false; missing = name; break; }
+            }
+            check(label + " custom model baked" + (missing.isEmpty() ? "" : " (missing " + missing + ")"), ok);
+        } catch (Throwable t) {
+            check(label + " custom model baked: " + t, false);
+        }
+    }
+
     private static void starloomClientChecks() {
         if (hasMod("starloom")) {
             check("lang item.starloom.star_shard = '" + I18n.get("item.starloom.star_shard") + "'", I18n.get("item.starloom.star_shard").equals("Star Shard"));

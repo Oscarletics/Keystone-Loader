@@ -18,7 +18,10 @@
     "DefaultAttributesMixin",
     "MobSpawnSettingsMixin",
     "EntityDataMixin",
-    "ServerLevelSaveMixin"
+    "ServerLevelSaveMixin",
+    "NaturalSpawnerMixin",
+    "ServerLevelSpawnMixin",
+    "DataFixerMixin"
   ],
   "client": [
     "ClientBrandMixin",

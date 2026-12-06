@@ -93,6 +93,9 @@ public final class Runtime26 implements KeystoneRuntime {
     @Override public dev.keystone.api.entity.Entity spawnEntity(dev.keystone.api.world.World world, Identifier type, double x, double y, double z) {
         return Entities26.spawnEntity(world, type, x, y, z);
     }
+    @Override public dev.keystone.api.entity.Entity shootEntity(Player player, Identifier type, double speed) {
+        return Entities26.shootEntity(player, type, speed);
+    }
     @Override public ItemStack createStack(Item item, int count) {
         net.minecraft.world.item.Item mc = item instanceof Wrappers.ItemW w ? w.mc() : BuiltInRegistries.ITEM.getValue(Wrappers.mc(item.id()));
         return new Wrappers.StackW(new net.minecraft.world.item.ItemStack(mc, count));

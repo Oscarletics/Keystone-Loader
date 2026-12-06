@@ -59,6 +59,8 @@ _EntityAttributes = _J("dev.keystone.api.entity.EntityAttributes")
 _EntityAi = _J("dev.keystone.api.entity.EntityAi")
 _EntityCategory = _J("dev.keystone.api.entity.EntityCategory")
 _Entities = _J("dev.keystone.api.entity.Entities")
+_EntityBehaviours = _J("dev.keystone.api.entity.EntityBehaviours")
+_MobModel = _J("dev.keystone.api.entity.MobModel")
 _EntityEvents = _J("dev.keystone.api.event.EntityEvents")
 _ToolType = _J("dev.keystone.api.item.ToolType")
 _ToolTier = _J("dev.keystone.api.item.ToolTier")
@@ -369,10 +371,13 @@ class _EntitiesReg:
     def register(self, path, *, kind="mob", width=0.6, height=0.6, category=None,
                  health=None, movement_speed=None, follow_range=None, attack_damage=None, armor=None,
                  ai="peaceful", spawn_egg=None, natural_spawn=None, fire_immune=False,
-                 projectile_item=None, on_tick=None):
-        """Registers <modid>:<path>. Mobs may take attributes, AI, a spawn egg and natural spawning.
-        Projectiles need kind='projectile' and projectile_item=... Put the mob texture in
-        assets/<mod>/textures/entity/<path>.png; spawn eggs use <path>_spawn_egg."""
+                 projectile_item=None, on_tick=None, model=None):
+        """Registers <modid>:<path>. Mobs may take attributes, AI (including ks.Behaviours /
+        ks.Ai custom goals), a spawn egg, a custom ks.MobModel and natural spawning.
+        natural_spawn is (weight, min, max) or (weight, min, max, biome, ...). An empty biome
+        list means every biome of the category. Projectiles need kind='projectile' and
+        projectile_item=... Put the mob texture in assets/<mod>/textures/entity/<path>.png;
+        spawn eggs use <path>_spawn_egg."""
         if kind == "projectile":
             b = _EntityDefinition.projectile()
         else:
@@ -393,13 +398,18 @@ class _EntitiesReg:
             if armor is not None:
                 ab = ab.armor(float(armor))
             b = b.attributes(ab.build())
-        if kind != "projectile" and ai == "peaceful":
-            b = b.ai(_EntityAi.peaceful())
+        if kind != "projectile" and ai is not None:
+            b = b.ai(_EntityAi.peaceful() if ai == "peaceful" else ai)
+        if model is not None:
+            b = b.model(model)
         if spawn_egg is not None:
             b = b.spawnEgg(int(spawn_egg[0]), int(spawn_egg[1]))
         if natural_spawn is not None:
-            weight, mn, mx = natural_spawn
-            b = b.naturalSpawn(int(weight), int(mn), int(mx))
+            weight, mn, mx, *biomes = natural_spawn
+            if biomes:
+                b = b.naturalSpawn(int(weight), int(mn), int(mx), *[_id(x) for x in biomes])
+            else:
+                b = b.naturalSpawn(int(weight), int(mn), int(mx))
         if fire_immune:
             b = b.fireImmune()
         if projectile_item is not None:
@@ -418,6 +428,54 @@ class Entities:
         w = world.java if isinstance(world, World) else world
         spawned = _Entities.spawn(w, _id(typ), float(x), float(y), float(z))
         return Entity(spawned) if spawned is not None else None
+
+    @staticmethod
+    def shoot(player, typ, speed=1.5):
+        """Throw typ from the player's look direction. Server-side only."""
+        p = player.java if hasattr(player, "java") else player
+        spawned = _Entities.shoot(p, _id(typ), float(speed))
+        return Entity(spawned) if spawned is not None else None
+
+
+class Behaviours:
+    """Custom AI behaviours for ks.Ai.builder().custom(...)."""
+
+    @staticmethod
+    def ticking(fn):
+        return _EntityBehaviours.ticking(lambda e: fn(Entity(e)))
+
+    @staticmethod
+    def of(can_start=None, can_continue=None, start=None, stop=None, tick=None):
+        def pred(fn, default):
+            return (lambda e: bool(fn(Entity(e)))) if fn is not None else (lambda e: default)
+        def cons(fn):
+            return (lambda e: fn(Entity(e))) if fn is not None else (lambda e: None)
+        return _EntityBehaviours.of(pred(can_start, True), pred(can_continue, True), cons(start), cons(stop), cons(tick))
+
+
+class Ai:
+    """Built-in and custom mob AI. Pass the built object as ai= to entities.register."""
+
+    @staticmethod
+    def peaceful():
+        return _EntityAi.peaceful()
+
+    @staticmethod
+    def builder():
+        return _EntityAi.builder()
+
+
+class MobModel:
+    """Box-and-pivot model for a custom mob. Texture is still assets/<mod>/textures/entity/<path>.png."""
+    Swing = _MobModel.Swing
+
+    @staticmethod
+    def mite():
+        return _MobModel.mite()
+
+    @staticmethod
+    def builder():
+        return _MobModel.builder()
 
 
 entities = _EntitiesReg()
@@ -565,6 +623,11 @@ class Entity:
     y = property(lambda self: float(self.java.y()))
     z = property(lambda self: float(self.java.z()))
     type_id = property(lambda self: str(self.java.typeId()))
+    yaw = property(lambda self: float(self.java.yaw()))
+    pitch = property(lambda self: float(self.java.pitch()))
+
+    def push(self, x, y, z):
+        self.java.push(float(x), float(y), float(z))
 
     @property
     def world(self):

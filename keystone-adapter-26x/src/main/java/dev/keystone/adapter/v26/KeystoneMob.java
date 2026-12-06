@@ -2,7 +2,6 @@ package dev.keystone.adapter.v26;
 
 import dev.keystone.api.entity.EntityAi;
 import dev.keystone.api.entity.EntityDefinition;
-import dev.keystone.api.event.EntityEvents;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -20,12 +19,12 @@ import net.minecraft.world.level.Level;
 public class KeystoneMob extends PathfinderMob {
     final EntityDefinition definition;
     final dev.keystone.api.Identifier keystoneId;
-    private boolean spawnPosted;
-
     public KeystoneMob(EntityType<? extends KeystoneMob> type, Level level, EntityDefinition definition, dev.keystone.api.Identifier id) {
         super(type, level);
         this.definition = definition;
         this.keystoneId = id;
+        // Mob.registerGoals() runs during super(), before definition is assigned.
+        if (!level.isClientSide()) registerGoals();
     }
 
     @Override
@@ -42,6 +41,11 @@ public class KeystoneMob extends PathfinderMob {
                 case MELEE_ATTACK -> goalSelector.addGoal(step.priority(), new MeleeAttackGoal(this, step.speed() > 0 ? step.speed() : 1.0, true));
                 case HURT_BY_TARGET -> targetSelector.addGoal(step.priority(), new HurtByTargetGoal(this));
                 case NEAREST_PLAYER_TARGET -> targetSelector.addGoal(step.priority(), new NearestAttackableTargetGoal<>(this, Player.class, true));
+                case CUSTOM -> {
+                    KeystoneBehaviourGoal goal = new KeystoneBehaviourGoal(this, step.behaviour());
+                    if (step.target()) targetSelector.addGoal(step.priority(), goal);
+                    else goalSelector.addGoal(step.priority(), goal);
+                }
             }
         }
     }
@@ -49,14 +53,6 @@ public class KeystoneMob extends PathfinderMob {
     @Override
     public void tick() {
         super.tick();
-        if (!spawnPosted && !level().isClientSide() && level() instanceof net.minecraft.server.level.ServerLevel sl) {
-            spawnPosted = true;
-            Wrappers.LivingW wrapped = new Wrappers.LivingW(this);
-            Hooks.EVENTS.post(EntityEvents.SPAWN, new EntityEvents.Spawn() {
-                @Override public dev.keystone.api.world.World world() { return new Wrappers.WorldW(sl); }
-                @Override public dev.keystone.api.entity.Entity entity() { return wrapped; }
-            });
-        }
         if (definition != null && definition.onTick() != null && !level().isClientSide()) {
             try { definition.onTick().accept(new Wrappers.LivingW(this)); }
             catch (Throwable t) { dev.keystone.loader.KeystoneLoader.log("Entity onTick failed: " + t); }

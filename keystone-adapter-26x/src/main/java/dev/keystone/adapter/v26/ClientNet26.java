@@ -74,6 +74,9 @@ public final class ClientNet26 {
         public boolean sneaking() { return mc.isShiftKeyDown(); }
         public dev.keystone.api.block.PersistentData data() { return ClientData.PLAYER; }
         public Identifier typeId() { return Identifier.of("minecraft", "player"); }
+        public float yaw() { return mc.getYRot(); }
+        public float pitch() { return mc.getXRot(); }
+        public void push(double x, double y, double z) { mc.push(x, y, z); }
     }
 
     record ClientWorldW(net.minecraft.client.multiplayer.ClientLevel mc) implements World {

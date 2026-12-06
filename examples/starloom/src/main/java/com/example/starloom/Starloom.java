@@ -13,6 +13,9 @@ import dev.keystone.api.config.ConfigSpec;
 import dev.keystone.api.config.ModConfig;
 import dev.keystone.api.entity.Entities;
 import dev.keystone.api.entity.EntityAttributes;
+import dev.keystone.api.entity.MobModel;
+import dev.keystone.api.entity.EntityBehaviours;
+import dev.keystone.api.entity.EntityAi;
 import dev.keystone.api.entity.EntityDefinition;
 import dev.keystone.api.entity.EntityType;
 import dev.keystone.api.event.EntityEvents;
@@ -103,10 +106,17 @@ public final class Starloom implements ModInitializer {
                 .build());
         starGlint = Registries.particles().register("star_glint", ParticleDefinition.of());
         starMite = Registries.entities().register("star_mite", EntityDefinition.mob()
-                .size(0.4f, 0.4f)
+                .size(0.4f, 0.5f)
                 .attributes(EntityAttributes.builder().health(8).movementSpeed(0.25).followRange(16).build())
                 .spawnEgg(0xF4D35E, 0x3D2B6B)
-                .naturalSpawn(5, 1, 2)
+                .model(starModel())
+                .naturalSpawn(5, 1, 2, Identifier.parse("minecraft:plains"), Identifier.parse("minecraft:forest"))
+                .ai(EntityAi.builder().floatGoal(0).panic(1, 1.25).wander(2, 1.0).lookAtPlayer(3, 8.0f).lookAround(4)
+                        .custom(5, EntityBehaviours.ticking(e -> {
+                            int ticks = e.data().getInt("starloom:ai_ticks", 0) + 1;
+                            e.data().putInt("starloom:ai_ticks", ticks);
+                            if (ticks % 40 == 0) e.push(0, 0.3, 0);
+                        })).build())
                 .onTick(e -> { e.data().putInt("starloom:ticks", e.data().getInt("starloom:ticks", 0) + 1); StarloomStats.MITE_TICKS.incrementAndGet(); })
                 .build());
         starBolt = Registries.entities().register("star_bolt", EntityDefinition.projectile()
@@ -178,7 +188,7 @@ public final class Starloom implements ModInitializer {
             }
             if (args.length > 0 && "bolt".equals(args[0])) {
                 dev.keystone.api.entity.Player p = source.player();
-                Entities.spawn(p.world(), starBolt.get().id(), p.x(), p.y() + 1.2, p.z() + 1.0);
+                Entities.shoot(p, starBolt.get().id());
                 return 1;
             }
             int n = config.get(SHARD_COUNT);
@@ -208,5 +218,17 @@ public final class Starloom implements ModInitializer {
                     player.x(), player.y() + 1.0, player.z(), 16);
         }
         player.addEffect(starblessed.get().id(), 200, 0);
+    }
+
+    /** A taller pointed mite, distinct from the shared default shape, using the original 64×32 texture. */
+    private static MobModel starModel() {
+        return MobModel.builder().textureSize(64, 32)
+                .box("body", 0, 16, 0, -3, 0, -3, 6, 8, 6, 0, 0)
+                .box("spike", 0, 24, 0, -1, 0, -1, 2, 4, 2, 24, 0)
+                .box("leg_fl", -2.5f, 19, -2.5f, -1, 0, -1, 2, 3, 2, 40, 0, MobModel.Swing.LEG_A)
+                .box("leg_fr", 2.5f, 19, -2.5f, -1, 0, -1, 2, 3, 2, 40, 0, MobModel.Swing.LEG_B)
+                .box("leg_bl", -2.5f, 19, 2.5f, -1, 0, -1, 2, 3, 2, 40, 0, MobModel.Swing.LEG_B)
+                .box("leg_br", 2.5f, 19, 2.5f, -1, 0, -1, 2, 3, 2, 40, 0, MobModel.Swing.LEG_A)
+                .build();
     }
 }

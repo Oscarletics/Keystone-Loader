@@ -236,9 +236,13 @@ final class SmokeTest {
         check(" /starloom mite ran (ENTITY_SPAWN " + starloomStat("ENTITY_SPAWN") + ")", starloomStat("ENTITY_SPAWN") > starMites);
         checkSpawnedMob(level, "starloom:star_mite", 8.0f, "star_mite");
         checkEntityTickData(level, "starloom:star_mite", "starloom:ticks", "star_mite");
-        cmd(server, fake.createCommandSourceStack(), "starloom bolt");
-        tickKeystoneEntities(level);
-        checkSpawned(level, "starloom:star_bolt", "star_bolt");
+        checkEntityTickData(level, "starloom:star_mite", "starloom:ai_ticks", "star_mite custom AI");
+        checkCustomModel("starloom:star_mite", 5, "star_mite");
+        checkNaturalPresence("starloom:star_mite", "minecraft:plains", true, "star_mite in plains");
+        checkNaturalPresence("starloom:star_mite", "minecraft:forest", true, "star_mite in forest");
+        checkNaturalPresence("starloom:star_mite", "minecraft:ocean", false, "star_mite not in ocean");
+        checkNaturalPresence("starloom:star_mite", null, false, "star_mite skipped without biome");
+        checkAimedBolt(server, level, fake, "starloom bolt", "starloom:star_bolt", "star_bolt");
 
         int weave = starloomStat("WEAVE");
         cmd(server, fake.createCommandSourceStack(), "starloom weave");
@@ -279,9 +283,11 @@ final class SmokeTest {
         tickKeystoneEntities(level);
         checkSpawnedMob(level, "starloompy:star_mite", 8.0f, "starloompy star_mite");
         checkEntityTickData(level, "starloompy:star_mite", "starloompy:ticks", "starloompy star_mite");
-        cmd(server, fake.createCommandSourceStack(), "pystarloo bolt");
-        tickKeystoneEntities(level);
-        checkSpawned(level, "starloompy:star_bolt", "starloompy star_bolt");
+        checkEntityTickData(level, "starloompy:star_mite", "starloompy:ai_ticks", "starloompy custom AI");
+        checkCustomModel("starloompy:star_mite", 5, "starloompy star_mite");
+        checkNaturalPresence("starloompy:star_mite", "minecraft:plains", true, "starloompy star_mite in plains");
+        checkNaturalPresence("starloompy:star_mite", "minecraft:ocean", false, "starloompy star_mite not in ocean");
+        checkAimedBolt(server, level, fake, "pystarloo bolt", "starloompy:star_bolt", "starloompy star_bolt");
 
         cmd(server, fake.createCommandSourceStack(), "pystarloo weave");
         var effect = BuiltInRegistries.MOB_EFFECT.getHolder(net.minecraft.resources.ResourceLocation.parse("starloompy:starblessed"));
@@ -301,14 +307,78 @@ final class SmokeTest {
         check(label + " registered", BuiltInRegistries.ENTITY_TYPE.containsKey(type));
         check(label + " spawn egg registered", BuiltInRegistries.ITEM.containsKey(egg)
                 && BuiltInRegistries.ITEM.get(egg) != net.minecraft.world.item.Items.AIR);
-        var vanilla = BuiltInRegistries.ENTITY_TYPE.get(type);
-        var list = level.getBiome(new BlockPos(0, 64, 0)).value().getMobSettings()
-                .getMobs(net.minecraft.world.entity.MobCategory.CREATURE);
-        boolean natural = false;
+        check(label + " type is in the vanilla registry", BuiltInRegistries.ENTITY_TYPE.get(type) != null);
+    }
+
+
+    private static void checkNaturalPresence(String typeId, String biome, boolean expected, String label) {
+        var vanilla = BuiltInRegistries.ENTITY_TYPE.get(rl(typeId));
+        dev.keystone.api.Identifier biomeId = biome == null ? null : dev.keystone.api.Identifier.parse(biome);
+        var list = Entities1211.withNatural(net.minecraft.util.random.WeightedRandomList.create(), net.minecraft.world.entity.MobCategory.CREATURE, biomeId);
+        boolean present = false;
         for (var w : list.unwrap()) {
-            if (w.type == vanilla) { natural = true; break; }
+            if (w.type == vanilla) { present = true; break; }
         }
-        check(label + " is on the natural creature spawn list", natural);
+        check(label + " natural spawn present=" + present + " (expected " + expected + ")", present == expected);
+    }
+
+    private static void checkCustomModel(String typeId, int minParts, String label) {
+        var d = Entities1211.DEFINITIONS.get(dev.keystone.api.Identifier.parse(typeId));
+        int parts = d != null && d.model() != null ? d.model().parts().size() : 0;
+        check(label + " has a custom model (" + parts + " parts)", d != null && d.model() != null && parts >= minParts);
+    }
+
+    private static void checkAimedBolt(MinecraftServer server, ServerLevel level, ServerPlayer fake, String command, String typeId, String label) {
+        fake.setYRot(90f);
+        fake.setXRot(-15f);
+        cmd(server, fake.createCommandSourceStack(), command);
+        checkSpawned(level, typeId, label);
+        var bolt = findByType(level, typeId);
+        if (bolt == null) {
+            check(label + " present for aim check", false);
+            return;
+        }
+        var v = bolt.getDeltaMovement();
+        double horiz = Math.sqrt(v.x * v.x + v.z * v.z);
+        check(label + " has launch speed horiz=" + horiz + " y=" + v.y, horiz > 0.2);
+        check(label + " flies west from yaw 90 (vx=" + v.x + ", vz=" + v.z + ")", Math.abs(v.x) > Math.abs(v.z) && v.x < 0);
+    }
+
+    private static void checkVanillaSpawnEvents(MinecraftServer server, ServerLevel level) {
+        int[] pigs = {0};
+        int[] snowballs = {0};
+        dev.keystone.api.event.Subscription sub = Hooks.EVENTS.on(dev.keystone.api.event.EntityEvents.SPAWN, ev -> {
+            String id = ev.entity().typeId().toString();
+            if ("minecraft:pig".equals(id)) pigs[0]++;
+            if ("minecraft:snowball".equals(id)) snowballs[0]++;
+        });
+        cmd(server, server.createCommandSourceStack(), "summon minecraft:pig 0 201 0");
+        cmd(server, server.createCommandSourceStack(), "summon minecraft:snowball 0 202 0");
+        check("EntityEvents.SPAWN fired for a vanilla pig (" + pigs[0] + ")", pigs[0] > 0);
+        check("EntityEvents.SPAWN fired for a snowball (" + snowballs[0] + ")", snowballs[0] > 0);
+        if (sub != null) sub.unsubscribe();
+    }
+
+    private static void checkNoDataFixerWarning() {
+        try {
+            java.nio.file.Path log = java.nio.file.Path.of("logs/latest.log");
+            if (!java.nio.file.Files.isRegularFile(log)) {
+                check("latest.log present to confirm the data-fixer warning is quiet", false);
+                return;
+            }
+            boolean bad = false;
+            String sample = "";
+            for (String line : java.nio.file.Files.readAllLines(log)) {
+                if (line.contains("No data fixer registered")) { bad = true; sample = line.trim(); break; }
+            }
+            check("no 'No data fixer registered' in latest.log" + (bad ? " (" + sample + ")" : ""), !bad);
+        } catch (Exception e) {
+            check("could read latest.log for data-fixer warning: " + e, false);
+        }
+    }
+
+    private static net.minecraft.resources.ResourceLocation rl(String id) {
+        return net.minecraft.resources.ResourceLocation.parse(id);
     }
 
     private static void tickKeystoneEntities(ServerLevel level) {
@@ -441,6 +511,9 @@ final class SmokeTest {
         check(" /glow mite ran (ENTITY_SPAWN " + glowStat("ENTITY_SPAWN") + ")", glowStat("ENTITY_SPAWN") > mites);
         checkSpawnedMob(level, "glowberries:glow_mite", 8.0f, "glow_mite");
         checkEntityTickData(level, "glowberries:glow_mite", "glowberries:ticks", "glow_mite");
+        checkEntityTickData(level, "glowberries:glow_mite", "glowberries:ai_ticks", "glow_mite custom AI");
+        checkNaturalPresence("glowberries:glow_mite", null, true, "glow_mite unfiltered");
+        checkNaturalPresence("glowberries:glow_mite", "minecraft:ocean", true, "glow_mite in ocean");
 
         int fx = glowStat("FX");
         cmd(server, fake.createCommandSourceStack(), "glow fx");
@@ -458,6 +531,8 @@ final class SmokeTest {
             tickKeystoneEntities(level);
             checkSpawnedMob(level, "pythonberries:python_mite", 8.0f, "python_mite");
             checkEntityTickData(level, "pythonberries:python_mite", "pythonberries:ticks", "python_mite");
+            checkEntityTickData(level, "pythonberries:python_mite", "pythonberries:ai_ticks", "python_mite custom AI");
+            checkNaturalPresence("pythonberries:python_mite", "minecraft:ocean", true, "python_mite in ocean");
 
             cmd(server, fake.createCommandSourceStack(), "pyberries fx");
             var rush = BuiltInRegistries.MOB_EFFECT.getHolder(net.minecraft.resources.ResourceLocation.parse("pythonberries:python_rush"));
@@ -494,6 +569,8 @@ final class SmokeTest {
         var mite = findByType(level, "glowberries:glow_mite");
         if (mite != null) checkEntityDataRoundTrip(level, mite, "glow_mite");
         else check("glow_mite present for entity data test", false);
+        checkVanillaSpawnEvents(server, level);
+        checkNoDataFixerWarning();
 
         var entry = dev.keystone.loader.config.ConfigRegistry.get("glowberries");
         check("glowberries config is registered", entry != null);

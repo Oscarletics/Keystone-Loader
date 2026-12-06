@@ -17,4 +17,23 @@ public final class Entities {
     public static Entity spawn(World world, Identifier type, double x, double y, double z) {
         return KeystoneRuntime.get().spawnEntity(world, type, x, y, z);
     }
+
+    /**
+     * Spawns {@code type} at the player's eye and throws it along the look direction.
+     * Works for Keystone projectiles and vanilla throwable entities. Default speed is 1.5.
+     * @param player the thrower @param type type id
+     * @return the thrown entity, or {@code null}
+     */
+    public static Entity shoot(Player player, Identifier type) {
+        return shoot(player, type, 1.5);
+    }
+
+    /**
+     * Spawns {@code type} at the player's eye and throws it along the look direction.
+     * @param player the thrower @param type type id @param speed launch speed
+     * @return the thrown entity, or {@code null}
+     */
+    public static Entity shoot(Player player, Identifier type, double speed) {
+        return KeystoneRuntime.get().shootEntity(player, type, speed);
+    }
 }

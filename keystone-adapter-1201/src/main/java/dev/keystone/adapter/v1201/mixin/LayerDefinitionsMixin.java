@@ -1,7 +1,10 @@
 package dev.keystone.adapter.v1201.mixin;
 
+import dev.keystone.adapter.v1201.Entities1201;
 import dev.keystone.adapter.v1201.EntityRenderers1201;
-import dev.keystone.adapter.v1201.KeystoneMiteModel;
+import dev.keystone.adapter.v1201.MobModels;
+import dev.keystone.api.entity.EntityDefinition;
+import dev.keystone.api.entity.MobModel;
 import net.minecraft.client.model.geom.LayerDefinitions;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
@@ -18,7 +21,11 @@ public class LayerDefinitionsMixin {
     @Inject(method = "createRoots", at = @At("RETURN"), cancellable = true)
     private static void keystone$layers(CallbackInfoReturnable<Map<ModelLayerLocation, LayerDefinition>> cir) {
         Map<ModelLayerLocation, LayerDefinition> map = new HashMap<>(cir.getReturnValue());
-        map.put(EntityRenderers1201.MITE, KeystoneMiteModel.createBodyLayer());
+        map.put(EntityRenderers1201.MITE, MobModels.layer(MobModel.mite()));
+        for (var e : Entities1201.DEFINITIONS.entrySet()) {
+            if (e.getValue().kind() != EntityDefinition.Kind.MOB) continue;
+            map.put(EntityRenderers1201.layer(e.getKey()), MobModels.layer(MobModels.resolve(e.getValue())));
+        }
         cir.setReturnValue(map);
     }
 }

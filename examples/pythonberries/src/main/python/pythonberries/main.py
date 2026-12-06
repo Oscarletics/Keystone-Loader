@@ -24,6 +24,8 @@ def init(mod: ks.Mod):
     mite = mod.entities.register(
         "python_mite", width=0.4, height=0.4, health=8, movement_speed=0.28, follow_range=12,
         spawn_egg=(0x2EC4B6, 0x1B4D3E), natural_spawn=(6, 1, 2),
+        ai=ks.Ai.builder().floatGoal(0).panic(1, 1.25).wander(2, 1.0).lookAtPlayer(3, 8.0).lookAround(4)
+            .custom(5, ks.Behaviours.ticking(lambda e: e.data.put_int("pythonberries:ai_ticks", e.data.get_int("pythonberries:ai_ticks") + 1))).build(),
         on_tick=lambda e: (e.data.put_int("pythonberries:ticks", e.data.get_int("pythonberries:ticks") + 1), stats.__setitem__("mite_ticks", stats.get("mite_ticks", 0) + 1)),
     )
 

@@ -77,6 +77,9 @@ public final class ClientNet1211 {
         public void give(ItemStack s) { throw new UnsupportedOperationException("give() runs on the server"); }
         public boolean sneaking() { return mc.isShiftKeyDown(); }
         public dev.keystone.api.block.PersistentData data() { return ClientData.PLAYER; }
+        public float yaw() { return mc.getYRot(); }
+        public float pitch() { return mc.getXRot(); }
+        public void push(double x, double y, double z) { mc.push(x, y, z); }
     }
 
     record ClientWorldW(net.minecraft.client.multiplayer.ClientLevel mc) implements World {

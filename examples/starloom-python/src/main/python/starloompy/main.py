@@ -21,9 +21,26 @@ def init(mod: ks.Mod):
     circlet = mod.items.register("star_circlet", armor="head", material="iron")
     chime = mod.sounds.register("star_chime")
     glint = mod.particles.register("star_glint")
+    def hop(e):
+        ticks = e.data.get_int("starloompy:ai_ticks") + 1
+        e.data.put_int("starloompy:ai_ticks", ticks)
+        if ticks % 40 == 0:
+            e.push(0, 0.3, 0)
+
     mite = mod.entities.register(
-        "star_mite", width=0.4, height=0.4, health=8, movement_speed=0.25, follow_range=16,
-        spawn_egg=(0xF4D35E, 0x3D2B6B), natural_spawn=(5, 1, 2),
+        "star_mite", width=0.4, height=0.5, health=8, movement_speed=0.25, follow_range=16,
+        spawn_egg=(0xF4D35E, 0x3D2B6B),
+        natural_spawn=(5, 1, 2, "minecraft:plains", "minecraft:forest"),
+        model=ks.MobModel.builder().textureSize(64, 32)
+            .box("body", 0, 16, 0, -3, 0, -3, 6, 8, 6, 0, 0)
+            .box("spike", 0, 24, 0, -1, 0, -1, 2, 4, 2, 24, 0)
+            .box("leg_fl", -2.5, 19, -2.5, -1, 0, -1, 2, 3, 2, 40, 0, ks.MobModel.Swing.LEG_A)
+            .box("leg_fr", 2.5, 19, -2.5, -1, 0, -1, 2, 3, 2, 40, 0, ks.MobModel.Swing.LEG_B)
+            .box("leg_bl", -2.5, 19, 2.5, -1, 0, -1, 2, 3, 2, 40, 0, ks.MobModel.Swing.LEG_B)
+            .box("leg_br", 2.5, 19, 2.5, -1, 0, -1, 2, 3, 2, 40, 0, ks.MobModel.Swing.LEG_A)
+            .build(),
+        ai=ks.Ai.builder().floatGoal(0).panic(1, 1.25).wander(2, 1.0).lookAtPlayer(3, 8.0).lookAround(4)
+            .custom(5, ks.Behaviours.ticking(hop)).build(),
         on_tick=lambda e: (e.data.put_int("starloompy:ticks", e.data.get_int("starloompy:ticks") + 1), stats.__setitem__("mite_ticks", stats.get("mite_ticks", 0) + 1)),
     )
     bolt = mod.entities.register(
@@ -141,7 +158,7 @@ def init(mod: ks.Mod):
             player.give("starloompy:star_mite_spawn_egg", 1)
             return 1
         if args and args[0] == "bolt":
-            ks.Entities.spawn(player.world, bolt.id, player.x, player.y + 1.2, player.z + 1.0)
+            ks.Entities.shoot(player, bolt.id)
             return 1
         stats["commands"] += 1
         n = cfg.shards_per_command

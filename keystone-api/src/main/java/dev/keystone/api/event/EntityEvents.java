@@ -7,7 +7,7 @@ import dev.keystone.api.world.World;
 /** Entity lifecycle events. @since 0.1.0 */
 public final class EntityEvents {
     private EntityEvents() {}
-    /** A custom (or watched) entity was added to a world on the server. */
+    /** An entity (vanilla, custom, or projectile) was added to a server world (summon, natural spawn, throw). */
     public static final EventKey<Spawn> SPAWN = EventKey.of(Identifier.of("keystone", "entity/spawn"), Spawn.class);
 
     /** Entity spawn. */

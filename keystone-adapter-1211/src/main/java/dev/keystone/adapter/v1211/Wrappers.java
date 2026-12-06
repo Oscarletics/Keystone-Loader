@@ -115,6 +115,9 @@ final class Wrappers {
         public boolean hasEffect(Identifier effect) { return LivingW.has(mc, effect); }
         public boolean sneaking() { return mc.isShiftKeyDown(); }
         public dev.keystone.api.block.PersistentData data() { return Wrappers.entityData(mc); }
+        public float yaw() { return mc.getYRot(); }
+        public float pitch() { return mc.getXRot(); }
+        public void push(double x, double y, double z) { mc.push(x, y, z); }
     }
 
     static final class LivingW implements LivingEntity {
@@ -137,6 +140,9 @@ final class Wrappers {
         public void addEffect(Identifier effect, int durationTicks, int amplifier) { add(mc, effect, durationTicks, amplifier); }
         public boolean hasEffect(Identifier effect) { return has(mc, effect); }
         public dev.keystone.api.block.PersistentData data() { return Wrappers.entityData(mc); }
+        public float yaw() { return mc.getYRot(); }
+        public float pitch() { return mc.getXRot(); }
+        public void push(double x, double y, double z) { mc.push(x, y, z); }
 
         static void add(net.minecraft.world.entity.LivingEntity e, Identifier effect, int duration, int amp) {
             var opt = BuiltInRegistries.MOB_EFFECT.getHolder(mc(effect));

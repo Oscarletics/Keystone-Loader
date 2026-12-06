@@ -16,6 +16,10 @@ public final class EntityRenderers26 {
 
     public static final ModelLayerLocation MITE = new ModelLayerLocation(Identifier.fromNamespaceAndPath("keystone", "mite"), "main");
 
+    public static ModelLayerLocation layer(dev.keystone.api.Identifier id) {
+        return new ModelLayerLocation(Wrappers.mc(id), "main");
+    }
+
     /** 26.x builds an immutable provider map, so renderers are added when they are created. */
     public static void addTo(EntityRendererProvider.Context ctx, Map<EntityType<?>, EntityRenderer<?, ?>> map) {
         for (var e : ENTITIES_BOUND()) {
@@ -30,7 +34,7 @@ public final class EntityRenderers26 {
                 @SuppressWarnings("unchecked")
                 var type = (EntityType<KeystoneMob>) tw.mc();
                 Identifier tex = Identifier.fromNamespaceAndPath(e.getKey().namespace(), "textures/entity/" + e.getKey().path() + ".png");
-                map.put(type, new KeystoneMobRenderer(ctx, tex));
+                map.put(type, new KeystoneMobRenderer(ctx, tex, layer(e.getKey()), MobModels.resolve(d)));
             }
         }
     }

@@ -14,6 +14,10 @@ import java.util.Map;
 public final class EntityRenderers1211 {
     private EntityRenderers1211() {}
 
+    public static ModelLayerLocation layer(dev.keystone.api.Identifier id) {
+        return new ModelLayerLocation(Wrappers.mc(id), "main");
+    }
+
     public static final ModelLayerLocation MITE = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("keystone", "mite"), "main");
 
     public static void addTo(EntityRendererProvider.Context ctx, Map<EntityType<?>, EntityRenderer<?>> map) {
@@ -29,7 +33,7 @@ public final class EntityRenderers1211 {
                 @SuppressWarnings("unchecked")
                 var type = (EntityType<KeystoneMob>) tw.mc();
                 ResourceLocation tex = ResourceLocation.fromNamespaceAndPath(e.getKey().namespace(), "textures/entity/" + e.getKey().path() + ".png");
-                map.put(type, new KeystoneMobRenderer(ctx, tex));
+                map.put(type, new KeystoneMobRenderer(ctx, tex, layer(e.getKey()), MobModels.resolve(d)));
             }
         }
     }

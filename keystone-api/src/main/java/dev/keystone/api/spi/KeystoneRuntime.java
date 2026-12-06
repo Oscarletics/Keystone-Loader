@@ -152,6 +152,12 @@ public interface KeystoneRuntime {
      * @param world world @param type type id @param x x @param y y @param z z
      */
     Entity spawnEntity(dev.keystone.api.world.World world, dev.keystone.api.Identifier type, double x, double y, double z);
+    /**
+     * Throws a registered or vanilla entity from the player's look direction.
+     * @param player thrower @param type type id @param speed speed
+     * @return the entity, or {@code null}
+     */
+    default dev.keystone.api.entity.Entity shootEntity(dev.keystone.api.entity.Player player, dev.keystone.api.Identifier type, double speed) { return null; }
 
     /**
      * Opens the in-game config screen for a mod. No-op if the mod has no registered config.

@@ -1,15 +1,17 @@
 package dev.keystone.adapter.v1201;
 
+import dev.keystone.api.entity.MobModel;
+import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.ResourceLocation;
 
-/** Mob renderer for Keystone mites on 1.20.1. */
-public class KeystoneMobRenderer extends MobRenderer<KeystoneMob, KeystoneMiteModel> {
+/** Mob renderer for a Keystone mob, using that mob's {@link MobModel} and texture. */
+public class KeystoneMobRenderer extends MobRenderer<KeystoneMob, KeystoneCustomModel> {
     private final ResourceLocation texture;
 
-    public KeystoneMobRenderer(EntityRendererProvider.Context ctx, ResourceLocation texture) {
-        super(ctx, new KeystoneMiteModel(ctx.bakeLayer(EntityRenderers1201.MITE)), 0.25f);
+    public KeystoneMobRenderer(EntityRendererProvider.Context ctx, ResourceLocation texture, ModelLayerLocation layer, MobModel model) {
+        super(ctx, new KeystoneCustomModel(ctx.bakeLayer(layer), model), 0.25f);
         this.texture = texture;
     }
 
