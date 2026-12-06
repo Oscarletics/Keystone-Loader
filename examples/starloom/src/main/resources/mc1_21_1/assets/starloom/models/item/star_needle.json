@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "starloom:item/star_needle"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "starloom:woven": 1
+      },
+      "model": "starloom:item/star_needle_lit"
+    }
+  ]
+}

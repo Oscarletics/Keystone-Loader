@@ -1,6 +1,12 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "starloom:item/star_circlet"
+    "model": "starloom:item/star_circlet",
+    "tints": [
+      {
+        "type": "keystone:tint",
+        "layer": 0
+      }
+    ]
   }
 }

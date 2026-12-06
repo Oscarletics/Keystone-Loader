@@ -27,5 +27,23 @@ public final class StarloomStats {
     public static final AtomicInteger MITE_TICKS = new AtomicInteger();
     /** Incremented by {@code /starloom data}. */
     public static final AtomicInteger DATA_CHECKS = new AtomicInteger();
+    /** Melee hits with Star Edge (enchantment onHit hook). */
+    public static final AtomicInteger EDGE_HITS = new AtomicInteger();
+    /** Calls into {@code starloom:api} from other mods. */
+    public static final AtomicInteger API_CALLS = new AtomicInteger();
+    /** Inter-mod messages received. */
+    public static final AtomicInteger MESSAGES = new AtomicInteger();
+    /** Star Loom block entity renderer frames. */
+    public static final AtomicInteger BER_FRAMES = new AtomicInteger();
+    /** Star Mite entity render hook frames. */
+    public static final AtomicInteger ENTITY_HOOK_FRAMES = new AtomicInteger();
+    /** Star Needle item property reads. */
+    public static final AtomicInteger PROPERTY_CALLS = new AtomicInteger();
+    /** Star Circlet tint reads. */
+    public static final AtomicInteger TINT_CALLS = new AtomicInteger();
+    /** Star Ore block tint reads. */
+    public static final AtomicInteger BLOCK_TINT_CALLS = new AtomicInteger();
+    /** What {@code starloompy:api} answered (read by the smoke test). */
+    public static volatile String peerAnswer;
     private StarloomStats() {}
 }

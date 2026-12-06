@@ -60,6 +60,8 @@ public final class Starloom implements ModInitializer {
     static RegistryRef<Item> starShard;
     static RegistryRef<Block> starGlass;
     static RegistryRef<Block> starLoom;
+    static RegistryRef<Block> starOre;
+    static volatile ModContext context;
     static RegistryRef<MenuType> starLoomMenu;
     static RegistryRef<Item> starNeedle;
     static RegistryRef<Item> starCirclet;
@@ -92,6 +94,8 @@ public final class Starloom implements ModInitializer {
                             StarloomStats.LOOM_TICKS.incrementAndGet();
                         }).build())
                         .build());
+        starOre = Registries.blocks().register("star_ore",
+                BlockDefinition.builder().material(BlockDefinition.Material.STONE).strength(3.0f).requiresTool().light(4).withItem().build());
         starLoomMenu = Registries.menus().register("star_loom", MenuDefinition.builder().slots(1).playerInventory()
                 .handler(MenuHandler.of(m -> StarloomStats.MENU_OPENED.incrementAndGet(), null)).build());
 
@@ -191,6 +195,10 @@ public final class Starloom implements ModInitializer {
                 Entities.shoot(p, starBolt.get().id());
                 return 1;
             }
+            if (args.length > 0 && "tour".equals(args[0])) {
+                tour(source.player());
+                return 1;
+            }
             int n = config.get(SHARD_COUNT);
             source.player().give(starShard.get().stack(n));
             source.player().give(starNeedle.get().stack(1));
@@ -207,11 +215,34 @@ public final class Starloom implements ModInitializer {
             net.sendTo(player, new StarloomPackets.Status("pong: " + ping.message, config.get(SHARD_COUNT)));
         });
 
+        context = ctx;
+        StarloomWorld.init(ctx);
         ctx.logger().info("Starloom is ready on Minecraft {} (side={})", ctx.features().gameVersion(), ctx.side());
+    }
+
+    /** Hands out one of everything the loft adds, enchanted where it can be. */
+    static void tour(dev.keystone.api.entity.Player p) {
+        dev.keystone.api.item.ItemStack needle = starNeedle.get().stack(1);
+        dev.keystone.api.enchantment.Enchantments.apply(needle, StarloomWorld.STAR_EDGE, 2);
+        dev.keystone.api.item.ItemStack circlet = starCirclet.get().stack(1);
+        dev.keystone.api.enchantment.Enchantments.apply(circlet, StarloomWorld.STAR_WARD, 2);
+        p.give(needle);
+        p.give(circlet);
+        p.give(starShard.get().stack(4));
+        giveBlock(p, "star_ore", 4);
+        giveBlock(p, "star_loom", 1);
+        giveBlock(p, "star_glass", 4);
+        p.sendMessage(Text.literal("Starloom tour kit: enchanted needle and circlet, ore, shards, loom and glass.").color(Color.GOLD));
+    }
+
+    private static void giveBlock(dev.keystone.api.entity.Player p, String path, int count) {
+        Registries.items().get(Identifier.of("starloom", path)).ifPresent(item -> p.give(item.stack(count)));
     }
 
     static void applyWeave(dev.keystone.api.entity.Player player) {
         StarloomStats.WEAVE.incrementAndGet();
+        dev.keystone.api.data.Advancements.grant(player, StarloomWorld.FIRST_WEAVE);
+        if (context != null) StarloomWorld.announceWeave(context, player.name());
         Sound.play(player, starChime.get().id(), 1.0f, 1.0f);
         if (player.world() != null) {
             Particles.spawn(player.world(), starGlint.get().id(),

@@ -86,6 +86,8 @@ final class SmokeTest {
         if (hasMod("starloompy")) starloomPyChecks(server, level, fake, asPlayer);
         savedDataChecks(server, level, fake);
         Stage6Smoke.run(server, level, fake, asPlayer);
+        if (hasMod("starloom")) StarloomStage6Smoke.run(server, level, fake, asPlayer, "starloom", false, 42);
+        if (hasMod("starloompy")) StarloomStage6Smoke.run(server, level, fake, asPlayer, "starloompy", true, 46);
     }
 
     /** Checks for the pure-Python example mod (same jar on every version). */

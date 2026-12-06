@@ -3,6 +3,7 @@ import keystone as ks
 
 # Filled in by init(); handlers use them later.
 shard = glass = loom = needle = circlet = chime = glint = blessed = status = None
+star_edge = star_ward = None
 stats = {"commands": 0}
 
 
@@ -73,6 +74,7 @@ def init(mod: ks.Mod):
         block_entity=ks.BlockEntityDef(ticking=tick_loom),
     )
     loom_menu = mod.menus.register("star_loom", slots=1)
+    mod.blocks.register("star_ore", material=ks.materials.STONE, strength=3.0, light=4, requires_tool=True)
 
     @mod.on(ks.events.PLAYER_JOIN)
     def on_join(e):
@@ -97,6 +99,9 @@ def init(mod: ks.Mod):
 
     def apply_weave(player):
         stats["weave"] = stats.get("weave", 0) + 1
+        ks.Advancements.grant(player, "starloompy:first_weave")
+        if ks.mods.is_loaded("starloom"):
+            mod.inter_mod.send("starloom", "weave", player.name)
         player.play_sound(chime.id)
         if player.world is not None:
             ks.Particles.spawn(player.world, glint.id, player.x, player.y + 1, player.z, 16)
@@ -160,6 +165,13 @@ def init(mod: ks.Mod):
         if args and args[0] == "bolt":
             ks.Entities.shoot(player, bolt.id)
             return 1
+        if args and args[0] == "tour":
+            tour(player)
+            return 1
+        if args and args[0] == "stage6":
+            stats["stage6"] = stage6_selftest(player)
+            source.reply("Starloom (Python) stage 6 self-test: %s" % stats["stage6"])
+            return 1
         stats["commands"] += 1
         n = cfg.shards_per_command
         player.give(shard, n)
@@ -169,4 +181,124 @@ def init(mod: ks.Mod):
         status.send(player, {"shards": n, "msg": "loom ready"})
         return 1
 
+    def tour(player):
+        """One of everything the loft adds, enchanted where it can be."""
+        blade = needle.stack(1)
+        ks.Enchantments.apply(blade, star_edge.id, 2)
+        crown = circlet.stack(1)
+        ks.Enchantments.apply(crown, star_ward.id, 2)
+        player.give(blade)
+        player.give(crown)
+        player.give(shard, 4)
+        player.give("starloompy:star_ore", 4)
+        player.give("starloompy:star_loom", 1)
+        player.give("starloompy:star_glass", 4)
+        player.send("Starloom (Python) tour kit: enchanted needle and circlet, ore, shards, loom and glass.", ks.Color.AQUA)
+
+    stage6(mod, shard, mite)
+
     mod.log.info("Starloom (Python) registered %s, %s and %s (side=%s)", shard.id, glass.id, loom.id, mod.side)
+
+
+def stage6(mod, shard, mite):
+    """Recipes, tags, loot, advancements, ore and biome changes, two enchantments and a chat with the Java twin."""
+    global star_edge, star_ward
+
+    # Recipes (Keystone writes them in the right format for each Minecraft version).
+    mod.recipes.shapeless("star_shard", ["minecraft:amethyst_shard", "minecraft:glowstone_dust"], shard.id, count=2)
+    mod.recipes.shaped("star_glass", ["GGG", "GSG", "GGG"], {"G": "minecraft:glass", "S": shard.id}, "starloompy:star_glass", count=4)
+    mod.recipes.shaped("star_loom", ["PPP", "PSP", "PPP"], {"P": "minecraft:oak_planks", "S": shard.id}, "starloompy:star_loom")
+    mod.recipes.shaped("star_needle", ["  S", " I ", "I  "], {"S": shard.id, "I": "minecraft:iron_ingot"}, "starloompy:star_needle")
+    mod.recipes.smelting("star_shard_from_ore", "starloompy:star_ore", shard.id, xp=0.5)
+    mod.recipes.blasting("star_shard_from_ore_blasting", "starloompy:star_ore", shard.id, xp=0.5)
+    mod.recipes.stonecutting("star_shard_cutting", "minecraft:amethyst_block", shard.id, count=4)
+
+    # Tags: our own, and additions to vanilla ones.
+    mod.tags.add("item", "star_materials", shard.id, "minecraft:amethyst_shard")
+    mod.tags.add("block", "star_blocks", "starloompy:star_glass", "starloompy:star_loom", "starloompy:star_ore")
+    mod.tags.add("block", "minecraft:mineable/pickaxe", "starloompy:star_ore", "starloompy:star_glass")
+    mod.tags.add("block", "minecraft:needs_stone_tool", "starloompy:star_ore")
+    mod.tags.add("entity_type", "star_creatures", "starloompy:star_mite")
+    mod.tags.add("enchantment", "stargazer_enchantments", "starloompy:star_edge", "starloompy:star_ward")
+
+    # Loot: blocks drop themselves, the ore and mites drop shards, and the spawn bonus chest gains a pool.
+    mod.loot.block_drops_self("starloompy:star_glass")
+    mod.loot.block_drops_self("starloompy:star_loom")
+    mod.loot.block_drops("starloompy:star_ore", shard.id, 1, 3)
+    mod.loot.entity_drops(mite, shard.id, 0, 1)
+    mod.loot.inject("minecraft:chests/shipwreck_treasure", ks.LootPool(1).item(shard.id, 1, 1, 3))
+
+    # Advancements: a tab of its own, a collector and a code-granted goal.
+    mod.advancements.register("root", icon="starloompy:star_loom", title_key="advancements.starloompy.root.title",
+                              description_key="advancements.starloompy.root.description",
+                              background="minecraft:block/amethyst_block", toast=False, announce=False,
+                              criteria={"shard": ks.has_item(shard.id)})
+    mod.advancements.register("shard_collector", icon="starloompy:star_ore", parent="root", title="Shard Collector",
+                              description="Pick up a Star Shard from the ore", criteria={"shard": ks.has_item(shard.id)}, reward_xp=5)
+    mod.advancements.register("first_weave", icon="starloompy:star_needle", parent="root", title="First Weave",
+                              description="Weave starlight with the Star Needle", frame="goal",
+                              criteria={"granted_by_code": ks.IMPOSSIBLE}, reward_xp=10)
+
+    # Worldgen and biome changes.
+    mod.worldgen.ore("star_ore", "starloompy:star_ore", vein_size=5, veins_per_chunk=5, height=(-16, 96), triangle=True,
+                     biomes=ks.biomes.overworld().excluding("#minecraft:is_ocean"))
+    mod.worldgen.patch("star_blooms", "minecraft:allium", only_on="minecraft:grass_block", tries=12, spread=(4, 2), rarity=8,
+                       biomes=ks.biomes.of("minecraft:meadow", "minecraft:cherry_grove", "minecraft:forest"))
+    mod.biomes.add_spawn(ks.biomes.of("minecraft:meadow", "minecraft:cherry_grove"), "starloompy:star_mite", "creature", 4, 1, 2)
+    mod.biomes.remove_feature("minecraft:meadow", "minecraft:ore_dirt")
+
+    # Enchantments with code-driven behaviour (tags such as #minecraft:exclusive_set/damage work on every version).
+    def edge_hit(attacker, target, level):
+        stats["edge_hits"] = stats.get("edge_hits", 0) + 1
+        target.add_effect("minecraft:levitation", 20 * level, 0)
+
+    star_edge = mod.enchantments.register("star_edge", target="weapon", max_level=3, weight=4, cost=(10, 8, 40, 8),
+                                          exclusive_with=("#minecraft:exclusive_set/damage",),
+                                          damage_bonus=lambda level, target: 2.0 * level, on_hit=edge_hit)
+    star_ward = mod.enchantments.register("star_ward", target="head", max_level=2, weight=2, cost=(12, 10, 42, 10),
+                                          protection=lambda level, source: 0.1 * level)
+
+    # Cross-mod: publish a function API, use the Java twin's object API, and trade messages.
+    ks.mods.provide("starloompy:api", lambda name: "starloompy greets " + str(name))
+
+    @ks.mods.when_available("starloom:api")
+    def got_java(api):
+        stats["peer_answer"] = str(api.greet("starloompy"))
+
+    @mod.inter_mod.on_message
+    def got_message(msg):
+        stats["messages"] = stats.get("messages", 0) + 1
+        mod.log.info("Starloom (Python) got message %s from %s: %s", msg.method, msg.sender, msg.payload)
+        if msg.method == "hello":
+            mod.inter_mod.send(msg.sender, "welcome", "Starloom (Python) is glad you are here")
+
+    if ks.mods.is_loaded("starloom"):
+        mod.inter_mod.send("starloom", "hello", "from Starloom (Python)")
+
+
+def stage6_selftest(player):
+    """Exercises the Python wrappers in a running world; returns {check: bool}."""
+    r = {}
+    r["tag"] = ks.Tags.contains("item", "starloompy:star_materials", shard_id()) and not ks.Tags.contains("item", "starloompy:star_materials", "minecraft:stick")
+    r["enchant_tag"] = ks.Tags.contains("enchantment", "minecraft:non_treasure", star_edge.id) and ks.Tags.contains("enchantment", "starloompy:stargazer_enchantments", star_ward.id)
+    r["mods"] = ks.mods.is_loaded("starloompy") and ks.mods.version("starloompy") is not None and "minecraft" in ks.mods.all()
+    r["call"] = ks.mods.call("starloompy:api", "selftest") == "starloompy greets selftest"
+    r["peer"] = (not ks.mods.is_loaded("starloom")) or stats.get("peer_answer") == "Starloom greets starloompy"
+    blade = ks.item.get("starloompy:star_needle").stack(1)
+    r["enchant"] = ks.Enchantments.apply(blade, star_edge.id, 2) and ks.Enchantments.level(blade, star_edge) == 2 \
+        and ks.Enchantments.all(blade).get(star_edge.id) == 2 and star_edge.max_level == 3
+    r["book"] = ks.Enchantments.level(ks.Enchantments.book(star_ward, 1), star_ward) == 1
+    ks.Advancements.revoke(player, "starloompy:first_weave")
+    before = ks.Advancements.has(player, "starloompy:first_weave")
+    ks.Advancements.grant(player, "starloompy:first_weave")
+    after = ks.Advancements.has(player, "starloompy:first_weave")
+    ks.Advancements.revoke(player, "starloompy:first_weave")
+    r["advancement"] = (not before) and after and not ks.Advancements.has(player, "starloompy:first_weave")
+    r["biome_at"] = ks.Worldgen.biome_at(player.world, (0, 64, 0)) is not None
+    # The smoke test fills this chunk with stone first so this works on superflat worlds.
+    r["place"] = ks.Worldgen.place(player.world, "starloompy:star_ore", (46 * 16, 0, 46 * 16))
+    return r
+
+
+def shard_id():
+    return "starloompy:star_shard"

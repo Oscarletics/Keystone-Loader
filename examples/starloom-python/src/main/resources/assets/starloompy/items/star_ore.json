@@ -1,0 +1,12 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "starloompy:block/star_ore",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": -6517505
+      }
+    ]
+  }
+}

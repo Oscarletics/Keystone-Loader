@@ -226,7 +226,8 @@ final class ClientSmoke {
         int end = (CompatProbe.ENABLED ? 760 : 170) + 40;
         if (worldTicks == end - 36) Stage6ClientSmoke.setUp(mc);
         if (worldTicks == end - 4) Stage6ClientSmoke.check(mc);
-        if (worldTicks == end) finish(mc);
+        if (StarloomClientSmoke.present() && worldTicks > end) StarloomClientSmoke.tick(mc, worldTicks - end);
+        if (worldTicks == end + (StarloomClientSmoke.present() ? StarloomClientSmoke.TICKS : 0)) finish(mc);
     }
 
     static void checkPublic(String what, boolean ok) { check(what, ok); }

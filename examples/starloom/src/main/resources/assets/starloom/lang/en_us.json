@@ -11,5 +11,10 @@
   "key.category.starloom.starloom": "Starloom",
   "entity.starloom.star_mite": "Star Mite",
   "item.starloom.star_mite_spawn_egg": "Star Mite Spawn Egg",
-  "entity.starloom.star_bolt": "Star Bolt"
+  "entity.starloom.star_bolt": "Star Bolt",
+  "block.starloom.star_ore": "Star Ore",
+  "enchantment.starloom.star_edge": "Star Edge",
+  "enchantment.starloom.star_ward": "Star Ward",
+  "advancements.starloom.root.title": "Starloom",
+  "advancements.starloom.root.description": "Gather a Star Shard"
 }

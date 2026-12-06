@@ -94,6 +94,8 @@ final class SmokeTest {
         modContentChecks(server, level);
         savedDataChecks(server, level, fake);
         Stage6Smoke.run(server, level, fake, asPlayer);
+        if (hasMod("starloom")) StarloomStage6Smoke.run(server, level, fake, asPlayer, "starloom", false, 42);
+        if (hasMod("starloompy")) StarloomStage6Smoke.run(server, level, fake, asPlayer, "starloompy", true, 46);
     }
 
     /** Generic checks for converted mod content (Project Tester findings at 65feb52), run when the mods are present. */

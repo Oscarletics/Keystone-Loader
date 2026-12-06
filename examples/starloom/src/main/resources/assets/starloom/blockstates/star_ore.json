@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "starloom:block/star_ore"
+    }
+  }
+}

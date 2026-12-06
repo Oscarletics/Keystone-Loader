@@ -298,7 +298,8 @@ final class ClientSmoke {
         end += 40;
         if (worldTicks == end - 36) Stage6ClientSmoke.setUp(mc);
         if (worldTicks == end - 4) Stage6ClientSmoke.check(mc);
-        if (worldTicks == end) finish(mc);
+        if (StarloomClientSmoke.present() && worldTicks > end) StarloomClientSmoke.tick(mc, worldTicks - end);
+        if (worldTicks == end + (StarloomClientSmoke.present() ? StarloomClientSmoke.TICKS : 0)) finish(mc);
     }
 
     private static boolean hasMod(String id) { return KeystoneLoader.mods().stream().anyMatch(c -> c.manifest().id().equals(id)); }
