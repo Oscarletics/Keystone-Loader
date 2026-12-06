@@ -174,6 +174,11 @@ public final class Enchant1201 {
 
     static int level(dev.keystone.api.item.ItemStack stack, Identifier id) { return level(mc(stack), id); }
 
+    static boolean canEnchant(dev.keystone.api.item.ItemStack stack, Identifier id) {
+        var e = game(id);
+        return e.isPresent() && e.get().canEnchant(mc(stack));
+    }
+
     static boolean enchant(dev.keystone.api.item.ItemStack stack, Identifier id, int lvl) {
         var e = game(id);
         if (e.isEmpty()) return false;

@@ -174,6 +174,8 @@ public interface KeystoneRuntime {
     default int enchantmentLevel(ItemStack stack, Identifier id) { throw unsupported("enchantmentLevel"); }
     /** @param stack stack @param id enchantment @param level level @return whether it exists */
     default boolean enchant(ItemStack stack, Identifier id, int level) { throw unsupported("enchant"); }
+    /** @param stack stack @param id enchantment @return whether the enchanting table, anvil and /enchant accept it on the stack */
+    default boolean canEnchant(ItemStack stack, Identifier id) { throw unsupported("canEnchant"); }
     /** @param stack stack @return enchantments with levels */
     default java.util.Map<Identifier, Integer> enchantments(ItemStack stack) { throw unsupported("enchantments"); }
     /** @param id enchantment @param level level @return an enchanted book */

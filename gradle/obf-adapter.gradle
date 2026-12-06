@@ -185,7 +185,6 @@ JvmArgs=-Dkeystone.gameVersion=${mcVersion}
 """
         project.copy { from project(':examples:glowberries').tasks.jar; into new File(stage, 'minecraft/mods') }
         project.copy { from project(':examples:starloom').tasks.jar; into new File(stage, 'minecraft/mods') }
-        project.copy { from project(':examples:starloom-python').tasks.jar; into new File(stage, 'minecraft/mods') }
     }
 }
 tasks.register('prismInstance', Zip) {
@@ -203,10 +202,9 @@ tasks.register('prismInstancePython', Zip) {
     destinationDirectory = layout.buildDirectory.dir('distributions')
     from(prismStage)
     from(project(':examples:pythonberries').tasks.named('jar')) { into 'minecraft/mods' }
-    from(project(':examples:starloom').tasks.named('jar')) { into 'minecraft/mods' }
     from(project(':examples:starloom-python').tasks.named('jar')) { into 'minecraft/mods' }
 }
-tasks.named('assemble') { dependsOn 'prismInstancePython' }
+tasks.named('assemble') { dependsOn 'prismInstance', 'prismInstancePython' }
 
 // Game client the way Prism runs it: the OBFUSCATED client jar, its libraries, the loader and every adapter on the
 // JVM class path, KeystoneLauncher as main class. Needs a display (e.g. Xvfb). -Pkeystone.clientSmokeTest=true runs

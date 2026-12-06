@@ -407,7 +407,6 @@ JvmArgs=-Dkeystone.gameVersion=${mcVersion} --enable-native-access=ALL-UNNAMED -
 """
         project.copy { from project(':examples:glowberries').tasks.jar; into new File(stage, 'minecraft/mods') }
         project.copy { from project(':examples:starloom').tasks.jar; into new File(stage, 'minecraft/mods') }
-        project.copy { from project(':examples:starloom-python').tasks.jar; into new File(stage, 'minecraft/mods') }
     }
 }
 // Per-version Prism zips: same Keystone jars, version-specific instance metadata and -Dkeystone.gameVersion.
@@ -464,7 +463,6 @@ ext.mc26Versions.each { String gameVer ->
         destinationDirectory = layout.buildDirectory.dir('distributions')
         from(stageTask)
         from(project(':examples:pythonberries').tasks.named('jar')) { into 'minecraft/mods' }
-    from(project(':examples:starloom').tasks.named('jar')) { into 'minecraft/mods' }
     from(project(':examples:starloom-python').tasks.named('jar')) { into 'minecraft/mods' }
     }
     prismInstanceTasks.add(zipTask)
@@ -495,7 +493,6 @@ if (tasks.names.contains("prismInstance${currentToken}")) {
         destinationDirectory = layout.buildDirectory.dir('distributions')
         from(prismStage)
         from(project(':examples:pythonberries').tasks.named('jar')) { into 'minecraft/mods' }
-    from(project(':examples:starloom').tasks.named('jar')) { into 'minecraft/mods' }
     from(project(':examples:starloom-python').tasks.named('jar')) { into 'minecraft/mods' }
     }
 }

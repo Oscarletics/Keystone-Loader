@@ -223,9 +223,12 @@ public final class Starloom implements ModInitializer {
     /** Hands out one of everything the loft adds, enchanted where it can be. */
     static void tour(dev.keystone.api.entity.Player p) {
         dev.keystone.api.item.ItemStack needle = starNeedle.get().stack(1);
-        dev.keystone.api.enchantment.Enchantments.apply(needle, StarloomWorld.STAR_EDGE, 2);
+        enchantIfAllowed(needle, StarloomWorld.STAR_EDGE, 2);
+        enchantIfAllowed(needle, Identifier.of("minecraft", "unbreaking"), 2);
+        enchantIfAllowed(needle, Identifier.of("minecraft", "looting"), 1);
         dev.keystone.api.item.ItemStack circlet = starCirclet.get().stack(1);
-        dev.keystone.api.enchantment.Enchantments.apply(circlet, StarloomWorld.STAR_WARD, 2);
+        enchantIfAllowed(circlet, StarloomWorld.STAR_WARD, 2);
+        enchantIfAllowed(circlet, Identifier.of("minecraft", "protection"), 1);
         p.give(needle);
         p.give(circlet);
         p.give(starShard.get().stack(4));
@@ -233,6 +236,11 @@ public final class Starloom implements ModInitializer {
         giveBlock(p, "star_loom", 1);
         giveBlock(p, "star_glass", 4);
         p.sendMessage(Text.literal("Starloom tour kit: enchanted needle and circlet, ore, shards, loom and glass.").color(Color.GOLD));
+    }
+
+    /** Applies an enchantment only where the table, anvil and /enchant would allow it, so the tour shows real eligibility. */
+    private static void enchantIfAllowed(dev.keystone.api.item.ItemStack stack, Identifier id, int level) {
+        if (dev.keystone.api.enchantment.Enchantments.canApply(stack, id)) dev.keystone.api.enchantment.Enchantments.apply(stack, id, level);
     }
 
     private static void giveBlock(dev.keystone.api.entity.Player p, String path, int count) {

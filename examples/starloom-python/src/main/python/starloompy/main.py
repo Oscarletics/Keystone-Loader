@@ -169,6 +169,9 @@ def init(mod: ks.Mod):
             tour(player)
             return 1
         if args and args[0] == "stage6":
+            if not source.has_permission(2):  # a developer self-test: operators only
+                source.reply("Starloom (Python): unknown subcommand")
+                return 0
             stats["stage6"] = stage6_selftest(player)
             source.reply("Starloom (Python) stage 6 self-test: %s" % stats["stage6"])
             return 1
@@ -181,12 +184,20 @@ def init(mod: ks.Mod):
         status.send(player, {"shards": n, "msg": "loom ready"})
         return 1
 
+    def enchant_if_allowed(stack, ench, level):
+        """Only where the table, anvil and /enchant would allow it, so the tour shows real eligibility."""
+        if ks.Enchantments.can_apply(stack, ench):
+            ks.Enchantments.apply(stack, ench, level)
+
     def tour(player):
         """One of everything the loft adds, enchanted where it can be."""
         blade = needle.stack(1)
-        ks.Enchantments.apply(blade, star_edge.id, 2)
+        enchant_if_allowed(blade, star_edge.id, 2)
+        enchant_if_allowed(blade, "minecraft:unbreaking", 2)
+        enchant_if_allowed(blade, "minecraft:looting", 1)
         crown = circlet.stack(1)
-        ks.Enchantments.apply(crown, star_ward.id, 2)
+        enchant_if_allowed(crown, star_ward.id, 2)
+        enchant_if_allowed(crown, "minecraft:protection", 1)
         player.give(blade)
         player.give(crown)
         player.give(shard, 4)

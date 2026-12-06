@@ -118,6 +118,8 @@ final class StarloomStage6Smoke {
         check(who + " Star Ward II protection: 10 -> " + reduced, Math.abs(reduced - 8f) < 0.01f);
         fake.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.item.ItemStack.EMPTY);
 
+        enchantability(server, level, fake, asPlayer, n, who);
+
         check(who + " Mods.isLoaded(" + n + ") and " + n + ":api provided", Mods.isLoaded(n) && Mods.api(n + ":api").isPresent());
         boolean both = SmokeTest.hasModPublic("starloom") && SmokeTest.hasModPublic("starloompy");
         if (py) {
@@ -126,6 +128,8 @@ final class StarloomStage6Smoke {
                 check("Python got starloom:api -> " + pyStat("peer_answer"), pyStat("peer_answer").contains("Starloom greets starloompy"));
                 check("inter-mod messages reached Starloom (Python): " + pyStat("messages"), !pyStat("messages").equals("None") && !pyStat("messages").equals("0"));
             }
+            SmokeTest.cmdPublic(server, asPlayer, "pystarloo tour");
+            tourCheck(fake, "Starloom (Python)", "starloompy");
             stoneColumn(level, chunk);
             int ore0 = Stage6Smoke.countBlocks(level, block("starloompy:star_ore"), chunk, chunk, -32, 72);
             SmokeTest.cmdPublic(server, asPlayer, "pystarloo stage6");
@@ -147,8 +151,71 @@ final class StarloomStage6Smoke {
             var biome = Worldgen.biomeAt(new Wrappers.WorldW(level), new dev.keystone.api.world.BlockPos(0, 64, 0));
             check("Starloom Worldgen.biomeAt = " + biome, biome != null);
             SmokeTest.cmdPublic(server, asPlayer, "starloom tour");
-            check("Starloom /starloom tour gave an enchanted needle", fake.getInventory().hasAnyMatching(s -> s.is(item("starloom:star_needle")) && !s.isEmpty() && Enchantments.level(new Wrappers.StackW(s), ks("starloom:star_edge")) == 2));
+            tourCheck(fake, "Starloom", "starloom");
         }
+    }
+
+    static net.minecraft.world.item.ItemStack held(ServerPlayer fake, String item) {
+        net.minecraft.world.item.ItemStack s = new net.minecraft.world.item.ItemStack(item(item));
+        fake.setItemInHand(InteractionHand.MAIN_HAND, s);
+        return s;
+    }
+
+    static java.util.Set<String> tableOffers(ServerLevel level, net.minecraft.world.item.ItemStack stack) {
+        var reg = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+        var out = new java.util.TreeSet<String>();
+        for (var i : net.minecraft.world.item.enchantment.EnchantmentHelper.getAvailableEnchantmentResults(30, stack,
+                reg.listElements().map(h -> (net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment>) h))) out.add(i.enchantment().getRegisteredName());
+        return out;
+    }
+
+    /** Runs {@code stack} and a book through a real anvil menu and returns the output stack. */
+    static net.minecraft.world.item.ItemStack anvil(ServerPlayer fake, net.minecraft.world.item.ItemStack stack, String bookId, int bookLevel) {
+        var menu = new net.minecraft.world.inventory.AnvilMenu(77, fake.getInventory());
+        menu.getSlot(0).set(stack.copy());
+        menu.getSlot(1).set(((Wrappers.StackW) Enchantments.book(ks(bookId), bookLevel)).mc());
+        return menu.getSlot(2).getItem().copy();
+    }
+
+    /** Keystone tools and armour must be enchantable through /enchant, the enchanting table and the anvil like vanilla ones. */
+    static void enchantability(MinecraftServer server, ServerLevel level, ServerPlayer fake, net.minecraft.commands.CommandSourceStack asPlayer, String n, String who) {
+        String[][] cases = {{"star_needle", n + ":star_edge", "minecraft:sharpness", "minecraft:unbreaking", "minecraft:looting"},
+                {"star_circlet", n + ":star_ward", "minecraft:protection", "minecraft:unbreaking"}};
+        for (String[] c : cases) {
+            String item = n + ":" + c[0];
+            for (int i = 1; i < c.length; i++) {
+                held(fake, item);
+                SmokeTest.cmdPublic(server, asPlayer, "enchant @s " + c[i] + " 1");
+                int lv = Enchantments.level(new Wrappers.StackW(fake.getMainHandItem()), ks(c[i]));
+                check(who + " /enchant " + c[i] + " works on " + c[0] + " (level " + lv + ")", lv == 1);
+                check(who + " Enchantments.canApply(" + c[0] + ", " + c[i] + ")", Enchantments.canApply(new Wrappers.StackW(new net.minecraft.world.item.ItemStack(item(item))), ks(c[i])));
+            }
+            var fresh = new net.minecraft.world.item.ItemStack(item(item));
+            var offers = tableOffers(level, fresh);
+            boolean all = fresh.isEnchantable();
+            for (int i = 1; i < c.length; i++) all &= offers.contains(c[i]);
+            check(who + " enchanting table offers for " + c[0] + " at power 30: " + offers, all);
+            for (int i = 1; i < c.length; i++) {
+                var out = anvil(fake, fresh, c[i], 1);
+                int lv = Enchantments.level(new Wrappers.StackW(out), ks(c[i]));
+                check(who + " anvil combines a " + c[i] + " book onto " + c[0] + " (level " + lv + ")", lv == 1);
+            }
+        }
+        fake.setItemInHand(InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+        var exclusive = anvil(fake, new net.minecraft.world.item.ItemStack(item(n + ":star_needle")), n + ":star_edge", 1);
+        var clash = anvil(fake, exclusive, "minecraft:sharpness", 1);
+        check(who + " anvil refuses sharpness on a star_edge needle (exclusive set)", Enchantments.level(new Wrappers.StackW(clash), ks("minecraft:sharpness")) == 0);
+        fake.setItemInHand(InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+    }
+
+    /** The tour kit goes through the same eligibility check as /enchant, so its needle and circlet must carry the full set. */
+    static void tourCheck(ServerPlayer fake, String who, String n) {
+        boolean needle = fake.getInventory().hasAnyMatching(s -> s.is(item(n + ":star_needle")) && Enchantments.level(new Wrappers.StackW(s), ks(n + ":star_edge")) == 2
+                && Enchantments.level(new Wrappers.StackW(s), ks("minecraft:unbreaking")) == 2 && Enchantments.level(new Wrappers.StackW(s), ks("minecraft:looting")) == 1);
+        boolean circlet = fake.getInventory().hasAnyMatching(s -> s.is(item(n + ":star_circlet")) && Enchantments.level(new Wrappers.StackW(s), ks(n + ":star_ward")) == 2
+                && Enchantments.level(new Wrappers.StackW(s), ks("minecraft:protection")) == 1);
+        check(who + " tour needle has Star Edge II, Unbreaking II, Looting I", needle);
+        check(who + " tour circlet has Star Ward II, Protection I", circlet);
     }
 
     static void stoneColumn(ServerLevel level, int chunk) { Stage6Smoke.stoneColumn(level, chunk, chunk, -32, 72); }

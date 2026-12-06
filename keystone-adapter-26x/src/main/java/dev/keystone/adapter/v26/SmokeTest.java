@@ -26,6 +26,7 @@ final class SmokeTest {
 
     static void run(MinecraftServer server) {
         try { run0(server); } catch (Throwable t) { failures++; KeystoneLoader.log("SMOKE FAIL exception " + t); t.printStackTrace(); }
+        finally { if (forcedSpawnChunk) server.overworld().setChunkForced(0, 0, false); }
         KeystoneLoader.log("SMOKE result: " + (failures == 0 ? "ALL PASSED" : failures + " FAILURE(S)"));
     }
 
@@ -54,6 +55,8 @@ final class SmokeTest {
         cmd(server, server.createCommandSourceStack(), "glow");
 
         ServerPlayer fake = new ServerPlayer(server, level, new GameProfile(UUID.nameUUIDFromBytes("keystone-smoke".getBytes()), "KeystoneSmoke"), ClientInformation.createDefault());
+        // Mites and bolts spawn where the player stands, and a chunk only lists its entities once it is loaded for them.
+        ensureEntitiesLoaded(level);
         fake.setPos(0.5, 201, 0.5);
         CommandSourceStack asPlayer = fake.createCommandSourceStack().withSource(server).withPermission(net.minecraft.server.permissions.PermissionSet.ALL_PERMISSIONS);
         cmd(server, asPlayer, "glow");
@@ -637,6 +640,22 @@ final class SmokeTest {
             check("no 'No data fixer registered' in latest.log" + (bad ? " (" + sample + ")" : ""), !bad);
         } catch (Exception e) {
             check("could read latest.log for data-fixer warning: " + e, false);
+        }
+    }
+
+    private static boolean forcedSpawnChunk;
+
+    /**
+     * Makes sure entities summoned at chunk 0,0 are listed. A fresh world has that chunk loaded for entities; a reused world whose spawn
+     * point moved away does not, so 0,0 is force-loaded for the run and the chunk source's main-thread tasks run until it is ready.
+     */
+    private static void ensureEntitiesLoaded(ServerLevel level) {
+        level.setChunkForced(0, 0, true);
+        forcedSpawnChunk = true;
+        for (int i = 0; i < 100; i++) {
+            level.getChunkSource().getChunk(0, 0, net.minecraft.world.level.chunk.status.ChunkStatus.FULL, true);
+            while (level.getChunkSource().pollTask()) { }
+            try { Thread.sleep(5); } catch (InterruptedException e) { Thread.currentThread().interrupt(); break; }
         }
     }
 

@@ -103,7 +103,7 @@ On the client, `KeyEvents.KEY` fires for each key press, repeat and release (`ke
 
 The Glow Berries example adds a `glow_blade` and `glow_cap`, a `glow_chime` sound, a `glow_spark` particle, a `glow_boost` effect (`/glow fx` or using the blade), a G key binding, a wandering `glow_mite` (`/glow mite`) with a spawn egg, persistent harvest/mite data (`/glow data`), and a synced in-game config (`/glow config`).
 
-The [Starloom](../examples/starloom) showcase (with a [Python twin](../examples/starloom-python)) is a small stargazer's workbench that uses the Stage 1–3 APIs together: shards and glass, a ticking loom and menu, a needle and circlet, a custom `star_glint` particle, a player-only chime, Starblessed, Controls-menu keys (J / K), a short status packet, a wandering `star_mite`, a thrown `star_bolt` (`/starloom mite` / `/starloom bolt`), persistent shard data (`/starloom data`), and a synced in-game config (`/starloom config`).
+The [Starloom](../examples/starloom) showcase (with a [Python twin](../examples/starloom-python)) is a small stargazer's workbench that uses the Stage 1–6 APIs together: shards and glass, a ticking loom and menu, a needle and circlet, a custom `star_glint` particle, a player-only chime, Starblessed, Controls-menu keys (J / K), a short status packet, a wandering `star_mite`, a thrown `star_bolt` (`/starloom mite` / `/starloom bolt`), persistent shard data (`/starloom data`), and a synced in-game config (`/starloom config`). Stage 6 adds Star Ore (original model, tint, ore veins and biome changes), lit and tinted item rendering, recipes of every kind, tags, loot and a chest injection, three advancements, the Star Edge and Star Ward enchantments (tools and armour are enchantable at the table, the anvil and with `/enchant` on every version), and the two twins calling each other through `Mods` and `interMod`. `/starloom tour` hands out one of everything. See the [Starloom README](../examples/starloom/README.md).
 
 
 ## Config files, the config screen and server sync
@@ -133,6 +133,7 @@ Everything below works on 26.x, 1.21.1 and 1.20.1, and Keystone writes each vers
   - `BiomeSelector` takes `all()`, `overworld()`, `nether()`, `end()`, `of("id or #tag", ...)` and `.excluding(...)`.
   - Changes apply when a server's levels are created.
 - **Enchantments** (`Registries.enchantments().register(path, EnchantmentDefinition.builder()...)`):
+- **Enchantable items** (automatic): every Keystone tool, armour piece and durable item is placed in the vanilla item tags that decide enchanting (`#minecraft:swords`, `#minecraft:enchantable/sword`, `.../sharp_weapon`, `.../mining`, `.../head_armor`, `.../durability`, and so on), so it works with the enchanting table, the anvil, `/enchant` and loot like its vanilla equivalent on 1.21.1 and 26.x; 1.20.1 uses its own enchantment categories. `Enchantments.canApply(stack, id)` asks the same question from code.
   - Definition fields: target, max level, weight, costs, treasure, curse, `exclusiveWith`, `damageBonus`, `protection` and `onHit` hooks.
   - Helpers: `Enchantments.level`, `apply`, `all` and `book`.
   - Enchantments are data-driven on 1.21 and later and registered as classes on 1.20.1. The weight, costs, treasure/curse flags and `exclusiveWith` (ids or `#tags`) are honoured exactly on every version, including 1.20.1's enchanting table and loot.
@@ -158,7 +159,7 @@ Python mods are implemented (phase 4). They use a Pythonic `keystone` package (`
 ## Python runtime: GraalPy vs Jython
 | | GraalPy | Jython |
 |---|---|---|
-| Python version | 3.13 (GraalPy 25.3+) | **2.7 only** (no Jython 3 release) |
+| Python version | 3.11 (GraalPy 24.2.2, the version Keystone bundles; the running interpreter reports 3.11.7) | **2.7 only** (no Jython 3 release) |
 | Speed | ~4x faster than CPython with the Graal JIT; ~4x *slower* than CPython without it (stock OpenJDK) | moderate |
 | Java interop | good (polyglot API) | excellent |
 | Size | large (~100 MB standalone; embedding artifacts are tens of MB) | ~40 MB standalone jar |

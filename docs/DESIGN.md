@@ -49,4 +49,4 @@ The Forge converter (see COMPAT.md) rewrites bytecode into calls on a compatibil
 - Hot reload of Python mods and resources in development.
 
 ## Python runtime
-See API.md §Python. The proposal is **GraalPy** (Python 3.13-compliant as of GraalPy 25.3/25.4, UPL licence for the Community build, polyglot Java embedding). Embedding needs a modern JDK (17+), so **Python mods are only available on game versions that run on Java 17+ (1.18+)**, unless the player runs an old version on a newer JVM. It is downloaded as an optional runtime component so that Java-only installs stay small.
+See API.md §Python. The proposal is **GraalPy** (Keystone ships GraalPy 24.2.2, which implements Python 3.11; UPL licence for the Community build, polyglot Java embedding). Embedding needs a modern JDK (17+), so **Python mods are only available on game versions that run on Java 17+ (1.18+)**, unless the player runs an old version on a newer JVM. It is downloaded as an optional runtime component so that Java-only installs stay small.

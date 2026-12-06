@@ -256,6 +256,7 @@ public final class Runtime1201 implements KeystoneRuntime {
     // ---- Stage 6: data, worldgen, enchantments, rendering ----
     @Override public Registry<dev.keystone.api.enchantment.EnchantmentDefinition, dev.keystone.api.enchantment.Enchantment> enchantments() { return Enchant1201.REGISTRY; }
     @Override public int enchantmentLevel(ItemStack stack, Identifier id) { return Enchant1201.level(stack, id); }
+    @Override public boolean canEnchant(ItemStack stack, Identifier id) { return Enchant1201.canEnchant(stack, id); }
     @Override public boolean enchant(ItemStack stack, Identifier id, int level) { return Enchant1201.enchant(stack, id, level); }
     @Override public Map<Identifier, Integer> enchantments(ItemStack stack) { return Enchant1201.all(stack); }
     @Override public ItemStack enchantedBook(Identifier id, int level) { return Enchant1201.book(id, level); }

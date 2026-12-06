@@ -16,6 +16,8 @@ import net.minecraft.world.level.storage.loot.LootTable;
  * {@code --quickPlaySingleplayer}, runs commands in a world, checks mod assets/data, screenshots and quits.
  */
 final class ClientSmoke {
+    /** Set when the client joins a dedicated server ({@code -Pkeystone.clientServer}): checks that need an integrated server are skipped. */
+    static final boolean REMOTE = System.getProperty("keystone.clientSmokeServer") != null;
     static final boolean ENABLED = Boolean.getBoolean("keystone.clientSmokeTest");
     private static int otherTicks, allTicks, titleTicks, worldTicks, failures;
 
@@ -104,7 +106,8 @@ final class ClientSmoke {
         }
         if (worldTicks == 110) {
             String name = (mc.screen == null ? "none" : mc.screen.getClass().getSimpleName());
-            check("glow_jar container screen is open (" + name + ")", name.toLowerCase().contains("keystonecontainer") || name.toLowerCase().contains("container"));
+            if (REMOTE) KeystoneLoader.log("CLIENT-SMOKE SKIP glow_jar container screen: block use needs an integrated server (menu open: " + name + ")");
+            else check("glow_jar container screen is open (" + name + ")", name.toLowerCase().contains("keystonecontainer") || name.toLowerCase().contains("container"));
             Compat.screenshot(mc);
             KeystoneLoader.log("CLIENT-SMOKE screenshot taken (glow_jar menu)");
             closeWorldMenu(mc);
@@ -122,7 +125,9 @@ final class ClientSmoke {
         }
         if (worldTicks == 127) {
             int checks = clientGlowStat("DATA_CHECKS");
-            check(" /glow data wrote saved data (DATA_CHECKS=" + checks + ")", checks > 0);
+            // DATA_CHECKS counts on the server side; on a dedicated server the synced world data (checked next) is the proof.
+            if (REMOTE) KeystoneLoader.log("CLIENT-SMOKE SKIP /glow data counter is server-side (DATA_CHECKS=" + checks + ")");
+            else check(" /glow data wrote saved data (DATA_CHECKS=" + checks + ")", checks > 0);
             check("client received synced world saved data", ClientData.WORLD.getInt("glowberries:data_checks", 0) > 0 || ClientData.WORLD.contains("glowberries:data_checks"));
             runWorldCommand(mc, "glow config");
         }

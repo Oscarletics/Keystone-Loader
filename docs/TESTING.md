@@ -657,3 +657,7 @@ Visible SP client under Xvfb (`LD_PRELOAD=.../libno-srgb-glx.so`), tester's cont
 - Still open (non-blocking, tester PASS of b832415): Sophisticated Backpacks "Alchemy Upgrade" and "Advanced Alchemy
   Upgrade" have correct names but show missing-texture icons in JEI and in the creative inventory on 26.x.
 - JEI overlay starting hidden is JEI's own toggle (Ctrl+O, not saved; defaults to on). Fresh run: on (`shots/inv1.png`).
+
+## Packaging check
+
+`./gradlew test` and the in-game smokes do not build the release packages, so run this before shipping: `./gradlew --offline assemble --continue` (Go and Node on the PATH for the Windows installer), then `./scripts/verify-packages.sh`. The script checks that all seven versions have a `-prism`, `-prism-python` and `-server` zip, that none has a duplicate entry, that the plain Prism zips carry only the Java examples (Glow Berries and Starloom, so a plain install never downloads GraalPy), and that the Python and server zips carry all four examples.

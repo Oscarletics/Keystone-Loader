@@ -23,7 +23,11 @@ final class Equipment1211 {
     static Item create(Item.Properties p, ItemDefinition d) {
         if (d.durability() > 0) p.durability(d.durability());
         if (d.toolType() != null) return tool(p, d);
-        if (d.armorSlot() != null) return new ArmorItem(armorMaterial(d.armorMaterial()), armorType(d.armorSlot()), p);
+        if (d.armorSlot() != null) {
+            // 1.21.1 armour has no built-in durability: without it the item is not damageable, so never enchantable at a table.
+            if (d.durability() <= 0) p.durability(armorType(d.armorSlot()).getDurability(durabilityFactor(d.armorMaterial())));
+            return new ArmorItem(armorMaterial(d.armorMaterial()), armorType(d.armorSlot()), p);
+        }
         return new Item(p);
     }
 
@@ -59,6 +63,19 @@ final class Equipment1211 {
             case "netherite": return ArmorMaterials.NETHERITE;
             case "turtle": return ArmorMaterials.TURTLE;
             default: return ArmorMaterials.IRON;
+        }
+    }
+
+    /** The vanilla durability multiplier of each armour material (as in {@code Items}). */
+    static int durabilityFactor(ArmorMaterial m) {
+        switch (m.name()) {
+            case "leather": return 5;
+            case "chain": return 15;
+            case "gold": return 7;
+            case "diamond": return 33;
+            case "netherite": return 37;
+            case "turtle": return 25;
+            default: return 15;
         }
     }
 

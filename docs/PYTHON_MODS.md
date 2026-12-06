@@ -1,6 +1,6 @@
 # Python mods
 
-Keystone mods can be written in Python 3.11 with no Java. They run on **GraalPy 24.2.2 Community** (Oracle, UPL-1.0 licence) inside the game's JVM, on **Minecraft 1.20.1, 1.21.1 and 26.3** (all of them need Java 17+, which is what GraalPy needs too). A Python mod is a normal Keystone jar, and like a Java mod, **the same jar runs on every supported version**.
+Keystone mods can be written in Python 3.11 with no Java. They run on **GraalPy 24.2.2 Community** (Oracle, UPL-1.0 licence) inside the game's JVM, on **Minecraft 1.20.1, 1.21.1 and every 26.x version Keystone supports (26.1, 26.1.1, 26.1.2, 26.2, 26.3)** (all of them need Java 17+, which is what GraalPy needs too). A Python mod is a normal Keystone jar, and like a Java mod, **the same jar runs on every supported version**.
 
 ![Python Berries on 26.3](img/python-berries-26.3.png)
 
@@ -90,7 +90,7 @@ Stage 6 (data, worldgen, enchantments, rendering and other mods; see [API.md](AP
   - `mod.worldgen.ore("python_ore", block, veins_per_chunk=..., biomes=ks.biomes.overworld().excluding("#minecraft:is_ocean"))`, `mod.worldgen.patch(...)` and `mod.worldgen.feature(...)`.
   - `mod.biomes.add_feature`, `remove_feature`, `add_spawn` and `remove_spawn`.
   - `ks.Worldgen.place(world, feature, pos)` and `ks.Worldgen.biome_at(world, pos)`.
-- **Enchantments:** `mod.enchantments.register("venom_bite", target="weapon", max_level=2, damage_bonus=lambda lvl, target: 1.0 * lvl, on_hit=fn)`, plus `ks.Enchantments.level`, `apply`, `all` and `book`.
+- **Enchantments:** `mod.enchantments.register("venom_bite", target="weapon", max_level=2, damage_bonus=lambda lvl, target: 1.0 * lvl, on_hit=fn)`, plus `ks.Enchantments.level`, `apply`, `can_apply` (what the enchanting table, anvil and `/enchant` allow), `all` and `book`.
 - **Rendering (client.py):**
   - `@mod.render.block_entity(id)` and `@mod.render.entity(id)` get a chainable `ks.RenderContext`: `push`, `pop`, `translate`, `scale`, `rotate_x`, `rotate_y`, `rotate_z`, `item`, `block` and `text`.
   - `@mod.render.item_property(id)`, `@mod.render.item_tint(id)`, `@mod.render.block_tint(id)` and `mod.render.block_layer(id, "cutout")`.

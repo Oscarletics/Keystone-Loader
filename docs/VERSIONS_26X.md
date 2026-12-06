@@ -5,10 +5,10 @@ The 26.x adapter is compiled against **Minecraft 26.3** and, by runtime version 
 | Minecraft | Native Keystone mods (Java + Python) | Fabric / NeoForge compatibility layer |
 |---|---|---|
 | **26.3** | yes (client + server) | yes (client + server; known gaps in COMPAT.md) |
-| **26.2** | yes (client + server) | not yet |
-| **26.1.2** | yes (client + server) | not yet |
-| **26.1.1** | yes (client + server) | not yet |
-| **26.1** | yes (client + server) | not yet |
+| **26.2** | yes (client + server) | blocked with a message |
+| **26.1.2** | yes (client + server) | blocked with a message |
+| **26.1.1** | yes (client + server) | blocked with a message |
+| **26.1** | yes (client + server) | blocked with a message |
 
 Evidence (29 Nov 2026, `batch/mc26-multi`): example-mod server smokes and client title + single-player world smokes (Glow Berries and Python Berries) passed on 26.1, 26.1.1, 26.1.2, 26.2 and 26.3. `scripts/smoke-mc26.sh` runs those with `-Pkeystone.headless=true` (a real GLFW window under Xvfb on 26.1–26.2; SDL offscreen on 26.3). Dedicated-server join and restart were verified separately, not by that script. Milestone runs have also been watched on a visible desktop display. Earlier 26.x clients use GLFW (26.3 uses SDL). API differences that are gated include `Ingredient.getSingleItem()`, `RegistryDataLoader` field names, the 26.2 `Gui`/`Hud` rewrite, `ItemContainerContents.size()`, `Prediction` / `placeItemBackInInventory`, tooltip method descriptors, and custom-payload codec registration (NeoForge recipe/registry sync payloads are only sent after NeoForgePayloads.registerCodecs(), which runs when converted NeoForge mods are present).
 

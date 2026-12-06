@@ -22,6 +22,16 @@ public final class Enchantments {
     public static int level(ItemStack stack, Identifier enchantment) { return KeystoneRuntime.get().enchantmentLevel(stack, enchantment); }
 
     /**
+     * Whether the enchantment is allowed on this kind of item, which is what the enchanting table, the anvil and
+     * {@code /enchant} check. Keystone tools, armour and other durable items are enchantable like their vanilla
+     * equivalents on every version. Compatibility with enchantments already on the stack is not considered.
+     * @param stack the stack
+     * @param enchantment enchantment id
+     * @return whether the item can carry it
+     */
+    public static boolean canApply(ItemStack stack, Identifier enchantment) { return KeystoneRuntime.get().canEnchant(stack, enchantment); }
+
+    /**
      * Adds (or raises) an enchantment on a stack, ignoring compatibility rules.
      * @param stack the stack
      * @param enchantment enchantment id

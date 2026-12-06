@@ -57,6 +57,7 @@ public final class Runtime26 implements KeystoneRuntime {
             Identifier key = Identifier.of(currentMod, path);
             if (frozen) throw new IllegalStateException("Registries are frozen; register " + key + " during init");
             if (pending.putIfAbsent(key, Objects.requireNonNull(def)) != null) throw new IllegalArgumentException("Duplicate registration " + key);
+            if (def instanceof ItemDefinition) dev.keystone.api.data.ItemTagging.register(key, (ItemDefinition) def);
             return new RegistryRef<T>() {
                 public Identifier id() { return key; }
                 public boolean isBound() { return bound.containsKey(key); }
@@ -115,6 +116,7 @@ public final class Runtime26 implements KeystoneRuntime {
 
     @Override public Registry<dev.keystone.api.enchantment.EnchantmentDefinition, dev.keystone.api.enchantment.Enchantment> enchantments() { return Enchant26.REGISTRY; }
     @Override public int enchantmentLevel(ItemStack stack, Identifier id) { return Enchant26.level(stack, id); }
+    @Override public boolean canEnchant(ItemStack stack, Identifier id) { return Enchant26.canEnchant(stack, id); }
     @Override public boolean enchant(ItemStack stack, Identifier id, int level) { return Enchant26.enchant(stack, id, level); }
     @Override public Map<Identifier, Integer> enchantments(ItemStack stack) { return Enchant26.all(stack); }
     @Override public ItemStack enchantedBook(Identifier id, int level) { return Enchant26.book(id, level); }

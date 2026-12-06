@@ -1467,6 +1467,11 @@ class Enchantments:
         return int(_JEnchantments.level(_stack(stack), _id(ench.id if isinstance(ench, EnchantmentRef) else ench)))
 
     @staticmethod
+    def can_apply(stack, ench):
+        """Whether the enchanting table, anvil and /enchant allow this enchantment on the stack's item."""
+        return bool(_JEnchantments.canApply(_stack(stack), _id(ench.id if isinstance(ench, EnchantmentRef) else ench)))
+
+    @staticmethod
     def apply(stack, ench, level=1):
         return bool(_JEnchantments.apply(_stack(stack), _id(ench.id if isinstance(ench, EnchantmentRef) else ench), int(level)))
 

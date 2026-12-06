@@ -5,6 +5,7 @@ For Keystone **v0.1.0-alpha.1** ([release](https://github.com/Oscarletics/Keysto
 - [Requirements](#requirements)
 - [Installing](#installing)
 - [Upgrading](#upgrading)
+- [What's new: the API update](#whats-new-the-api-update)
 - [Using Fabric, NeoForge and Forge mods](#using-fabric-neoforge-and-forge-mods)
 - [The conversion cache](#the-conversion-cache)
 - [Troubleshooting and crash reports](#troubleshooting-and-crash-reports)
@@ -15,14 +16,14 @@ For Keystone **v0.1.0-alpha.1** ([release](https://github.com/Oscarletics/Keysto
 | Minecraft | Java | Native Keystone mods | Compatibility mode |
 |---|---|---|---|
 | 26.3 | 25 | yes (client + server) | Fabric 26.3 and NeoForge 26.3 mods (client + server). Known gaps on 26.3: Sophisticated Backpacks Alchemy / Advanced Alchemy Upgrade missing-texture icons; custom ingredient codecs; leftover `particle` texture-slot warnings |
-| 26.2 | 25 | yes (client + server) | not yet (26.3 only for now) |
-| 26.1.2 | 25 | yes (client + server) | not yet (26.3 only for now) |
-| 26.1.1 | 25 | yes (client + server) | not yet (26.3 only for now) |
-| 26.1 | 25 | yes (client + server) | not yet (26.3 only for now) |
+| 26.2 | 25 | yes (client + server) | 26.3 only: Fabric/NeoForge mods are blocked with a message |
+| 26.1.2 | 25 | yes (client + server) | 26.3 only: Fabric/NeoForge mods are blocked with a message |
+| 26.1.1 | 25 | yes (client + server) | 26.3 only: Fabric/NeoForge mods are blocked with a message |
+| 26.1 | 25 | yes (client + server) | 26.3 only: Fabric/NeoForge mods are blocked with a message |
 | 1.21.1 | 21 | yes | Fabric and NeoForge 1.21.1 mods |
 | 1.20.1 | 17 | yes | Fabric and Forge 1.20.1 mods (basic) |
 
-Native Keystone mods (Java and Python) run on **26.1, 26.1.1, 26.1.2, 26.2, 26.3**, 1.21.1 and 1.20.1 (client and server). The Fabric and NeoForge compatibility layer on the 26 line is **26.3 only** for now.
+Native Keystone mods (Java and Python) run on **26.1, 26.1.1, 26.1.2, 26.2, 26.3**, 1.21.1 and 1.20.1 (client and server). The Fabric and NeoForge compatibility layer on the 26 line is **26.3 only** for now: on 26.1 to 26.2 those mods are cleanly blocked with a message ("built for Minecraft 26.3, but this is 26.1") and the game still starts.
 
 The Minecraft Launcher brings its own Java; Prism can download it. A dedicated server needs that Java installed. On
 1.21.1 and 1.20.1 the first launch downloads Mojang's mappings and remaps the game locally (a few seconds, cached in
@@ -40,7 +41,7 @@ The Windows exe isn't code-signed; SmartScreen or antivirus tools may warn. The 
 Command line: `java -jar keystone-installer-0.1.0-SNAPSHOT.jar --official | --prism | --prism-zip | --server [--minecraft 26.3|26.2|26.1.2|26.1.1|26.1|1.21.1|1.20.1] [--dir PATH] [--example] [--python-example]`; `--help` lists everything. The installer GUI also has a version picker; the default is 26.3.
 
 ### Prism zip
-In Prism Launcher: **Add Instance > Import**, choose `Keystone-<mc>-prism.zip` (or `-prism-python.zip`), launch it, and add mods to the instance's `mods` folder.
+In Prism Launcher: **Add Instance > Import**, choose `Keystone-<mc>-prism.zip` (or `-prism-python.zip`, which adds the Python examples and downloads GraalPy, about 198 MB, on first launch), launch it, and add mods to the instance's `mods` folder.
 
 ### Dedicated server
 Unzip `Keystone-<mc>-server.zip`, run `start.sh` (macOS/Linux) or `start.bat` (Windows) with the right Java, and on first start
@@ -54,6 +55,9 @@ Upgrading from an older dev build has **not been tested**. The safe route:
 3. Copy the `mods` folder and the world into it.
 
 Converted mods are rebuilt automatically when the converter changes (see the next section); nothing needs deleting.
+
+## What's new: the API update
+Mods built on the Keystone API can now add much more to the game on every supported version: new ores that generate in the world, recipes, loot, advancements, enchantments, custom item and block rendering, and mods that talk to each other. The **Starloom** example mods show it: craft Star Shards and Star Glass, find Star Ore underground, enchant the Star Needle and Star Circlet at an enchanting table or anvil (they work like iron tools), and try `/starloom tour` (or `/pystarloo tour` for the Python version) for a kit of everything. Prism zips ship Glow Berries and Starloom; the `-python` zips add the Python versions.
 
 ## Using Fabric, NeoForge and Forge mods
 Drop the jar into `mods`. On first launch Keystone detects the loader, checks the Minecraft range, converts it, and

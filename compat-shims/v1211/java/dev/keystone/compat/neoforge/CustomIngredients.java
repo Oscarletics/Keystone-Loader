@@ -34,8 +34,11 @@ public final class CustomIngredients {
 
     /** @return the custom ingredient inside, or null for a plain one */
     public static ICustomIngredient custom(Ingredient i) {
-        Ingredient.Value[] v = i.values;
-        return v.length == 1 && v[0] instanceof Value cv ? cv.custom : null;
+        // Read through the mixin (IngredientAccess): Ingredient.values is private and Ingredient.Value is not public in the
+        // plain game, and nothing widens them unless a converted mod needs it. Compare class names so a plain
+        // ingredient never makes the JVM load our Value class (which implements the non-public interface).
+        Object[] v = ((IngredientAccess) (Object) i).keystone$values();
+        return v.length == 1 && v[0] != null && v[0].getClass().getName().equals("dev.keystone.compat.neoforge.CustomIngredients$Value") ? ((Value) v[0]).custom : null;
     }
     public static boolean isSimple(Ingredient i) { ICustomIngredient c = custom(i); return c == null || c.isSimple(); }
 
