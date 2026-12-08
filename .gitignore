@@ -7,3 +7,7 @@ build/
 run/
 __pycache__/
 *.hprof
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/

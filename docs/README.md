@@ -1,6 +1,6 @@
 # Keystone documentation
 
-Current build: **[v0.1.0-alpha.1](https://github.com/Oscarletics/Keystone-Loader/releases/tag/v0.1.0-alpha.1)** (private alpha, 29 Nov 2026). Native Keystone mods run on **26.1, 26.1.1, 26.1.2, 26.2, 26.3**, 1.21.1 and 1.20.1 (client and server). Fabric/NeoForge compatibility on the 26 line is **26.3 only** for now. When these builds go public, the same version numbering will be used as public alpha builds. Project overview: [../README.md](../README.md).
+Current tagged build: **[v0.1.0-alpha.1](https://github.com/Oscarletics/Keystone-Loader/releases/tag/v0.1.0-alpha.1)** (29 Nov 2026). This is alpha software: back up worlds before playing. Native Keystone mods run on **26.1, 26.1.1, 26.1.2, 26.2, 26.3**, 1.21.1 and 1.20.1 (client and server). Fabric/NeoForge compatibility on the 26 line is **26.3 only** for now. `main` is ahead of that tag (native 26.1–26.2 support, and Prism/server packages for those versions). Project overview: [../README.md](../README.md).
 
 ## Players
 - [PLAYERS.md](PLAYERS.md): installing (Minecraft Launcher, Prism, server), upgrading, using Fabric / NeoForge / Forge mods, the conversion cache, troubleshooting and crash reports, known caveats.

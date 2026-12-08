@@ -1,174 +1,311 @@
 # Keystone
 
-Keystone is a Minecraft mod loader written from scratch. Its own mods (built on the **Keystone API**, in Java or
-**Python**) run unchanged on every Minecraft version Keystone supports. It can also load many **Fabric, NeoForge and
-Forge** mods in a compatibility mode; those stay tied to the game version they were built for.
+Keystone is a from-scratch Minecraft mod loader. Write one Java or Python mod against a
+version-independent API, and the same jar runs on Minecraft **26.1 through 26.3**, **1.21.1**
+and **1.20.1**, on both the client and a dedicated server. A compatibility layer also loads
+many Fabric, NeoForge and Forge mods — on 26.3 and 1.21.1, and at a basic level on 1.20.1.
 
-**Latest build: [v0.1.0-alpha.1](https://github.com/Oscarletics/Keystone-Loader/releases/tag/v0.1.0-alpha.1) (private alpha, 29 Nov 2026).**
-These are **private alpha builds**. When they go public, the same version numbering will be used as **public alpha builds**.
-Version `0.1.0-alpha.1` (Gradle artifacts still use `0.1.0-SNAPSHOT`, as on the dev builds); the API can still change before 1.0.
+> **Alpha software.** Keystone is a pre-1.0 alpha: the API can still change, compatibility
+> with other loaders is incomplete, and you should back up worlds before playing.
+>
+> The latest tagged build is
+> [v0.1.0-alpha.1](https://github.com/Oscarletics/Keystone-Loader/releases/tag/v0.1.0-alpha.1)
+> (29 November 2026). This `main` branch is ahead of that tag: it adds native Keystone
+> support for Minecraft 26.1, 26.1.1, 26.1.2 and 26.2 (client and server), and it can build
+> Prism and server packages for those versions. Pre-built packages on the alpha.1 release
+> itself are for **26.3, 1.21.1 and 1.20.1** only.
 
-- Players: [install and play](docs/PLAYERS.md)
-- Modders: [first mod](docs/FIRST_MOD.md), [API](docs/API.md), [Python mods](docs/PYTHON_MODS.md)
-- Contributors: [developing Keystone](docs/DEVELOPING.md)
-- All docs: [docs/README.md](docs/README.md)
+[Player guide](docs/PLAYERS.md) ·
+[Write a first mod](docs/FIRST_MOD.md) ·
+[Java API](docs/API.md) ·
+[Python mods](docs/PYTHON_MODS.md) ·
+[Building](docs/DEVELOPING.md) ·
+[All docs](docs/README.md) ·
+[Roadmap](docs/ROADMAP.md) ·
+[Licence](LICENSE)
 
-## Supported platforms
+Keystone is licensed under the [GNU Lesser General Public License v3.0](LICENSE).
+Minecraft is the property of Mojang Studios and Microsoft; this project is not affiliated
+with them. The game itself is **not** redistributed here — you need a paid Minecraft
+account and official game files.
 
-| Minecraft | Java | Native Keystone mods | Compatibility mode |
+## Supported versions
+
+Native Keystone mods (Java and Python) run on every version below, client and dedicated
+server. The Fabric / NeoForge / Forge compatibility layer is version-specific.
+
+| Minecraft | Java | Native Keystone mods | Other-loader mods |
 |---|---|---|---|
-| 26.3 | 25 | yes (client + server) | Fabric 26.3 and NeoForge 26.3 mods (client + server; known gaps below) |
-| 26.2 | 25 | yes (client + server) | 26.3 only: Fabric/NeoForge mods are blocked with a message |
-| 26.1.2 | 25 | yes (client + server) | 26.3 only: Fabric/NeoForge mods are blocked with a message |
-| 26.1.1 | 25 | yes (client + server) | 26.3 only: Fabric/NeoForge mods are blocked with a message |
-| 26.1 | 25 | yes (client + server) | 26.3 only: Fabric/NeoForge mods are blocked with a message |
-| 1.21.1 | 21 | yes | Fabric 1.21.1 and NeoForge 1.21.1 mods |
-| 1.20.1 | 17 | yes | Fabric 1.20.1 and Forge 1.20.1 mods (basic) |
+| **26.3** | 25 | client + server | Fabric 26.3 and NeoForge 26.3 ([known gaps](docs/COMPAT.md)) |
+| **26.2** | 25 | client + server | not yet (refused with a clear message) |
+| **26.1.2** | 25 | client + server | not yet |
+| **26.1.1** | 25 | client + server | not yet |
+| **26.1** | 25 | client + server | not yet |
+| **1.21.1** | 21 | client + server | Fabric and NeoForge |
+| **1.20.1** | 17 | client + server | Fabric; basic Forge only |
 
-Native Keystone mods (Java and Python) run on **26.1, 26.1.1, 26.1.2, 26.2 and 26.3** (client and server). The Fabric and NeoForge compatibility layer on the 26 line is **26.3 only** for now: on 26.1 to 26.2 those mods are cleanly blocked with a message (for example "built for Minecraft 26.3, but this is 26.1") and the game starts normally.
+The 26.x adapter is compiled against Minecraft 26.3 and uses runtime gating so native
+Keystone mods also run on earlier 26.x releases. Details:
+[Supporting Minecraft 26.x](docs/VERSIONS_26X.md).
 
-Clients run on Windows, macOS and Linux through the Minecraft Launcher or Prism Launcher; dedicated servers on any OS
-with the right Java. The Minecraft Launcher brings its own Java and Prism can download it. On 1.21.1 and 1.20.1 the first
-launch downloads Mojang's mappings and remaps the game locally (cached); nothing from Minecraft is redistributed.
-
-**Cross-version guarantee:** only mods written against the stable Keystone API run on every supported version.
-Mods using Minecraft classes directly (direct-access modules) work on the versions they declare. Converted Fabric /
-NeoForge / Forge mods run only on their original game version.
-
-![Title screen with Keystone](docs/img/client-title-26.3.png)
-
-One jar, three game versions (the byte-identical `glowberries` jar, in a singleplayer world):
-
-| 26.3 | 1.21.1 | 1.20.1 |
-|---|---|---|
-| ![26.3](docs/img/client-world-26.3.png) | ![1.21.1](docs/img/client-world-1.21.1.png) | ![1.20.1](docs/img/client-world-1.20.1.png) |
+<p align="center">
+  <img src="docs/img/client-title-26.1.png" alt="Minecraft 26.1 title screen running Keystone with two example mods" width="720">
+</p>
+<p align="center"><em>Minecraft 26.1, running Keystone 0.1.0-SNAPSHOT with the Glow Berries and Python Berries example mods.</em></p>
 
 ## Features
 
 **For players**
-- Loads many **Fabric**, **NeoForge 26.3 / 1.21.1** and **Forge 1.20.1** mods in a compatibility mode, each on its original game version (see [Compatibility](#compatibility-status-alpha1)).
-- Supports **Minecraft 26.1–26.3** (native Keystone mods, client and server), plus **1.21.1 and 1.20.1**. Fabric/NeoForge compatibility on the 26 line is 26.3 only for now. Keystone picks the right adapter for the game version, so Keystone API mods don't ship per-version builds.
-- An installer for the Minecraft Launcher (adds a "Keystone <version>" profile), Prism Launcher (creates an instance or an importable zip) and dedicated servers (downloads the server from Mojang and checks its SHA-1).
-- A **Mods** button on the title screen and a mod list, with a "Keystone <version> (N mods)" line on the title screen.
-- If a mod fails while the game starts, the game still opens and shows which mod failed and why. A crash report goes to `crash-reports/keystone-<date>.txt`, and a dedicated server stops cleanly instead of running half-loaded.
-- A join handshake: vanilla clients, and clients with different Keystone mods, get a clear disconnect message.
 
-| Mods screen | Error screen |
+- An installer for the official Minecraft Launcher and [Prism Launcher](https://prismlauncher.org/), plus importable Prism instance zips and dedicated-server zips.
+- A Mods button on the title screen, a handshake so a Keystone server and client must share the same mods, and a full-screen error when they don't.
+- Drop Fabric, NeoForge or Forge jars into `mods/` — where the compatibility layer is available, Keystone converts them on first launch.
+- Python mods are ordinary Keystone jars. The first one you install downloads a pinned, SHA-256-verified GraalPy runtime (about 198 MB) from Maven Central; later launches reuse the cache.
+
+**For mod developers**
+
+- One API jar, compiled as Java 8, with no Minecraft types on the classpath. The same mod jar is meant to run on every supported game version.
+- Registries for blocks and items (real `BuiltInRegistries` injection, recipes, tags, loot, and generated client assets), Brigadier commands, typed events, configuration, and a packet API.
+- Java mods use a Gradle plugin (`dev.keystone.mod`). Python 3.11 mods use the same Keystone surface (`import keystone as ks`) and ship as a normal jar.
+- Mixin 0.8.7 is on the runtime classpath if you need your own mixins.
+- **The API update (Stages 1–6)** widens the API on all seven versions, for Java and Python mods:
+  see [below](#the-api-update-stages-16).
+
+### In game
+
+<table>
+<tr>
+<td width="50%"><img src="docs/img/client-world-26.3.png" alt="Glow Lamp and Glow Pie placed in a Minecraft 26.3 world"></td>
+<td width="50%"><img src="docs/img/mods-screen-26.1.png" alt="Keystone Mods screen on Minecraft 26.1 listing Keystone, Glow Berries and Python Berries"></td>
+</tr>
+<tr>
+<td><em>Glow Berries on Minecraft 26.3: a Glow Lamp and Glow Pie, plus a client–server ping.</em></td>
+<td><em>The Mods screen on Minecraft 26.1, showing the two example mods.</em></td>
+</tr>
+<tr>
+<td><img src="docs/img/python-berries-26.3.png" alt="Python Berries items and snake lamp in a Minecraft 26.3 world"></td>
+<td><img src="docs/img/installer-windows-client.png" alt="Keystone installer on Windows, client install for the official launcher"></td>
+</tr>
+<tr>
+<td><em>Python Berries on 26.3 — the same idea, written in Python.</em></td>
+<td><em>The Windows installer, installing a Keystone client into the official launcher.</em></td>
+</tr>
+</table>
+
+The same example mods also run on 1.21.1 and 1.20.1
+([title](docs/img/client-title-1.21.1.png),
+[world](docs/img/client-world-1.21.1.png);
+[title](docs/img/client-title-1.20.1.png),
+[world](docs/img/client-world-1.20.1.png)).
+The handshake has a [full-screen error](docs/img/error-screen.png) when the server and
+client disagree about which mods to load.
+
+## Install
+
+Build artifacts are still versioned `0.1.0-SNAPSHOT`. Full player instructions, including
+upgrading, conversion-cache notes and troubleshooting, are in the
+[player guide](docs/PLAYERS.md).
+
+### Pre-built packages (v0.1.0-alpha.1)
+
+Download from the
+[v0.1.0-alpha.1 release](https://github.com/Oscarletics/Keystone-Loader/releases/tag/v0.1.0-alpha.1).
+That release ships packages for **26.3, 1.21.1 and 1.20.1**:
+
+| Package | Files |
 |---|---|
-| ![Mods screen](docs/img/mods-screen.png) | ![Error screen](docs/img/error-screen.png) |
+| Installer (Windows) | `Keystone-Installer-0.1.0-SNAPSHOT.exe` |
+| Installer (any OS, Java 8+) | `keystone-installer-0.1.0-SNAPSHOT.jar` |
+| Prism instance | `Keystone-<mc>-prism.zip` or `Keystone-<mc>-prism-python.zip` |
+| Dedicated server | `Keystone-<mc>-server.zip` |
+| Example mods | `glowberries-0.1.0-SNAPSHOT.jar`, `pythonberries-0.1.0-SNAPSHOT.jar`, `starloom-0.1.0-SNAPSHOT.jar`, `starloom-python-0.1.0-SNAPSHOT.jar` (Starloom is part of the API update, built from source) |
 
-**For modders**
-- A stable Java 8 API (`keystone-api`, with javadoc): mod entrypoints (common and client), registries, blocks, items, food, creative tabs, events (e.g. block break), commands, on-disk config (TOML), networking with typed packets, logging, and wrappers for players, worlds, entities and item stacks.
-- Mod jars load as built-in resource and data packs, so `assets/` and `data/` work like vanilla's: textures, models, lang, loot tables, recipes.
-- Version overlays for data whose format changed between versions: files under `mc1_21_1/` or `mc1_20_1/` in the mod jar replace the base ones on that version (e.g. 1.20.1's `recipes/` and `loot_tables/` folders). See [docs/MOD_FORMAT.md](docs/MOD_FORMAT.md).
-- Mixin support (sponge-mixin 0.8.7) for direct access to Minecraft code when the API isn't enough.
-- A manifest format, `keystone.mod.json`, with a [JSON schema](docs/keystone.mod.schema.json), version ranges and load-time checks with readable messages.
-- `keystone-check`: validates a mod jar's manifest, API-only bytecode (Mixin packages excepted) and Java 8 target.
-- The Gradle plugin `dev.keystone.mod`, with `runClient`, `runServer` and `keystoneCheck`, plus a mod template and the example mod Glow Berries.
-- **Python mods** ([docs/PYTHON_MODS.md](docs/PYTHON_MODS.md)): `"main": "py:mymod.main:init"`, a Pythonic `keystone` package (items, blocks, events, commands, config, packets), and Python tracebacks on the error screen and in the log. Python mods run on GraalPy 24.2.2, which implements Python 3.11. GraalPy (about 198 MB) is downloaded and SHA-256-checked the first time a Python mod loads, and nothing is downloaded otherwise. There's a Python mod template and the example Python Berries.
+The current `main` branch can also build installer, Prism and server packages for
+**26.1, 26.1.1, 26.1.2 and 26.2**. Those zips are not attached to the alpha.1 release;
+build them from this source (see [Building from source](#building-from-source)) until a
+later tag is published.
 
-| Python Berries on 1.20.1 | Python error screen |
-|---|---|
-| ![Python Berries](docs/img/python-berries-1.20.1.png) | ![Python error](docs/img/python-error.png) |
+**Installer.** Download the `.exe` (Windows) or the `.jar` (any OS; run
+`java -jar keystone-installer-0.1.0-SNAPSHOT.jar`). Pick the Minecraft version, then
+**Client** (Minecraft Launcher or Prism) or **Server**. Optionally tick the example mods
+and click **Install**. In the official launcher, choose the "Keystone \<version\>"
+installation and press Play. In Prism, press F5 and launch "Keystone \<version\>". Put
+further mod jars in the `mods` folder the installer shows.
+
+The Windows exe is not code-signed; SmartScreen or antivirus tools may warn. The installer
+logs to `%LOCALAPPDATA%\Keystone\installer.log` on Windows. CLI flags are listed by
+`--help`; the default game version is 26.3.
+
+**Prism zip.** In Prism Launcher: **Add Instance → Import**, choose
+`Keystone-<mc>-prism.zip` (or `-prism-python.zip`), launch it, and add mods to the
+instance's `mods` folder.
+
+**Dedicated server.** Unzip `Keystone-<mc>-server.zip` and run `start.sh` (macOS/Linux) or
+`start.bat` (Windows) with the matching Java version (25 / 21 / 17). On first start, set
+`eula=true` in `eula.txt` (Mojang's EULA). Put the **same mods** in the server's and every
+client's `mods` folder. A Keystone server with Keystone content refuses vanilla clients
+and clients with a different mod set.
 
 ## The API update (Stages 1–6)
 
-The Keystone API now covers, on all seven versions and for both Java and Python mods: blocks, items, tools and armour, entities, sounds, particles, effects, menus, screens and the HUD, saved data and synced config, and the Stage 6 additions: item and block rendering hooks, recipes (shaped, shapeless, cooking, stonecutting), tags, loot tables and injections, advancements, ore and flower worldgen with biome changes, enchantments (data-driven on 1.21.1 and 26.x, resolved by Keystone itself on 1.20.1, including tags and exact weights), and cross-mod hooks (`Mods.provide`, `Mods.call`, messages). Keystone tools and armour are automatically enchantable like vanilla ones. **[Starloom](examples/starloom/README.md)** (Java, with a Python twin) shows all of it in one small mod; see [docs/API.md](docs/API.md) for the reference.
+The Keystone API now covers, on all seven versions and for both Java and Python mods: blocks, items,
+tools and armour, entities, sounds, particles, effects, menus, screens and the HUD, saved data and
+synced config, and the Stage 6 additions: item and block rendering hooks, recipes (shaped, shapeless,
+cooking, stonecutting), tags, loot tables and injections, advancements, ore and flower worldgen with
+biome changes, enchantments (data-driven on 1.21.1 and 26.x, resolved by Keystone itself on 1.20.1,
+including tags and exact weights), and cross-mod hooks (`Mods.provide`, `Mods.call`, messages).
+Keystone tools and armour are automatically enchantable like vanilla ones.
+**[Starloom](examples/starloom/README.md)** (Java, with a Python twin) shows all of it in one small mod;
+see [docs/API.md](docs/API.md) for the reference.
 
-## Compatibility status (alpha.1)
+## Write a mod
 
-Short version; details, evidence and the full table are in [docs/COMPAT.md](docs/COMPAT.md).
+The same jar is meant to run on every supported Minecraft version. These snippets are
+shortened from the in-repo examples; the full walkthrough is in
+[FIRST_MOD.md](docs/FIRST_MOD.md).
 
-| What | Status |
-|---|---|
-| Native Keystone mods (Java, Python) on 26.1 / 26.1.1 / 26.1.2 / 26.2 / 26.3 / 1.21.1 / 1.20.1 | works (example mods tested on client and server) |
-| Fabric / NeoForge compatibility on 26.1, 26.1.1, 26.1.2 and 26.2 | **not yet** (compat layer is 26.3 only for now) |
-| Fabric mods on 26.3 | works (client + server); see the COMPAT.md 26.3 rows |
-| NeoForge content mods on 26.3 | implemented (client + server). Project Tester PASS of `b832415`: JEI, Traveler's Backpack, Sophisticated Backpacks, Advanced Netherite and the 27-mod content set. Open: Sophisticated Backpacks Alchemy / Advanced Alchemy Upgrade icons are missing textures (names are correct); custom ingredients are not yet serialized through `Ingredient.CODEC` / `CONTENTS_STREAM_CODEC`; leftover `particle` texture-slot warnings on custom backpack models |
-| JEI (NeoForge 1.21.1) | mostly works: automated probes and real-input QA |
-| Farmer's Delight (NeoForge 1.21.1) | mostly works: cooking pot GUI, recipe book, cutting board, crops; gaps listed in [PLAYERS.md](docs/PLAYERS.md#known-caveats) |
-| Sodium | works through its **Fabric** build, also mixed with NeoForge mods in one install; the NeoForge/Forge builds are **blocked** |
-| Basic NeoForge / Fabric / Forge 1.20.1 content and library mods | many load and pass smoke tests; see the table in COMPAT.md |
+### Java
 
-Nothing here means "fully compatible"; most mods were checked by automated smoke tests, and a few (JEI, Farmer's
-Delight) by deeper probes plus human testing. See [docs/TESTING.md](docs/TESTING.md) for the record.
+```java
+@Mod("glowberries")
+public final class GlowBerries implements ModInitializer {
+    @Override
+    public void init(ModContext ctx) {
+        RegistryRef<Item> pie = Registries.items().register("glow_pie",
+                ItemDefinition.builder().food(Food.of(8, 0.6f)).tab(CreativeTabs.FOOD).build());
+        Registries.blocks().register("glow_lamp",
+                BlockDefinition.builder().material(BlockDefinition.Material.GLASS)
+                        .light(15).strength(0.3f).withItem().build());
 
-## Downloads
-
-From the [v0.1.0-alpha.1 release](https://github.com/Oscarletics/Keystone-Loader/releases/tag/v0.1.0-alpha.1):
-
-| File | Use |
-|---|---|
-| `Keystone-Installer-0.1.0-SNAPSHOT.exe` | Windows installer (native, needs no Java to install; not code-signed). Pick 26.1, 26.1.1, 26.1.2, 26.2, 26.3, 1.21.1 or 1.20.1 (default 26.3) |
-| `keystone-installer-0.1.0-SNAPSHOT.jar` | The same installer for macOS, Linux or Windows with Java 8+ (`--minecraft` or the version picker) |
-| `Keystone-<mc>-prism.zip` | Prism Launcher instance (Add Instance > Import) for 26.1, 26.1.1, 26.1.2, 26.2, 26.3, 1.21.1 or 1.20.1, with the Java examples Glow Berries and Starloom (no Python, nothing to download) |
-| `Keystone-<mc>-prism-python.zip` | The same plus the Python examples Python Berries and Starloom (Python) (downloads GraalPy, about 198 MB, on first launch) |
-| `Keystone-<mc>-server.zip` | Dedicated server folder with `start.sh` / `start.bat` and the four example mods, one zip per version above |
-| `glowberries-…jar`, `pythonberries-…jar`, `starloom-…jar`, `starloom-python-…jar` | The example mods |
-
-No third-party mods are distributed; put your own mod jars in the `mods` folder. Install, upgrade and troubleshooting
-steps: [docs/PLAYERS.md](docs/PLAYERS.md).
-
-## Quick start: modders
-
-Keystone isn't on a public Maven repository yet, so publish it locally once:
-
-```bash
-git clone https://github.com/Oscarletics/Keystone-Loader && cd Keystone-Loader
-./gradlew publishToMavenLocal          # dev.keystone:* and the dev.keystone.mod plugin into ~/.m2
-cp -r templates/mod-template ~/mymod && cd ~/mymod   # or templates/python-mod-template
-./gradlew build                        # compiles and runs keystone-check
-./gradlew runClient                    # or runServer (needs JDK 25)
+        ctx.events().on(PlayerEvents.BLOCK_BREAK, e -> {
+            if (e.state().is(Identifier.parse("minecraft:sweet_berry_bush")))
+                e.player().sendMessage(Text.literal("Berries!").color(Color.GOLD));
+        });
+        ctx.commands().register("glow", (source, args) -> {
+            if (source.player() == null) return 0;
+            source.player().give(pie.get().stack(1));
+            return 1;
+        });
+    }
+}
 ```
 
-Walkthrough: [docs/FIRST_MOD.md](docs/FIRST_MOD.md). Building Keystone itself: [docs/DEVELOPING.md](docs/DEVELOPING.md).
+### Python
 
-## Repository layout
+```python
+import keystone as ks
 
-| Path | What |
-|---|---|
-| `keystone-api/` | The stable modding API (Java 8) |
-| `keystone-manifest/` | `keystone.mod.json` model, parser, validator, version ranges and load checks |
-| `keystone-loader/` | Loader core: `KeystoneLauncher`, adapter selection, runtime remapping to Mojang names, transforming class loader, mod discovery, Mixin service, config files |
-| `keystone-adapter-26x/` | Minecraft **26.x** adapter (Java 25; compiled against 26.3, runs native Keystone mods on 26.1–26.3): hooks, registries, networking, client UI; builds the Prism instance zip |
-| `keystone-adapter-1211/` | Minecraft 1.21.1 adapter (Java 21), compiled against Mojang-mapped names |
-| `keystone-adapter-1201/` | Minecraft 1.20.1 adapter (Java 17), compiled against Mojang-mapped names |
-| `keystone-checker/` | The `keystone-check` CLI |
-| `keystone-gradle/` | The Gradle plugin `dev.keystone.mod` |
-| `keystone-installer/` | The installer jar (Swing/FlatLaf GUI + CLI), the native Windows installer (`src/native`, Go) and the server zip |
-| `keystone-python/` | The Python bridge: GraalPy host, the `keystone` Python package, the pinned runtime lock file |
-| `templates/mod-template/` | A starter mod project |
-| `templates/python-mod-template/` | A starter Python mod project |
-| `examples/glowberries/` | The example mod: items, a block, a command, config, packets, a Mixin, resources |
-| `examples/pythonberries/` | The Python example mod: an item, a block, a command, config, an event and a packet |
-| `docs/` | Design docs, guides, the manifest schema and screenshots |
+def init(mod: ks.Mod):
+    pie = mod.items.register("python_pie", food=ks.Food(6, 0.6))
+    mod.blocks.register("snake_lamp", material=ks.materials.GLASS, light=12, strength=0.3)
+
+    @mod.on(ks.events.BLOCK_BREAK)
+    def on_break(e):
+        if e.state.is_("minecraft:sweet_berry_bush"):
+            e.player.give(pie)
+            e.player.send("Sss! A Python Pie!", ks.Color.AQUA)
+
+    @mod.command("pyberries")
+    def pyberries(source, args):
+        if source.player is None:
+            return 0
+        source.player.give(pie, 2)
+        return 2
+```
+
+Java mods use the `dev.keystone.mod` Gradle plugin after
+`./gradlew publishToMavenLocal` in this repo (or start from `templates/mod-template`).
+Python mods start from `templates/python-mod-template`. The complete example mods live
+in [`examples/glowberries`](examples/glowberries) and
+[`examples/pythonberries`](examples/pythonberries). API reference:
+[API.md](docs/API.md) and [PYTHON_MODS.md](docs/PYTHON_MODS.md).
+
+## Building from source
+
+You need **JDK 17+** to run Gradle, plus **JDK 25, 21 and 17** for the 26.x, 1.21.1 and
+1.20.1 adapters. The first build downloads Minecraft and official mappings into `.cache/`
+(never committed or redistributed). The Windows installer exe also needs Go 1.22+ and
+Node.js.
+
+```bash
+./gradlew build                 # everything, with unit tests
+./gradlew publishToMavenLocal   # API, plugin and loader into ~/.m2 (for your own mods)
+```
+
+Run Keystone from this tree (accepts Mojang's EULA via the property):
+
+```bash
+# 26.3 client (default). Other 26.x: -Pkeystone.mc26.version=26.1
+./gradlew :keystone-adapter-26x:runClient -Pkeystone.acceptEula=true
+./gradlew :keystone-adapter-1211:runClient -Pkeystone.acceptEula=true
+./gradlew :keystone-adapter-1201:runClient -Pkeystone.acceptEula=true
+```
+
+Package Prism instances and the installer, including 26.1–26.2 (outputs under each
+module's `build/distributions/`):
+
+```bash
+./gradlew :keystone-adapter-26x:prismInstances    # Keystone-<mc>-prism.zip for all five 26.x versions
+./gradlew :keystone-adapter-1211:prismInstance :keystone-adapter-1201:prismInstance
+./gradlew :keystone-installer:assemble            # installer jar + Windows exe + server zips
+```
+
+More commands, tests and layout notes: [DEVELOPING.md](docs/DEVELOPING.md).
+
+## Compatibility
+
+Keystone can convert many Fabric, NeoForge and Forge mods and run them on their original
+game version. Conversion happens on first launch and is cached. Results and known gaps
+are documented in [COMPAT.md](docs/COMPAT.md).
+
+Notable current limits:
+
+- On the 26 line, the compatibility layer is **26.3 only**. A converted Fabric or NeoForge
+  mod is refused on 26.1–26.2 with a clear message. Native Keystone mods still run on
+  those versions.
+- 26.3 content-mod support has been exercised with a 27-mod set (Project Tester PASS of
+  `b832415`), including JEI, Traveler's Backpack and Sophisticated Backpacks. Remaining
+  26.3 gaps include missing-texture icons for Sophisticated Backpacks Alchemy / Advanced
+  Alchemy Upgrade, custom ingredient codecs, and leftover `particle` texture-slot warnings.
+- Farmer's Delight and Sodium (the **Fabric** build) work reasonably well, with caveats
+  in the player guide. The native NeoForge Sodium build is blocked on purpose.
+- Forge 1.20.1 supports basic mods only (for example, Forge Farmer's Delight 1.20.1 does
+  not load).
 
 ## Roadmap
 
-| Phase | Scope | Status |
-|---|---|---|
-| 1 | API design and mod format | done |
-| 2 | Loader core on 26.x and dev kit | done (native Keystone mods on 26.1–26.3; Fabric/NeoForge compat is 26.3 only for now) |
-| 3 | 1.21.1 and 1.20.1 adapters: the same jar runs on all three | done |
-| 4 | Python mods (GraalPy) | done (type stubs, hot reload not yet) |
-| 5 | Loading Fabric, NeoForge and Forge mods | Fabric + NeoForge on **26.3** client/server implemented (alpha.1); not on earlier 26.x yet; some finish-criteria gaps remain ([details](docs/ROADMAP.md)) |
-| 6 | Older versions (1.19.x, 1.18.2, 1.16.5, 1.12.2) | planned |
+Phases 1–3 (API, core on 26.x, and the 1.21.1 / 1.20.1 adapters) are done. Python mods
+and a substantial Fabric / NeoForge / Forge compatibility layer are in place; Phase 5
+is not declared finished while the known gaps above remain. Older Minecraft versions
+(1.19, 1.18, 1.16, potentially 1.12.2) and a broader Keystone API (GUI, entities,
+rendering, worldgen, and more) are still ahead.
 
-## Known limitations
+The honest, dated status of each phase, plus planned alpha work (mod failure isolation,
+a settings screen, crash reports, an AI porting tool), is in
+[ROADMAP.md](docs/ROADMAP.md).
 
-- Native Keystone mods run on **26.1, 26.1.1, 26.1.2, 26.2, 26.3**, 1.21.1 and 1.20.1 (client and server). Fabric/NeoForge compatibility on the 26 line is **26.3 only** for now.
-- The API covers content, data, worldgen, enchantments, item and block rendering hooks, screens and the HUD (see [API.md](docs/API.md)); anything beyond that (for example custom world-generation structures or dimensions) still needs Mixins.
-- Compatibility mode is partial: see [COMPAT.md](docs/COMPAT.md) and [PLAYERS.md](docs/PLAYERS.md#known-caveats). Open on 26.3 include missing Alchemy Upgrade icons and custom-ingredient codecs.
-- Python mods: Python 3.11 on GraalPy 24.2.2; first use downloads about 198 MB; about 3 s extra startup; no native packages (numpy).
-- Not on a public Maven repository; the Windows installer is not code-signed.
-- Servers with Keystone content refuse vanilla clients and clients with different Keystone mods (by design).
-- Upgrading an existing install from an older dev build has **not** been tested; see [PLAYERS.md](docs/PLAYERS.md#upgrading).
+## Repository layout
 
-## Authors and licence
+| Path | Contents |
+|---|---|
+| `keystone-api/` | Stable modding API (Java 8): the only cross-version contract |
+| `keystone-loader/` | Loader core: discovery, manifests, class loading, Mixin, compatibility conversion |
+| `keystone-adapter-26x/`, `-1211/`, `-1201/` | Per-version adapters (Java 25 / 21 / 17) |
+| `compat-shims/` | Fabric / NeoForge / Forge API re-implementations, per version |
+| `keystone-python/` | GraalPy bridge and the `keystone` Python package |
+| `keystone-installer/` | Installer (jar, Windows exe, server zips) |
+| `keystone-gradle/`, `keystone-checker/`, `keystone-manifest/` | Mod Gradle plugin, `keystone-check`, manifest model |
+| `templates/` | `mod-template`, `python-mod-template` |
+| `examples/` | `glowberries` (Java), `pythonberries` (Python) |
+| `docs/` | Player, developer and design documentation |
 
-Keystone is developed by **Oscar (Oscarletics)** with **Grok Bot**.
+Architecture and design decisions: [DESIGN.md](docs/DESIGN.md).
 
-Keystone is licensed under the **GNU Lesser General Public License v3.0** ([LICENSE](LICENSE); the GPL-3.0 text it
-builds on is in [LICENSES/GPL-3.0.txt](LICENSES/GPL-3.0.txt)). Mods that only use the Keystone API can use any licence; changes to Keystone itself
-must be shared under the LGPL. Minecraft is not affiliated with this project; Keystone never redistributes Minecraft
-code, mappings or third-party mods.
+## Licence and credits
+
+Keystone is [LGPL-3.0](LICENSE) (the GNU GPL v3 text is included in
+[`LICENSES/GPL-3.0.txt`](LICENSES/GPL-3.0.txt) as required). Compatibility shims
+re-implement Fabric, NeoForge and Forge APIs; they are Keystone-authored, not a
+redistribution of those loaders or of the game.
+
+Authors: **Oscar (Oscarletics)** and **Grok Bot**.
