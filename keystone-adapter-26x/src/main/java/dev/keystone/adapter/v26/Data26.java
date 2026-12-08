@@ -96,7 +96,19 @@ final class Data26 {
         List<PlacementModifier> mods = new ArrayList<>();
         for (PlacementModifier m : pf.placement()) if (!(m instanceof net.minecraft.world.level.levelgen.placement.BiomeFilter)) mods.add(m);
         PlacedFeature copy = new PlacedFeature(pf.feature(), mods);
+        loadChunksAround(level, Wrappers.pos(pos));
         return copy.place(level, level.getChunkSource().getGenerator(), level.getRandom(), Wrappers.pos(pos));
+    }
+
+    /**
+     * Loads the chunk of {@code pos} and its neighbours, so a feature placed far from any player (an unloaded chunk on a
+     * dedicated server) still finds the blocks it writes into. Chunks loaded this way are released again by the server as usual.
+     */
+    private static void loadChunksAround(ServerLevel level, net.minecraft.core.BlockPos pos) {
+        int cx = pos.getX() >> 4, cz = pos.getZ() >> 4;
+        for (int dx = -1; dx <= 1; dx++)
+            for (int dz = -1; dz <= 1; dz++)
+                level.getChunk(cx + dx, cz + dz);
     }
 
     static Identifier biomeAt(World world, BlockPos pos) {

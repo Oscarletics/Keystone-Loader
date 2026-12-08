@@ -12,7 +12,7 @@ final class StarloomClientSmoke {
     private StarloomClientSmoke() {}
 
     /** Ticks this phase needs after the stage 6 phase ends. */
-    static final int TICKS = 150;
+    static final int TICKS = 210;
 
     static boolean present() { return ClientSmoke.hasModPublic("starloom") || ClientSmoke.hasModPublic("starloompy"); }
 
@@ -52,12 +52,32 @@ final class StarloomClientSmoke {
         if (rel == 123) hideGui(mc, true);
         if (rel == 126) shot(mc, "star mite name tag");
         if (rel == 128) hideGui(mc, false);
-        if (rel == 140) check(mc);
+        // Rendering hooks can be late (chunk still loading, slow frames): poll from tick 140 and only give up at 200.
+        if (rel >= 140 && !renderChecked) {
+            renderChecked = renderHooksSeen() || rel >= 200;
+            if (renderChecked) check(mc);
+        }
     }
 
     private static int stat(String field) {
         try { return ((java.util.concurrent.atomic.AtomicInteger) Class.forName("com.example.starloom.StarloomStats", true, StarloomClientSmoke.class.getClassLoader()).getField(field).get(null)).get(); }
         catch (ReflectiveOperationException e) { return -1; }
+    }
+
+    private static boolean renderChecked;
+
+    /** @return whether every Starloom rendering hook (Java and Python) has run at least once */
+    private static boolean renderHooksSeen() {
+        if (ClientSmoke.hasModPublic("starloom")) {
+            for (String f : new String[]{"BER_FRAMES", "ENTITY_HOOK_FRAMES", "PROPERTY_CALLS", "TINT_CALLS", "BLOCK_TINT_CALLS"}) if (stat(f) <= 0) return false;
+        }
+        if (ClientSmoke.hasModPublic("starloompy")) {
+            String raw;
+            try { raw = dev.keystone.loader.python.PythonSupport.host(StarloomClientSmoke.class.getClassLoader()).eval("repr(__import__('starloompy.client').client.render_stats)"); }
+            catch (Exception e) { return false; }
+            if (!raw.contains("'ber'") || raw.matches(".*': 0[,}].*")) return false;
+        }
+        return true;
     }
 
     private static void check(Minecraft mc) {

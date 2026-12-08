@@ -201,6 +201,13 @@ final class StarloomStage6Smoke {
                 check(who + " anvil combines a " + c[i] + " book onto " + c[0] + " (level " + lv + ")", lv == 1);
             }
         }
+        // Sweeping Edge is minecraft:sweeping on 1.20.1 and minecraft:sweeping_edge later: the 1.21+ name must work on every version.
+        held(fake, n + ":star_needle");
+        SmokeTest.cmdPublic(server, asPlayer, "enchant @s minecraft:sweeping_edge 1");
+        int sweep = Enchantments.level(new Wrappers.StackW(fake.getMainHandItem()), ks("minecraft:sweeping_edge"));
+        check(who + " /enchant minecraft:sweeping_edge works on star_needle (level " + sweep + ")", sweep == 1);
+        check(who + " Enchantments.canApply(star_needle, minecraft:sweeping_edge)", Enchantments.canApply(new Wrappers.StackW(new net.minecraft.world.item.ItemStack(item(n + ":star_needle"))), ks("minecraft:sweeping_edge")));
+        fake.setItemInHand(InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
         fake.setItemInHand(InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
         var exclusive = anvil(fake, new net.minecraft.world.item.ItemStack(item(n + ":star_needle")), n + ":star_edge", 1);
         var clash = anvil(fake, exclusive, "minecraft:sharpness", 1);

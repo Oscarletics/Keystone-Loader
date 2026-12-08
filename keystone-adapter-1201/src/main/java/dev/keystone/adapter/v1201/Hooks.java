@@ -55,6 +55,7 @@ public final class Hooks {
      * @param server the server
      */
     public static void onServerInit(MinecraftServer server) {
+        dev.keystone.loader.lang.ServerLanguage.install(server.isDedicatedServer());
         Runtime1201.bindTabs();
         KeystoneLoader.log("1201 adapter: initServer reached with " + KeystoneLoader.mods().size() + " mod(s)");
     }

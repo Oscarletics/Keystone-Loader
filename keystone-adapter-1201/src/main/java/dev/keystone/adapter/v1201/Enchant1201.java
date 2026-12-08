@@ -153,7 +153,16 @@ public final class Enchant1201 {
     }
 
     static Optional<net.minecraft.world.item.enchantment.Enchantment> game(Identifier id) {
-        return BuiltInRegistries.ENCHANTMENT.getOptional(Wrappers.mc(id));
+        return BuiltInRegistries.ENCHANTMENT.getOptional(Wrappers.mc(modernId(id)));
+    }
+
+    /**
+     * Vanilla renamed some enchantments after 1.20.1: Sweeping Edge is {@code minecraft:sweeping} on 1.20.1 but
+     * {@code minecraft:sweeping_edge} on 1.21 and later. Mods use the newer name everywhere, so the old id is looked up here.
+     */
+    static Identifier modernId(Identifier id) {
+        if (id.toString().equals("minecraft:sweeping_edge")) return Identifier.parse("minecraft:sweeping");
+        return id;
     }
 
     /** Kept for parity with the other adapters (the registry is static on 1.20.1). */

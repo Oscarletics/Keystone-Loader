@@ -25,12 +25,12 @@ final class InstallerGui {
     private final JTextField clientDir = new JTextField();
     private final JLabel clientDetect = new JLabel();
     private final JCheckBox profile = new JCheckBox("Create a launcher profile", true);
-    private final JCheckBox clientExample = new JCheckBox("Include the Glow Berries example mod");
-    private final JCheckBox clientPyExample = new JCheckBox("Include the Python Berries example mod (downloads ~200 MB on first start)");
+    private final JCheckBox clientExample = new JCheckBox("Include the example mods Glow Berries and Starloom");
+    private final JCheckBox clientPyExample = new JCheckBox("Include the Python example mods Python Berries and Starloom (Python) (downloads ~200 MB on first start)");
     // server tab
     private final JTextField serverDir = new JTextField(new File(System.getProperty("user.home"), "keystone-server").getPath());
-    private final JCheckBox serverExample = new JCheckBox("Include the Glow Berries example mod");
-    private final JCheckBox serverPyExample = new JCheckBox("Include the Python Berries example mod (downloads ~200 MB on first start)");
+    private final JCheckBox serverExample = new JCheckBox("Include the example mods Glow Berries and Starloom");
+    private final JCheckBox serverPyExample = new JCheckBox("Include the Python example mods Python Berries and Starloom (Python) (downloads ~200 MB on first start)");
     private final JTabbedPane tabs = new JTabbedPane();
     private final JComboBox<String> version;
     // footer

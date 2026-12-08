@@ -139,7 +139,7 @@ def init(mod: ks.Mod):
             return 1
         if args and args[0] == "stage6":
             if not source.has_permission(2):  # a developer self-test: operators only
-                source.reply("Python: unknown subcommand")
+                source.reply("Python Berries: you do not have permission to run the stage6 self-test (operators only)")
                 return 0
             stats["stage6"] = stage6_selftest(player)
             source.reply("Python stage 6 self-test: %s" % stats["stage6"])

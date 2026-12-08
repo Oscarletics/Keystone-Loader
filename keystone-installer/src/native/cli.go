@@ -96,8 +96,8 @@ func help(env Env) {
 		"  --prism-zip  write an importable Prism instance zip; --dir = zip file\n"+
 		"  --server     set up a dedicated server (downloads it from Mojang); --dir = server folder (default .)\n"+
 		"  --no-profile don't add a profile to launcher_profiles.json\n"+
-		"  --example    also install the Glow Berries example mod\n"+
-		"  --python-example  also install the Python Berries example mod (downloads GraalPy, ~200 MB, on first start)\n"+
+		"  --example    also install the example mods Glow Berries and Starloom\n"+
+		"  --python-example  also install the Python example mods Python Berries and Starloom (Python) (downloads GraalPy, ~200 MB, on first start)\n"+
 		"Without options the installer window opens. Log: %s\n", exe, DefaultMinecraftDir(env), DefaultPrismDir(env), logPath())
 }
 

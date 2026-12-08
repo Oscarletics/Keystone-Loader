@@ -22,7 +22,8 @@
     "NaturalSpawnerMixin",
     "ServerLevelSpawnMixin",
     "DataFixerMixin",
-    "ServerCreateLevelsMixin"
+    "ServerCreateLevelsMixin",
+    "LanguageMixin"
   ],
   "client": [
     "ClientBrandMixin",

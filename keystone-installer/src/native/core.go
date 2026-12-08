@@ -282,12 +282,26 @@ func (in *Installer) ExportPrismZip(zipPath string) error {
 		}
 		put("minecraft/mods/glowberries.jar", b)
 	}
+	if in.IncludeExample {
+		b, err := res("example/starloom.jar")
+		if err != nil {
+			return err
+		}
+		put("minecraft/mods/starloom.jar", b)
+	}
 	if in.IncludePythonExample {
 		b, err := res("example/pythonberries.jar")
 		if err != nil {
 			return err
 		}
 		put("minecraft/mods/pythonberries.jar", b)
+	}
+	if in.IncludePythonExample {
+		b, err := res("example/starloom-python.jar")
+		if err != nil {
+			return err
+		}
+		put("minecraft/mods/starloom-python.jar", b)
 	}
 	if err := z.Close(); err != nil {
 		return err
@@ -432,11 +446,23 @@ func (in *Installer) example(mods string) error {
 		}
 		in.Log("Added the Glow Berries example mod to " + mods)
 	}
+	if in.IncludeExample {
+		if err := copyRes("example/starloom.jar", filepath.Join(mods, "starloom.jar")); err != nil {
+			return err
+		}
+		in.Log("Added the Starloom example mod to " + mods)
+	}
 	if in.IncludePythonExample {
 		if err := copyRes("example/pythonberries.jar", filepath.Join(mods, "pythonberries.jar")); err != nil {
 			return err
 		}
 		in.Log("Added the Python Berries example mod to " + mods)
+	}
+	if in.IncludePythonExample {
+		if err := copyRes("example/starloom-python.jar", filepath.Join(mods, "starloom-python.jar")); err != nil {
+			return err
+		}
+		in.Log("Added the Starloom (Python) example mod to " + mods)
 	}
 	return nil
 }

@@ -22,7 +22,9 @@
     "ServerLevelSpawnMixin",
     "DataFixerMixin",
     "ServerCreateLevelsMixin",
-    "EnchantmentInstanceMixin"
+    "EnchantmentInstanceMixin",
+    "ResourceArgumentMixin",
+    "LanguageMixin"
   ],
   "client": [
     "ClientBrandMixin",

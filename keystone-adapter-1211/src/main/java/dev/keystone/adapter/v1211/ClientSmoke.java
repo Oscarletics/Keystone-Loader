@@ -232,7 +232,9 @@ final class ClientSmoke {
         if (worldTicks == end - 36) Stage6ClientSmoke.setUp(mc);
         if (worldTicks == end - 4) Stage6ClientSmoke.check(mc);
         if (StarloomClientSmoke.present() && worldTicks > end) StarloomClientSmoke.tick(mc, worldTicks - end);
-        if (worldTicks == end + (StarloomClientSmoke.present() ? StarloomClientSmoke.TICKS : 0)) finish(mc);
+        int finishAt = end + (StarloomClientSmoke.present() ? StarloomClientSmoke.TICKS : 0);
+        if (worldTicks >= 120) statusPacketChecks(worldTicks, finishAt - 2);
+        if (worldTicks == finishAt) finish(mc);
     }
 
     static void checkPublic(String what, boolean ok) { check(what, ok); }
@@ -382,6 +384,35 @@ final class ClientSmoke {
         }
     }
 
+    private static boolean statusChecksDone;
+    private static int statusChecksDeadline = -1;
+
+    /**
+     * The status packets are sent by the server when /starloom and /pystarloo run. On a dedicated server the smoke sends its commands
+     * one every two ticks, so the packets can arrive after the fixed check tick: wait (poll every tick) until both arrived, and only
+     * fail if they still have not by a deadline. The checks are not weakened, just not raced.
+     */
+    private static void statusPacketChecks(int worldTicks, int deadline) {
+        if (statusChecksDone) return;
+        if (statusChecksDeadline < 0) statusChecksDeadline = deadline;
+        boolean javaOk = true, pyOk = true;
+        String st = null, pst = null;
+        if (hasMod("starloom")) {
+            try { st = (String) Class.forName("com.example.starloom.StarloomClient", true, ClientSmoke.class.getClassLoader()).getField("lastStatus").get(null); }
+            catch (ReflectiveOperationException e) { st = e.toString(); }
+            javaOk = "loom ready".equals(st);
+        }
+        if (hasMod("starloompy")) {
+            try { pst = dev.keystone.loader.python.PythonSupport.host(ClientSmoke.class.getClassLoader()).eval("repr(__import__('starloompy.client').client.last_status)"); }
+            catch (Exception e) { pst = e.toString(); }
+            pyOk = pst.contains("'msg': 'loom ready'");
+        }
+        if (!(javaOk && pyOk) && worldTicks < statusChecksDeadline) return;
+        statusChecksDone = true;
+        if (hasMod("starloom")) check("Starloom status packet: '" + st + "'", javaOk);
+        if (hasMod("starloompy")) check("Starloom (Python) status packet: " + pst, pyOk);
+    }
+
     private static void starloomClientChecks() {
         if (hasMod("starloom")) {
             check("lang item.starloom.star_shard = '" + I18n.get("item.starloom.star_shard") + "'", I18n.get("item.starloom.star_shard").equals("Star Shard"));
@@ -389,10 +420,6 @@ final class ClientSmoke {
             check("lang item.starloom.star_needle = '" + I18n.get("item.starloom.star_needle") + "'", I18n.get("item.starloom.star_needle").equals("Star Needle"));
             check("lang entity.starloom.star_mite = '" + I18n.get("entity.starloom.star_mite") + "'", I18n.get("entity.starloom.star_mite").equals("Star Mite"));
             check("lang item.starloom.star_mite_spawn_egg = '" + I18n.get("item.starloom.star_mite_spawn_egg") + "'", I18n.get("item.starloom.star_mite_spawn_egg").equals("Star Mite Spawn Egg"));
-            String st;
-            try { st = (String) Class.forName("com.example.starloom.StarloomClient", true, ClientSmoke.class.getClassLoader()).getField("lastStatus").get(null); }
-            catch (ReflectiveOperationException e) { st = e.toString(); }
-            check("Starloom status packet: '" + st + "'", "loom ready".equals(st));
             int frames = clientStarloomStat("HUD_FRAMES");
             check("Starloom HUD overlay ran (HUD_FRAMES=" + frames + ")", frames > 0);
         }
@@ -401,10 +428,6 @@ final class ClientSmoke {
             check("lang block.starloompy.star_loom = '" + I18n.get("block.starloompy.star_loom") + "'", I18n.get("block.starloompy.star_loom").equals("Starloom"));
             check("lang entity.starloompy.star_mite = '" + I18n.get("entity.starloompy.star_mite") + "'", I18n.get("entity.starloompy.star_mite").equals("Star Mite"));
             check("lang item.starloompy.star_mite_spawn_egg = '" + I18n.get("item.starloompy.star_mite_spawn_egg") + "'", I18n.get("item.starloompy.star_mite_spawn_egg").equals("Star Mite Spawn Egg"));
-            String st;
-            try { st = dev.keystone.loader.python.PythonSupport.host(ClientSmoke.class.getClassLoader()).eval("repr(__import__('starloompy.client').client.last_status)"); }
-            catch (Exception e) { st = e.toString(); }
-            check("Starloom (Python) status packet: " + st, st.contains("'msg': 'loom ready'"));
         }
     }
 

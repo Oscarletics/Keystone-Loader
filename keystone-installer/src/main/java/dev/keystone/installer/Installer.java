@@ -175,7 +175,9 @@ public final class Installer {
             }
             z.putNextEntry(new ZipEntry("minecraft/mods/")); z.closeEntry();
             if (includeExample) { z.putNextEntry(new ZipEntry("minecraft/mods/glowberries.jar")); z.write(read("example/glowberries.jar")); z.closeEntry(); }
+            if (includeExample) { z.putNextEntry(new ZipEntry("minecraft/mods/starloom.jar")); z.write(read("example/starloom.jar")); z.closeEntry(); }
             if (includePythonExample) { z.putNextEntry(new ZipEntry("minecraft/mods/pythonberries.jar")); z.write(read("example/pythonberries.jar")); z.closeEntry(); }
+            if (includePythonExample) { z.putNextEntry(new ZipEntry("minecraft/mods/starloom-python.jar")); z.write(read("example/starloom-python.jar")); z.closeEntry(); }
         }
         log.println("Wrote " + zip + ". In Prism Launcher: Add Instance > Import > choose this file.");
     }
@@ -246,9 +248,17 @@ public final class Installer {
             copy("example/glowberries.jar", new File(mods, "glowberries.jar"));
             log.println("Added the Glow Berries example mod to " + mods);
         }
+        if (includeExample) {
+            copy("example/starloom.jar", new File(mods, "starloom.jar"));
+            log.println("Added the Starloom example mod to " + mods);
+        }
         if (includePythonExample) {
             copy("example/pythonberries.jar", new File(mods, "pythonberries.jar"));
             log.println("Added the Python Berries example mod to " + mods);
+        }
+        if (includePythonExample) {
+            copy("example/starloom-python.jar", new File(mods, "starloom-python.jar"));
+            log.println("Added the Starloom (Python) example mod to " + mods);
         }
     }
 
