@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { Marked, Renderer } from 'marked';
-import { layout, esc, icon, REPO, hl } from './lib.mjs';
+import { layout, esc, icon, REPO, hl, SRC_REF, BRANCH } from './lib.mjs';
 
 const ALIAS = { sh: 'bash', shell: 'bash', console: 'bash', toml: 'ini', gradle: 'groovy', kotlin: 'groovy', properties: 'ini', html: 'xml' };
 
@@ -51,7 +51,7 @@ function resolveLink(href, srcFile) {
   if (srcMap.has(rel)) return srcMap.get(rel) + '.html' + h;
   if (rel === 'docs/keystone.mod.schema.json') return 'keystone.mod.schema.json';
   if (rel === '..' || rel === '.' || rel === '') return REPO;
-  return `${REPO}/${/\.[a-z0-9]+$/i.test(rel) ? 'blob' : 'tree'}/main/${rel}${h}`;
+  return `${REPO}/${/\.[a-z0-9]+$/i.test(rel) ? 'blob' : 'tree'}/${SRC_REF}/${rel}${h}`;
 }
 const resolveImg = h => '../assets/img/docs/' + path.posix.basename(h).replace(/\.png$/, '.webp');
 
@@ -102,7 +102,8 @@ export function renderMarkdown(md, srcFile) {
     return `<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>${esc(label)}</span></div><button class="copy" type="button" aria-label="Copy code">${icon('copy')}<span>Copy</span></button></div><pre><code class="hljs language-${esc(lang || 'text')}">${html}</code></pre></div>\n`;
   };
   const m = new Marked({ renderer: r, gfm: true, breaks: false });
-  const html = m.parse(md);
+  // raw <img src="docs/img/x.png"> tags in the README (its screenshot table) point at the bundled .webp copies
+  const html = m.parse(md).replace(/(<img [^>]*?src=")(?:\.\.\/)?(?:docs\/)?img\/([^"\/]+?)\.png"/g, '$1../assets/img/docs/$2.webp"');
   return { html, toc, title };
 }
 
@@ -132,6 +133,6 @@ export function docPage({ id, title, bodyHtml, toc, note }) {
   const prev = i > 0 ? flat[i - 1] : null, next = i >= 0 && i < flat.length - 1 ? flat[i + 1] : null;
   const pager = `<div class="pager">${prev ? `<a class="prev" href="${prev.id}.html"><small>&larr; Previous</small>${esc(prev.title)}</a>` : '<span></span>'}${next ? `<a class="next" href="${next.id}.html"><small>Next &rarr;</small>${esc(next.title)}</a>` : ''}</div>`;
   const tocHtml = toc.length ? `<aside class="toc"><h4>On this page</h4>${toc.map(t => `<a class="l${t.d}" href="#${t.id}">${esc(t.text)}</a>`).join('')}</aside>` : '<aside></aside>';
-  const body = `<div class="wrap docs">${sidebar(id)}<article class="prose">${note ? `<div class="note-bar">${icon('info')}<span>${note}</span></div>` : ''}${bodyHtml}${pager}</article>${tocHtml}</div>`;
+  const body = `<div class="wrap docs">${sidebar(id)}<article class="prose"><div class="note-bar preview">${icon('alert')}<span><b>Preview docs.</b> These pages are built from the <a href="${BRANCH}" rel="noopener"><code>${SRC_REF}</code> branch</a> and describe <b>The API update</b> (Stages 1\u20136), which is <b>not released yet</b>: the public alpha is not out and the merge to <code>main</code> is on hold. The latest release, <a href="../downloads.html">v0.1.0-alpha.1</a>, does not include it.</span></div>${note ? `<div class="note-bar">${icon('info')}<span>${note}</span></div>` : ''}${bodyHtml}${pager}</article>${tocHtml}</div>`;
   return layout({ title: `${title} · Keystone docs`, desc: `${title}: Keystone Loader documentation.`, root: '../', active: 'docs', path: `docs/${id}.html`, body });
 }

@@ -116,7 +116,8 @@ export const FAQ = [
   ]],
   ['Mod developers', [
     ['Is Keystone on Maven?', 'Not yet. Publish it locally with <code>./gradlew publishToMavenLocal</code>, then copy a template (<code>templates/mod-template</code> or <code>templates/python-mod-template</code>).'],
-    ['What does the API cover today?', 'Common and client entrypoints, registries, blocks, items, food, creative tabs, events (e.g. block break), commands, TOML config, typed networking, logging, and wrappers for players, worlds, entities and item stacks. There is no GUI, rendering or worldgen module yet: use direct access (Mixins).'],
+    ['What does the API cover today?', 'In the released alpha.1: common and client entrypoints, registries, blocks, items, food, creative tabs, events (e.g. block break), commands, TOML config, typed networking, logging, and wrappers for players, worlds, entities and item stacks. <b>The API update</b> (Stages 1\u20136: events, block entities, menus, screens and HUD, tools and armour, entities, saved data and config sync, recipes, tags, loot, worldgen, enchantments, rendering hooks and cross-mod hooks) is built and tested on the <code>batch/api-expansion</code> branch but <b>not released yet</b>. Anything else: use direct access (Mixins).'],
+    ['Where can I try the API update?', 'It is not part of any public release: the public alpha \u201CThe API update\u201D is not out and the merge to <code>main</code> is on hold. Build Keystone from the <code>batch/api-expansion</code> branch to try it; the Starloom example (Java and Python) shows all of it. See the <a href="../roadmap.html#testing">roadmap</a>.'],
     ['How do I target one version only?', 'Use a <code>direct</code> module in <code>keystone.mod.json</code>, declared per version range. It loads only on matching game versions.'],
     ['Are Python type stubs or hot reload available?', 'Not yet; both are listed as not done.'],
   ]],

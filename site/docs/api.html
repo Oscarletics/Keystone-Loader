@@ -37,7 +37,10 @@
   </div>
 </header>
 <main id="main">
-<div class="wrap docs"><aside class="side"><nav aria-label="Documentation"><h4>Start here</h4><a href="overview.html">Overview</a><a href="index.html">Docs home</a><h4>Players</h4><a href="players.html">Player guide</a><a href="compat.html">Compatibility layer</a><a href="configuration.html">Configuration &amp; files</a><a href="faq.html">FAQ &amp; troubleshooting</a><h4>Mod developers</h4><a href="first-mod.html">Your first mod</a><a href="api.html" aria-current="page">Keystone API</a><a href="mod-format.html">Mod format</a><a href="python-mods.html">Python mods</a><h4>Contributors</h4><a href="developing.html">Developing Keystone</a><a href="design.html">Design</a><a href="versions-26x.html">Minecraft 26.x notes</a><a href="roadmap-full.html">Full roadmap document</a><a href="testing.html">Testing log</a></nav></aside><article class="prose"><div class="note-bar"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span>Rendered from <code>docs/API.md</code> in the repository. Links to source files point at the GitHub repo.</span></div><h1 id="keystone-api">Keystone API</h1>
+<div class="wrap docs"><aside class="side"><nav aria-label="Documentation"><h4>Start here</h4><a href="overview.html">Overview</a><a href="index.html">Docs home</a><h4>Players</h4><a href="players.html">Player guide</a><a href="compat.html">Compatibility layer</a><a href="configuration.html">Configuration &amp; files</a><a href="faq.html">FAQ &amp; troubleshooting</a><h4>Mod developers</h4><a href="first-mod.html">Your first mod</a><a href="api.html" aria-current="page">Keystone API</a><a href="mod-format.html">Mod format</a><a href="python-mods.html">Python mods</a><h4>Contributors</h4><a href="developing.html">Developing Keystone</a><a href="design.html">Design</a><a href="versions-26x.html">Minecraft 26.x notes</a><a href="roadmap-full.html">Full roadmap document</a><a href="testing.html">Testing log</a></nav></aside><article class="prose"><div class="note-bar preview"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><span><b>Preview docs.</b> These pages are built from the <a href="https://github.com/Oscarletics/Keystone-Loader/tree/batch/api-expansion" rel="noopener"><code>batch/api-expansion</code> branch</a> and describe <b>The API update</b> (Stages 1–6), which is <b>not released yet</b>: the public alpha is not out and the merge to <code>main</code> is on hold. The latest release, <a href="../downloads.html">v0.1.0-alpha.1</a>, does not include it.</span></div><div class="note-bar"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span>Rendered from <code>docs/API.md</code> in the repository. Links to source files point at the GitHub repo.</span></div><h1 id="keystone-api">Keystone API</h1>
+<blockquote>
+<p><strong>Status.</strong> Stages 1–6 of the API expansion (events, block entities, menus, screens and HUD, tools and armour, sounds and particles, entities, saved data, config sync, and the data, worldgen, enchantment, rendering and cross-mod APIs) are on the <code>batch/api-expansion</code> branch. They are <strong>not in any public release yet</strong>: the public alpha &quot;The API update&quot; is not out and the merge to <code>main</code> is on hold. The tagged alpha.1 only has the original API.</p>
+</blockquote>
 <h2 id="principles">Principles<a class="anchor" href="#principles" aria-label="Link to this section">#</a></h2>
 <ul>
 <li><strong>Stable and versioned (semver).</strong> Breaking changes only in a new major version; older majors are kept through shim modules.</li>
@@ -123,7 +126,7 @@
 </tr>
 </tbody></table>
 </div><h2 id="java-example">Java example<a class="anchor" href="#java-example" aria-label="Link to this section">#</a></h2>
-<p>Real, compiling code: <a href="https://github.com/Oscarletics/Keystone-Loader/blob/main/examples/glowberries/src/main/java/com/example/glowberries/GlowBerries.java" rel="noopener">examples/glowberries</a>.</p>
+<p>Real, compiling code: <a href="https://github.com/Oscarletics/Keystone-Loader/blob/batch/api-expansion/examples/glowberries/src/main/java/com/example/glowberries/GlowBerries.java" rel="noopener">examples/glowberries</a>.</p>
 <div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>java</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-java"><span class="hljs-meta">@Mod(&quot;glowberries&quot;)</span>
 <span class="hljs-keyword">public</span> <span class="hljs-keyword">final</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">GlowBerries</span> <span class="hljs-keyword">implements</span> <span class="hljs-title class_">ModInitializer</span> {
     <span class="hljs-keyword">static</span> RegistryRef&lt;Item&gt; glowPie;
@@ -185,10 +188,134 @@
 <td><code>events.PLAYER_LEAVE</code></td>
 <td>dev4</td>
 </tr>
+<tr>
+<td>Player uses an item (cancellable)</td>
+<td><code>PlayerEvents.USE_ITEM</code></td>
+<td><code>events.USE_ITEM</code></td>
+<td>api-expansion stage 1</td>
+</tr>
+<tr>
+<td>Player right-clicks a block (cancellable)</td>
+<td><code>PlayerEvents.BLOCK_INTERACT</code></td>
+<td><code>events.BLOCK_INTERACT</code></td>
+<td>api-expansion stage 1</td>
+</tr>
+<tr>
+<td>Player right-clicks an entity (cancellable)</td>
+<td><code>PlayerEvents.ENTITY_INTERACT</code></td>
+<td><code>events.ENTITY_INTERACT</code></td>
+<td>api-expansion stage 1</td>
+</tr>
+<tr>
+<td>Living entity takes damage (cancellable; <code>setAmount</code>)</td>
+<td><code>PlayerEvents.DAMAGE</code></td>
+<td><code>events.DAMAGE</code></td>
+<td>api-expansion stage 1</td>
+</tr>
+<tr>
+<td>Living entity dies</td>
+<td><code>PlayerEvents.DEATH</code></td>
+<td><code>events.DEATH</code></td>
+<td>api-expansion stage 1</td>
+</tr>
+<tr>
+<td>Player chat (cancellable; <code>setMessage</code> is experimental)</td>
+<td><code>PlayerEvents.CHAT</code></td>
+<td><code>events.CHAT</code></td>
+<td>api-expansion stage 1</td>
+</tr>
+<tr>
+<td>Player takes a crafted result</td>
+<td><code>PlayerEvents.CRAFT</code></td>
+<td><code>events.CRAFT</code></td>
+<td>api-expansion stage 1</td>
+</tr>
+<tr>
+<td>Client tick</td>
+<td><code>LifecycleEvents.CLIENT_TICK</code></td>
+<td><code>events.CLIENT_TICK</code></td>
+<td>api-expansion stage 1</td>
+</tr>
+<tr>
+<td>Chunk first-ticked / unloaded</td>
+<td><code>WorldEvents.CHUNK_LOAD</code> / <code>CHUNK_UNLOAD</code></td>
+<td><code>events.CHUNK_LOAD</code> / <code>CHUNK_UNLOAD</code></td>
+<td>api-expansion stage 1</td>
+</tr>
 </tbody></table>
-</div><p>All events fire identically on 1.20.1, 1.21.1 and 26.x; the client smoke test checks join/leave through the Glow Berries (Java) and Python Berries examples.</p>
+</div><p>All events fire identically on 1.20.1, 1.21.1 and 26.x. The Glow Berries example (<code>glow_jar</code>) shows a <code>BooleanProperty</code> (<code>lit</code>), a sneak-use light toggle, a ticking block entity with <code>PersistentData</code>, a one-slot container menu, and counters on the new events. <code>Features.Feature.BLOCK_ENTITIES</code>, <code>GUI_MENUS</code>, <code>HUD</code>, <code>EQUIPMENT</code>, <code>SOUNDS</code>, <code>PARTICLES</code>, <code>MOB_EFFECTS</code> and <code>KEY_INPUT</code> are available on every supported version. <code>KEY_INPUT</code> is experimental (1.20.1/1.21.1 use GLFW, 26.x uses SDL, so key names are best-effort). <code>GUI_MENUS</code> is experimental: slot layout helpers may change.</p>
+<p>Blocks may declare <code>property(...)</code>, <code>onUse(...)</code> and <code>blockEntity(BlockEntityDefinition)</code> on <code>BlockDefinition</code>. <code>World.getBlockEntity</code> returns Keystone block entities only. <code>Player</code> extends <code>LivingEntity</code> (<code>health</code>, <code>addEffect</code>, <code>hasEffect</code>) and adds <code>sneaking()</code>, <code>openMenu(...)</code> and <code>openSimpleScreen(...)</code>.</p>
+<h2 id="menus-screens-and-hud">Menus, screens and HUD<a class="anchor" href="#menus-screens-and-hud" aria-label="Link to this section">#</a></h2>
+<p>Register a container menu with <code>Registries.menus().register(path, MenuDefinition.builder().slots(n).playerInventory().handler(...).build())</code>. On the server, <code>player.openMenu(type, title, pos)</code> opens it for that player. If <code>pos</code> is set and the block has a Keystone block entity, the slots load from and save to <code>PersistentData</code>. The client gets a texture-less container screen (filled rectangles and vanilla slot rendering).</p>
+<p>Register a simple (non-container) screen with <code>Gui.registerScreen(id, title -&gt; SimpleScreen.panel(title, ...))</code> or your own <code>SimpleScreen</code> implementation. <code>player.openSimpleScreen(id, title)</code> tells that player&#39;s client to open it. <code>Gui.openScreen(screen)</code> opens one directly on the client.</p>
+<p>Register a HUD overlay with <code>Gui.hud(ctx -&gt; { ctx.text(8, 8, Text.literal(&quot;Hello&quot;)); })</code>. It is called every client frame while a world is loaded, in scaled GUI coordinates (<code>fill</code> and <code>text</code>). The Glow Berries client draws a small label; <code>/glow screen</code> opens the info panel. A normal use of a <code>glow_jar</code> opens the jar menu. Sneak-use toggles <code>lit</code> (handled on <code>BLOCK_INTERACT</code>, because vanilla does not call the block&#39;s <code>onUse</code> while sneaking).</p>
+<h2 id="tools-armour-sounds-particles-effects-and-keys">Tools, armour, sounds, particles, effects and keys<a class="anchor" href="#tools-armour-sounds-particles-effects-and-keys" aria-label="Link to this section">#</a></h2>
+<p><code>ItemDefinition.builder().tool(ToolType.SWORD, ToolTier.IRON)</code> or <code>.armor(ArmorSlot.HEAD, ArmorMaterial.IRON)</code> turns a registered item into a tool or a piece of humanoid armour (vanilla-equivalent tiers and materials; <code>COPPER</code> falls back to iron on 1.20.1 and 1.21.1). Put them in <code>CreativeTabs.COMBAT</code> or <code>TOOLS</code>.</p>
+<p>Register a sound event with <code>Registries.sounds().register(&quot;chime&quot;, SoundDefinition.of())</code> and list its samples in <code>assets/&lt;modid&gt;/sounds.json</code>. <code>Sound.play(world, x, y, z, id, volume, pitch)</code> plays a registered or vanilla sound (<code>minecraft:...</code>) at a position so nearby players hear it. <code>player.playSound(id, volume, pitch)</code> (and <code>Sound.play(player, ...)</code>) plays it only for that player (on 26.x this is a sound packet to their connection; on 1.20.1/1.21.1 it uses <code>playNotifySound</code>).</p>
+<p>Register a custom particle type with <code>Registries.particles().register(&quot;spark&quot;, ParticleDefinition.of())</code>, list its sprites in <code>assets/&lt;modid&gt;/particles/spark.json</code>, and put the textures in <code>assets/&lt;modid&gt;/textures/particle/</code>. <code>Particles.spawn(world, type.get().id(), x, y, z, count)</code> (or a vanilla id such as <code>minecraft:happy_villager</code>) spawns them for nearby players.</p>
+<p>Register a mob effect with <code>Registries.effects().register(&quot;boost&quot;, MobEffectDefinition.builder().color(0x66FF88).beneficial(true).onTick((entity, amp) -&gt; {}).build())</code>. <code>player.addEffect(id, durationTicks, amplifier)</code> and <code>hasEffect(id)</code> work for both custom and vanilla effects (<code>minecraft:speed</code>, and so on).</p>
+<p>Register a custom mob with <code>Registries.entities().register(&quot;mite&quot;, EntityDefinition.mob().size(0.4f, 0.4f).attributes(EntityAttributes.builder().health(8).movementSpeed(0.28).build()).spawnEgg(0x7CFF6A, 0x2A6B22).naturalSpawn(6, 1, 2).build())</code>. The default AI is a peaceful wanderer (<code>EntityAi.peaceful()</code>: float, panic, stroll, look at the player, look around). Hostile steps such as <code>meleeAttack</code> and <code>nearestPlayerTarget</code> are also available. By default the adapter uses a shared mite model; call <code>EntityDefinition.model(MobModel.builder()...)</code> to supply your own box-and-pivot shape (walk/look swings are optional). Put an original texture in <code>assets/&lt;modid&gt;/textures/entity/&lt;path&gt;.png</code>. A spawn egg is registered as <code>&lt;path&gt;_spawn_egg</code> (1.20.1/1.21.1 tint the vanilla template with the two colours; 26.x uses <code>assets/&lt;modid&gt;/textures/item/&lt;path&gt;_spawn_egg.png</code>). <code>Entities.spawn(world, id, x, y, z)</code> and <code>/summon</code> both work once the type is registered. Optional <code>naturalSpawn(weight, min, max)</code> adds the mob to every overworld biome of its category; pass biome ids afterwards to limit it (<code>naturalSpawn(5, 1, 2, Identifier.parse(&quot;minecraft:plains&quot;))</code>). Custom AI beyond the built-in kinds is <code>EntityAi.builder().custom(priority, EntityBehaviours.ticking(entity -&gt; ...))</code> (or <code>customTarget</code> for a target-selector goal).</p>
+<p>A non-living thrown projectile is <code>EntityDefinition.projectile().projectileItem(itemId).build()</code>. It is rendered as a flying item and deals a little thrown damage on hit. Throw it from a player with <code>Entities.shoot(player, id)</code> (optional speed, default 1.5) so it leaves the eye along the look direction. <code>EntityEvents.SPAWN</code> fires when any entity — vanilla, custom, or projectile — is successfully added to a server world (summon, natural spawn, or throw). Custom entity types are not in the vanilla data-fixer schema; the adapter returns <code>null</code> for those lookups without logging an error.</p>
+<p>On the client, <code>KeyEvents.KEY</code> fires for each key press, repeat and release (<code>key()</code> is a best-effort name such as <code>G</code>). <code>KeyBinding.register(id, &quot;G&quot;, &quot;My Mod&quot;, () -&gt; ...)</code> runs once per press, appears in the vanilla Controls screen under a category named for the mod (<code>key.categories.&lt;modid&gt;</code> on 1.20.1/1.21.1; <code>key.category.&lt;modid&gt;.&lt;slug&gt;</code> on 26.x), can be rebound, and is saved in <code>options.txt</code>.</p>
+<p>The Glow Berries example adds a <code>glow_blade</code> and <code>glow_cap</code>, a <code>glow_chime</code> sound, a <code>glow_spark</code> particle, a <code>glow_boost</code> effect (<code>/glow fx</code> or using the blade), a G key binding, a wandering <code>glow_mite</code> (<code>/glow mite</code>) with a spawn egg, persistent harvest/mite data (<code>/glow data</code>), and a synced in-game config (<code>/glow config</code>).</p>
+<p>The <a href="https://github.com/Oscarletics/Keystone-Loader/tree/batch/api-expansion/examples/starloom" rel="noopener">Starloom</a> showcase (with a <a href="https://github.com/Oscarletics/Keystone-Loader/tree/batch/api-expansion/examples/starloom-python" rel="noopener">Python twin</a>) is a small stargazer&#39;s workbench that uses the Stage 1–6 APIs together: shards and glass, a ticking loom and menu, a needle and circlet, a custom <code>star_glint</code> particle, a player-only chime, Starblessed, Controls-menu keys (J / K), a short status packet, a wandering <code>star_mite</code>, a thrown <code>star_bolt</code> (<code>/starloom mite</code> / <code>/starloom bolt</code>), persistent shard data (<code>/starloom data</code>), and a synced in-game config (<code>/starloom config</code>). Stage 6 adds Star Ore (original model, tint, ore veins and biome changes), lit and tinted item rendering, recipes of every kind, tags, loot and a chest injection, three advancements, the Star Edge and Star Ward enchantments (tools and armour are enchantable at the table, the anvil and with <code>/enchant</code> on every version), and the two twins calling each other through <code>Mods</code> and <code>interMod</code>. <code>/starloom tour</code> hands out one of everything. See the <a href="https://github.com/Oscarletics/Keystone-Loader/blob/batch/api-expansion/examples/starloom/README.md" rel="noopener">Starloom README</a>.</p>
+<h2 id="config-files-the-config-screen-and-server-sync">Config files, the config screen and server sync<a class="anchor" href="#config-files-the-config-screen-and-server-sync" aria-label="Link to this section">#</a></h2>
+<p><code>ctx.config(spec)</code> loads <code>config/&lt;modid&gt;.toml</code> (creating it with every key, comment, range and default). <code>ConfigSpec</code> supports booleans, integers with min/max, and quoted strings. <code>spec.syncToClients()</code> marks the file as server-authoritative: after a player passes the Keystone handshake the server sends the live values, they apply in memory on the client (the client&#39;s file is not overwritten), and they are sent again whenever the server <code>set</code>s a value or the file is reloaded (including when the toml&#39;s mtime changes). Leaving the server restores the client&#39;s own file.</p>
+<p>The Mods screen has a <strong>Config</strong> button for any mod that registered a spec. It edits every key type — On/Off for booleans, validated text fields for integers (range is enforced) and strings — with Reset, Done and Cancel. In singleplayer, or for a local unsynced file, Done writes the toml. On a dedicated server a synced config is read-only for ordinary players and operators submit changes with a <code>keystone:config_change</code> packet, which validates, saves on the server and re-syncs everyone. <code>/glow config</code> (and the other examples) open the same screen. <code>Features.Feature.CONFIG_SCREEN</code> and <code>CONFIG_SYNC</code> are always available on current adapters.</p>
+<h2 id="saved-data">Saved data<a class="anchor" href="#saved-data" aria-label="Link to this section">#</a></h2>
+<p><code>World.data()</code>, <code>Player.data()</code> / <code>Entity.data()</code>, and <code>BlockEntity.data()</code> return a <code>PersistentData</code> store (<code>putInt</code> / <code>getInt</code>, <code>putString</code>, <code>putBoolean</code>, <code>remove</code>, <code>clear</code>). World data is saved per dimension as <code>data/keystone.dat</code> (use namespaced keys such as <code>glowberries:harvests</code>). Player and entity data is saved in that entity&#39;s NBT under <code>KeystoneData</code>. Writes on the server are flushed when the world or entity is saved, and survive a restart. The current dimension&#39;s world data and the local player&#39;s data are also synced to the client after the handshake and after changes, so client code can read them. Entity data other than the local player stays server-side. <code>Features.Feature.SAVED_DATA</code> is always available on current adapters.</p>
+<p>The Glow Berries example increments harvest counts on the world and the player, stores mite tick counts on the mite, and exposes <code>/glow data</code> and <code>/glow config</code>. Starloom does the same for shards (<code>/starloom data</code>, <code>/starloom config</code>).</p>
+<h2 id="data-worldgen-enchantments-rendering-and-other-mods-stage-6">Data, worldgen, enchantments, rendering and other mods (Stage 6)<a class="anchor" href="#data-worldgen-enchantments-rendering-and-other-mods-stage-6" aria-label="Link to this section">#</a></h2>
+<p>Everything below works on 26.x, 1.21.1 and 1.20.1, and Keystone writes each version&#39;s own data format. Data registered in code goes into a generated pack (<code>.keystone/generated</code> in the game folder), which is loaded after the mod jars. On 1.21.1 and 26.x it has a known-pack identity, so worlds open without the &quot;experimental settings&quot; warning.</p>
+<ul>
+<li><strong>Recipes</strong> (<code>dev.keystone.api.data.Recipes</code>): <code>shaped(id).pattern(...).key(&#39;P&#39;, &quot;item or #tag&quot;).result(item, count).register()</code>, <code>shapeless(...)</code>, and <code>smelting</code>, <code>blasting</code>, <code>smoking</code>, <code>campfire</code> and <code>stonecutting</code> (each takes an ingredient, a result, XP and cooking ticks).</li>
+<li><strong>Tags</strong> (<code>Tags.add(TagType.BLOCK, tag, values...)</code>, <code>Tags.contains(type, tag, entry)</code>): block, item, entity type, biome and enchantment tags. Values can be ids or <code>#tags</code>. Enchantment tags work the same on every version, including the vanilla ones such as <code>#minecraft:non_treasure</code> and <code>#minecraft:exclusive_set/armor</code>; 1.20.1 has no data-driven enchantments, so Keystone loads <code>data/&lt;ns&gt;/tags/enchantment/*.json</code> itself and computes the vanilla tags.</li>
+<li><strong>Loot</strong> (<code>LootTables</code>): <code>blockDropsSelf</code>, <code>blockDrops(block, item, min, max)</code>, <code>entityDrops</code>, <code>register(table, LootTableDefinition)</code> with <code>LootPool</code>, and <code>inject(vanillaTable, pool)</code>, which adds a pool to an existing table (for example a chest).</li>
+<li><strong>Advancements</strong> (<code>Advancements.register(id, AdvancementDefinition.builder()...)</code> with <code>hasItem</code>, <code>impossible</code> or <code>onJoin</code> criteria, a frame, an icon and text or translation keys), plus <code>grant</code>, <code>revoke</code> and <code>has</code> for a player.</li>
+<li><strong>Data files</strong> (<code>DataFiles.add(path, json)</code>): any other data file, written as-is.</li>
+<li><strong>Worldgen</strong> (<code>Worldgen</code>):<ul>
+<li><code>ore(id, OreDefinition)</code>: a stone or deepslate target, vein size, veins per chunk and a height range.</li>
+<li><code>patch(id, PatchDefinition)</code>: a block scattered on a surface.</li>
+<li><code>feature(id, featureJson, placedJson, step, biomes)</code>.</li>
+<li><code>place(world, placedFeature, pos)</code> and <code>biomeAt(world, pos)</code>. <code>place</code> loads the chunks around <code>pos</code> first, so it also works at a position nobody is near.</li>
+</ul>
+</li>
+<li><strong>Biome modifications</strong> (<code>BiomeModifications</code>): <code>addFeature</code>, <code>removeFeature</code>, <code>addSpawn(biomes, entity, category, weight, min, max)</code> and <code>removeSpawn</code>.<ul>
+<li><code>BiomeSelector</code> takes <code>all()</code>, <code>overworld()</code>, <code>nether()</code>, <code>end()</code>, <code>of(&quot;id or #tag&quot;, ...)</code> and <code>.excluding(...)</code>.</li>
+<li>Changes apply when a server&#39;s levels are created.</li>
+</ul>
+</li>
+<li><strong>Enchantments</strong> (<code>Registries.enchantments().register(path, EnchantmentDefinition.builder()...)</code>):<ul>
+<li>Definition fields: target, max level, weight, costs, treasure, curse, <code>exclusiveWith</code>, <code>damageBonus</code>, <code>protection</code> and <code>onHit</code> hooks.</li>
+<li>Helpers: <code>Enchantments.level</code>, <code>apply</code>, <code>all</code> and <code>book</code>.</li>
+<li>Enchantments are data-driven on 1.21 and later and registered as classes on 1.20.1. The weight, costs, treasure/curse flags and <code>exclusiveWith</code> (ids or <code>#tags</code>) are honoured exactly on every version, including 1.20.1&#39;s enchanting table and loot.</li>
+<li>The hooks run the same way on every version.</li>
+<li>On 1.20.1 vanilla&#39;s Sweeping Edge is <code>minecraft:sweeping</code>; Keystone also accepts the newer id <code>minecraft:sweeping_edge</code> there, so mods can use one id everywhere.</li>
+</ul>
+</li>
+<li><strong>Enchantable items</strong> (automatic): every Keystone tool, armour piece and durable item is placed in the vanilla item tags that decide enchanting (<code>#minecraft:swords</code>, <code>#minecraft:enchantable/sword</code>, <code>.../sharp_weapon</code>, <code>.../mining</code>, <code>.../head_armor</code>, <code>.../durability</code>, and so on), so it works with the enchanting table, the anvil, <code>/enchant</code> and loot like its vanilla equivalent on 1.21.1 and 26.x; 1.20.1 uses its own enchantment categories. <code>Enchantments.canApply(stack, id)</code> asks the same question from code.</li>
+<li><strong>Rendering</strong> (<code>dev.keystone.api.client.render.Rendering</code>, client only):<ul>
+<li><code>blockEntity(block, renderer)</code>: draws extra items, blocks or text in the block&#39;s space after vanilla&#39;s renderer.</li>
+<li><code>entity(type, hook)</code>: draws after the entity.</li>
+<li><code>itemProperty(id, fn)</code>: a number that item models can switch on.<ul>
+<li>26.x: the <code>keystone:property</code> range-dispatch model.</li>
+<li>1.21.1 and 1.20.1: an <code>overrides</code> predicate.</li>
+</ul>
+</li>
+<li><code>itemTint</code>, <code>blockTint</code> (the block&#39;s item uses it too) and <code>blockLayer(block, RenderLayer.CUTOUT / CUTOUT_MIPPED / TRANSLUCENT)</code>.</li>
+<li>Glass and plant blocks get a cutout layer by default.</li>
+</ul>
+</li>
+<li><strong>Other mods</strong> (<code>dev.keystone.api.Mods</code>):<ul>
+<li>Finding mods: <code>isLoaded(id)</code> and <code>isLoaded(id, versionRange)</code>, <code>get</code>, <code>all</code>.</li>
+<li>Sharing an API: <code>provide(key, api)</code>, <code>api(key)</code>, <code>call(key, arg)</code> and <code>whenAvailable(key, callback)</code>.</li>
+<li>Messages: <code>ctx.interMod().send(targetMod, method, payload)</code> and <code>onMessage(handler)</code>. Messages sent before the target is listening are queued.</li>
+</ul>
+</li>
+</ul>
+<p>The Glow Berries example uses all of these (<code>glow_ore</code>, <code>glow_jar</code> renderer, <code>glowing_edge</code>, <code>glowberries:api</code>), and Python Berries uses the same features from Python.</p>
 <h2 id="python-mods">Python mods<a class="anchor" href="#python-mods" aria-label="Link to this section">#</a></h2>
-<p>Python mods are implemented (phase 4). They use a Pythonic <code>keystone</code> package (<code>mod.items.register</code>, <code>@mod.on(...)</code>, <code>@mod.command</code>, <code>mod.channel</code>, <code>mod.config</code>) rather than the Java API directly. See <a href="python-mods.html">PYTHON_MODS.md</a> and <a href="https://github.com/Oscarletics/Keystone-Loader/tree/main/examples/pythonberries" rel="noopener">examples/pythonberries</a>.</p>
+<p>Python mods are implemented (phase 4). They use a Pythonic <code>keystone</code> package (<code>mod.items.register</code>, <code>@mod.on(...)</code>, <code>@mod.command</code>, <code>mod.channel</code>, <code>mod.config</code>) rather than the Java API directly. See <a href="python-mods.html">PYTHON_MODS.md</a> and <a href="https://github.com/Oscarletics/Keystone-Loader/tree/batch/api-expansion/examples/pythonberries" rel="noopener">examples/pythonberries</a>.</p>
 <h2 id="python-runtime-graalpy-vs-jython">Python runtime: GraalPy vs Jython<a class="anchor" href="#python-runtime-graalpy-vs-jython" aria-label="Link to this section">#</a></h2>
 <div class="table-wrap"><table>
 <thead>
@@ -200,7 +327,7 @@
 </thead>
 <tbody><tr>
 <td>Python version</td>
-<td>3.13 (GraalPy 25.3+)</td>
+<td>3.11 (GraalPy 24.2.2, the version Keystone bundles; the running interpreter reports 3.11.7)</td>
 <td><strong>2.7 only</strong> (no Jython 3 release)</td>
 </tr>
 <tr>
@@ -249,7 +376,7 @@
 <h2 id="versioning-and-features">Versioning and features<a class="anchor" href="#versioning-and-features" aria-label="Link to this section">#</a></h2>
 <div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>java</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-java"><span class="hljs-keyword">if</span> (ctx.features().has(Features.Feature.ITEM_COMPONENTS)) { ... } <span class="hljs-comment">// 1.20.5+</span>
 <span class="hljs-comment">// The required API range is declared in keystone.mod.json (&quot;api&quot;: &quot;&gt;=0.1 &lt;1.0&quot;)</span></code></pre></div>
-<div class="pager"><a class="prev" href="first-mod.html"><small>&larr; Previous</small>Your first mod</a><a class="next" href="mod-format.html"><small>Next &rarr;</small>Mod format</a></div></article><aside class="toc"><h4>On this page</h4><a class="l2" href="#principles">Principles</a><a class="l2" href="#modules-final-target">Modules (final target)</a><a class="l2" href="#java-example">Java example</a><a class="l2" href="#events">Events</a><a class="l2" href="#python-mods">Python mods</a><a class="l2" href="#python-runtime-graalpy-vs-jython">Python runtime: GraalPy vs Jython</a><a class="l2" href="#versioning-and-features">Versioning and features</a></aside></div>
+<div class="pager"><a class="prev" href="first-mod.html"><small>&larr; Previous</small>Your first mod</a><a class="next" href="mod-format.html"><small>Next &rarr;</small>Mod format</a></div></article><aside class="toc"><h4>On this page</h4><a class="l2" href="#principles">Principles</a><a class="l2" href="#modules-final-target">Modules (final target)</a><a class="l2" href="#java-example">Java example</a><a class="l2" href="#events">Events</a><a class="l2" href="#menus-screens-and-hud">Menus, screens and HUD</a><a class="l2" href="#tools-armour-sounds-particles-effects-and-keys">Tools, armour, sounds, particles, effects and keys</a><a class="l2" href="#config-files-the-config-screen-and-server-sync">Config files, the config screen and server sync</a><a class="l2" href="#saved-data">Saved data</a><a class="l2" href="#data-worldgen-enchantments-rendering-and-other-mods-stage-6">Data, worldgen, enchantments, rendering and other mods (Stage 6)</a><a class="l2" href="#python-mods">Python mods</a><a class="l2" href="#python-runtime-graalpy-vs-jython">Python runtime: GraalPy vs Jython</a><a class="l2" href="#versioning-and-features">Versioning and features</a></aside></div>
 </main>
 <footer>
   <div class="wrap">

@@ -16,6 +16,10 @@ export const RELEASES = REPO + '/releases';
 export const TAG = REPO + '/releases/tag/v0.1.0-alpha.1';
 export const ASSET = REPO + '/releases/download/v0.1.0-alpha.1';
 export const SITE = 'https://oscarletics.github.io/keystone';
+// Source files that docs link to are read from this ref. The API update (Stages 1–6) and its examples exist only on the
+// branch until the merge to main; change this to 'main' once that merge has happened.
+export const SRC_REF = 'batch/api-expansion';
+export const BRANCH = REPO + '/tree/' + SRC_REF;
 export const BUILD = { version: 'v0.1.0-alpha.1', date: '29 Nov 2026' };
 
 const P = {

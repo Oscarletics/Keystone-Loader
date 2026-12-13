@@ -1,4 +1,5 @@
 import { layout, icon, badge, callout, codeBlock, head, REPO, RELEASES, TAG, BUILD } from './lib.mjs';
+import { stageSummary } from './pages-roadmap.mjs';
 
 const JAVA = `@Mod("glowberries")
 public final class GlowBerries implements ModInitializer {
@@ -74,12 +75,12 @@ export function home() {
   const features = `<section class="s" id="features"><div class="wrap">
   ${head('What you get', 'A loader built around <span class="grad">one stable API</span>', 'Keystone does not try to be a clone of an existing loader. Native mods get a stable, version-independent API; everything else runs through a compatibility layer on its original game version.')}
   <div class="cards">
-    ${feat('layers', '', 'Native, stable API', 'A Java 8 API with no Minecraft types in its signatures. Registries, blocks, items, events, commands, config, networking and more.', ['Same mod jar on every supported version', 'Versioned with semver; javadoc included', 'Optional direct access (Mixins) per version'], 'features.html#api')}
+    ${feat('layers', '', 'Native, stable API', 'A Java 8 API with no Minecraft types in its signatures. Registries, blocks, items, events, commands, config, networking and more.', ['Same mod jar on every supported version', 'Versioned with semver; javadoc included', 'Optional direct access (Mixins) per version', 'The API update (Stages 1\u20136) is in testing and not released yet'], 'features.html#api')}
     ${feat('puzzle', 'ice', 'Fabric, NeoForge &amp; Forge', 'Drop a Fabric, NeoForge 1.21.1 or Forge 1.20.1 jar into <code>mods</code>. Keystone detects the loader, converts it and writes a report.', ['Mixed installs work (Fabric Sodium + NeoForge mods)', 'Each converted mod stays on its original game version', 'Honest status per mod, never "fully compatible"'], 'features.html#compat')}
     ${feat('terminal', 'ok', 'Python mods', 'Write mods in Python 3.11 with no Java. <code>"main": "py:mymod.main:init"</code> and a Pythonic <code>keystone</code> package.', ['Runs on GraalPy inside the game\u2019s JVM', 'Python tracebacks on the error screen and in the log', 'Same jar on every supported version, like Java mods'], 'features.html#python')}
     ${feat('download', '', 'One-click installer', 'A Windows .exe and a universal jar for the Minecraft Launcher, Prism Launcher and dedicated servers.', ['Adds a \u201CKeystone &lt;version&gt;\u201D profile', 'Prism instance or importable zip', 'Server download checked against Mojang\u2019s SHA-1'], 'features.html#installer')}
     ${feat('shield', 'ice', 'Failures you can read', 'If a mod fails while the game starts, the game still opens and shows which mod failed and why. No wall of stack traces.', ['Crash report in <code>crash-reports/keystone-&lt;date&gt;.txt</code>', 'Dedicated servers stop cleanly, not half-loaded', 'Clear join-handshake disconnect messages'], 'features.html#ux')}
-    ${feat('wrench', 'ok', 'A real dev kit', 'The <code>dev.keystone.mod</code> Gradle plugin with <code>runClient</code>, <code>runServer</code> and <code>keystoneCheck</code>, plus Java and Python templates.', ['Example mods: Glow Berries and Python Berries', '<code>keystone-check</code> verifies API-only code', 'Mod jars load as resource and data packs'], 'features.html#devkit')}
+    ${feat('wrench', 'ok', 'A real dev kit', 'The <code>dev.keystone.mod</code> Gradle plugin with <code>runClient</code>, <code>runServer</code> and <code>keystoneCheck</code>, plus Java and Python templates.', ['Example mods: Glow Berries, Python Berries and Starloom (API update, unreleased)', '<code>keystone-check</code> verifies API-only code', 'Mod jars load as resource and data packs'], 'features.html#devkit')}
   </div>
 </div></section>`;
 
@@ -140,17 +141,10 @@ export function home() {
   </div>
 </div></section>`;
 
-  const phases = [['1', 'API design &amp; format', 'ok', 'Done'], ['2', 'Core on 26.x &amp; dev kit', 'ok', 'Done'], ['3', 'Adapters 1.21.1 &amp; 1.20.1', 'ok', 'Done'], ['4', 'Python mods', 'ok', 'Done'], ['5', 'Fabric / NeoForge / Forge loading', 'warn', 'In progress'], ['6', 'Older versions', 'todo', 'Planned']];
-  const release = [
-    ['now', 'Now &middot; v0.1.0-alpha.1', 'Alpha', 'Alpha started 29 Nov 2026. Phases 1–4 are done. Phase 5 (compatibility) is in place but not declared finished.'],
-    ['alpha', 'During alpha', 'Still in alpha', 'Mod failure isolation, a settings screen, local crash reports, docs for outside developers, and an AI porting tool later in alpha.'],
-    ['beta', 'Later &middot; v0.N.0-beta.N', 'Beta', 'A frozen API, broader compatibility, and no known crashes or data-loss bugs in the tested set.'],
-    ['rel', 'Goal &middot; v1.0.0', 'Release', 'Small and medium mods work pretty well; large mods like Create need conversion. Adapters ship quickly. 1.18, 1.16 and possibly 1.12.2 are added.'],
-  ];
+  const rm = stageSummary();
   const road = `<section class="s" id="roadmap"><div class="wrap">
-  ${head('Roadmap', 'Where it is, <span class="grad">where it\u2019s going</span>', 'Alpha started with v0.1.0-alpha.1. Later stages are defined by what a player or mod developer can rely on, not just by how much exists.')}
-  <ol class="stage-strip reveal">${release.map(([k, tag, t, p]) => `<li class="${k}"><span class="stag">${tag}</span><b>${t}</b><p>${p}</p></li>`).join('')}</ol>
-  <ol class="track reveal">${phases.map(([n, t, k, s]) => `<li class="${k === 'ok' ? 'done' : k === 'warn' ? 'prog' : 'plan'}"><span class="n">${n}</span><b>${t}</b>${badge(k, s)}</li>`).join('')}</ol>
+  ${head('Roadmap', 'Where it is, <span class="grad">where it\u2019s going</span>', 'One card per feature, grouped by release stage. Alpha started with v0.1.0-alpha.1; the API update is in testing and not released yet.')}
+  <ul class="rm-home reveal">${rm.map(s => `<li class="s-${s.key}"><a href="roadmap.html#${s.id}"><span class="rm-badge" aria-hidden="true">${icon(s.icon)}</span><b>${s.title.replace('In testing: The API update', 'In testing (API update)')}</b><small>${s.count} features</small></a></li>`).join('')}</ul>
   <div style="margin-top:36px" class="reveal"><a class="btn ghost" href="roadmap.html">See the full roadmap ${icon('arrow')}</a></div>
 </div></section>`;
 
@@ -159,7 +153,7 @@ export function home() {
 </div></section>
 <section class="s" style="padding-top:56px"><div class="wrap"><div class="band reveal">
   <h2>Try the ${BUILD.version} pre-release</h2>
-  <p>Installer, Prism instances, server folders and example mods are on the <a href="${RELEASES}" rel="noopener">GitHub Releases</a> page. The latest tag is ${BUILD.version}; pre-built packages on that release are for 26.3, 1.21.1 and 1.20.1.</p>
+  <p>Installer, Prism instances, server folders and example mods are on the <a href="${RELEASES}" rel="noopener">GitHub Releases</a> page. The latest tag is ${BUILD.version}; pre-built packages on that release are for 26.3, 1.21.1 and 1.20.1. The API update (Stages 1\u20136) is not part of it and is not released yet.</p>
   <div class="cta"><a class="btn primary" href="downloads.html">${icon('download')} Downloads</a><a class="btn ghost" href="docs/players.html">${icon('book')} Player guide</a></div>
 </div></div></section>`;
 

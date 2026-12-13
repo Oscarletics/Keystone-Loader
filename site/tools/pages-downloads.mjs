@@ -15,13 +15,14 @@ const SERVER = `unzip Keystone-26.3-server.zip && cd Keystone-26.3-server
 
 export function downloads() {
   const banner = `<div class="callout info" style="margin-top:0">${icon('info')}<p>Pre-built packages on the <a href="${TAG}" rel="noopener">${BUILD.version}</a> release are for <strong>26.3, 1.21.1 and 1.20.1</strong>. Current <code>main</code> can also build installer, Prism and server packages for 26.1, 26.1.1, 26.1.2 and 26.2; those zips are not attached to this tag. See the <a href="docs/developing.html">developer docs</a> to build them from source.</p></div>`;
+  const preview = `<div class="callout" style="margin-top:18px">${icon('alert')}<p><strong>The API update is not in these downloads.</strong> The Stage 1\u20136 API and the Starloom example live on the <a href="${REPO}/tree/batch/api-expansion" rel="noopener"><code>batch/api-expansion</code> branch</a>. The public alpha \u201CThe API update\u201D is not out and the merge to <code>main</code> is on hold. Build from that branch to try it; packages built there include Glow Berries and Starloom (and the Python twins in <code>-prism-python</code> and server zips).</p></div>`;
   const latest = `<div class="latest reveal">
     <div><span class="status warn">Alpha</span><h3>Keystone ${BUILD.version}</h3><p>Released ${BUILD.date} &middot; artifacts still versioned <code>0.1.0-SNAPSHOT</code> &middot; pre-built for Minecraft 26.3, 1.21.1 and 1.20.1. Alpha software: the API can still change before 1.0, so back up worlds first.</p></div>
     <div class="cta" style="margin:0"><a class="btn primary" href="${TAG}" rel="noopener">${icon('github')} Open ${BUILD.version} on GitHub</a><a class="btn ghost" href="${RELEASES}" rel="noopener">All releases</a></div>
   </div>`;
   const players = `<section class="s" id="players"><div class="wrap">
   ${head('For players', 'Download &amp; <span class="grad">install</span>', 'Everything below is attached to the ' + BUILD.version + ' release. No third-party mods are distributed; put your own mod jars in the <code>mods</code> folder.')}
-  ${banner}${latest}
+  ${banner}${preview}${latest}
   <h3 class="sub-h">What\u2019s in the release</h3>
   <div class="dl-grid">
     ${art('monitor', '', 'Keystone-Installer-0.1.0-SNAPSHOT.exe', 'Windows installer. Native, needs no Java to install. Not code-signed, so SmartScreen or antivirus tools may warn.', badge('ok', 'Windows'), `${ASSET}/Keystone-Installer-0.1.0-SNAPSHOT.exe`)}
@@ -56,7 +57,7 @@ export function downloads() {
     <div class="tab-bar" role="tablist" aria-label="Install method"><button role="tab" aria-selected="true" data-tab="inst">Installer</button><button role="tab" aria-selected="false" data-tab="prism">Prism zip</button><button role="tab" aria-selected="false" data-tab="srv">Dedicated server</button></div>
     <div class="tab-pane" data-pane="inst"><ol class="steps">
       <li><b>Download the installer</b><code>Keystone-Installer-0.1.0-SNAPSHOT.exe</code> (Windows) or <code>keystone-installer-0.1.0-SNAPSHOT.jar</code> (any OS, Java 8+).</li>
-      <li><b>Choose what to install</b>Pick the Minecraft version, then <b>Client</b> (Minecraft Launcher or Prism) or <b>Server</b>. Optionally tick the example mods.</li>
+      <li><b>Choose what to install</b>Pick the Minecraft version, then <b>Client</b> (Minecraft Launcher or Prism) or <b>Server</b>. Optionally tick the example mods (Glow Berries and Starloom; the Python option adds Python Berries and Starloom (Python)).</li>
       <li><b>Click Install</b>The installer logs to <code>%LOCALAPPDATA%\\Keystone\\installer.log</code> on Windows.</li>
       <li><b>Launch</b>Minecraft Launcher: choose the \u201CKeystone &lt;version&gt;\u201D installation and press Play. Prism: press F5 and launch \u201CKeystone &lt;version&gt;\u201D.</li>
       <li><b>Add mods</b>Put mod jars in the <code>mods</code> folder the installer shows.</li></ol>
@@ -94,7 +95,7 @@ export function downloads() {
     <article class="card reveal" style="--rd:.16s"><div class="ico ok">${icon('terminal')}</div><h3>Python template</h3><p><code>templates/python-mod-template</code> and the Python Berries example, with a Pythonic <code>keystone</code> package.</p><a class="more" href="docs/python-mods.html">Python mods ${icon('arrow')}</a></article>
     <article class="card reveal"><div class="ico">${icon('file')}</div><h3>Mod format</h3><p>The <code>keystone.mod.json</code> manifest, version ranges, direct access, and the <a href="docs/keystone.mod.schema.json">JSON schema</a>.</p><a class="more" href="docs/mod-format.html">Mod format ${icon('arrow')}</a></article>
     <article class="card reveal" style="--rd:.08s"><div class="ico ice">${icon('gitbranch')}</div><h3>Build Keystone itself</h3><p>Building from source, dev/test commands and the repository layout, for contributors.</p><a class="more" href="docs/developing.html">Developing ${icon('arrow')}</a></article>
-    <article class="card reveal" style="--rd:.16s"><div class="ico ok">${icon('blocks')}</div><h3>Example mods</h3><p><code>examples/glowberries</code>: items, a block, a command, config, packets, a Mixin and resources. Also attached to the release.</p><a class="more" href="${REPO}/tree/main/examples" rel="noopener">Browse examples ${icon('arrow')}</a></article>
+    <article class="card reveal" style="--rd:.16s"><div class="ico ok">${icon('blocks')}</div><h3>Example mods</h3><p><code>examples/glowberries</code>: items, a block, a command, config, packets, a Mixin and resources; attached to the release. <code>examples/starloom</code> (Java and Python) shows the unreleased API update and is built from the branch.</p><a class="more" href="${REPO}/tree/main/examples" rel="noopener">Browse examples ${icon('arrow')}</a></article>
   </div>
 </div></section>`;
 
