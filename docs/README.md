@@ -2,13 +2,15 @@
 
 Current tagged build: **[v0.1.0-alpha.1](https://github.com/Oscarletics/Keystone-Loader/releases/tag/v0.1.0-alpha.1)** (29 Nov 2026). This is alpha software: back up worlds before playing. Native Keystone mods run on **26.1, 26.1.1, 26.1.2, 26.2, 26.3**, 1.21.1 and 1.20.1 (client and server). Fabric/NeoForge compatibility on the 26 line is **26.3 only** for now. `main` is ahead of that tag (native 26.1–26.2 support, and Prism/server packages for those versions). Project overview: [../README.md](../README.md).
 
+> **The API update (Stages 1–6) is not released yet.** It is documented here from the `batch/api-expansion` branch: the public alpha "The API update" is not out and the merge to `main` is on hold. The tagged alpha.1 does not include it.
+
 ## Players
 - [PLAYERS.md](PLAYERS.md): installing (Minecraft Launcher, Prism, server), upgrading, using Fabric / NeoForge / Forge mods, the conversion cache, troubleshooting and crash reports, known caveats.
 - [COMPAT.md](COMPAT.md): how compatibility mode works, the per-mod results table, enum extensions, mixing ecosystems.
 
 ## Mod developers
 - [FIRST_MOD.md](FIRST_MOD.md): your first Keystone mod from the template.
-- [API.md](API.md): the stable Keystone API (the only part with a cross-version guarantee).
+- [API.md](API.md): the stable Keystone API (the only part with a cross-version guarantee), including the Stage 1–6 additions (unreleased) and the [Starloom](../examples/starloom/README.md) showcase.
 - [MOD_FORMAT.md](MOD_FORMAT.md): `keystone.mod.json`, version overlays, direct-access modules, the converted-mod cache.
 - [PYTHON_MODS.md](PYTHON_MODS.md): Python mods (GraalPy): setup, API, errors, runtime download, limits.
 

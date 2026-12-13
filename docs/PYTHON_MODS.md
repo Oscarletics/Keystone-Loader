@@ -99,7 +99,7 @@ Stage 6 (data, worldgen, enchantments, rendering and other mods; see [API.md](AP
   - Messages: `mod.inter_mod.send(target, method, payload)` and `@mod.inter_mod.on_message`.
 - **Data files:** `mod.data_file(path, json)`.
 
-Python Berries uses all of these: `python_ore`, venom_bite, the `python_jar` renderer, a `venomous` fang property, the `pythonberries:api` API, and `/pyberries stage6` for a self-test.
+Python Berries uses all of these: `python_ore`, venom_bite, the `python_jar` renderer, a `venomous` fang property, the `pythonberries:api` API, and `/pyberries stage6` for a self-test (operators only; other players get a permission message). Starloom (Python) has the same self-test as `/pystarloo stage6`.
 
 Errors in event handlers are logged with the mod id and a Python traceback and don't crash the game. A failing command replies in red.
 

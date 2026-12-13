@@ -14,6 +14,10 @@ many Fabric, NeoForge and Forge mods — on 26.3 and 1.21.1, and at a basic leve
 > support for Minecraft 26.1, 26.1.1, 26.1.2 and 26.2 (client and server), and it can build
 > Prism and server packages for those versions. Pre-built packages on the alpha.1 release
 > itself are for **26.3, 1.21.1 and 1.20.1** only.
+>
+> **The API update (Stages 1–6) is not released yet.** It lives on the `batch/api-expansion`
+> branch; the public alpha "The API update" is not out, and the merge to `main` is on hold.
+> Everything about Stages 1–6 below (and Starloom) describes that branch, not alpha.1.
 
 [Player guide](docs/PLAYERS.md) ·
 [Write a first mod](docs/FIRST_MOD.md) ·
@@ -118,7 +122,7 @@ That release ships packages for **26.3, 1.21.1 and 1.20.1**:
 | Installer (any OS, Java 8+) | `keystone-installer-0.1.0-SNAPSHOT.jar` |
 | Prism instance | `Keystone-<mc>-prism.zip` or `Keystone-<mc>-prism-python.zip` |
 | Dedicated server | `Keystone-<mc>-server.zip` |
-| Example mods | `glowberries-0.1.0-SNAPSHOT.jar`, `pythonberries-0.1.0-SNAPSHOT.jar`, `starloom-0.1.0-SNAPSHOT.jar`, `starloom-python-0.1.0-SNAPSHOT.jar` (Starloom is part of the API update, built from source) |
+| Example mods | `glowberries-0.1.0-SNAPSHOT.jar`, `pythonberries-0.1.0-SNAPSHOT.jar`, `starloom-0.1.0-SNAPSHOT.jar`, `starloom-python-0.1.0-SNAPSHOT.jar` (Starloom is part of the unreleased API update: it is not attached to alpha.1 and is built from source) |
 
 The current `main` branch can also build installer, Prism and server packages for
 **26.1, 26.1.1, 26.1.2 and 26.2**. Those zips are not attached to the alpha.1 release;
@@ -128,13 +132,15 @@ later tag is published.
 **Installer.** Download the `.exe` (Windows) or the `.jar` (any OS; run
 `java -jar keystone-installer-0.1.0-SNAPSHOT.jar`). Pick the Minecraft version, then
 **Client** (Minecraft Launcher or Prism) or **Server**. Optionally tick the example mods
+(Glow Berries and Starloom; the Python option adds Python Berries and Starloom (Python))
 and click **Install**. In the official launcher, choose the "Keystone \<version\>"
 installation and press Play. In Prism, press F5 and launch "Keystone \<version\>". Put
 further mod jars in the `mods` folder the installer shows.
 
 The Windows exe is not code-signed; SmartScreen or antivirus tools may warn. The installer
 logs to `%LOCALAPPDATA%\Keystone\installer.log` on Windows. CLI flags are listed by
-`--help`; the default game version is 26.3.
+`--help`: `--example` installs Glow Berries and Starloom, `--python-example` installs Python Berries and
+Starloom (Python) (GraalPy is downloaded on first start). The default game version is 26.3.
 
 **Prism zip.** In Prism Launcher: **Add Instance → Import**, choose
 `Keystone-<mc>-prism.zip` (or `-prism-python.zip`), launch it, and add mods to the
@@ -148,13 +154,20 @@ and clients with a different mod set.
 
 ## The API update (Stages 1–6)
 
-The Keystone API now covers, on all seven versions and for both Java and Python mods: blocks, items,
+> **Status: not released.** This is on the `batch/api-expansion` branch only. The public alpha
+> "The API update" has not been published and the merge to `main` is on hold, so the pre-built
+> alpha.1 packages do not include it. Build from this branch to try it.
+
+The Keystone API covers, on all seven versions and for both Java and Python mods: blocks, items,
 tools and armour, entities, sounds, particles, effects, menus, screens and the HUD, saved data and
 synced config, and the Stage 6 additions: item and block rendering hooks, recipes (shaped, shapeless,
 cooking, stonecutting), tags, loot tables and injections, advancements, ore and flower worldgen with
 biome changes, enchantments (data-driven on 1.21.1 and 26.x, resolved by Keystone itself on 1.20.1,
 including tags and exact weights), and cross-mod hooks (`Mods.provide`, `Mods.call`, messages).
-Keystone tools and armour are automatically enchantable like vanilla ones.
+Keystone tools and armour are automatically enchantable like vanilla ones, and `Enchantments.canApply` tells a mod
+whether an enchantment fits a stack.
+The Prism zips and server zips built from this branch include Glow Berries and Starloom (`-prism-python` and server zips
+also carry the Python twins).
 **[Starloom](examples/starloom/README.md)** (Java, with a Python twin) shows all of it in one small mod;
 see [docs/API.md](docs/API.md) for the reference.
 
@@ -217,7 +230,8 @@ Java mods use the `dev.keystone.mod` Gradle plugin after
 `./gradlew publishToMavenLocal` in this repo (or start from `templates/mod-template`).
 Python mods start from `templates/python-mod-template`. The complete example mods live
 in [`examples/glowberries`](examples/glowberries) and
-[`examples/pythonberries`](examples/pythonberries). API reference:
+[`examples/pythonberries`](examples/pythonberries); the [Starloom](examples/starloom) showcase
+(with a [Python twin](examples/starloom-python)) uses the Stage 1–6 APIs together. API reference:
 [API.md](docs/API.md) and [PYTHON_MODS.md](docs/PYTHON_MODS.md).
 
 ## Building from source
@@ -277,8 +291,9 @@ Notable current limits:
 Phases 1–3 (API, core on 26.x, and the 1.21.1 / 1.20.1 adapters) are done. Python mods
 and a substantial Fabric / NeoForge / Forge compatibility layer are in place; Phase 5
 is not declared finished while the known gaps above remain. Older Minecraft versions
-(1.19, 1.18, 1.16, potentially 1.12.2) and a broader Keystone API (GUI, entities,
-rendering, worldgen, and more) are still ahead.
+(1.19, 1.18, 1.16, potentially 1.12.2) are still ahead. Stages 1–6 of the API expansion (GUI,
+entities, rendering, worldgen, data, enchantments and more) are done on the unreleased
+`batch/api-expansion` branch; later API gaps follow the coverage tracker.
 
 The honest, dated status of each phase, plus planned alpha work (mod failure isolation,
 a settings screen, crash reports, an AI porting tool), is in
@@ -296,7 +311,8 @@ a settings screen, crash reports, an AI porting tool), is in
 | `keystone-installer/` | Installer (jar, Windows exe, server zips) |
 | `keystone-gradle/`, `keystone-checker/`, `keystone-manifest/` | Mod Gradle plugin, `keystone-check`, manifest model |
 | `templates/` | `mod-template`, `python-mod-template` |
-| `examples/` | `glowberries` (Java), `pythonberries` (Python) |
+| `examples/` | `glowberries` (Java), `pythonberries` (Python), `starloom` (Java) and `starloom-python` (Python) showcases |
+| `scripts/` | `verify-packages.sh` (package check), `smoke-mc26.sh` |
 | `docs/` | Player, developer and design documentation |
 
 Architecture and design decisions: [DESIGN.md](docs/DESIGN.md).

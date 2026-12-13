@@ -1,5 +1,7 @@
 # Keystone API
 
+> **Status.** Stages 1–6 of the API expansion (events, block entities, menus, screens and HUD, tools and armour, sounds and particles, entities, saved data, config sync, and the data, worldgen, enchantment, rendering and cross-mod APIs) are on the `batch/api-expansion` branch. They are **not in any public release yet**: the public alpha "The API update" is not out and the merge to `main` is on hold. The tagged alpha.1 only has the original API.
+
 ## Principles
 - **Stable and versioned (semver).** Breaking changes only in a new major version; older majors are kept through shim modules.
 - **Abstract:** no Minecraft types appear in signatures. Our own types are `Block`, `ItemStack`, `World`, `Identifier`, `BlockPos`, `Text` and so on.
@@ -128,16 +130,17 @@ Everything below works on 26.x, 1.21.1 and 1.20.1, and Keystone writes each vers
   - `ore(id, OreDefinition)`: a stone or deepslate target, vein size, veins per chunk and a height range.
   - `patch(id, PatchDefinition)`: a block scattered on a surface.
   - `feature(id, featureJson, placedJson, step, biomes)`.
-  - `place(world, placedFeature, pos)` and `biomeAt(world, pos)`.
+  - `place(world, placedFeature, pos)` and `biomeAt(world, pos)`. `place` loads the chunks around `pos` first, so it also works at a position nobody is near.
 - **Biome modifications** (`BiomeModifications`): `addFeature`, `removeFeature`, `addSpawn(biomes, entity, category, weight, min, max)` and `removeSpawn`.
   - `BiomeSelector` takes `all()`, `overworld()`, `nether()`, `end()`, `of("id or #tag", ...)` and `.excluding(...)`.
   - Changes apply when a server's levels are created.
 - **Enchantments** (`Registries.enchantments().register(path, EnchantmentDefinition.builder()...)`):
-- **Enchantable items** (automatic): every Keystone tool, armour piece and durable item is placed in the vanilla item tags that decide enchanting (`#minecraft:swords`, `#minecraft:enchantable/sword`, `.../sharp_weapon`, `.../mining`, `.../head_armor`, `.../durability`, and so on), so it works with the enchanting table, the anvil, `/enchant` and loot like its vanilla equivalent on 1.21.1 and 26.x; 1.20.1 uses its own enchantment categories. `Enchantments.canApply(stack, id)` asks the same question from code.
   - Definition fields: target, max level, weight, costs, treasure, curse, `exclusiveWith`, `damageBonus`, `protection` and `onHit` hooks.
   - Helpers: `Enchantments.level`, `apply`, `all` and `book`.
   - Enchantments are data-driven on 1.21 and later and registered as classes on 1.20.1. The weight, costs, treasure/curse flags and `exclusiveWith` (ids or `#tags`) are honoured exactly on every version, including 1.20.1's enchanting table and loot.
   - The hooks run the same way on every version.
+  - On 1.20.1 vanilla's Sweeping Edge is `minecraft:sweeping`; Keystone also accepts the newer id `minecraft:sweeping_edge` there, so mods can use one id everywhere.
+- **Enchantable items** (automatic): every Keystone tool, armour piece and durable item is placed in the vanilla item tags that decide enchanting (`#minecraft:swords`, `#minecraft:enchantable/sword`, `.../sharp_weapon`, `.../mining`, `.../head_armor`, `.../durability`, and so on), so it works with the enchanting table, the anvil, `/enchant` and loot like its vanilla equivalent on 1.21.1 and 26.x; 1.20.1 uses its own enchantment categories. `Enchantments.canApply(stack, id)` asks the same question from code.
 - **Rendering** (`dev.keystone.api.client.render.Rendering`, client only):
   - `blockEntity(block, renderer)`: draws extra items, blocks or text in the block's space after vanilla's renderer.
   - `entity(type, hook)`: draws after the entity.

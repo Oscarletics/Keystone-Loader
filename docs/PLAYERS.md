@@ -1,6 +1,6 @@
 # Player guide
 
-For Keystone **v0.1.0-alpha.1** ([release](https://github.com/Oscarletics/Keystone-Loader/releases/tag/v0.1.0-alpha.1)), an **alpha** pre-release: back up worlds before using it. That tagged release ships pre-built installer, Prism and server packages for **26.3, 1.21.1 and 1.20.1**. The current `main` branch also supports native Keystone mods on 26.1, 26.1.1, 26.1.2 and 26.2, and can build packages for those versions; they are not attached to the alpha.1 release.
+For Keystone **v0.1.0-alpha.1** ([release](https://github.com/Oscarletics/Keystone-Loader/releases/tag/v0.1.0-alpha.1)), an **alpha** pre-release: back up worlds before using it. That tagged release ships pre-built installer, Prism and server packages for **26.3, 1.21.1 and 1.20.1**. The current `main` branch also supports native Keystone mods on 26.1, 26.1.1, 26.1.2 and 26.2, and can build packages for those versions; they are not attached to the alpha.1 release. **The API update (Stages 1–6) is not part of any public release yet:** it is on the `batch/api-expansion` branch, the public alpha "The API update" is not out, and the merge to `main` is on hold.
 
 - [Requirements](#requirements)
 - [Installing](#installing)
@@ -32,13 +32,13 @@ The Minecraft Launcher brings its own Java; Prism can download it. A dedicated s
 ## Installing
 ### Installer (Minecraft Launcher or Prism)
 1. Download `Keystone-Installer-0.1.0-SNAPSHOT.exe` (Windows) or `keystone-installer-0.1.0-SNAPSHOT.jar` (any OS, Java 8+, run `java -jar keystone-installer-0.1.0-SNAPSHOT.jar`).
-2. Pick the Minecraft version, then **Client** and Minecraft Launcher or Prism, or **Server**. Optionally tick the example mods. Click **Install**.
+2. Pick the Minecraft version, then **Client** and Minecraft Launcher or Prism, or **Server**. Optionally tick the example mods (Glow Berries and Starloom; the Python option adds Python Berries and Starloom (Python), which downloads GraalPy on first start). Click **Install**.
 3. Minecraft Launcher: choose the "Keystone <version>" installation and press Play. Prism: press F5 and launch "Keystone <version>".
 4. Put mod jars in the `mods` folder the installer shows.
 
 The Windows exe isn't code-signed; SmartScreen or antivirus tools may warn. The installer logs to `%LOCALAPPDATA%\Keystone\installer.log` on Windows.
 
-Command line: `java -jar keystone-installer-0.1.0-SNAPSHOT.jar --official | --prism | --prism-zip | --server [--minecraft 26.3|26.2|26.1.2|26.1.1|26.1|1.21.1|1.20.1] [--dir PATH] [--example] [--python-example]`; `--help` lists everything. The installer GUI also has a version picker; the default is 26.3. The installer **built from this `main` branch** offers all of those versions. The installer attached to the v0.1.0-alpha.1 release only offers **26.3, 1.21.1 and 1.20.1**.
+Command line: `java -jar keystone-installer-0.1.0-SNAPSHOT.jar --official | --prism | --prism-zip | --server [--minecraft 26.3|26.2|26.1.2|26.1.1|26.1|1.21.1|1.20.1] [--dir PATH] [--example] [--python-example]`; `--example` installs Glow Berries and Starloom, `--python-example` installs Python Berries and Starloom (Python); `--help` lists everything. The installer GUI also has a version picker; the default is 26.3. The installer **built from this `main` branch** offers all of those versions. The installer attached to the v0.1.0-alpha.1 release only offers **26.3, 1.21.1 and 1.20.1**.
 
 ### Prism zip
 In Prism Launcher: **Add Instance > Import**, choose `Keystone-<mc>-prism.zip` (or `-prism-python.zip`, which adds the Python examples and downloads GraalPy, about 198 MB, on first launch), launch it, and add mods to the instance's `mods` folder. The alpha.1 release includes zips for 26.3, 1.21.1 and 1.20.1; zips for 26.1–26.2 can be built from `main` (see [DEVELOPING.md](DEVELOPING.md)).
@@ -57,7 +57,9 @@ Upgrading from an older dev build has **not been tested**. The safe route:
 Converted mods are rebuilt automatically when the converter changes (see the next section); nothing needs deleting.
 
 ## What's new: the API update
-Mods built on the Keystone API can now add much more to the game on every supported version: new ores that generate in the world, recipes, loot, advancements, enchantments, custom item and block rendering, and mods that talk to each other. The **Starloom** example mods show it: craft Star Shards and Star Glass, find Star Ore underground, enchant the Star Needle and Star Circlet at an enchanting table or anvil (they work like iron tools), and try `/starloom tour` (or `/pystarloo tour` for the Python version) for a kit of everything. Prism zips ship Glow Berries and Starloom; the `-python` zips add the Python versions.
+> **Not released yet.** This section describes the `batch/api-expansion` branch. The public alpha "The API update" has not been published, the merge to `main` is on hold, and the alpha.1 packages do not contain any of it. Build the packages from the branch (see [DEVELOPING.md](DEVELOPING.md)) to try it.
+
+Mods built on the Keystone API can add much more to the game on every supported version: new ores that generate in the world, recipes, loot, advancements, enchantments, custom item and block rendering, and mods that talk to each other. The **Starloom** example mods show it: craft Star Shards and Star Glass, find Star Ore underground, enchant the Star Needle and Star Circlet at an enchanting table or anvil (they work like iron tools), and try `/starloom tour` (or `/pystarloo tour` for the Python version) for a kit of everything. Prism zips built from the branch ship Glow Berries and Starloom; the `-prism-python` and server zips add the Python versions. Enchanting works the same on every version (on 1.20.1 Keystone resolves vanilla's `sweeping` enchantment under the newer `sweeping_edge` id too). The self-test commands (`/pyberries stage6`) are for operators only; other players get a permission message. A dedicated server's console and log show the English text from Keystone mods' language files instead of raw translation keys.
 
 ## Using Fabric, NeoForge and Forge mods
 Drop the jar into `mods`. On first launch Keystone detects the loader, checks the Minecraft range, converts it, and

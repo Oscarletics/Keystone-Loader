@@ -1,7 +1,7 @@
 # Developing Keystone
 
 How to build Keystone, run its tests, and find your way around the code. For writing mods see
-[FIRST_MOD.md](FIRST_MOD.md), [API.md](API.md) and [PYTHON_MODS.md](PYTHON_MODS.md).
+[FIRST_MOD.md](FIRST_MOD.md), [API.md](API.md) and [PYTHON_MODS.md](PYTHON_MODS.md). The API update (Stages 1–6) described there is on the `batch/api-expansion` branch and is not publicly released yet.
 
 ## Requirements
 - **JDK 17+** to run Gradle.
@@ -20,7 +20,9 @@ The first build downloads Minecraft and Mojang's mappings into `.cache/` (never 
 ./gradlew :keystone-installer:assemble            # installer jar + Windows exe + server zips (every supported version)
 ./gradlew :keystone-installer:windowsExe          # the exe only
 ./gradlew :keystone-installer:serverZip           # server zips only
+./scripts/verify-packages.sh                      # after assemble: all 7 versions have prism, prism-python and server zips, no duplicate entries, the right example mods
 ```
+The `-prism` zips carry only the Java examples (Glow Berries and Starloom), so a plain install never downloads GraalPy; `-prism-python` and the server zips carry all four examples.
 
 ## Tests
 Unit tests: `./gradlew build`, or one module, e.g. `./gradlew :keystone-adapter-1211:test` (includes `EnumExtenderTest`).
@@ -38,7 +40,7 @@ Options (1.21.1 / 1.20.1 adapters, `gradle/obf-adapter.gradle`):
 | `-Pkeystone.extraMods=DIR` | also copy every jar in DIR into the run's `mods` (test Fabric/NeoForge/Forge mods) |
 | `-Pkeystone.serverRunDir=DIR` | run the server in another folder (throwaway dedicated-server test) |
 | `-Pkeystone.compatProbe=true` | run the scripted compatibility probe (`CompatProbe`, 1.21.1) in the client world |
-| `-Pkeystone.clientServer=host:port` | the client joins a separately started `runServer` instead of a singleplayer world |
+| `-Pkeystone.clientServer=host:port` | the client joins a separately started `runServer` instead of a singleplayer world (the remote-join smokes; the joining player must be an operator for the example self-tests, which are operator-only) |
 
 A probe run fails if any required step doesn't finish or the client disconnects. Probe results are programmatic
 evidence, not manual QA; record them as such in [TESTING.md](TESTING.md).
@@ -54,7 +56,8 @@ evidence, not manual QA; record them as such in [TESTING.md](TESTING.md).
 | `keystone-installer/` | Installer (jar, Windows exe, server zips) |
 | `keystone-gradle/`, `keystone-checker/`, `keystone-manifest/` | Mod Gradle plugin, `keystone-check`, manifest model |
 | `templates/` | `mod-template`, `python-mod-template` |
-| `examples/` | `glowberries` (Java), `pythonberries` (Python) |
+| `examples/` | `glowberries` (Java), `pythonberries` (Python), `starloom` (Java) and `starloom-python` (Python) showcases of the Stage 1–6 API |
+| `scripts/` | `verify-packages.sh` (package check), `smoke-mc26.sh` (26.x server smoke) |
 
 Architecture: [DESIGN.md](DESIGN.md).
 
