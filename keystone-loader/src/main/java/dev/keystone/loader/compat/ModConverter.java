@@ -29,7 +29,7 @@ import java.util.zip.ZipInputStream;
  */
 public final class ModConverter {
     /** Bump when the output format or rewrite rules change: invalidates the cache. */
-    public static final int FORMAT = 85;
+    public static final int FORMAT = 86;
     static final String[] SHIM_PREFIXES = {"net/fabricmc/", "net/neoforged/", "net/minecraftforge/"};
     /** Fabric API / loader mod ids that Keystone's compatibility layer stands in for. */
     static final Set<String> PROVIDED_IDS = new HashSet<String>(Arrays.asList("minecraft", "java", "fabricloader", "fabric", "fabric-api",
@@ -88,7 +88,7 @@ public final class ModConverter {
                     if (cached != null) return gateCompatLayer(cached);
                     long t = System.currentTimeMillis();
                     ConvertedMod m;
-                    try (ZipFile z = new ZipFile(jar)) { m = convert(jar, readAll(z), key, false); }
+                    try (ZipFile z = new ZipFile(jar)) { m = convert(jar, readAll(z), key, false, null); }
                     save(m, meta);
                     KeystoneLoader.log("Converted " + jar.getName() + " in " + (System.currentTimeMillis() - t) + " ms: " + m.summary());
                     return m;
@@ -200,7 +200,8 @@ public final class ModConverter {
     // ---------------------------------------------------------------------------------------------------------------
 
     @SuppressWarnings("unchecked")
-    private ConvertedMod convert(File source, Map<String, byte[]> files, String key, boolean library) throws IOException {
+    private ConvertedMod convert(File source, Map<String, byte[]> files, String key, boolean library, Set<String> bundle) throws IOException {
+        if (bundle == null) bundle = bundleClasses(files, 0); // classes of this jar and every jar nested in it, at any depth
         ConvertedMod m = new ConvertedMod();
         m.source = source; m.library = library;
         m.loader = files.containsKey("fabric.mod.json") ? "fabric" : files.containsKey("META-INF/neoforge.mods.toml") ? "neoforge"
@@ -248,7 +249,11 @@ public final class ModConverter {
         // Mod classes defined in this jar (they are not "missing" references).
         Set<String> own = new HashSet<String>();
         for (String n : files.keySet()) if (n.endsWith(".class")) own.add(n.substring(0, n.length() - 6));
-        Analysis an = new Analysis(own);
+        // A class supplied by a sibling jar nested in the same mod (Sodium ships the Fabric renderer, block view, fluid and
+        // rendering-data APIs it uses) is loaded from that copy, so it is not a missing API.
+        Set<String> known = new HashSet<String>(own); known.addAll(bundle);
+        Analysis an = new Analysis(known);
+        checkInjectedInterfaces(m, files);
 
         Map<String, byte[]> out = new LinkedHashMap<String, byte[]>();
         Set<String> refmaps = new HashSet<String>();
@@ -301,7 +306,7 @@ public final class ModConverter {
             // A Fabric API module the layer does not cover at all (e.g. the renderer API) is converted and loaded from the mod's own copy.
             if (nid != null && nid.startsWith("fabric-") && providedByLayer(nf)) continue;
             if (nf.keySet().stream().anyMatch(x -> x.startsWith("com/llamalad7/mixinextras/"))) continue;
-            ConvertedMod n = convert(source, nf, key + "-n" + (i++), true);
+            ConvertedMod n = convert(source, nf, key + "-n" + (i++), true, bundle);
             if (n.originalId == null || n.originalId.endsWith(".jar")) n.originalId = nj.substring(nj.lastIndexOf('/') + 1);
             n.id = sanitize(n.originalId);
             m.nested.add(n);
@@ -378,8 +383,12 @@ public final class ModConverter {
             if (id.equals("minecraft")) mcRange = range;
             else if (!PROVIDED_IDS.contains(id) && !id.startsWith("fabric-")) m.depends.add(id);
         }
-        if (j.get("custom") instanceof Map && ((Map<?, ?>) j.get("custom")).containsKey("loom:injected_interfaces"))
-            m.warnings.add("Uses Loom interface injection; injected interface methods are not added to Minecraft classes");
+        Object inj = j.get("custom") instanceof Map ? ((Map<?, ?>) j.get("custom")).get("loom:injected_interfaces") : null;
+        if (inj instanceof Map) for (Map.Entry<?, ?> e : ((Map<?, ?>) inj).entrySet()) {
+            List<String> ifaces = new ArrayList<String>();
+            if (e.getValue() instanceof List) for (Object o : (List<?>) e.getValue()) ifaces.add(String.valueOf(o).replace('.', '/'));
+            m.injectedInterfaces.put(String.valueOf(e.getKey()).replace('.', '/'), ifaces);
+        }
         return mcRange;
     }
 
@@ -473,6 +482,53 @@ public final class ModConverter {
     }
 
     /** @return true if the compatibility layer covers this Fabric API module (defines any of its API classes, or it has none) */
+    /** Class names (internal form) defined in {@code files} and in the jars nested in it. */
+    private static Set<String> bundleClasses(Map<String, byte[]> files, int depth) throws IOException {
+        Set<String> s = new HashSet<String>();
+        for (Map.Entry<String, byte[]> e : files.entrySet()) {
+            String n = e.getKey();
+            if (n.endsWith(".class") && !n.startsWith("META-INF/")) s.add(n.substring(0, n.length() - 6));
+            else if (depth < 3 && n.startsWith("META-INF/jars/") && n.endsWith(".jar")) s.addAll(bundleClasses(readAll(e.getValue()), depth + 1));
+        }
+        return s;
+    }
+
+    /**
+     * Loom interface injection is compile-time only: at run time a Fabric jar adds the interface through one of its own
+     * mixins ({@code @Mixin(BlockGetter.class) interface BlockViewMixin extends FabricBlockView}). Those mixins are applied
+     * as usual, so only an injected interface that no mixin in the jar implements is reported.
+     */
+    static void checkInjectedInterfaces(ConvertedMod m, Map<String, byte[]> files) {
+        if (m.injectedInterfaces.isEmpty()) return;
+        Map<String, Set<String>> added = new HashMap<String, Set<String>>(); // target -> interfaces added by a mixin
+        for (Map.Entry<String, byte[]> e : files.entrySet()) {
+            if (!e.getKey().endsWith(".class") || e.getKey().startsWith("META-INF/")) continue;
+            ClassNode cn = new ClassNode();
+            try { new ClassReader(e.getValue()).accept(cn, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES); } catch (RuntimeException ex) { continue; }
+            if (cn.interfaces == null || cn.interfaces.isEmpty()) continue;
+            List<AnnotationNode> anns = new ArrayList<AnnotationNode>();
+            if (cn.invisibleAnnotations != null) anns.addAll(cn.invisibleAnnotations);
+            if (cn.visibleAnnotations != null) anns.addAll(cn.visibleAnnotations);
+            for (AnnotationNode a : anns) {
+                if (!"Lorg/spongepowered/asm/mixin/Mixin;".equals(a.desc) || a.values == null) continue;
+                for (int i = 0; i + 1 < a.values.size(); i += 2) {
+                    Object v = a.values.get(i + 1);
+                    if (!(v instanceof List)) continue;
+                    for (Object t : (List<?>) v) {
+                        String target = t instanceof Type ? ((Type) t).getInternalName() : String.valueOf(t).replace('.', '/');
+                        Set<String> s = added.get(target); if (s == null) added.put(target, s = new HashSet<String>());
+                        s.addAll(cn.interfaces);
+                    }
+                }
+            }
+        }
+        List<String> missing = new ArrayList<String>();
+        for (Map.Entry<String, List<String>> e : m.injectedInterfaces.entrySet())
+            for (String i : e.getValue()) { Set<String> s = added.get(e.getKey()); if (s == null || !s.contains(i)) missing.add(i.substring(i.lastIndexOf('/') + 1) + " on " + e.getKey()); }
+        if (!missing.isEmpty())
+            m.warnings.add("Uses Loom interface injection with no mixin adding the interface at run time (" + String.join(", ", missing) + "); calls to its methods on Minecraft objects will fail");
+    }
+
     private boolean providedByLayer(Map<String, byte[]> files) {
         boolean api = false;
         for (String f : files.keySet())
