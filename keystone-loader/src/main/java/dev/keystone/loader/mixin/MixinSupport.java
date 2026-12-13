@@ -19,6 +19,20 @@ public final class MixinSupport {
     private MixinSupport() {}
 
     /**
+     * Makes Mixin use Keystone's service directly instead of scanning {@code META-INF/services}. The bundled Mixin jar also
+     * lists its LaunchWrapper and ModLauncher services; on Java 25 {@link java.util.ServiceLoader} no longer wraps the
+     * {@link NoClassDefFoundError} those throw when their launcher is absent, so if they come before Keystone's entry on the
+     * classpath (Prism puts {@code sponge-mixin} ahead of {@code keystone-loader}) the launch crashed. A foreign value of
+     * {@code mixin.service} is replaced, because only Keystone's service drives Keystone's class loader.
+     */
+    static void selectService() {
+        String ours = KeystoneMixinService.class.getName();
+        String set = System.getProperty("mixin.service");
+        if (set != null && !set.equals(ours)) KeystoneLoader.log("Replacing -Dmixin.service=" + set + " with Keystone's own Mixin service");
+        System.setProperty("mixin.service", ours);
+    }
+
+    /**
      * @param loader game class loader
      * @param gameVersion running game version (selects {@code direct[].mixins})
      * @param client true on the game client
@@ -43,8 +57,17 @@ public final class MixinSupport {
         }
         for (dev.keystone.loader.compat.ConvertedMod c : dev.keystone.loader.compat.CompatSupport.loaded())
             configs.addAll(dev.keystone.loader.compat.CompatSupport.mixins(c, client));
-        MixinBootstrap.init();
-        com.llamalad7.mixinextras.MixinExtrasBootstrap.init();
+        selectService();
+        try {
+            MixinBootstrap.init();
+            com.llamalad7.mixinextras.MixinExtrasBootstrap.init();
+        } catch (Throwable t) {
+            // Don't die with a bare NoClassDefFoundError from inside Mixin: say what failed and keep the cause for the log.
+            String msg = "Mixin could not start (" + t + "). Keystone selects its own Mixin service ("
+                    + KeystoneMixinService.class.getName() + "); check that no other Mixin jar or -Dmixin.service setting is on the launch classpath.";
+            KeystoneLoader.logError(msg);
+            throw new IllegalStateException(msg, t);
+        }
         for (String cfg : configs) {
             if (loader.getResource(cfg) == null) throw new IllegalStateException("Mixin config '" + cfg + "' is missing from the mod jar");
             Mixins.addConfiguration(cfg);
