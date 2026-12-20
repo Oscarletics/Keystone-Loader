@@ -77,6 +77,12 @@ public final class KeystoneSettingsScreen extends Screen {
         drawBody(g, mouseX, mouseY);
     }
 
+    /** 26.4+ calls the single-argument overload; the mouse position comes from the extractor. */
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        ClientGui.superExtractRenderState(java.lang.invoke.MethodHandles.lookup(), this, g);
+        drawBody(g, ClientGui.mouseX(g), ClientGui.mouseY(g));
+    }
+
     private void drawBody(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         tips.clear();
         g.centeredText(font, title, width / 2, layout.titleY, 0xFFFFFFFF);
