@@ -1,0 +1,1202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Java API guide · Keystone docs</title>
+<meta name="description" content="Java API guide: Keystone Loader documentation.">
+<meta name="theme-color" content="#0b0d11" id="theme-color">
+<link rel="canonical" href="https://oscarletics.github.io/keystone/docs/java-api-guide.html">
+<link rel="icon" href="../assets/brand/favicon.ico" sizes="any">
+<link rel="icon" href="../assets/brand/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/brand/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Keystone">
+<meta property="og:title" content="Java API guide · Keystone docs">
+<meta property="og:description" content="Java API guide: Keystone Loader documentation.">
+<meta property="og:url" content="https://oscarletics.github.io/keystone/docs/java-api-guide.html">
+<meta property="og:image" content="https://oscarletics.github.io/keystone/assets/brand/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Java API guide · Keystone docs">
+<meta name="twitter:description" content="Java API guide: Keystone Loader documentation.">
+<meta name="twitter:image" content="https://oscarletics.github.io/keystone/assets/brand/og-image.png">
+<script>(function(){try{var t=localStorage.getItem('ks-theme');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);document.documentElement.style.colorScheme=t;var m=document.getElementById('theme-color')||document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',t==='light'?'#faf6f1':'#0b0d11');}catch(e){document.documentElement.setAttribute('data-theme','dark');}document.documentElement.classList.add('js');})();</script>
+<link rel="stylesheet" href="../assets/css/site.css">
+</head>
+<body class="">
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="../index.html" aria-label="Keystone Loader, home"><span class="brand-mark wordmark" aria-hidden="true"><img class="brand-img light" src="../assets/brand/keystone-wordmark.svg" width="107" height="32" alt=""><img class="brand-img dark" src="../assets/brand/keystone-wordmark-dark.svg" width="107" height="32" alt=""></span><small>alpha</small></a>
+    <nav class="nav-links" aria-label="Main"><a href="../index.html">Home</a><a href="../features.html">Features</a><a href="../downloads.html">Downloads</a><a href="../docs/index.html" aria-current="page">Docs</a><a href="../roadmap.html">Roadmap</a><a href="../about.html">About</a></nav>
+    <div class="nav-end">
+      <button class="search-btn" type="button" data-search aria-label="Search the docs"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span>Search</span><kbd>Ctrl K</kbd></button>
+      <button class="theme-btn" type="button" data-theme-toggle aria-label="Switch to light theme" title="Switch theme"><svg class="i sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg> <svg class="i moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><span class="visually-hidden">Toggle colour theme</span></button>
+      <a class="pill-gh" href="https://github.com/Oscarletics/Keystone-Loader" rel="noopener"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg><span>GitHub</span></a>
+    </div>
+  </div>
+</header>
+<main id="main">
+<div class="wrap docs"><aside class="side"><nav aria-label="Documentation"><h4>Start here</h4><a href="overview.html">Overview</a><a href="index.html">Docs home</a><h4>Players</h4><a href="players.html">Player guide</a><a href="compat.html">Compatibility layer</a><a href="configuration.html">Configuration &amp; files</a><a href="faq.html">FAQ &amp; troubleshooting</a><h4>Mod developers</h4><a href="first-mod.html">Your first mod</a><a href="api.html">Keystone API</a><a href="java-api-guide.html" aria-current="page">Java API guide</a><a href="mod-format.html">Mod format</a><a href="python-mods.html">Python mods</a><a href="python-api-guide.html">Python API guide</a><h4>Contributors</h4><a href="developing.html">Developing Keystone</a><a href="design.html">Design</a><a href="versions-26x.html">Minecraft 26.x notes</a><a href="roadmap-full.html">Full roadmap document</a><a href="testing.html">Testing log</a></nav></aside><article class="prose"><div class="note-bar preview"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><span><b>Preview docs.</b> These pages are built from the <a href="https://github.com/Oscarletics/Keystone-Loader/tree/batch/api-expansion" rel="noopener"><code>batch/api-expansion</code> branch</a> and describe <b>The API update</b> (Stages 1–6), which is <b>not released yet</b>: the public alpha is not out and the merge to <code>main</code> is on hold. The latest release, <a href="../downloads.html">v0.1.0-alpha.1</a>, does not include it.</span></div><div class="note-bar"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span>Rendered from <code>docs/JAVA_API_GUIDE.md</code> in the repository. Links to source files point at the GitHub repo.</span></div><h1 id="java-api-guide">Java API guide</h1>
+<blockquote>
+<p><strong>Status.</strong> This guide describes the API on the <code>batch/api-expansion</code> branch, including <strong>Stages 1–6 of the API update</strong>. That API is <strong>not in any public release yet</strong>: the public alpha &quot;The API update&quot; is not out and the merge to <code>main</code> is on hold. The released v0.1.0-alpha.1 only has the original API.</p>
+</blockquote>
+<p>This is a task-by-task guide to writing a Keystone mod in <strong>Java</strong>. It covers getting a project running, then every part of the stable API: events, blocks and block entities, items, recipes, loot, entities, world and chunks, commands, networking, config, saved data, client UI, rendering, worldgen, enchantments and talking to other mods. Every code sample uses classes and methods that exist on this branch, and the samples were compiled against <code>keystone-api</code>.</p>
+<p>Other pages:</p>
+<ul>
+<li><a href="api.html">API.md</a> is the short reference and lists the events table.</li>
+<li><a href="mod-format.html">MOD_FORMAT.md</a> describes <code>keystone.mod.json</code> in full.</li>
+<li><a href="first-mod.html">FIRST_MOD.md</a> is the ten-minute walkthrough.</li>
+<li><a href="python-api-guide.html">PYTHON_API_GUIDE.md</a> covers the same features in Python.</li>
+<li>The javadoc (<code>./gradlew javadocAll</code>, then <code>build/docs/javadoc-all/index.html</code>) lists every signature.</li>
+</ul>
+<h2 id="contents">Contents<a class="anchor" href="#contents" aria-label="Link to this section">#</a></h2>
+<ol>
+<li><a href="#how-the-api-works">How the API works</a></li>
+<li><a href="#getting-started">Getting started</a></li>
+<li><a href="#the-manifest-keystonemodjson">The manifest: keystone.mod.json</a></li>
+<li><a href="#the-devkeystonemod-gradle-plugin-and-keystone-check">The dev.keystone.mod Gradle plugin and keystone-check</a></li>
+<li><a href="#entrypoints-and-modcontext">Entrypoints and ModContext</a></li>
+<li><a href="#identifiers-text-and-logging">Identifiers, text and logging</a></li>
+<li><a href="#registering-content">Registering content</a></li>
+<li><a href="#events-and-interactions-stage-1">Events and interactions (Stage 1)</a></li>
+<li><a href="#blocks-block-states-and-block-entities-stage-1">Blocks, block states and block entities (Stage 1)</a></li>
+<li><a href="#menus-screens-and-hud-stage-2">Menus, screens and HUD (Stage 2)</a></li>
+<li><a href="#items-tools-and-armour-stage-3">Items, tools and armour (Stage 3)</a></li>
+<li><a href="#sounds-particles-mob-effects-and-keys-stage-3">Sounds, particles, mob effects and keys (Stage 3)</a></li>
+<li><a href="#entities-stage-4">Entities (Stage 4)</a></li>
+<li><a href="#world-chunks-and-saved-data-stages-1-and-5">World, chunks and saved data (Stages 1 and 5)</a></li>
+<li><a href="#commands">Commands</a></li>
+<li><a href="#networking">Networking</a></li>
+<li><a href="#config-the-config-screen-and-server-sync-stage-5">Config, the config screen and server sync (Stage 5)</a></li>
+<li><a href="#recipes-tags-loot-and-advancements-stage-6">Recipes, tags, loot and advancements (Stage 6)</a></li>
+<li><a href="#world-generation-and-biomes-stage-6">World generation and biomes (Stage 6)</a></li>
+<li><a href="#enchantments-stage-6">Enchantments (Stage 6)</a></li>
+<li><a href="#client-rendering-stage-6">Client rendering (Stage 6)</a></li>
+<li><a href="#working-with-other-mods-stage-6">Working with other mods (Stage 6)</a></li>
+<li><a href="#features-and-game-versions">Features and game versions</a></li>
+<li><a href="#resources-models-lang-overlays">Resources: models, lang, overlays</a></li>
+<li><a href="#cookbook-a-small-complete-mod">Cookbook: a small complete mod</a></li>
+<li><a href="#troubleshooting">Troubleshooting</a></li>
+</ol>
+<h2 id="how-the-api-works">How the API works<a class="anchor" href="#how-the-api-works" aria-label="Link to this section">#</a></h2>
+<ul>
+<li><strong>One jar, every supported version.</strong> A mod that only calls <code>dev.keystone.api.*</code> runs unchanged on Minecraft 26.1–26.3, 1.21.1 and 1.20.1. No Minecraft class appears in any API signature. You work with Keystone&#39;s own types: <code>Identifier</code>, <code>BlockState</code>, <code>World</code>, <code>Player</code>, <code>ItemStack</code>, <code>Text</code> and so on.</li>
+<li><strong>Definitions, not subclasses.</strong> You describe new content with a definition (<code>ItemDefinition</code>, <code>BlockDefinition</code>, <code>EntityDefinition</code>...) and register it. The adapter for the running game version builds the real object.</li>
+<li><strong>Java 8 bytecode.</strong> Mods compile with <code>--release 8</code>, so the same class files load on Java 17, 21 and 25. You can still use lambdas.</li>
+<li><strong>Checked.</strong> <code>keystone-check</code> scans your jar. It fails the build if code outside a declared <code>direct</code> module refers to Minecraft, Forge, NeoForge, Fabric or Mixin classes, or if any class targets a Java version newer than 8.</li>
+</ul>
+<h2 id="getting-started">Getting started<a class="anchor" href="#getting-started" aria-label="Link to this section">#</a></h2>
+<p>Requirements: <strong>JDK 17 or newer</strong> to run Gradle, and <strong>JDK 25</strong> for <code>runClient</code> / <code>runServer</code> (they run Minecraft 26.3). Gradle finds installed JDKs. If it can&#39;t, set <code>org.gradle.java.installations.paths=/path/to/jdk25</code> in <code>~/.gradle/gradle.properties</code>.</p>
+<p>Keystone isn&#39;t on a public Maven repository yet, so publish it to your local Maven repository once:</p>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>bash</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-bash">git <span class="hljs-built_in">clone</span> https://github.com/Oscarletics/Keystone-Loader &amp;&amp; <span class="hljs-built_in">cd</span> Keystone-Loader
+git switch batch/api-expansion      <span class="hljs-comment"># the API update (Stages 1-6) lives on this branch</span>
+./gradlew publishToMavenLocal</code></pre></div>
+<p>Then copy the template:</p>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>bash</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-bash"><span class="hljs-built_in">cp</span> -r templates/mod-template ~/mymod &amp;&amp; <span class="hljs-built_in">cd</span> ~/mymod
+./gradlew build        <span class="hljs-comment"># compiles, builds the jar and runs keystone-check</span>
+./gradlew runClient    <span class="hljs-comment"># or: ./gradlew runServer -Pkeystone.acceptEula=true</span></code></pre></div>
+<h3 id="project-layout">Project layout<a class="anchor" href="#project-layout" aria-label="Link to this section">#</a></h3>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>text</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-text">mymod/
+├── build.gradle                         plugins { id 'dev.keystone.mod' ... } and keystone { minecraft = '26.3' }
+├── settings.gradle                      mavenLocal() first, so the plugin is found
+├── gradlew, gradle/wrapper/             Gradle wrapper
+└── src/main/
+    ├── java/com/example/mymod/
+    │   ├── MyMod.java                   &quot;main&quot; entrypoint (both sides)
+    │   └── MyModClient.java             optional &quot;client&quot; entrypoint (game client only)
+    ├── python/                          optional: Python sources in the same jar
+    └── resources/
+        ├── keystone.mod.json            the manifest
+        └── assets/mymod/
+            ├── lang/en_us.json          names shown in game
+            ├── blockstates/&lt;block&gt;.json
+            ├── models/block/&lt;block&gt;.json, models/item/&lt;item&gt;.json
+            ├── items/&lt;item&gt;.json        item model definitions (used on 1.21.4+ / 26.x)
+            ├── textures/item/, textures/block/, textures/entity/, textures/particle/
+            ├── particles/&lt;particle&gt;.json
+            ├── sounds.json
+            └── icon.png                 optional mod icon</code></pre></div>
+<p>To rename the template mod, change <code>id</code> in <code>keystone.mod.json</code>, the <code>@Mod(&quot;...&quot;)</code> value, the <code>assets/&lt;id&gt;</code> folder and the package name. Ids are lowercase (<code>a-z</code>, <code>0-9</code>, <code>_</code>, <code>-</code>, <code>.</code>).</p>
+<h2 id="the-manifest-keystonemodjson">The manifest: keystone.mod.json<a class="anchor" href="#the-manifest-keystonemodjson" aria-label="Link to this section">#</a></h2>
+<p>A minimal Java manifest:</p>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>json</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-json"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;schema&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;mymod&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;version&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;0.1.0&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;My Mod&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;description&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;My first Keystone mod.&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;authors&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;You&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;license&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;LGPL-3.0-only&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;api&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;&gt;=0.1 &lt;1.0&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;entrypoints&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">&quot;main&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;com.example.mymod.MyMod&quot;</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;client&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;com.example.mymod.MyModClient&quot;</span>
+  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;side&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;both&quot;</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Required</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>schema</code></td>
+<td>yes</td>
+<td>Manifest format version, currently <code>1</code></td>
+</tr>
+<tr>
+<td><code>id</code></td>
+<td>yes</td>
+<td>Mod id and namespace for everything you register</td>
+</tr>
+<tr>
+<td><code>version</code></td>
+<td>yes</td>
+<td>Your mod&#39;s version</td>
+</tr>
+<tr>
+<td><code>api</code></td>
+<td>yes</td>
+<td>Keystone API range the mod needs, e.g. <code>&gt;=0.1 &lt;1.0</code></td>
+</tr>
+<tr>
+<td><code>entrypoints</code></td>
+<td>yes</td>
+<td><code>main</code> (both sides) and optionally <code>client</code> (game client only)</td>
+</tr>
+<tr>
+<td><code>name</code>, <code>description</code>, <code>authors</code>, <code>license</code>, <code>icon</code></td>
+<td>no</td>
+<td>Shown in the Mods screen</td>
+</tr>
+<tr>
+<td><code>modules</code></td>
+<td>no</td>
+<td>API modules you use (<code>core</code>, <code>events</code>, <code>blocks</code>, <code>items</code>, <code>gui</code>, <code>entities</code>, <code>networking</code>, <code>config</code>, <code>commands</code>, <code>sounds</code>, <code>particles</code>, <code>data</code>, <code>worldgen</code>, <code>enchant</code>, <code>effects</code>, <code>rendering</code>, ...)</td>
+</tr>
+<tr>
+<td><code>depends</code>, <code>optional</code>, <code>breaks</code></td>
+<td>no</td>
+<td>Other mods and version ranges</td>
+</tr>
+<tr>
+<td><code>side</code></td>
+<td>no</td>
+<td><code>both</code>, <code>client</code> or <code>server</code></td>
+</tr>
+<tr>
+<td><code>direct</code></td>
+<td>no</td>
+<td>Optional version-specific code (Minecraft classes, Mixins); see <a href="mod-format.html">MOD_FORMAT.md</a></td>
+</tr>
+</tbody></table>
+</div><p>Version ranges accept <code>*</code>, an exact version, space-separated comparators (<code>&gt;=1.20.1 &lt;1.21</code>) and alternatives joined by <code>||</code>. The formal rules are in <a href="keystone.mod.schema.json">keystone.mod.schema.json</a>.</p>
+<h2 id="the-devkeystonemod-gradle-plugin-and-keystone-check">The dev.keystone.mod Gradle plugin and keystone-check<a class="anchor" href="#the-devkeystonemod-gradle-plugin-and-keystone-check" aria-label="Link to this section">#</a></h2>
+<p>The plugin applies the Java plugin and adds:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>keystone { minecraft = &#39;26.3&#39; }</code></td>
+<td>Game version for <code>runClient</code> / <code>runServer</code> (default 26.3; also <code>-Pkeystone.minecraft=</code>)</td>
+</tr>
+<tr>
+<td><code>keystone { version = ... }</code></td>
+<td>Keystone version to depend on (default: the plugin&#39;s own version)</td>
+</tr>
+<tr>
+<td><code>keystone { acceptEula = true }</code></td>
+<td>Accept the Minecraft EULA for <code>runServer</code> (or <code>-Pkeystone.acceptEula=true</code>)</td>
+</tr>
+<tr>
+<td><code>compileOnly dev.keystone:keystone-api</code></td>
+<td>The API is added for you; it is provided by the loader at runtime</td>
+</tr>
+<tr>
+<td>Java release 8</td>
+<td>Classes compile to Java 8 bytecode</td>
+</tr>
+<tr>
+<td><code>keystoneCheck</code></td>
+<td>Runs <code>keystone-check</code> on the built jar; <code>check</code> and <code>build</code> depend on it</td>
+</tr>
+<tr>
+<td><code>runClient</code>, <code>runServer</code></td>
+<td>Start the game with Keystone and your mod from <code>run/client</code> or <code>run/server</code></td>
+</tr>
+<tr>
+<td><code>src/main/python</code></td>
+<td>Packed into the jar under <code>python/</code> (for mixed Java/Python mods)</td>
+</tr>
+</tbody></table>
+</div><p>A passing check prints:</p>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>text</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-text">&gt; Task :keystoneCheck
+build/libs/mymod-0.1.0.jar: OK, 0 warning(s)</code></pre></div>
+<p>You can also run the checker yourself on any jar from the Keystone repo: <code>java -jar keystone-checker/build/libs/keystone-checker-*.jar path/to/mod.jar</code>.</p>
+<h2 id="entrypoints-and-modcontext">Entrypoints and ModContext<a class="anchor" href="#entrypoints-and-modcontext" aria-label="Link to this section">#</a></h2>
+<p>The <code>main</code> entrypoint implements <code>ModInitializer</code>. Mark the class with <code>@Mod(&quot;&lt;id&gt;&quot;)</code>, using the same id as the manifest:</p>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>java</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-java"><span class="hljs-keyword">package</span> com.example.mymod;
+
+<span class="hljs-keyword">import</span> dev.keystone.api.Mod;
+<span class="hljs-keyword">import</span> dev.keystone.api.ModContext;
+<span class="hljs-keyword">import</span> dev.keystone.api.ModInitializer;
+
+<span class="hljs-meta">@Mod(&quot;mymod&quot;)</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">final</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">MyMod</span> <span class="hljs-keyword">implements</span> <span class="hljs-title class_">ModInitializer</span> {
+    <span class="hljs-meta">@Override</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-type">void</span> <span class="hljs-title function_">init</span><span class="hljs-params">(ModContext ctx)</span> {
+        ctx.logger().info(<span class="hljs-string">&quot;My Mod loaded on Minecraft {}&quot;</span>, ctx.features().gameVersion());
+    }
+}</code></pre></div>
+<p>The optional <code>client</code> entrypoint implements <code>ClientModInitializer</code>. It runs only in the game client, after <code>init</code>. Put screens, HUD overlays, key bindings and rendering hooks there:</p>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>java</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-java"><span class="hljs-keyword">package</span> com.example.mymod;
+
+<span class="hljs-keyword">import</span> dev.keystone.api.ClientModInitializer;
+<span class="hljs-keyword">import</span> dev.keystone.api.ModContext;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">final</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">MyModClient</span> <span class="hljs-keyword">implements</span> <span class="hljs-title class_">ClientModInitializer</span> {
+    <span class="hljs-meta">@Override</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-type">void</span> <span class="hljs-title function_">initClient</span><span class="hljs-params">(ModContext ctx)</span> {
+        ctx.logger().info(<span class="hljs-string">&quot;client side ready&quot;</span>);
+    }
+}</code></pre></div>
+<p><code>ModContext</code> gives you everything scoped to your mod:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Returns</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>info()</code></td>
+<td><code>ModInfo</code>: <code>id()</code>, <code>version()</code>, <code>name()</code> from the manifest</td>
+</tr>
+<tr>
+<td><code>logger()</code></td>
+<td><code>Logger</code> with <code>info</code>, <code>warn</code>, <code>error</code>, <code>debug</code>; <code>{}</code> is replaced by the arguments</td>
+</tr>
+<tr>
+<td><code>events()</code></td>
+<td>The global <code>EventBus</code></td>
+</tr>
+<tr>
+<td><code>commands()</code></td>
+<td><code>Commands</code> registrar</td>
+</tr>
+<tr>
+<td><code>network()</code></td>
+<td><code>Networking</code> for your mod&#39;s channels</td>
+</tr>
+<tr>
+<td><code>config(ConfigSpec)</code></td>
+<td>Loads <code>config/&lt;modid&gt;.toml</code> and returns a <code>ModConfig</code></td>
+</tr>
+<tr>
+<td><code>side()</code></td>
+<td><code>Side.CLIENT</code> (game client) or <code>Side.SERVER</code> (dedicated server)</td>
+</tr>
+<tr>
+<td><code>features()</code></td>
+<td><code>Features</code>: <code>has(Feature)</code>, <code>gameVersion()</code>, <code>apiVersion()</code></td>
+</tr>
+<tr>
+<td><code>id(path)</code></td>
+<td><code>Identifier</code> in your namespace, e.g. <code>mymod:path</code></td>
+</tr>
+<tr>
+<td><code>interMod()</code></td>
+<td><code>Mods.InterMod</code> for messages to other mods</td>
+</tr>
+</tbody></table>
+</div><p>Register all content, listeners and packets inside <code>init</code>. Registries close after loading.</p>
+<h2 id="identifiers-text-and-logging">Identifiers, text and logging<a class="anchor" href="#identifiers-text-and-logging" aria-label="Link to this section">#</a></h2>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>java</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-java"><span class="hljs-keyword">import</span> dev.keystone.api.Identifier;
+
+<span class="hljs-type">Identifier</span> <span class="hljs-variable">pie</span> <span class="hljs-operator">=</span> Identifier.of(<span class="hljs-string">&quot;mymod&quot;</span>, <span class="hljs-string">&quot;ruby_pie&quot;</span>);   <span class="hljs-comment">// mymod:ruby_pie</span>
+<span class="hljs-type">Identifier</span> <span class="hljs-variable">stone</span> <span class="hljs-operator">=</span> Identifier.parse(<span class="hljs-string">&quot;minecraft:stone&quot;</span>);
+<span class="hljs-type">Identifier</span> <span class="hljs-variable">apple</span> <span class="hljs-operator">=</span> Identifier.parse(<span class="hljs-string">&quot;apple&quot;</span>);            <span class="hljs-comment">// bare path means minecraft:apple</span>
+<span class="hljs-type">String</span> <span class="hljs-variable">ns</span> <span class="hljs-operator">=</span> pie.namespace();                              <span class="hljs-comment">// &quot;mymod&quot;</span></code></pre></div>
+<p><code>Text</code> builds chat and UI text. <code>color</code> takes a <code>Color</code>: <code>Color.WHITE</code>, <code>GOLD</code>, <code>RED</code>, <code>GREEN</code> or <code>Color.rgb(0x33AAFF)</code>.</p>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>java</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-java"><span class="hljs-keyword">import</span> dev.keystone.api.text.Color;
+<span class="hljs-keyword">import</span> dev.keystone.api.text.Text;
+
+<span class="hljs-type">Text</span> <span class="hljs-variable">hello</span> <span class="hljs-operator">=</span> Text.literal(<span class="hljs-string">&quot;Hello &quot;</span>).color(Color.GOLD).append(Text.literal(<span class="hljs-string">&quot;there&quot;</span>).bold());
+<span class="hljs-type">Text</span> <span class="hljs-variable">named</span> <span class="hljs-operator">=</span> Text.translatable(<span class="hljs-string">&quot;item.mymod.ruby_pie&quot;</span>);</code></pre></div>
+<h2 id="registering-content">Registering content<a class="anchor" href="#registering-content" aria-label="Link to this section">#</a></h2>
+<p><code>Registries</code> exposes one registry per content type. <code>register(path, definition)</code> puts the content in <strong>your mod&#39;s namespace</strong> and returns a <code>RegistryRef&lt;T&gt;</code>. The live object is created later, during the game&#39;s registration phase, so only call <code>ref.get()</code> from handlers, commands or ticks, not during <code>init</code>. <code>ref.id()</code> and <code>ref.isBound()</code> are always safe.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Registry</th>
+<th>Definition</th>
+<th>Live type</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Registries.blocks()</code></td>
+<td><code>BlockDefinition</code></td>
+<td><code>Block</code></td>
+</tr>
+<tr>
+<td><code>Registries.items()</code></td>
+<td><code>ItemDefinition</code></td>
+<td><code>Item</code></td>
+</tr>
+<tr>
+<td><code>Registries.menus()</code></td>
+<td><code>MenuDefinition</code></td>
+<td><code>MenuType</code></td>
+</tr>
+<tr>
+<td><code>Registries.sounds()</code></td>
+<td><code>SoundDefinition</code></td>
+<td><code>SoundEvent</code></td>
+</tr>
+<tr>
+<td><code>Registries.effects()</code></td>
+<td><code>MobEffectDefinition</code></td>
+<td><code>MobEffect</code></td>
+</tr>
+<tr>
+<td><code>Registries.particles()</code></td>
+<td><code>ParticleDefinition</code></td>
+<td><code>ParticleType</code></td>
+</tr>
+<tr>
+<td><code>Registries.entities()</code></td>
+<td><code>EntityDefinition</code></td>
+<td><code>EntityType</code></td>
+</tr>
+<tr>
+<td><code>Registries.enchantments()</code></td>
+<td><code>EnchantmentDefinition</code></td>
+<td><code>Enchantment</code></td>
+</tr>
+</tbody></table>
+</div><p><code>registry.get(id)</code> looks up any content, including vanilla and other mods&#39; content, and returns an <code>Optional</code>.</p>
+<h2 id="events-and-interactions-stage-1">Events and interactions (Stage 1)<a class="anchor" href="#events-and-interactions-stage-1" aria-label="Link to this section">#</a></h2>
+<p>Subscribe on <code>ctx.events()</code>. A listener is a lambda that receives the event object.</p>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>java</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-java"><span class="hljs-keyword">import</span> dev.keystone.api.event.PlayerEvents;
+<span class="hljs-keyword">import</span> dev.keystone.api.event.Priority;
+<span class="hljs-keyword">import</span> dev.keystone.api.text.Color;
+<span class="hljs-keyword">import</span> dev.keystone.api.text.Text;
+
+ctx.events().on(PlayerEvents.BLOCK_BREAK, e -&gt; {
+    <span class="hljs-keyword">if</span> (e.state().is(Identifier.parse(<span class="hljs-string">&quot;minecraft:sweet_berry_bush&quot;</span>))) {
+        e.player().sendMessage(Text.literal(<span class="hljs-string">&quot;Berries!&quot;</span>).color(Color.GOLD));
+    }
+});
+
+<span class="hljs-comment">// With a priority (HIGHEST runs first) and receiving events another listener already cancelled:</span>
+ctx.events().on(PlayerEvents.CHAT, Priority.HIGH, <span class="hljs-literal">true</span>, e -&gt; ctx.logger().info(<span class="hljs-string">&quot;chat: {}&quot;</span>, e.message()));</code></pre></div>
+<p><code>on</code> returns a <code>Subscription</code>; call <code>unsubscribe()</code> to remove the listener. Mods can define their own events with <code>EventKey.of(id, type)</code> and deliver them with <code>events().post(key, event)</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Event</th>
+<th>Key</th>
+<th>Cancellable</th>
+<th>Event data</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Server started</td>
+<td><code>LifecycleEvents.SERVER_STARTED</code></td>
+<td>no</td>
+<td>none</td>
+</tr>
+<tr>
+<td>Server tick</td>
+<td><code>LifecycleEvents.SERVER_TICK</code></td>
+<td>no</td>
+<td><code>tick()</code></td>
+</tr>
+<tr>
+<td>Client tick</td>
+<td><code>LifecycleEvents.CLIENT_TICK</code></td>
+<td>no</td>
+<td><code>tick()</code></td>
+</tr>
+<tr>
+<td>Player breaks a block</td>
+<td><code>PlayerEvents.BLOCK_BREAK</code></td>
+<td>yes</td>
+<td><code>player()</code>, <code>world()</code>, <code>pos()</code>, <code>state()</code></td>
+</tr>
+<tr>
+<td>Player joined</td>
+<td><code>PlayerEvents.JOIN</code></td>
+<td>no</td>
+<td><code>player()</code></td>
+</tr>
+<tr>
+<td>Player leaving</td>
+<td><code>PlayerEvents.LEAVE</code></td>
+<td>no</td>
+<td><code>player()</code></td>
+</tr>
+<tr>
+<td>Player uses an item</td>
+<td><code>PlayerEvents.USE_ITEM</code></td>
+<td>yes</td>
+<td><code>player()</code>, <code>world()</code>, <code>stack()</code>, <code>hand()</code></td>
+</tr>
+<tr>
+<td>Player right-clicks a block</td>
+<td><code>PlayerEvents.BLOCK_INTERACT</code></td>
+<td>yes</td>
+<td><code>player()</code>, <code>world()</code>, <code>pos()</code>, <code>state()</code>, <code>stack()</code>, <code>hand()</code>, <code>face()</code></td>
+</tr>
+<tr>
+<td>Player right-clicks an entity</td>
+<td><code>PlayerEvents.ENTITY_INTERACT</code></td>
+<td>yes</td>
+<td><code>player()</code>, <code>world()</code>, <code>target()</code>, <code>stack()</code>, <code>hand()</code></td>
+</tr>
+<tr>
+<td>Living entity takes damage</td>
+<td><code>PlayerEvents.DAMAGE</code></td>
+<td>yes</td>
+<td><code>entity()</code>, <code>source()</code>, <code>amount()</code>, <code>setAmount(float)</code></td>
+</tr>
+<tr>
+<td>Living entity dies</td>
+<td><code>PlayerEvents.DEATH</code></td>
+<td>no</td>
+<td><code>entity()</code>, <code>source()</code></td>
+</tr>
+<tr>
+<td>Player chat</td>
+<td><code>PlayerEvents.CHAT</code></td>
+<td>yes</td>
+<td><code>player()</code>, <code>message()</code>, <code>setMessage(String)</code> (experimental)</td>
+</tr>
+<tr>
+<td>Player takes a crafted result</td>
+<td><code>PlayerEvents.CRAFT</code></td>
+<td>no</td>
+<td><code>player()</code>, <code>result()</code></td>
+</tr>
+<tr>
+<td>Chunk starts ticking / unloads</td>
+<td><code>WorldEvents.CHUNK_LOAD</code>, <code>CHUNK_UNLOAD</code></td>
+<td>no</td>
+<td><code>world()</code>, <code>chunkX()</code>, <code>chunkZ()</code></td>
+</tr>
+<tr>
+<td>Any entity added to a server world</td>
+<td><code>EntityEvents.SPAWN</code></td>
+<td>no</td>
+<td><code>world()</code>, <code>entity()</code></td>
+</tr>
+<tr>
+<td>Key pressed, repeated or released (client)</td>
+<td><code>KeyEvents.KEY</code></td>
+<td>yes</td>
+<td><code>key()</code>, <code>keyCode()</code>, <code>pressed()</code>, <code>released()</code>, <code>repeat()</code>, <code>shift()</code>, <code>ctrl()</code>, <code>alt()</code></td>
+</tr>
+</tbody></table>
+</div><p>Cancellable events implement <code>Cancellable</code> (<code>isCancelled()</code>, <code>setCancelled(boolean)</code>). Cancel to stop the vanilla action, for example to stop a block break or drop a chat message.</p>
+<p>Example: halve fall damage and greet new players.</p>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>java</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-java">ctx.events().on(PlayerEvents.DAMAGE, e -&gt; {
+    <span class="hljs-keyword">if</span> (e.source().type().equals(Identifier.parse(<span class="hljs-string">&quot;minecraft:fall&quot;</span>))) e.setAmount(e.amount() / <span class="hljs-number">2</span>);
+});
+ctx.events().on(PlayerEvents.JOIN, e -&gt;
+    e.player().sendMessage(Text.literal(<span class="hljs-string">&quot;Welcome, &quot;</span> + e.player().name()).color(Color.GREEN)));</code></pre></div>
+<p><code>DamageSource</code> gives <code>type()</code> (for example <code>minecraft:fall</code>) and <code>attacker()</code> (or <code>null</code>).</p>
+<p><strong>Sneaking.</strong> Vanilla doesn&#39;t call a block&#39;s use handler while the player sneaks and holds an item. Handle sneak-use on <code>BLOCK_INTERACT</code>, where <code>player().sneaking()</code> tells you the state.</p>
+<h2 id="blocks-block-states-and-block-entities-stage-1">Blocks, block states and block entities (Stage 1)<a class="anchor" href="#blocks-block-states-and-block-entities-stage-1" aria-label="Link to this section">#</a></h2>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>java</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-java"><span class="hljs-keyword">import</span> dev.keystone.api.block.Block;
+<span class="hljs-keyword">import</span> dev.keystone.api.block.BlockDefinition;
+<span class="hljs-keyword">import</span> dev.keystone.api.registry.Registries;
+<span class="hljs-keyword">import</span> dev.keystone.api.registry.RegistryRef;
+
+<span class="hljs-type">RegistryRef</span>&lt;Block&gt; <span class="hljs-variable">lamp</span> <span class="hljs-operator">=</span> Registries.blocks().register(<span class="hljs-string">&quot;ruby_lamp&quot;</span>,
+    BlockDefinition.builder()
+        .material(BlockDefinition.Material.GLASS)   <span class="hljs-comment">// STONE, WOOD, GLASS, METAL, PLANT, SOIL</span>
+        .light(<span class="hljs-number">15</span>)                                  <span class="hljs-comment">// 0-15</span>
+        .strength(<span class="hljs-number">0.3f</span>)                             <span class="hljs-comment">// hardness; or strength(hardness, resistance)</span>
+        .withItem()                                 <span class="hljs-comment">// also register mymod:ruby_lamp as an item</span>
+        .build());</code></pre></div>
+<p>Other builder options: <code>requiresTool()</code> (the right tool is needed for drops) and the properties, use handler and block entity described below.</p>
+<h3 id="block-states">Block states<a class="anchor" href="#block-states" aria-label="Link to this section">#</a></h3>
+<p>Add boolean or integer properties. The default state uses the first value (<code>false</code> or the minimum).</p>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>java</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-java"><span class="hljs-keyword">import</span> dev.keystone.api.block.BooleanProperty;
+<span class="hljs-keyword">import</span> dev.keystone.api.block.IntProperty;
+
+<span class="hljs-type">BooleanProperty</span> <span class="hljs-variable">LIT</span> <span class="hljs-operator">=</span> BooleanProperty.of(<span class="hljs-string">&quot;lit&quot;</span>);
+<span class="hljs-type">IntProperty</span> <span class="hljs-variable">CHARGES</span> <span class="hljs-operator">=</span> IntProperty.of(<span class="hljs-string">&quot;charges&quot;</span>, <span class="hljs-number">0</span>, <span class="hljs-number">4</span>);
+
+<span class="hljs-type">RegistryRef</span>&lt;Block&gt; <span class="hljs-variable">jar</span> <span class="hljs-operator">=</span> Registries.blocks().register(<span class="hljs-string">&quot;ruby_jar&quot;</span>,
+    BlockDefinition.builder().property(LIT).property(CHARGES).withItem().build());</code></pre></div>
+<p>List every combination in the blockstate file, for example <code>&quot;lit=false,charges=0&quot;</code>. On a <code>BlockState</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>block()</code></td>
+<td>The <code>Block</code>; <code>block().id()</code> is its id</td>
+</tr>
+<tr>
+<td><code>is(id)</code></td>
+<td>Whether this is that block</td>
+</tr>
+<tr>
+<td><code>isAir()</code></td>
+<td>Whether it is air</td>
+</tr>
+<tr>
+<td><code>has(property)</code></td>
+<td>Whether the block has the property</td>
+</tr>
+<tr>
+<td><code>get(property)</code></td>
+<td>The value (<code>Boolean</code> or <code>Integer</code>)</td>
+</tr>
+<tr>
+<td><code>with(property, value)</code></td>
+<td>A new state with the value changed (this state is unchanged)</td>
+</tr>
+</tbody></table>
+</div><h3 id="use-handler">Use handler<a class="anchor" href="#use-handler" aria-label="Link to this section">#</a></h3>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>java</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-java"><span class="hljs-keyword">import</span> dev.keystone.api.world.Interaction;
+
+Registries.blocks().register(<span class="hljs-string">&quot;ruby_switch&quot;</span>,
+    BlockDefinition.builder().property(LIT).withItem()
+        .onUse((world, pos, state, player, hand, stack) -&gt; {
+            world.setBlock(pos, state.with(LIT, !state.get(LIT)));
+            <span class="hljs-keyword">return</span> Interaction.SUCCESS;   <span class="hljs-comment">// PASS, SUCCESS, FAIL or CONSUME</span>
+        })
+        .build());</code></pre></div>
+<p>The handler gets <code>(World world, BlockPos pos, BlockState state, Player player, Hand hand, ItemStack stack)</code>. Returning <code>Interaction.PASS</code> falls through to the default behaviour, for example opening the block entity&#39;s menu.</p>
+<h3 id="block-entities">Block entities<a class="anchor" href="#block-entities" aria-label="Link to this section">#</a></h3>
+<p>A block entity stores data for a placed block and can tick.</p>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>java</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-java"><span class="hljs-keyword">import</span> dev.keystone.api.block.BlockEntityDefinition;
+
+<span class="hljs-type">RegistryRef</span>&lt;Block&gt; <span class="hljs-variable">counter</span> <span class="hljs-operator">=</span> Registries.blocks().register(<span class="hljs-string">&quot;ruby_counter&quot;</span>,
+    BlockDefinition.builder().withItem()
+        .blockEntity(BlockEntityDefinition.builder()
+            .ticking(be -&gt; {
+                <span class="hljs-type">int</span> <span class="hljs-variable">t</span> <span class="hljs-operator">=</span> be.data().getInt(<span class="hljs-string">&quot;ticks&quot;</span>, <span class="hljs-number">0</span>) + <span class="hljs-number">1</span>;
+                be.data().putInt(<span class="hljs-string">&quot;ticks&quot;</span>, t);
+            })
+            .build())
+        .build());</code></pre></div>
+<p><code>BlockEntity</code> gives <code>typeId()</code>, <code>pos()</code>, <code>world()</code>, <code>data()</code> (a <code>PersistentData</code>) and <code>setChanged()</code> (marks it for saving). <code>world.getBlockEntity(pos)</code> returns the Keystone block entity at a position, or <code>null</code>. It only returns Keystone block entities.</p>
+<h2 id="menus-screens-and-hud-stage-2">Menus, screens and HUD (Stage 2)<a class="anchor" href="#menus-screens-and-hud-stage-2" aria-label="Link to this section">#</a></h2>
+<h3 id="container-menus">Container menus<a class="anchor" href="#container-menus" aria-label="Link to this section">#</a></h3>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>java</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-java"><span class="hljs-keyword">import</span> dev.keystone.api.gui.MenuDefinition;
+<span class="hljs-keyword">import</span> dev.keystone.api.gui.MenuHandler;
+<span class="hljs-keyword">import</span> dev.keystone.api.gui.MenuType;
+
+<span class="hljs-type">RegistryRef</span>&lt;MenuType&gt; <span class="hljs-variable">jarMenu</span> <span class="hljs-operator">=</span> Registries.menus().register(<span class="hljs-string">&quot;ruby_jar&quot;</span>,
+    MenuDefinition.builder()
+        .slots(<span class="hljs-number">1</span>)                 <span class="hljs-comment">// 1-54 container slots</span>
+        .playerInventory()        <span class="hljs-comment">// include the player&#x27;s inventory (the default)</span>
+        .handler(MenuHandler.of(menu -&gt; ctx.logger().info(<span class="hljs-string">&quot;opened&quot;</span>), menu -&gt; {}))
+        .build());
+
+<span class="hljs-comment">// Open it for a player, bound to a block position:</span>
+player.openMenu(jarMenu, Text.literal(<span class="hljs-string">&quot;Ruby Jar&quot;</span>), pos);</code></pre></div>
+<p>When the menu is bound to a position whose block has a Keystone block entity, the slots load from and save to that block entity&#39;s <code>PersistentData</code>. A <code>Menu</code> gives <code>containerSlots()</code>, <code>getContainerSlot(i)</code>, <code>setContainerSlot(i, stack)</code>, <code>player()</code>, <code>blockPos()</code> and <code>close()</code>. The client shows a texture-less container screen. <code>GUI_MENUS</code> is marked experimental because slot layout helpers may change.</p>
+<h3 id="simple-screens">Simple screens<a class="anchor" href="#simple-screens" aria-label="Link to this section">#</a></h3>
+<p>Register a screen factory in the <strong>client</strong> entrypoint, then ask a player&#39;s client to open it from the server:</p>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>java</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-java"><span class="hljs-keyword">import</span> dev.keystone.api.gui.Gui;
+<span class="hljs-keyword">import</span> dev.keystone.api.gui.SimpleScreen;
+
+<span class="hljs-comment">// client entrypoint</span>
+Gui.registerScreen(Identifier.of(<span class="hljs-string">&quot;mymod&quot;</span>, <span class="hljs-string">&quot;info&quot;</span>), title -&gt; SimpleScreen.panel(title,
+    Text.literal(<span class="hljs-string">&quot;Ruby lamps glow at level 15.&quot;</span>),
+    Text.literal(<span class="hljs-string">&quot;Click anywhere to close.&quot;</span>)));
+
+<span class="hljs-comment">// anywhere on the server, e.g. in a command</span>
+player.openSimpleScreen(Identifier.of(<span class="hljs-string">&quot;mymod&quot;</span>, <span class="hljs-string">&quot;info&quot;</span>), Text.literal(<span class="hljs-string">&quot;My Mod&quot;</span>));</code></pre></div>
+<p>For a custom screen, implement <code>SimpleScreen</code>: <code>title()</code>, <code>render(ScreenContext)</code>, and optionally <code>init</code>, <code>mouseClicked</code> and <code>keyPressed</code>. <code>ScreenContext</code> offers <code>width()</code>, <code>height()</code>, <code>mouseX()</code>, <code>mouseY()</code>, <code>fill</code>, <code>text</code>, <code>centeredText</code> and <code>close()</code>. <code>Gui.openScreen(screen)</code> opens a screen directly on the client.</p>
+<h3 id="hud-overlays">HUD overlays<a class="anchor" href="#hud-overlays" aria-label="Link to this section">#</a></h3>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>java</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-java">Gui.hud(hud -&gt; {
+    hud.fill(<span class="hljs-number">4</span>, <span class="hljs-number">4</span>, <span class="hljs-number">90</span>, <span class="hljs-number">18</span>, <span class="hljs-number">0x80101018</span>);                  <span class="hljs-comment">// ARGB</span>
+    hud.text(<span class="hljs-number">8</span>, <span class="hljs-number">7</span>, Text.literal(<span class="hljs-string">&quot;My Mod&quot;</span>).color(Color.GOLD));
+});</code></pre></div>
+<p>The overlay runs every client frame while a world is loaded, in scaled GUI coordinates. <code>HudContext</code> has <code>width()</code>, <code>height()</code>, <code>fill(x1, y1, x2, y2, argb)</code>, <code>text(x, y, text)</code> and <code>text(x, y, text, argb)</code>.</p>
+<h2 id="items-tools-and-armour-stage-3">Items, tools and armour (Stage 3)<a class="anchor" href="#items-tools-and-armour-stage-3" aria-label="Link to this section">#</a></h2>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>java</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-java"><span class="hljs-keyword">import</span> dev.keystone.api.item.*;
+
+<span class="hljs-type">RegistryRef</span>&lt;Item&gt; <span class="hljs-variable">pie</span> <span class="hljs-operator">=</span> Registries.items().register(<span class="hljs-string">&quot;ruby_pie&quot;</span>,
+    ItemDefinition.builder().food(Food.of(<span class="hljs-number">8</span>, <span class="hljs-number">0.6f</span>)).tab(CreativeTabs.FOOD).build());
+
+<span class="hljs-type">RegistryRef</span>&lt;Item&gt; <span class="hljs-variable">gem</span> <span class="hljs-operator">=</span> Registries.items().register(<span class="hljs-string">&quot;ruby&quot;</span>,
+    ItemDefinition.builder().maxStack(<span class="hljs-number">16</span>).tab(CreativeTabs.MISC).build());
+
+<span class="hljs-type">RegistryRef</span>&lt;Item&gt; <span class="hljs-variable">blade</span> <span class="hljs-operator">=</span> Registries.items().register(<span class="hljs-string">&quot;ruby_blade&quot;</span>,
+    ItemDefinition.builder().tool(ToolType.SWORD, ToolTier.IRON).tab(CreativeTabs.COMBAT).build());
+
+<span class="hljs-type">RegistryRef</span>&lt;Item&gt; <span class="hljs-variable">helm</span> <span class="hljs-operator">=</span> Registries.items().register(<span class="hljs-string">&quot;ruby_helm&quot;</span>,
+    ItemDefinition.builder().armor(ArmorSlot.HEAD, ArmorMaterial.IRON).tab(CreativeTabs.COMBAT).build());</code></pre></div>
+<ul>
+<li><code>Food.of(nutrition, saturation)</code>; <code>alwaysEdible()</code> lets players eat it when full.</li>
+<li>Creative tabs: <code>CreativeTabs.BUILDING</code>, <code>FOOD</code>, <code>TOOLS</code>, <code>COMBAT</code>, <code>MISC</code>.</li>
+<li><code>durability(n)</code> makes a damageable item. Tools, armour and durable items stack to 1.</li>
+<li><code>ToolType</code>: <code>SWORD</code>, <code>PICKAXE</code>, <code>AXE</code>, <code>SHOVEL</code>, <code>HOE</code>. <code>ToolTier</code>: <code>WOOD</code>, <code>STONE</code>, <code>IRON</code>, <code>GOLD</code>, <code>DIAMOND</code>, <code>NETHERITE</code>, <code>COPPER</code>.</li>
+<li><code>ArmorSlot</code>: <code>HEAD</code>, <code>CHEST</code>, <code>LEGS</code>, <code>FEET</code>. <code>ArmorMaterial</code>: <code>LEATHER</code>, <code>CHAIN</code>, <code>IRON</code>, <code>GOLD</code>, <code>DIAMOND</code>, <code>NETHERITE</code>, <code>TURTLE</code>, <code>COPPER</code>.</li>
+<li><code>COPPER</code> falls back to iron on 1.20.1 and 1.21.1.</li>
+<li>An item can&#39;t be both a tool and armour.</li>
+</ul>
+<p><code>ItemStack</code>: <code>item()</code>, <code>count()</code>, <code>setCount(n)</code>, <code>isEmpty()</code>, <code>enchantmentLevel(id)</code> and <code>enchant(id, level)</code>. Create stacks with <code>item.stack(count)</code>. Give items with <code>player.give(stack)</code>.</p>
+<h2 id="sounds-particles-mob-effects-and-keys-stage-3">Sounds, particles, mob effects and keys (Stage 3)<a class="anchor" href="#sounds-particles-mob-effects-and-keys-stage-3" aria-label="Link to this section">#</a></h2>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>java</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-java"><span class="hljs-keyword">import</span> dev.keystone.api.effect.MobEffect;
+<span class="hljs-keyword">import</span> dev.keystone.api.effect.MobEffectDefinition;
+<span class="hljs-keyword">import</span> dev.keystone.api.particle.ParticleDefinition;
+<span class="hljs-keyword">import</span> dev.keystone.api.particle.ParticleType;
+<span class="hljs-keyword">import</span> dev.keystone.api.particle.Particles;
+<span class="hljs-keyword">import</span> dev.keystone.api.sound.Sound;
+<span class="hljs-keyword">import</span> dev.keystone.api.sound.SoundDefinition;
+<span class="hljs-keyword">import</span> dev.keystone.api.sound.SoundEvent;
+
+<span class="hljs-type">RegistryRef</span>&lt;SoundEvent&gt; <span class="hljs-variable">chime</span> <span class="hljs-operator">=</span> Registries.sounds().register(<span class="hljs-string">&quot;chime&quot;</span>, SoundDefinition.of());
+<span class="hljs-type">RegistryRef</span>&lt;ParticleType&gt; <span class="hljs-variable">spark</span> <span class="hljs-operator">=</span> Registries.particles().register(<span class="hljs-string">&quot;spark&quot;</span>, ParticleDefinition.of());
+<span class="hljs-type">RegistryRef</span>&lt;MobEffect&gt; <span class="hljs-variable">boost</span> <span class="hljs-operator">=</span> Registries.effects().register(<span class="hljs-string">&quot;boost&quot;</span>,
+    MobEffectDefinition.builder().color(<span class="hljs-number">0x66FF88</span>).beneficial(<span class="hljs-literal">true</span>)
+        .onTick((entity, amplifier) -&gt; { <span class="hljs-comment">/* every tick while active */</span> })
+        .build());</code></pre></div>
+<p>Sounds need <code>assets/&lt;modid&gt;/sounds.json</code>, and particles need <code>assets/&lt;modid&gt;/particles/&lt;path&gt;.json</code> plus textures in <code>assets/&lt;modid&gt;/textures/particle/</code>. A sound can point at a vanilla event:</p>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>json</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-json"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;chime&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">&quot;subtitle&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;subtitles.mymod.chime&quot;</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;sounds&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;minecraft:block.amethyst_block.chime&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;type&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;event&quot;</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+  <span class="hljs-punctuation">}</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>json</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-json"><span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;textures&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;mymod:spark&quot;</span><span class="hljs-punctuation">]</span> <span class="hljs-punctuation">}</span></code></pre></div>
+<p>Playing them:</p>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>java</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-java">Sound.play(world, x, y, z, chime.get().id(), <span class="hljs-number">1.0f</span>, <span class="hljs-number">1.0f</span>);     <span class="hljs-comment">// everyone nearby hears it</span>
+player.playSound(chime.get().id(), <span class="hljs-number">1.0f</span>, <span class="hljs-number">1.0f</span>);                <span class="hljs-comment">// only this player</span>
+Sound.play(player, Identifier.parse(<span class="hljs-string">&quot;minecraft:entity.experience_orb.pickup&quot;</span>), <span class="hljs-number">1.0f</span>, <span class="hljs-number">1.2f</span>);
+Particles.spawn(world, spark.get().id(), x, y, z, <span class="hljs-number">12</span>);
+world.playSound(chime.get().id(), x, y, z, <span class="hljs-number">1.0f</span>, <span class="hljs-number">1.0f</span>);        <span class="hljs-comment">// same as Sound.play</span>
+world.spawnParticles(spark.get().id(), x, y, z, <span class="hljs-number">12</span>);
+
+player.addEffect(boost.get().id(), <span class="hljs-number">200</span>, <span class="hljs-number">0</span>);                    <span class="hljs-comment">// 200 ticks, amplifier 0 = level I</span>
+<span class="hljs-type">boolean</span> <span class="hljs-variable">boosted</span> <span class="hljs-operator">=</span> player.hasEffect(Identifier.parse(<span class="hljs-string">&quot;minecraft:speed&quot;</span>));</code></pre></div>
+<h3 id="key-bindings-client">Key bindings (client)<a class="anchor" href="#key-bindings-client" aria-label="Link to this section">#</a></h3>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>java</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-java"><span class="hljs-keyword">import</span> dev.keystone.api.client.KeyBinding;
+
+KeyBinding.register(Identifier.of(<span class="hljs-string">&quot;mymod&quot;</span>, <span class="hljs-string">&quot;chime&quot;</span>), <span class="hljs-string">&quot;G&quot;</span>, <span class="hljs-string">&quot;My Mod&quot;</span>, () -&gt; {
+    <span class="hljs-comment">// runs once per press on the client</span>
+});</code></pre></div>
+<p>The binding appears in the vanilla Controls screen, can be rebound and is saved in <code>options.txt</code>. Its name comes from the lang key <code>key.&lt;namespace&gt;.&lt;path&gt;</code>. For raw key events use <code>KeyEvents.KEY</code>, whose key names are best-effort (experimental <code>KEY_INPUT</code>).</p>
+<h2 id="entities-stage-4">Entities (Stage 4)<a class="anchor" href="#entities-stage-4" aria-label="Link to this section">#</a></h2>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>java</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-java"><span class="hljs-keyword">import</span> dev.keystone.api.entity.*;
+
+<span class="hljs-type">RegistryRef</span>&lt;EntityType&gt; <span class="hljs-variable">mite</span> <span class="hljs-operator">=</span> Registries.entities().register(<span class="hljs-string">&quot;ruby_mite&quot;</span>,
+    EntityDefinition.mob()
+        .size(<span class="hljs-number">0.4f</span>, <span class="hljs-number">0.4f</span>)
+        .attributes(EntityAttributes.builder().health(<span class="hljs-number">8</span>).movementSpeed(<span class="hljs-number">0.28</span>).followRange(<span class="hljs-number">16</span>).build())
+        .spawnEgg(<span class="hljs-number">0xE0304A</span>, <span class="hljs-number">0x4A0A14</span>)                 <span class="hljs-comment">// registers ruby_mite_spawn_egg</span>
+        .naturalSpawn(<span class="hljs-number">6</span>, <span class="hljs-number">1</span>, <span class="hljs-number">2</span>, Identifier.parse(<span class="hljs-string">&quot;minecraft:plains&quot;</span>))
+        .build());
+
+<span class="hljs-type">RegistryRef</span>&lt;EntityType&gt; <span class="hljs-variable">bolt</span> <span class="hljs-operator">=</span> Registries.entities().register(<span class="hljs-string">&quot;ruby_bolt&quot;</span>,
+    EntityDefinition.projectile()
+        .size(<span class="hljs-number">0.25f</span>, <span class="hljs-number">0.25f</span>)
+        .projectileItem(Identifier.of(<span class="hljs-string">&quot;mymod&quot;</span>, <span class="hljs-string">&quot;ruby&quot;</span>))   <span class="hljs-comment">// drawn as this flying item</span>
+        .build());</code></pre></div>
+<ul>
+<li>Attributes: <code>health</code>, <code>movementSpeed</code>, <code>followRange</code>, <code>attackDamage</code>, <code>armor</code>.</li>
+<li><code>category(...)</code> takes an <code>EntityCategory</code> (<code>CREATURE</code> by default for mobs).</li>
+<li><code>naturalSpawn(weight, min, max)</code> adds the mob to every overworld biome of its category. Add biome ids to limit it.</li>
+<li><code>fireImmune()</code> and <code>onTick(entity -&gt; ...)</code> are also available.</li>
+<li>Without <code>model(...)</code>, mobs use the shared mite shape. Give your own box-and-pivot model like this:</li>
+</ul>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>java</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-java"><span class="hljs-type">MobModel</span> <span class="hljs-variable">model</span> <span class="hljs-operator">=</span> MobModel.builder().textureSize(<span class="hljs-number">64</span>, <span class="hljs-number">32</span>)
+    .box(<span class="hljs-string">&quot;body&quot;</span>, <span class="hljs-number">0</span>, <span class="hljs-number">16</span>, <span class="hljs-number">0</span>, -<span class="hljs-number">3</span>, <span class="hljs-number">0</span>, -<span class="hljs-number">3</span>, <span class="hljs-number">6</span>, <span class="hljs-number">8</span>, <span class="hljs-number">6</span>, <span class="hljs-number">0</span>, <span class="hljs-number">0</span>)
+    .box(<span class="hljs-string">&quot;leg&quot;</span>, -<span class="hljs-number">2.5f</span>, <span class="hljs-number">19</span>, -<span class="hljs-number">2.5f</span>, -<span class="hljs-number">1</span>, <span class="hljs-number">0</span>, -<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span>, <span class="hljs-number">2</span>, <span class="hljs-number">40</span>, <span class="hljs-number">0</span>, MobModel.Swing.LEG_A)
+    .build();</code></pre></div>
+<p>The texture goes in <code>assets/&lt;modid&gt;/textures/entity/&lt;path&gt;.png</code>. On 26.x, spawn eggs use <code>assets/&lt;modid&gt;/textures/item/&lt;path&gt;_spawn_egg.png</code>; on 1.20.1 and 1.21.1 they tint the vanilla template with the two colours.</p>
+<h3 id="ai">AI<a class="anchor" href="#ai" aria-label="Link to this section">#</a></h3>
+<p><code>EntityAi.peaceful()</code> is the default: float, panic, stroll, look at the player, look around. Build your own:</p>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>java</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-java"><span class="hljs-type">EntityAi</span> <span class="hljs-variable">ai</span> <span class="hljs-operator">=</span> EntityAi.builder()
+    .floatGoal(<span class="hljs-number">0</span>).meleeAttack(<span class="hljs-number">1</span>, <span class="hljs-number">1.0</span>).wander(<span class="hljs-number">2</span>, <span class="hljs-number">1.0</span>).lookAround(<span class="hljs-number">3</span>)
+    .hurtByTarget(<span class="hljs-number">0</span>).nearestPlayerTarget(<span class="hljs-number">1</span>)
+    .custom(<span class="hljs-number">5</span>, EntityBehaviours.ticking(e -&gt; {
+        <span class="hljs-keyword">if</span> (e.data().getInt(<span class="hljs-string">&quot;mymod:ticks&quot;</span>, <span class="hljs-number">0</span>) % <span class="hljs-number">40</span> == <span class="hljs-number">0</span>) e.push(<span class="hljs-number">0</span>, <span class="hljs-number">0.3</span>, <span class="hljs-number">0</span>);
+    }))
+    .build();</code></pre></div>
+<p>Priorities work like vanilla&#39;s: lower runs first. <code>customTarget(priority, behaviour)</code> adds a target-selector goal. <code>EntityBehaviours.of(canStart, canContinue, start, stop, tick)</code> builds a behaviour with conditions.</p>
+<h3 id="spawning">Spawning<a class="anchor" href="#spawning" aria-label="Link to this section">#</a></h3>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>java</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-java">Entities.spawn(world, mite.get().id(), x, y, z);     <span class="hljs-comment">// or world.spawnEntity(...)</span>
+Entities.shoot(player, bolt.get().id());             <span class="hljs-comment">// from the eye along the look direction</span>
+Entities.shoot(player, bolt.get().id(), <span class="hljs-number">2.0</span>);        <span class="hljs-comment">// custom speed</span></code></pre></div>
+<h3 id="entity-living-entity-and-player-objects">Entity, living entity and player objects<a class="anchor" href="#entity-living-entity-and-player-objects" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Members</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Entity</code></td>
+<td><code>uuid()</code>, <code>world()</code>, <code>x()</code>, <code>y()</code>, <code>z()</code>, <code>yaw()</code>, <code>pitch()</code>, <code>typeId()</code>, <code>push(x, y, z)</code>, <code>discard()</code>, <code>data()</code></td>
+</tr>
+<tr>
+<td><code>LivingEntity</code></td>
+<td>extends <code>Entity</code>: <code>health()</code>, <code>maxHealth()</code>, <code>addEffect(id, ticks, amplifier)</code>, <code>hasEffect(id)</code></td>
+</tr>
+<tr>
+<td><code>Player</code></td>
+<td>extends <code>LivingEntity</code>: <code>name()</code>, <code>sendMessage(Text)</code>, <code>give(ItemStack)</code>, <code>sneaking()</code>, <code>openMenu(...)</code>, <code>openSimpleScreen(...)</code>, <code>playSound(id, volume, pitch)</code></td>
+</tr>
+</tbody></table>
+</div><h2 id="world-chunks-and-saved-data-stages-1-and-5">World, chunks and saved data (Stages 1 and 5)<a class="anchor" href="#world-chunks-and-saved-data-stages-1-and-5" aria-label="Link to this section">#</a></h2>
+<p><code>World</code> is a loaded dimension. Call its methods on that world&#39;s thread.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>dimension()</code></td>
+<td>e.g. <code>minecraft:overworld</code></td>
+</tr>
+<tr>
+<td><code>isClient()</code></td>
+<td>true on the logical client</td>
+</tr>
+<tr>
+<td><code>getBlock(pos)</code>, <code>setBlock(pos, state)</code></td>
+<td>Read or change a block</td>
+</tr>
+<tr>
+<td><code>isLoaded(pos)</code></td>
+<td>Whether that chunk is loaded</td>
+</tr>
+<tr>
+<td><code>getBlockEntity(pos)</code></td>
+<td>Keystone block entity or <code>null</code></td>
+</tr>
+<tr>
+<td><code>time()</code>, <code>minY()</code>, <code>maxY()</code></td>
+<td>Game time and build limits</td>
+</tr>
+<tr>
+<td><code>biomeAt(pos)</code></td>
+<td>Biome id at a position</td>
+</tr>
+<tr>
+<td><code>data()</code></td>
+<td>Per-dimension <code>PersistentData</code></td>
+</tr>
+<tr>
+<td><code>playSound</code>, <code>spawnParticles</code>, <code>spawnEntity</code></td>
+<td>Shortcuts</td>
+</tr>
+</tbody></table>
+</div><p><code>BlockPos</code> is immutable: <code>new BlockPos(x, y, z)</code>, <code>x()</code>, <code>y()</code>, <code>z()</code>, <code>offset(dx, dy, dz)</code>, <code>offset(Direction)</code>. <code>Direction</code> has the six faces and <code>opposite()</code>.</p>
+<p><code>WorldEvents.CHUNK_LOAD</code> fires when a chunk starts ticking on the server, and <code>CHUNK_UNLOAD</code> when it unloads.</p>
+<h3 id="saved-data">Saved data<a class="anchor" href="#saved-data" aria-label="Link to this section">#</a></h3>
+<p><code>World.data()</code>, <code>Player.data()</code>, <code>Entity.data()</code> and <code>BlockEntity.data()</code> return a <code>PersistentData</code>:</p>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>java</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-java"><span class="hljs-keyword">import</span> dev.keystone.api.block.PersistentData;
+
+<span class="hljs-type">PersistentData</span> <span class="hljs-variable">world</span> <span class="hljs-operator">=</span> player.world().data();
+world.putInt(<span class="hljs-string">&quot;mymod:harvests&quot;</span>, world.getInt(<span class="hljs-string">&quot;mymod:harvests&quot;</span>, <span class="hljs-number">0</span>) + <span class="hljs-number">1</span>);
+player.data().putString(<span class="hljs-string">&quot;mymod:title&quot;</span>, <span class="hljs-string">&quot;miner&quot;</span>);
+<span class="hljs-type">boolean</span> <span class="hljs-variable">seen</span> <span class="hljs-operator">=</span> player.data().getBoolean(<span class="hljs-string">&quot;mymod:seen&quot;</span>, <span class="hljs-literal">false</span>);
+player.data().remove(<span class="hljs-string">&quot;mymod:seen&quot;</span>);</code></pre></div>
+<ul>
+<li>Methods: <code>putInt</code>/<code>getInt</code>, <code>putString</code>/<code>getString</code>, <code>putBoolean</code>/<code>getBoolean</code>, <code>contains</code>, <code>remove</code>, <code>clear</code>, and the key sets <code>intKeys()</code>, <code>stringKeys()</code>, <code>booleanKeys()</code>.</li>
+<li>World data is shared by every mod in the dimension, so use namespaced keys such as <code>mymod:harvests</code>.</li>
+<li>World data is saved in <code>data/keystone.dat</code>. Entity and player data is saved in the entity&#39;s NBT.</li>
+<li>The current dimension&#39;s world data and the local player&#39;s data are synced to the client. Other entities&#39; data stays on the server.</li>
+</ul>
+<h2 id="commands">Commands<a class="anchor" href="#commands" aria-label="Link to this section">#</a></h2>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>java</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-java">ctx.commands().register(<span class="hljs-string">&quot;ruby&quot;</span>, (source, args) -&gt; {
+    <span class="hljs-keyword">if</span> (source.player() == <span class="hljs-literal">null</span>) { source.reply(Text.literal(<span class="hljs-string">&quot;Players only&quot;</span>)); <span class="hljs-keyword">return</span> <span class="hljs-number">0</span>; }
+    <span class="hljs-keyword">if</span> (args.length &gt; <span class="hljs-number">0</span> &amp;&amp; <span class="hljs-string">&quot;give&quot;</span>.equals(args[<span class="hljs-number">0</span>])) {
+        <span class="hljs-keyword">if</span> (!source.hasPermission(<span class="hljs-number">2</span>)) { source.reply(Text.literal(<span class="hljs-string">&quot;Operators only&quot;</span>).color(Color.RED)); <span class="hljs-keyword">return</span> <span class="hljs-number">0</span>; }
+        source.player().give(pie.get().stack(<span class="hljs-number">1</span>));
+        <span class="hljs-keyword">return</span> <span class="hljs-number">1</span>;
+    }
+    source.reply(Text.literal(<span class="hljs-string">&quot;Usage: /ruby give&quot;</span>));
+    <span class="hljs-keyword">return</span> <span class="hljs-number">1</span>;
+});</code></pre></div>
+<p>A command gets the raw arguments after its name as a <code>String[]</code>. <code>CommandSource</code> has <code>player()</code> (null for the console or command blocks), <code>reply(Text)</code> and <code>hasPermission(level)</code> (levels 0–4). Return 1 on success and 0 on failure.</p>
+<h2 id="networking">Networking<a class="anchor" href="#networking" aria-label="Link to this section">#</a></h2>
+<p>Each packet type gets its own channel, <code>&lt;modid&gt;:&lt;name&gt;</code>. Register every packet in <code>init</code> on <strong>both sides</strong>, because the same jar runs on client and server.</p>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>java</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-java"><span class="hljs-keyword">import</span> dev.keystone.api.network.Networking;
+<span class="hljs-keyword">import</span> dev.keystone.api.network.PacketCodec;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">final</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">Ping</span> {
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">final</span> String message;
+    <span class="hljs-type">public</span> <span class="hljs-title function_">Ping</span><span class="hljs-params">(String message)</span> { <span class="hljs-built_in">this</span>.message = message; }
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-type">PacketCodec</span>&lt;Ping&gt; <span class="hljs-variable">CODEC</span> <span class="hljs-operator">=</span>
+        PacketCodec.of((p, buf) -&gt; buf.writeString(p.message), buf -&gt; <span class="hljs-keyword">new</span> <span class="hljs-title class_">Ping</span>(buf.readString()));
+}
+
+<span class="hljs-comment">// in init, on both sides</span>
+<span class="hljs-type">Networking</span> <span class="hljs-variable">net</span> <span class="hljs-operator">=</span> ctx.network();
+net.register(<span class="hljs-string">&quot;ping&quot;</span>, Ping.class, Networking.Direction.TO_SERVER, Ping.CODEC, (ping, player) -&gt; {
+    ctx.logger().info(<span class="hljs-string">&quot;ping from {}: {}&quot;</span>, player.name(), ping.message);
+});
+
+<span class="hljs-comment">// client -&gt; server</span>
+net.sendToServer(<span class="hljs-keyword">new</span> <span class="hljs-title class_">Ping</span>(<span class="hljs-string">&quot;hello&quot;</span>));
+<span class="hljs-comment">// server -&gt; one player</span>
+net.sendTo(player, <span class="hljs-keyword">new</span> <span class="hljs-title class_">Ping</span>(<span class="hljs-string">&quot;hello&quot;</span>));</code></pre></div>
+<p>The handler receives the packet and the other side&#39;s player: the sender on the server, the local player on the client. <code>PacketBuffer</code> supports <code>writeInt</code>/<code>readInt</code>, <code>writeLong</code>/<code>readLong</code>, <code>writeDouble</code>/<code>readDouble</code>, <code>writeString</code>/<code>readString</code> and <code>writeBoolean</code>/<code>readBoolean</code>. Handlers run on the receiving side&#39;s game thread.</p>
+<h2 id="config-the-config-screen-and-server-sync-stage-5">Config, the config screen and server sync (Stage 5)<a class="anchor" href="#config-the-config-screen-and-server-sync-stage-5" aria-label="Link to this section">#</a></h2>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>java</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-java"><span class="hljs-keyword">import</span> dev.keystone.api.config.ConfigScreens;
+<span class="hljs-keyword">import</span> dev.keystone.api.config.ConfigSpec;
+<span class="hljs-keyword">import</span> dev.keystone.api.config.ModConfig;
+
+<span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-type">ConfigSpec</span> <span class="hljs-variable">SPEC</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">ConfigSpec</span>();
+<span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> ConfigSpec.<span class="hljs-type">Key</span>&lt;Integer&gt; <span class="hljs-variable">PIES</span> <span class="hljs-operator">=</span> SPEC.integer(<span class="hljs-string">&quot;pies&quot;</span>, <span class="hljs-number">2</span>, <span class="hljs-number">1</span>, <span class="hljs-number">64</span>, <span class="hljs-string">&quot;Pies given by /ruby&quot;</span>);
+<span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> ConfigSpec.<span class="hljs-type">Key</span>&lt;Boolean&gt; <span class="hljs-variable">GREET</span> <span class="hljs-operator">=</span> SPEC.bool(<span class="hljs-string">&quot;greet&quot;</span>, <span class="hljs-literal">true</span>, <span class="hljs-string">&quot;Greet players on join&quot;</span>);
+<span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> ConfigSpec.<span class="hljs-type">Key</span>&lt;String&gt; <span class="hljs-variable">NAME</span> <span class="hljs-operator">=</span> SPEC.string(<span class="hljs-string">&quot;name&quot;</span>, <span class="hljs-string">&quot;Ruby&quot;</span>, <span class="hljs-string">&quot;Name shown in chat&quot;</span>);
+
+<span class="hljs-comment">// in init</span>
+SPEC.syncToClients();                 <span class="hljs-comment">// optional: server values are sent to clients</span>
+<span class="hljs-type">ModConfig</span> <span class="hljs-variable">config</span> <span class="hljs-operator">=</span> ctx.config(SPEC);  <span class="hljs-comment">// loads or creates config/mymod.toml</span>
+<span class="hljs-type">int</span> <span class="hljs-variable">pies</span> <span class="hljs-operator">=</span> config.get(PIES);
+config.set(PIES, <span class="hljs-number">4</span>);                  <span class="hljs-comment">// saved to disk (and synced if syncToClients)</span>
+config.onChange(() -&gt; ctx.logger().info(<span class="hljs-string">&quot;config changed&quot;</span>));</code></pre></div>
+<ul>
+<li>The file is created with every key, its comment, range and default.</li>
+<li>The Mods screen shows a <strong>Config</strong> button for mods that registered a spec. <code>ConfigScreens.open(player, &quot;mymod&quot;)</code> opens the same screen from code, for example from a command.</li>
+<li>With <code>syncToClients()</code>, the server&#39;s values apply on connected clients without overwriting their files, and are sent again when the server changes or reloads them. On a dedicated server, ordinary players see a synced config read-only; operators can change it.</li>
+</ul>
+<h2 id="recipes-tags-loot-and-advancements-stage-6">Recipes, tags, loot and advancements (Stage 6)<a class="anchor" href="#recipes-tags-loot-and-advancements-stage-6" aria-label="Link to this section">#</a></h2>
+<p>Data registered in code goes into a generated pack (<code>.keystone/generated</code> in the game folder). Keystone writes each game version&#39;s own format, so you don&#39;t need per-version JSON. Call these during <code>init</code>.</p>
+<h3 id="recipes">Recipes<a class="anchor" href="#recipes" aria-label="Link to this section">#</a></h3>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>java</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-java"><span class="hljs-keyword">import</span> dev.keystone.api.data.Recipes;
+
+Recipes.shaped(ctx.id(<span class="hljs-string">&quot;ruby_lamp&quot;</span>)).pattern(<span class="hljs-string">&quot;RRR&quot;</span>, <span class="hljs-string">&quot;RGR&quot;</span>, <span class="hljs-string">&quot;RRR&quot;</span>)
+    .key(<span class="hljs-string">&#x27;R&#x27;</span>, <span class="hljs-string">&quot;mymod:ruby&quot;</span>).key(<span class="hljs-string">&#x27;G&#x27;</span>, <span class="hljs-string">&quot;minecraft:glowstone_dust&quot;</span>)
+    .result(<span class="hljs-string">&quot;mymod:ruby_lamp&quot;</span>, <span class="hljs-number">1</span>).register();
+Recipes.shapeless(ctx.id(<span class="hljs-string">&quot;ruby&quot;</span>)).ingredient(<span class="hljs-string">&quot;mymod:ruby_block&quot;</span>).result(<span class="hljs-string">&quot;mymod:ruby&quot;</span>, <span class="hljs-number">9</span>).register();
+Recipes.smelting(ctx.id(<span class="hljs-string">&quot;ruby_from_ore&quot;</span>), <span class="hljs-string">&quot;mymod:ruby_ore&quot;</span>, <span class="hljs-string">&quot;mymod:ruby&quot;</span>, <span class="hljs-number">0.7f</span>, <span class="hljs-number">200</span>);
+Recipes.blasting(ctx.id(<span class="hljs-string">&quot;ruby_from_ore_blast&quot;</span>), <span class="hljs-string">&quot;mymod:ruby_ore&quot;</span>, <span class="hljs-string">&quot;mymod:ruby&quot;</span>, <span class="hljs-number">0.7f</span>, <span class="hljs-number">100</span>);
+Recipes.smoking(ctx.id(<span class="hljs-string">&quot;cooked&quot;</span>), <span class="hljs-string">&quot;mymod:raw&quot;</span>, <span class="hljs-string">&quot;mymod:cooked&quot;</span>, <span class="hljs-number">0.35f</span>, <span class="hljs-number">100</span>);
+Recipes.campfire(ctx.id(<span class="hljs-string">&quot;cooked_campfire&quot;</span>), <span class="hljs-string">&quot;mymod:raw&quot;</span>, <span class="hljs-string">&quot;mymod:cooked&quot;</span>, <span class="hljs-number">0.35f</span>, <span class="hljs-number">600</span>);
+Recipes.stonecutting(ctx.id(<span class="hljs-string">&quot;ruby_cut&quot;</span>), <span class="hljs-string">&quot;mymod:ruby_block&quot;</span>, <span class="hljs-string">&quot;mymod:ruby_lamp&quot;</span>, <span class="hljs-number">2</span>);</code></pre></div>
+<p>Ingredients are item ids or item tags (<code>#minecraft:planks</code>). Crafting recipes need <code>.register()</code>; cooking and stonecutting recipes register themselves.</p>
+<h3 id="tags">Tags<a class="anchor" href="#tags" aria-label="Link to this section">#</a></h3>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>java</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-java"><span class="hljs-keyword">import</span> dev.keystone.api.data.TagType;
+<span class="hljs-keyword">import</span> dev.keystone.api.data.Tags;
+
+Tags.add(TagType.BLOCK, Identifier.parse(<span class="hljs-string">&quot;minecraft:mineable/pickaxe&quot;</span>), <span class="hljs-string">&quot;mymod:ruby_ore&quot;</span>);
+Tags.add(TagType.ITEM, ctx.id(<span class="hljs-string">&quot;rubies&quot;</span>), <span class="hljs-string">&quot;mymod:ruby&quot;</span>, <span class="hljs-string">&quot;#minecraft:gems&quot;</span>);   <span class="hljs-comment">// your own tag</span>
+<span class="hljs-comment">// later, once a world is running:</span>
+<span class="hljs-type">boolean</span> <span class="hljs-variable">pickaxe</span> <span class="hljs-operator">=</span> Tags.contains(TagType.BLOCK, Identifier.parse(<span class="hljs-string">&quot;minecraft:mineable/pickaxe&quot;</span>), ctx.id(<span class="hljs-string">&quot;ruby_ore&quot;</span>));</code></pre></div>
+<p><code>TagType</code> is <code>BLOCK</code>, <code>ITEM</code>, <code>ENTITY_TYPE</code>, <code>BIOME</code> or <code>ENCHANTMENT</code>. Several additions to one tag merge, and vanilla entries are kept.</p>
+<h3 id="loot">Loot<a class="anchor" href="#loot" aria-label="Link to this section">#</a></h3>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>java</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-java"><span class="hljs-keyword">import</span> dev.keystone.api.data.LootPool;
+<span class="hljs-keyword">import</span> dev.keystone.api.data.LootTableDefinition;
+<span class="hljs-keyword">import</span> dev.keystone.api.data.LootTables;
+
+LootTables.blockDropsSelf(ctx.id(<span class="hljs-string">&quot;ruby_lamp&quot;</span>));
+LootTables.blockDrops(ctx.id(<span class="hljs-string">&quot;ruby_ore&quot;</span>), <span class="hljs-string">&quot;mymod:ruby&quot;</span>, <span class="hljs-number">1</span>, <span class="hljs-number">3</span>);
+LootTables.entityDrops(ctx.id(<span class="hljs-string">&quot;ruby_mite&quot;</span>), <span class="hljs-string">&quot;mymod:ruby&quot;</span>, <span class="hljs-number">0</span>, <span class="hljs-number">1</span>);
+LootTables.inject(Identifier.parse(<span class="hljs-string">&quot;minecraft:chests/simple_dungeon&quot;</span>),
+    LootPool.rolls(<span class="hljs-number">1</span>).item(<span class="hljs-string">&quot;mymod:ruby&quot;</span>, <span class="hljs-number">2</span>, <span class="hljs-number">1</span>, <span class="hljs-number">3</span>).chance(<span class="hljs-number">0.5f</span>));
+LootTables.register(ctx.id(<span class="hljs-string">&quot;chests/ruby_chest&quot;</span>), LootTableDefinition.of(LootTableDefinition.Kind.CHEST)
+    .pool(LootPool.rolls(<span class="hljs-number">3</span>).item(<span class="hljs-string">&quot;mymod:ruby&quot;</span>, <span class="hljs-number">1</span>, <span class="hljs-number">1</span>, <span class="hljs-number">4</span>).item(<span class="hljs-string">&quot;minecraft:iron_ingot&quot;</span>)));</code></pre></div>
+<p>Blocks don&#39;t get a loot table automatically, so give each block one (<code>blockDropsSelf</code> or <code>blockDrops</code>), as the examples do.</p>
+<h3 id="advancements">Advancements<a class="anchor" href="#advancements" aria-label="Link to this section">#</a></h3>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>java</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-java"><span class="hljs-keyword">import</span> dev.keystone.api.data.AdvancementDefinition;
+<span class="hljs-keyword">import</span> dev.keystone.api.data.Advancements;
+
+Advancements.register(ctx.id(<span class="hljs-string">&quot;root&quot;</span>), AdvancementDefinition.builder()
+    .icon(<span class="hljs-string">&quot;mymod:ruby&quot;</span>).title(<span class="hljs-string">&quot;My Mod&quot;</span>).description(<span class="hljs-string">&quot;Find a ruby&quot;</span>)
+    .background(<span class="hljs-string">&quot;minecraft:block/stone&quot;</span>).hasItem(<span class="hljs-string">&quot;ruby&quot;</span>, <span class="hljs-string">&quot;mymod:ruby&quot;</span>).build());
+Advancements.register(ctx.id(<span class="hljs-string">&quot;first_ruby&quot;</span>), AdvancementDefinition.builder()
+    .parent(<span class="hljs-string">&quot;mymod:root&quot;</span>).icon(<span class="hljs-string">&quot;mymod:ruby_lamp&quot;</span>).title(<span class="hljs-string">&quot;Lit Up&quot;</span>).description(<span class="hljs-string">&quot;Craft a ruby lamp&quot;</span>)
+    .frame(AdvancementDefinition.Frame.GOAL).impossible(<span class="hljs-string">&quot;granted_by_code&quot;</span>).rewardExperience(<span class="hljs-number">10</span>).build());
+
+Advancements.grant(player, ctx.id(<span class="hljs-string">&quot;first_ruby&quot;</span>));
+<span class="hljs-type">boolean</span> <span class="hljs-variable">done</span> <span class="hljs-operator">=</span> Advancements.has(player, ctx.id(<span class="hljs-string">&quot;first_ruby&quot;</span>));
+Advancements.revoke(player, ctx.id(<span class="hljs-string">&quot;first_ruby&quot;</span>));</code></pre></div>
+<p>Criteria are <code>hasItem(name, item or #tag)</code>, <code>impossible(name)</code> (only granted from code) and <code>onJoin(name)</code>. Other builder options: <code>titleKey</code>/<code>descriptionKey</code> (lang keys), <code>frame</code> (<code>TASK</code>, <code>GOAL</code>, <code>CHALLENGE</code>), <code>toast</code>, <code>announce</code>, <code>hidden</code>, <code>rewardRecipe</code> and <code>rewardLoot</code>. An advancement without a parent starts a new tab.</p>
+<h3 id="other-data-files">Other data files<a class="anchor" href="#other-data-files" aria-label="Link to this section">#</a></h3>
+<p><code>DataFiles.add(&quot;data/mymod/damage_type/zap.json&quot;, json)</code> adds any other data file as-is. The JSON must match the running version&#39;s format. Prefer static files under <code>data/</code> in the jar.</p>
+<h2 id="world-generation-and-biomes-stage-6">World generation and biomes (Stage 6)<a class="anchor" href="#world-generation-and-biomes-stage-6" aria-label="Link to this section">#</a></h2>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>java</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-java"><span class="hljs-keyword">import</span> dev.keystone.api.entity.EntityCategory;
+<span class="hljs-keyword">import</span> dev.keystone.api.worldgen.*;
+
+Worldgen.ore(ctx.id(<span class="hljs-string">&quot;ruby_ore&quot;</span>), OreDefinition.builder()
+    .block(<span class="hljs-string">&quot;mymod:ruby_ore&quot;</span>).deepslateBlock(<span class="hljs-string">&quot;mymod:deepslate_ruby_ore&quot;</span>)
+    .veinSize(<span class="hljs-number">6</span>).veinsPerChunk(<span class="hljs-number">8</span>).height(-<span class="hljs-number">32</span>, <span class="hljs-number">64</span>).triangle()
+    .biomes(BiomeSelector.overworld().excluding(<span class="hljs-string">&quot;#minecraft:is_ocean&quot;</span>))
+    .build());
+
+Worldgen.patch(ctx.id(<span class="hljs-string">&quot;ruby_flowers&quot;</span>), PatchDefinition.builder()
+    .block(<span class="hljs-string">&quot;minecraft:poppy&quot;</span>).onlyOn(<span class="hljs-string">&quot;minecraft:grass_block&quot;</span>).tries(<span class="hljs-number">16</span>).spread(<span class="hljs-number">7</span>, <span class="hljs-number">3</span>).rarity(<span class="hljs-number">4</span>)
+    .biomes(BiomeSelector.of(<span class="hljs-string">&quot;minecraft:plains&quot;</span>, <span class="hljs-string">&quot;minecraft:forest&quot;</span>)).build());
+
+BiomeModifications.addSpawn(BiomeSelector.of(<span class="hljs-string">&quot;#minecraft:is_forest&quot;</span>), ctx.id(<span class="hljs-string">&quot;ruby_mite&quot;</span>),
+    EntityCategory.CREATURE, <span class="hljs-number">8</span>, <span class="hljs-number">2</span>, <span class="hljs-number">4</span>);
+BiomeModifications.removeSpawn(BiomeSelector.all(), Identifier.parse(<span class="hljs-string">&quot;minecraft:bat&quot;</span>));
+BiomeModifications.addFeature(BiomeSelector.of(<span class="hljs-string">&quot;minecraft:plains&quot;</span>), GenerationStep.VEGETAL_DECORATION,
+    ctx.id(<span class="hljs-string">&quot;ruby_flowers&quot;</span>));
+
+<span class="hljs-comment">// at runtime, on the server</span>
+<span class="hljs-type">boolean</span> <span class="hljs-variable">placed</span> <span class="hljs-operator">=</span> Worldgen.place(world, ctx.id(<span class="hljs-string">&quot;ruby_ore&quot;</span>), pos);
+<span class="hljs-type">Identifier</span> <span class="hljs-variable">biome</span> <span class="hljs-operator">=</span> Worldgen.biomeAt(world, pos);</code></pre></div>
+<ul>
+<li><code>OreDefinition.Target</code>: <code>STONE</code> (default), <code>DEEPSLATE</code>, <code>NETHERRACK</code>, <code>END_STONE</code>.</li>
+<li><code>BiomeSelector</code>: <code>all()</code>, <code>overworld()</code>, <code>nether()</code>, <code>end()</code>, <code>of(ids or #tags...)</code>, each with <code>.excluding(...)</code>.</li>
+<li><code>GenerationStep</code> follows vanilla&#39;s order: <code>RAW_GENERATION</code>, <code>LAKES</code>, <code>LOCAL_MODIFICATIONS</code>, <code>UNDERGROUND_STRUCTURES</code>, <code>SURFACE_STRUCTURES</code>, <code>STRONGHOLDS</code>, <code>UNDERGROUND_ORES</code>, <code>UNDERGROUND_DECORATION</code>, <code>FLUID_SPRINGS</code>, <code>VEGETAL_DECORATION</code>, <code>TOP_LAYER_MODIFICATION</code>.</li>
+<li><code>Worldgen.feature(id, featureJson, placedJson, step, biomes)</code> adds a raw configured and placed feature for anything the helpers don&#39;t cover. The JSON must match the running version.</li>
+<li><code>Worldgen.place</code> loads the chunks around the position first.</li>
+<li>Biome changes apply when a server&#39;s levels are created. New worlds show generated ores; existing chunks don&#39;t change.</li>
+</ul>
+<h2 id="enchantments-stage-6">Enchantments (Stage 6)<a class="anchor" href="#enchantments-stage-6" aria-label="Link to this section">#</a></h2>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>java</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-java"><span class="hljs-keyword">import</span> dev.keystone.api.enchantment.EnchantmentDefinition;
+<span class="hljs-keyword">import</span> dev.keystone.api.enchantment.EnchantmentTarget;
+<span class="hljs-keyword">import</span> dev.keystone.api.enchantment.Enchantments;
+
+Registries.enchantments().register(<span class="hljs-string">&quot;ruby_edge&quot;</span>, EnchantmentDefinition.builder()
+    .target(EnchantmentTarget.WEAPON).maxLevel(<span class="hljs-number">3</span>).weight(<span class="hljs-number">5</span>).cost(<span class="hljs-number">10</span>, <span class="hljs-number">8</span>, <span class="hljs-number">40</span>, <span class="hljs-number">8</span>)
+    .exclusiveWith(<span class="hljs-string">&quot;#minecraft:exclusive_set/damage&quot;</span>)
+    .damageBonus((level, target) -&gt; <span class="hljs-number">1.5f</span> * level)
+    .onHit((attacker, target, level) -&gt; target.addEffect(Identifier.parse(<span class="hljs-string">&quot;minecraft:glowing&quot;</span>), <span class="hljs-number">60</span> * level, <span class="hljs-number">0</span>))
+    .build());
+
+Registries.enchantments().register(<span class="hljs-string">&quot;ruby_ward&quot;</span>, EnchantmentDefinition.builder()
+    .target(EnchantmentTarget.HEAD).maxLevel(<span class="hljs-number">2</span>).protection((level, source) -&gt; <span class="hljs-number">0.1f</span> * level).build());</code></pre></div>
+<ul>
+<li>Targets: <code>WEAPON</code>, <code>MINING</code>, <code>ARMOR</code>, <code>HEAD</code>, <code>CHEST</code>, <code>LEGS</code>, <code>FEET</code>, <code>BOW</code>, <code>CROSSBOW</code>, <code>TRIDENT</code>, <code>FISHING_ROD</code>, <code>DURABILITY</code>.</li>
+<li>Other options: <code>anvilCost</code>, <code>treasure()</code>, <code>curse()</code>, <code>tradeable(boolean)</code>, <code>discoverable(boolean)</code>.</li>
+<li>The display name comes from the lang key <code>enchantment.&lt;modid&gt;.&lt;path&gt;</code>.</li>
+<li>Helpers: <code>Enchantments.level(stack, id)</code>, <code>canApply(stack, id)</code>, <code>apply(stack, id, level)</code>, <code>all(stack)</code> (a map of ids to levels) and <code>book(id, level)</code>.</li>
+<li>Keystone tools, armour and durable items are added to the vanilla enchantable item tags automatically, so they work at the enchanting table, the anvil and with <code>/enchant</code>.</li>
+<li>On 1.20.1, vanilla Sweeping Edge is <code>minecraft:sweeping</code>; Keystone also accepts <code>minecraft:sweeping_edge</code> there.</li>
+</ul>
+<h2 id="client-rendering-stage-6">Client rendering (Stage 6)<a class="anchor" href="#client-rendering-stage-6" aria-label="Link to this section">#</a></h2>
+<p>Register rendering hooks in the <strong>client</strong> entrypoint.</p>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>java</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-java"><span class="hljs-keyword">import</span> dev.keystone.api.client.render.RenderLayer;
+<span class="hljs-keyword">import</span> dev.keystone.api.client.render.Rendering;
+
+<span class="hljs-comment">// Extra drawing after a block entity: a spinning ruby above the block</span>
+Rendering.blockEntity(ctx.id(<span class="hljs-string">&quot;ruby_counter&quot;</span>), (be, r) -&gt; {
+    <span class="hljs-type">float</span> <span class="hljs-variable">spin</span> <span class="hljs-operator">=</span> ((r.gameTime() % <span class="hljs-number">120</span>) + r.partialTick()) * <span class="hljs-number">3f</span>;
+    r.push().translate(<span class="hljs-number">0.5</span>, <span class="hljs-number">1.25</span>, <span class="hljs-number">0.5</span>).rotateY(spin).item(Identifier.of(<span class="hljs-string">&quot;mymod&quot;</span>, <span class="hljs-string">&quot;ruby&quot;</span>)).pop();
+    r.push().translate(<span class="hljs-number">0.5</span>, <span class="hljs-number">1.7</span>, <span class="hljs-number">0.5</span>).text(<span class="hljs-string">&quot;Counter&quot;</span>, <span class="hljs-number">0xFFFF5555</span>).pop();
+});
+
+<span class="hljs-comment">// Extra drawing after an entity (origin at its feet)</span>
+Rendering.entity(ctx.id(<span class="hljs-string">&quot;ruby_mite&quot;</span>), (e, r) -&gt; r.push().translate(<span class="hljs-number">0</span>, <span class="hljs-number">0.85</span>, <span class="hljs-number">0</span>).text(<span class="hljs-string">&quot;Ruby Mite&quot;</span>, <span class="hljs-number">0xFFFF5555</span>).pop());
+
+<span class="hljs-comment">// A number that item models switch on (0 or 1 here)</span>
+Rendering.itemProperty(ctx.id(<span class="hljs-string">&quot;charged&quot;</span>), (stack, holder) -&gt; stack.enchantmentLevel(ctx.id(<span class="hljs-string">&quot;ruby_edge&quot;</span>)) &gt; <span class="hljs-number">0</span> ? <span class="hljs-number">1f</span> : <span class="hljs-number">0f</span>);
+
+Rendering.itemTint(ctx.id(<span class="hljs-string">&quot;ruby_helm&quot;</span>), (stack, layer) -&gt; <span class="hljs-number">0xE0304A</span>);
+Rendering.blockTint(ctx.id(<span class="hljs-string">&quot;ruby_ore&quot;</span>), (state, pos) -&gt; <span class="hljs-number">0xFF8090</span>);   <span class="hljs-comment">// pos is null when drawn as an item</span>
+Rendering.blockLayer(ctx.id(<span class="hljs-string">&quot;ruby_lamp&quot;</span>), RenderLayer.CUTOUT);</code></pre></div>
+<p><code>RenderContext</code> methods can be chained: <code>push</code>, <code>pop</code>, <code>translate(x, y, z)</code>, <code>scale(x, y, z)</code>, <code>rotateX/Y/Z(degrees)</code>, <code>item(stack or id)</code>, <code>block(id)</code>, <code>text(string, argb)</code>. It also has <code>partialTick()</code> and <code>gameTime()</code>. Coordinates are in blocks. <code>RenderLayer</code> is <code>SOLID</code>, <code>CUTOUT</code>, <code>CUTOUT_MIPPED</code> or <code>TRANSLUCENT</code>.</p>
+<p>Item properties use model overrides on 1.20.1 and 1.21.1, and the <code>keystone:property</code> range-dispatch model on 26.x:</p>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>json</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-json"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;model&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">&quot;type&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;minecraft:range_dispatch&quot;</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;property&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;keystone:property&quot;</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;mymod:charged&quot;</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;entries&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;threshold&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0.5</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;model&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;type&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;minecraft:model&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;model&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;mymod:item/ruby_blade_lit&quot;</span> <span class="hljs-punctuation">}</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;fallback&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;type&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;minecraft:model&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;model&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;mymod:item/ruby_blade&quot;</span> <span class="hljs-punctuation">}</span>
+  <span class="hljs-punctuation">}</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<p>On 1.20.1 and 1.21.1, put an <code>overrides</code> entry with <code>&quot;predicate&quot;: { &quot;mymod:charged&quot;: 1 }</code> in <code>models/item/ruby_blade.json</code> (use a version overlay folder if needed).</p>
+<h2 id="working-with-other-mods-stage-6">Working with other mods (Stage 6)<a class="anchor" href="#working-with-other-mods-stage-6" aria-label="Link to this section">#</a></h2>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>java</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-java"><span class="hljs-keyword">import</span> dev.keystone.api.Mods;
+
+<span class="hljs-keyword">if</span> (Mods.isLoaded(<span class="hljs-string">&quot;othermod&quot;</span>)) ctx.logger().info(<span class="hljs-string">&quot;othermod {} is here&quot;</span>, Mods.get(<span class="hljs-string">&quot;othermod&quot;</span>).get().version());
+<span class="hljs-keyword">if</span> (Mods.isLoaded(<span class="hljs-string">&quot;othermod&quot;</span>, <span class="hljs-string">&quot;&gt;=2.0&quot;</span>)) { <span class="hljs-comment">/* version-checked */</span> }
+
+<span class="hljs-comment">// Publish an API object; other mods fetch it without depending on your jar</span>
+Mods.provide(<span class="hljs-string">&quot;mymod:api&quot;</span>, <span class="hljs-keyword">new</span> <span class="hljs-title class_">MyApi</span>());
+
+<span class="hljs-comment">// In another mod, whatever the load order:</span>
+Mods.whenAvailable(<span class="hljs-string">&quot;mymod:api&quot;</span>, api -&gt; ((MyApi) api).hello());
+<span class="hljs-type">Object</span> <span class="hljs-variable">answer</span> <span class="hljs-operator">=</span> Mods.call(<span class="hljs-string">&quot;othermod:api&quot;</span>, <span class="hljs-string">&quot;hello&quot;</span>);     <span class="hljs-comment">// calls a published function</span>
+
+<span class="hljs-comment">// Messages</span>
+ctx.interMod().onMessage(m -&gt; ctx.logger().info(<span class="hljs-string">&quot;{} sent {}: {}&quot;</span>, m.sender(), m.method(), m.payload()));
+ctx.interMod().send(<span class="hljs-string">&quot;othermod&quot;</span>, <span class="hljs-string">&quot;hello&quot;</span>, <span class="hljs-string">&quot;from mymod&quot;</span>);  <span class="hljs-comment">// queued until the target listens</span></code></pre></div>
+<p><code>Mods.all()</code> lists every loaded mod (Keystone Java and Python mods, and converted Fabric/NeoForge mods). <code>Mods.api(key)</code> returns an <code>Optional</code>. <code>Mods.provideFunction(key, fn)</code> publishes a function. This works across Java and Python mods.</p>
+<h2 id="features-and-game-versions">Features and game versions<a class="anchor" href="#features-and-game-versions" aria-label="Link to this section">#</a></h2>
+<p>Check capabilities instead of the game version:</p>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>java</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-java"><span class="hljs-keyword">import</span> dev.keystone.api.Features;
+
+<span class="hljs-keyword">if</span> (ctx.features().has(Features.Feature.ITEM_COMPONENTS)) { <span class="hljs-comment">/* 1.20.5+ */</span> }
+ctx.logger().info(<span class="hljs-string">&quot;game {} api {}&quot;</span>, ctx.features().gameVersion(), ctx.features().apiVersion());</code></pre></div>
+<p>Every supported version currently provides the Stage 1–6 features: <code>BLOCK_ENTITIES</code>, <code>GUI_MENUS</code>, <code>HUD</code>, <code>EQUIPMENT</code>, <code>SOUNDS</code>, <code>PARTICLES</code>, <code>MOB_EFFECTS</code>, <code>KEY_INPUT</code>, <code>ENTITIES</code>, <code>SAVED_DATA</code>, <code>CONFIG_SCREEN</code>, <code>CONFIG_SYNC</code>, <code>DATA_GENERATION</code>, <code>WORLDGEN</code>, <code>ENCHANTMENTS</code>, <code>RENDERING</code> and <code>INTER_MOD</code>. <code>GUI_MENUS</code>, <code>PARTICLES</code> (custom types), <code>MOB_EFFECTS</code> and <code>KEY_INPUT</code> are marked experimental in the javadoc.</p>
+<h2 id="resources-models-lang-overlays">Resources: models, lang, overlays<a class="anchor" href="#resources-models-lang-overlays" aria-label="Link to this section">#</a></h2>
+<p>Keystone doesn&#39;t generate models or names. Add them like a resource pack:</p>
+<ul>
+<li>Blocks: <code>assets/&lt;id&gt;/blockstates/&lt;block&gt;.json</code>, <code>assets/&lt;id&gt;/models/block/&lt;block&gt;.json</code>, <code>assets/&lt;id&gt;/textures/block/&lt;block&gt;.png</code>.</li>
+<li>Items: <code>assets/&lt;id&gt;/models/item/&lt;item&gt;.json</code>, <code>assets/&lt;id&gt;/textures/item/&lt;item&gt;.png</code>, and on 26.x <code>assets/&lt;id&gt;/items/&lt;item&gt;.json</code>.</li>
+<li>Names: <code>assets/&lt;id&gt;/lang/en_us.json</code> with keys such as <code>item.&lt;id&gt;.&lt;path&gt;</code>, <code>block.&lt;id&gt;.&lt;path&gt;</code>, <code>entity.&lt;id&gt;.&lt;path&gt;</code>, <code>effect.&lt;id&gt;.&lt;path&gt;</code>, <code>enchantment.&lt;id&gt;.&lt;path&gt;</code>, <code>key.&lt;id&gt;.&lt;path&gt;</code>.</li>
+</ul>
+<p>When a data format differs between versions, put the version-specific file in an overlay folder: <code>mc1_21_1/</code> for 1.21.1 and <code>mc1_20_1/</code> for 1.20.1 (which uses plural folders such as <code>recipes/</code> and <code>loot_tables/</code>). Stage 6 data registered in code doesn&#39;t need overlays. See <a href="mod-format.html">MOD_FORMAT.md</a>.</p>
+<h2 id="cookbook-a-small-complete-mod">Cookbook: a small complete mod<a class="anchor" href="#cookbook-a-small-complete-mod" aria-label="Link to this section">#</a></h2>
+<p>A ruby lamp that counts right-clicks in its block entity, gives the player a ruby on sneak-use, and has a <code>/ruby</code> command. Save it as <code>src/main/java/com/example/mymod/MyMod.java</code>.</p>
+<div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>java</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-java"><span class="hljs-keyword">package</span> com.example.mymod;
+
+<span class="hljs-keyword">import</span> dev.keystone.api.Identifier;
+<span class="hljs-keyword">import</span> dev.keystone.api.Mod;
+<span class="hljs-keyword">import</span> dev.keystone.api.ModContext;
+<span class="hljs-keyword">import</span> dev.keystone.api.ModInitializer;
+<span class="hljs-keyword">import</span> dev.keystone.api.block.Block;
+<span class="hljs-keyword">import</span> dev.keystone.api.block.BlockDefinition;
+<span class="hljs-keyword">import</span> dev.keystone.api.block.BlockEntity;
+<span class="hljs-keyword">import</span> dev.keystone.api.block.BlockEntityDefinition;
+<span class="hljs-keyword">import</span> dev.keystone.api.config.ConfigSpec;
+<span class="hljs-keyword">import</span> dev.keystone.api.config.ModConfig;
+<span class="hljs-keyword">import</span> dev.keystone.api.data.LootTables;
+<span class="hljs-keyword">import</span> dev.keystone.api.data.Recipes;
+<span class="hljs-keyword">import</span> dev.keystone.api.event.PlayerEvents;
+<span class="hljs-keyword">import</span> dev.keystone.api.item.CreativeTabs;
+<span class="hljs-keyword">import</span> dev.keystone.api.item.Item;
+<span class="hljs-keyword">import</span> dev.keystone.api.item.ItemDefinition;
+<span class="hljs-keyword">import</span> dev.keystone.api.registry.Registries;
+<span class="hljs-keyword">import</span> dev.keystone.api.registry.RegistryRef;
+<span class="hljs-keyword">import</span> dev.keystone.api.text.Color;
+<span class="hljs-keyword">import</span> dev.keystone.api.text.Text;
+<span class="hljs-keyword">import</span> dev.keystone.api.world.Interaction;
+
+<span class="hljs-meta">@Mod(&quot;mymod&quot;)</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">final</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">MyMod</span> <span class="hljs-keyword">implements</span> <span class="hljs-title class_">ModInitializer</span> {
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-type">ConfigSpec</span> <span class="hljs-variable">SPEC</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">ConfigSpec</span>();
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> ConfigSpec.<span class="hljs-type">Key</span>&lt;Integer&gt; <span class="hljs-variable">RUBIES</span> <span class="hljs-operator">=</span> SPEC.integer(<span class="hljs-string">&quot;rubies_per_click&quot;</span>, <span class="hljs-number">1</span>, <span class="hljs-number">0</span>, <span class="hljs-number">16</span>, <span class="hljs-string">&quot;Rubies per sneak-use&quot;</span>);
+
+    <span class="hljs-keyword">static</span> RegistryRef&lt;Item&gt; ruby;
+    <span class="hljs-keyword">static</span> RegistryRef&lt;Block&gt; lamp;
+
+    <span class="hljs-meta">@Override</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-type">void</span> <span class="hljs-title function_">init</span><span class="hljs-params">(ModContext ctx)</span> {
+        <span class="hljs-type">ModConfig</span> <span class="hljs-variable">config</span> <span class="hljs-operator">=</span> ctx.config(SPEC);
+
+        ruby = Registries.items().register(<span class="hljs-string">&quot;ruby&quot;</span>, ItemDefinition.builder().tab(CreativeTabs.MISC).build());
+        lamp = Registries.blocks().register(<span class="hljs-string">&quot;ruby_lamp&quot;</span>, BlockDefinition.builder()
+                .material(BlockDefinition.Material.GLASS).light(<span class="hljs-number">15</span>).strength(<span class="hljs-number">0.3f</span>).withItem()
+                .blockEntity(BlockEntityDefinition.builder().build())
+                .onUse((world, pos, state, player, hand, stack) -&gt; {
+                    <span class="hljs-type">BlockEntity</span> <span class="hljs-variable">be</span> <span class="hljs-operator">=</span> world.getBlockEntity(pos);
+                    <span class="hljs-keyword">if</span> (be == <span class="hljs-literal">null</span>) <span class="hljs-keyword">return</span> Interaction.PASS;
+                    <span class="hljs-type">int</span> <span class="hljs-variable">clicks</span> <span class="hljs-operator">=</span> be.data().getInt(<span class="hljs-string">&quot;clicks&quot;</span>, <span class="hljs-number">0</span>) + <span class="hljs-number">1</span>;
+                    be.data().putInt(<span class="hljs-string">&quot;clicks&quot;</span>, clicks);
+                    be.setChanged();
+                    player.sendMessage(Text.literal(<span class="hljs-string">&quot;Clicks: &quot;</span> + clicks).color(Color.GOLD));
+                    <span class="hljs-keyword">return</span> Interaction.SUCCESS;
+                })
+                .build());
+
+        LootTables.blockDropsSelf(ctx.id(<span class="hljs-string">&quot;ruby_lamp&quot;</span>));
+        Recipes.shaped(ctx.id(<span class="hljs-string">&quot;ruby_lamp&quot;</span>)).pattern(<span class="hljs-string">&quot; R &quot;</span>, <span class="hljs-string">&quot;RGR&quot;</span>, <span class="hljs-string">&quot; R &quot;</span>)
+                .key(<span class="hljs-string">&#x27;R&#x27;</span>, <span class="hljs-string">&quot;mymod:ruby&quot;</span>).key(<span class="hljs-string">&#x27;G&#x27;</span>, <span class="hljs-string">&quot;minecraft:glowstone&quot;</span>)
+                .result(<span class="hljs-string">&quot;mymod:ruby_lamp&quot;</span>).register();
+
+        ctx.events().on(PlayerEvents.BLOCK_INTERACT, e -&gt; {
+            <span class="hljs-keyword">if</span> (e.player().sneaking() &amp;&amp; e.state().is(lamp.get().id())) {
+                e.player().give(ruby.get().stack(config.get(RUBIES)));
+                e.setCancelled(<span class="hljs-literal">true</span>);
+            }
+        });
+
+        ctx.commands().register(<span class="hljs-string">&quot;ruby&quot;</span>, (source, args) -&gt; {
+            <span class="hljs-keyword">if</span> (source.player() == <span class="hljs-literal">null</span>) { source.reply(Text.literal(<span class="hljs-string">&quot;Players only&quot;</span>)); <span class="hljs-keyword">return</span> <span class="hljs-number">0</span>; }
+            source.player().give(ruby.get().stack(<span class="hljs-number">1</span>));
+            <span class="hljs-keyword">return</span> <span class="hljs-number">1</span>;
+        });
+
+        ctx.logger().info(<span class="hljs-string">&quot;My Mod ready on {}&quot;</span>, ctx.features().gameVersion());
+    }
+}</code></pre></div>
+<p>The examples in the repo go further: <a href="https://github.com/Oscarletics/Keystone-Loader/tree/batch/api-expansion/examples/glowberries" rel="noopener">Glow Berries</a> and the <a href="https://github.com/Oscarletics/Keystone-Loader/blob/batch/api-expansion/examples/starloom/README.md" rel="noopener">Starloom</a> showcase, which uses Stages 1–6 together.</p>
+<h2 id="troubleshooting">Troubleshooting<a class="anchor" href="#troubleshooting" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>What to check</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Plugin [id: &#39;dev.keystone.mod&#39; ...] was not found</code></td>
+<td>Run <code>./gradlew publishToMavenLocal</code> in the Keystone repo (on <code>batch/api-expansion</code>), and keep <code>mavenLocal()</code> first in <code>settings.gradle</code></td>
+</tr>
+<tr>
+<td><code>keystone-check</code> fails with a Minecraft class</td>
+<td>Move version-specific code into a <code>direct</code> module, or use the stable API instead</td>
+</tr>
+<tr>
+<td><code>IllegalStateException</code> from <code>ref.get()</code> during <code>init</code></td>
+<td>The content isn&#39;t bound yet; call <code>get()</code> later, in handlers or commands</td>
+</tr>
+<tr>
+<td>A block is invisible or purple-black</td>
+<td>Missing blockstate, model or texture in <code>assets/&lt;id&gt;/</code></td>
+</tr>
+<tr>
+<td>A block drops nothing</td>
+<td>Add a loot table (<code>LootTables.blockDropsSelf</code>)</td>
+</tr>
+<tr>
+<td>Client-only code runs on a server</td>
+<td>Put screens, HUD, key bindings and rendering in the <code>client</code> entrypoint</td>
+</tr>
+<tr>
+<td>Packets aren&#39;t received</td>
+<td>Register the packet in <code>init</code> on both sides, with the same name and direction</td>
+</tr>
+</tbody></table>
+</div><div class="pager"><a class="prev" href="api.html"><small>&larr; Previous</small>Keystone API</a><a class="next" href="mod-format.html"><small>Next &rarr;</small>Mod format</a></div></article><aside class="toc"><h4>On this page</h4><a class="l2" href="#contents">Contents</a><a class="l2" href="#how-the-api-works">How the API works</a><a class="l2" href="#getting-started">Getting started</a><a class="l3" href="#project-layout">Project layout</a><a class="l2" href="#the-manifest-keystonemodjson">The manifest: keystone.mod.json</a><a class="l2" href="#the-devkeystonemod-gradle-plugin-and-keystone-check">The dev.keystone.mod Gradle plugin and keystone-check</a><a class="l2" href="#entrypoints-and-modcontext">Entrypoints and ModContext</a><a class="l2" href="#identifiers-text-and-logging">Identifiers, text and logging</a><a class="l2" href="#registering-content">Registering content</a><a class="l2" href="#events-and-interactions-stage-1">Events and interactions (Stage 1)</a><a class="l2" href="#blocks-block-states-and-block-entities-stage-1">Blocks, block states and block entities (Stage 1)</a><a class="l3" href="#block-states">Block states</a><a class="l3" href="#use-handler">Use handler</a><a class="l3" href="#block-entities">Block entities</a><a class="l2" href="#menus-screens-and-hud-stage-2">Menus, screens and HUD (Stage 2)</a><a class="l3" href="#container-menus">Container menus</a><a class="l3" href="#simple-screens">Simple screens</a><a class="l3" href="#hud-overlays">HUD overlays</a><a class="l2" href="#items-tools-and-armour-stage-3">Items, tools and armour (Stage 3)</a><a class="l2" href="#sounds-particles-mob-effects-and-keys-stage-3">Sounds, particles, mob effects and keys (Stage 3)</a><a class="l3" href="#key-bindings-client">Key bindings (client)</a><a class="l2" href="#entities-stage-4">Entities (Stage 4)</a><a class="l3" href="#ai">AI</a><a class="l3" href="#spawning">Spawning</a><a class="l3" href="#entity-living-entity-and-player-objects">Entity, living entity and player objects</a><a class="l2" href="#world-chunks-and-saved-data-stages-1-and-5">World, chunks and saved data (Stages 1 and 5)</a><a class="l3" href="#saved-data">Saved data</a><a class="l2" href="#commands">Commands</a><a class="l2" href="#networking">Networking</a><a class="l2" href="#config-the-config-screen-and-server-sync-stage-5">Config, the config screen and server sync (Stage 5)</a><a class="l2" href="#recipes-tags-loot-and-advancements-stage-6">Recipes, tags, loot and advancements (Stage 6)</a><a class="l3" href="#recipes">Recipes</a><a class="l3" href="#tags">Tags</a><a class="l3" href="#loot">Loot</a><a class="l3" href="#advancements">Advancements</a><a class="l3" href="#other-data-files">Other data files</a><a class="l2" href="#world-generation-and-biomes-stage-6">World generation and biomes (Stage 6)</a><a class="l2" href="#enchantments-stage-6">Enchantments (Stage 6)</a><a class="l2" href="#client-rendering-stage-6">Client rendering (Stage 6)</a><a class="l2" href="#working-with-other-mods-stage-6">Working with other mods (Stage 6)</a><a class="l2" href="#features-and-game-versions">Features and game versions</a><a class="l2" href="#resources-models-lang-overlays">Resources: models, lang, overlays</a><a class="l2" href="#cookbook-a-small-complete-mod">Cookbook: a small complete mod</a><a class="l2" href="#troubleshooting">Troubleshooting</a></aside></div>
+</main>
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div>
+        <a class="brand" href="../index.html"><span class="brand-mark symbol" aria-hidden="true"><img class="brand-img light" src="../assets/brand/keystone-symbol.svg" width="30" height="30" alt=""><img class="brand-img dark" src="../assets/brand/keystone-symbol-dark.svg" width="30" height="30" alt=""></span><span>Keystone</span></a>
+        <p>A Minecraft mod loader written from scratch. Native mods run unchanged on every supported version; many Fabric, NeoForge and Forge mods load in a compatibility mode.</p>
+      </div>
+      <div><h4>Project</h4><ul>
+        <li><a href="../features.html">Features</a></li><li><a href="../downloads.html">Downloads</a></li>
+        <li><a href="../roadmap.html">Roadmap</a></li><li><a href="../about.html">About</a></li></ul></div>
+      <div><h4>Docs</h4><ul>
+        <li><a href="../docs/players.html">Player guide</a></li><li><a href="../docs/first-mod.html">Your first mod</a></li>
+        <li><a href="../docs/api.html">Keystone API</a></li><li><a href="../docs/compat.html">Compatibility</a></li>
+        <li><a href="../docs/faq.html">FAQ &amp; troubleshooting</a></li></ul></div>
+      <div><h4>Source</h4><ul>
+        <li><a href="https://github.com/Oscarletics/Keystone-Loader" rel="noopener">Repository</a></li>
+        <li><a href="https://github.com/Oscarletics/Keystone-Loader/releases" rel="noopener">Releases</a></li>
+        <li><a href="https://github.com/Oscarletics/Keystone-Loader/blob/main/LICENSE" rel="noopener">LGPL-3.0 licence</a></li></ul></div>
+    </div>
+    <div class="legal">
+      <p>Keystone is licensed under the GNU LGPL v3.0. Developed by Oscar (Oscarletics) with Grok Bot. Minecraft is not affiliated with this project; Keystone never redistributes Minecraft code, mappings or third-party mods.</p>
+      <p>Content from the Keystone repository docs (v0.1.0-alpha.1, 29 Nov 2026)</p>
+    </div>
+  </div>
+</footer>
+<div class="search-modal" id="search" hidden role="dialog" aria-modal="true" aria-label="Search the docs">
+  <div class="search-box">
+    <div class="search-input"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input id="q" type="search" placeholder="Search the docs: install, Sodium, Python, config…" autocomplete="off" spellcheck="false" aria-label="Search query"><kbd>Esc</kbd></div>
+    <div class="search-results" id="results" aria-live="polite"></div>
+  </div>
+</div>
+<script>window.KS_ROOT="../"</script>
+<script src="../assets/js/search-index.js" defer></script>
+<script src="../assets/js/site.js" defer></script>
+</body>
+</html>

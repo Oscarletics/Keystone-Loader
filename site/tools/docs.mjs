@@ -28,8 +28,10 @@ export const GROUPS = [
   ['Mod developers', [
     ['first-mod', 'Your first mod', 'docs/FIRST_MOD.md', 'From the template to a running mod'],
     ['api', 'Keystone API', 'docs/API.md', 'The stable API, events, modules and Python equivalents'],
+    ['java-api-guide', 'Java API guide', 'docs/JAVA_API_GUIDE.md', 'Task-by-task Java guide: setup, manifest, Gradle plugin and every Stage 1–6 API'],
     ['mod-format', 'Mod format', 'docs/MOD_FORMAT.md', 'keystone.mod.json, overlays, direct access, load checks'],
     ['python-mods', 'Python mods', 'docs/PYTHON_MODS.md', 'GraalPy mods: setup, API, errors, limits'],
+    ['python-api-guide', 'Python API guide', 'docs/PYTHON_API_GUIDE.md', 'Task-by-task Python guide: the keystone package, every Stage 1–6 API, Java interop, GraalPy'],
   ]],
   ['Contributors', [
     ['developing', 'Developing Keystone', 'docs/DEVELOPING.md', 'Building, tests, repository layout, compatibility internals'],

@@ -22,7 +22,9 @@ many Fabric, NeoForge and Forge mods — on 26.3 and 1.21.1, and at a basic leve
 [Player guide](docs/PLAYERS.md) ·
 [Write a first mod](docs/FIRST_MOD.md) ·
 [Java API](docs/API.md) ·
+[Java API guide](docs/JAVA_API_GUIDE.md) ·
 [Python mods](docs/PYTHON_MODS.md) ·
+[Python API guide](docs/PYTHON_API_GUIDE.md) ·
 [Building](docs/DEVELOPING.md) ·
 [All docs](docs/README.md) ·
 [Roadmap](docs/ROADMAP.md) ·

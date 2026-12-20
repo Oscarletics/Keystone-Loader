@@ -56,6 +56,6 @@ Running `runServer` means you agree to the [Minecraft EULA](https://aka.ms/Minec
 
 ## 5. Next steps
 
-* The API reference is in [API.md](API.md). For the javadoc, run `./gradlew javadocAll` in the Keystone repo, then open `build/docs/javadoc-all/index.html`.
+* The full guides are the [Java API guide](JAVA_API_GUIDE.md) and the [Python API guide](PYTHON_API_GUIDE.md). The API reference is in [API.md](API.md). For the javadoc, run `./gradlew javadocAll` in the Keystone repo, then open `build/docs/javadoc-all/index.html`.
 * [Glow Berries](../examples/glowberries) is a bigger example with blocks, items, events, config, commands, networking and an optional Mixin.
 * To share your mod, give people `build/libs/*.jar`. Players put it in their instance's `mods/` folder (see [TESTING.md](TESTING.md) for the Prism instance and installer).

@@ -11,8 +11,10 @@ Current tagged build: **[v0.1.0-alpha.1](https://github.com/Oscarletics/Keystone
 ## Mod developers
 - [FIRST_MOD.md](FIRST_MOD.md): your first Keystone mod from the template.
 - [API.md](API.md): the stable Keystone API (the only part with a cross-version guarantee), including the Stage 1–6 additions (unreleased) and the [Starloom](../examples/starloom/README.md) showcase.
+- [JAVA_API_GUIDE.md](JAVA_API_GUIDE.md): the full Java API guide for outside mod developers, covering getting started, the manifest, the Gradle plugin and every Stage 1–6 API with compiled examples (unreleased API update).
 - [MOD_FORMAT.md](MOD_FORMAT.md): `keystone.mod.json`, version overlays, direct-access modules, the converted-mod cache.
 - [PYTHON_MODS.md](PYTHON_MODS.md): Python mods (GraalPy): setup, API, errors, runtime download, limits.
+- [PYTHON_API_GUIDE.md](PYTHON_API_GUIDE.md): the full Python API guide, covering the `keystone` package, every Stage 1–6 API from Python, Java interop and GraalPy specifics (unreleased API update).
 
 ## Contributors
 - [DEVELOPING.md](DEVELOPING.md): building Keystone, dev/test commands, repository layout, compatibility internals.

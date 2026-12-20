@@ -1,5 +1,7 @@
 # Keystone API
 
+> **Guide.** For a task-by-task walkthrough of everything below, with complete examples, see the [Java API guide](JAVA_API_GUIDE.md) and the [Python API guide](PYTHON_API_GUIDE.md).
+
 > **Status.** Stages 1–6 of the API expansion (events, block entities, menus, screens and HUD, tools and armour, sounds and particles, entities, saved data, config sync, and the data, worldgen, enchantment, rendering and cross-mod APIs) are on the `batch/api-expansion` branch. They are **not in any public release yet**: the public alpha "The API update" is not out and the merge to `main` is on hold. The tagged alpha.1 only has the original API.
 
 ## Principles
