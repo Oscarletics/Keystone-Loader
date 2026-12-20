@@ -89,6 +89,7 @@ public final class KeystoneLauncher {
             transformers.add(t.getClass().getSimpleName());
         }
         KeystoneLoader.setup(loader, gameVersion, mods);
+        dev.keystone.loader.crash.LocalCrashReports.install(java.nio.file.Paths.get(""));
         dev.keystone.loader.compat.CompatSupport.setup(loader);
         KeystoneLoader.log("Keystone " + KeystoneLoader.VERSION + " starting Minecraft " + gameVersion + " (Java " + System.getProperty("java.version") + ") with adapter " + adapter);
         mods.printReport();
@@ -105,7 +106,13 @@ public final class KeystoneLauncher {
         if (!transformers.isEmpty()) KeystoneLoader.log("Transformers: " + transformers);
         dev.keystone.loader.mixin.MixinSupport.init(loader, gameVersion, client, mods.mods());
         Method main = Class.forName(mainClass, true, loader).getMethod("main", String[].class);
-        main.invoke(null, (Object) args);
+        try {
+            main.invoke(null, (Object) args);
+        } catch (Throwable t) {
+            // The game saves its own crash report for most crashes; this catches startup failures that escape it.
+            dev.keystone.loader.crash.LocalCrashReports.onLaunchCrash(t);
+            throw t;
+        }
     }
 
     static boolean isPythonBridge(File f) {

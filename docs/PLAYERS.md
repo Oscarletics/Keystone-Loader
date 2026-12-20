@@ -85,6 +85,7 @@ the converter format version. So:
 1. Read `logs/keystone-compat.txt` (what converted, what was blocked or reported missing) and `logs/latest.log`.
 2. If the game crashes, Keystone writes a crash report into `crash-reports/`.
 3. Remove compatibility-mode mods one at a time to find the cause; for rendering problems remove Sodium first.
+5. **Local crash reports (opt-in, off by default).** Set `crashReports.local = true` in `config/keystone.toml`, or open **Mods**, select **Keystone** and press **Local crash reports: Off** to turn it on. While it is on, every crash the game saves gets a Keystone report in `keystone/crash-reports/` with the time, versions, Java/OS, loaded and converted mods, compatibility warnings and the stack trace (paths under your home folder are written as `~`). **Export crash report** (on the same Mods page, and on the Keystone error screen) copies the latest one to `keystone/crash-reports/export/keystone-crash-report-latest.txt` and shows the exact path. Reports stay on your computer; nothing is uploaded. The newest 50 are kept.
 4. Check [COMPAT.md](COMPAT.md) for known gaps before reporting. Reports go to the repository's issues; attach both log files and the crash report.
 
 <a id="known-caveats-dev7"></a>

@@ -9,6 +9,7 @@ import net.minecraft.network.chat.Component;
 /** Shown once on the title screen when mods failed to load: which mod, why, and where the report is. */
 public final class KeystoneErrorScreen extends Screen {
     private final Screen parent;
+    private String crashStatus;
 
     /** @param parent screen to continue to */
     public KeystoneErrorScreen(Screen parent) {
@@ -18,6 +19,9 @@ public final class KeystoneErrorScreen extends Screen {
 
     @Override
     protected void init() {
+        addRenderableWidget(Button.builder(Component.literal("Export crash report"), b -> {
+            crashStatus = dev.keystone.loader.crash.LocalCrashReports.exportLatest().message;
+        }).bounds(width / 2 - 80, height - 52, 160, 20).build());
         int y = height - 28;
         addRenderableWidget(Button.builder(Component.literal("Continue without them"), b -> onClose()).bounds(width / 2 - 154, y, 150, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Mods"), b -> ClientGui.setScreen(minecraft, new ModsScreen(this))).bounds(width / 2 + 4, y, 70, 20).build());
@@ -31,13 +35,19 @@ public final class KeystoneErrorScreen extends Screen {
         g.centeredText(font, Component.literal("Keystone: " + n + " problem" + (n == 1 ? "" : "s") + " while loading mods"), width / 2, 16, 0xFFFF5555);
         int x = Math.max(20, width / 2 - 200), w = Math.min(400, width - 40), y = 40;
         for (KeystoneLoader.Failure f : KeystoneLoader.failures()) {
-            if (y > height - 70) break;
+            if (y > height - 92) break;
             g.text(font, Component.literal(f.modName() + (f.modId().isEmpty() ? "" : " (" + f.modId() + ")")), x, y, 0xFFFFFFFF);
             y += 12;
             y += wrap(g, Component.literal(f.reason()), x + 8, y, w - 8, 0xFFE0A0A0) + 8;
         }
         java.io.File r = KeystoneLoader.lastReport();
-        if (r != null) g.centeredText(font, Component.literal("Full details: " + r.getPath()), width / 2, height - 46, 0xFFA0A0A0);
+        if (r != null) g.centeredText(font, Component.literal("Full details: " + r.getPath()), width / 2, height - 90, 0xFFA0A0A0);
+        if (crashStatus != null) wrapStatus(g);
+    }
+
+    private void wrapStatus(GuiGraphicsExtractor g) {
+        int x = Math.max(20, width / 2 - 200), w = Math.min(400, width - 40);
+        wrap(g, Component.literal(crashStatus), x, height - 78, w, 0xFFFFFF55);
     }
 
     @Override public boolean shouldCloseOnEsc() { return false; }
