@@ -15,8 +15,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(Hud.class)
 public abstract class HudMixin {
-    @Inject(method = "extractRenderState", at = @At("HEAD"))
+    @Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V", at = @At("HEAD"), require = 0)
     private void keystone$hud(GuiGraphicsExtractor g, DeltaTracker delta, CallbackInfo ci) {
+        HudHooks.renderExtractor(g);
+    }
+
+    @Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V", at = @At("HEAD"), require = 0)
+    private void keystone$hud264(GuiGraphicsExtractor g, CallbackInfo ci) {
         HudHooks.renderExtractor(g);
     }
 }

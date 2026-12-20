@@ -40,8 +40,17 @@ abstract class TitleScreenMixin extends Screen {
         addRenderableWidget(mods);
     }
 
-    @Inject(method = "extractRenderState", at = @At("TAIL"))
+    @Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V", at = @At("TAIL"), require = 0)
     private void keystone$brand(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial, CallbackInfo ci) {
+        keystone$drawBrand(g);
+    }
+
+    @Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V", at = @At("TAIL"), require = 0)
+    private void keystone$brand264(GuiGraphicsExtractor g, CallbackInfo ci) {
+        keystone$drawBrand(g);
+    }
+
+    private void keystone$drawBrand(GuiGraphicsExtractor g) {
         int n = KeystoneLoader.mods().size();
         g.text(font, "Keystone " + KeystoneLoader.VERSION + " (" + n + " mod" + (n == 1 ? "" : "s") + ")", 2, height - 20, 0xFFFFFFFF);
     }

@@ -79,7 +79,7 @@ final class SmokeTest {
         // Prefer Block.getDrops (the vanilla break path) over ItemEntity lookup: on a reused world the
         // first server tick has not yet made entity sections accessible, so getEntitiesOfClass can be empty.
         var lampState = level.getBlockState(base);
-        var dropStacks = Block.getDrops(lampState, level, base, null);
+        var dropStacks = blockDrops(lampState, level, base, null);
         cmd(server, asPlayer, "setblock 0 200 0 air destroy");
         var dropped = dropStacks.stream().anyMatch(s -> s.is(BuiltInRegistries.ITEM.getValue(lamp)));
         check("breaking glow_lamp drops it (loot table): " + dropStacks, dropped);
@@ -764,18 +764,58 @@ final class SmokeTest {
         data.putInt("keystone:smoke", 11);
         data.putString("keystone:smoke_s", "ent");
         data.putBoolean("keystone:smoke_b", true);
-        net.minecraft.world.level.storage.TagValueOutput out = net.minecraft.world.level.storage.TagValueOutput.createWithContext(
+        net.minecraft.world.level.storage.TagValueOutput out = tagValueOutput(
                 net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess());
         entity.saveWithoutId(out);
         net.minecraft.nbt.CompoundTag tag = out.buildResult();
         check(label + " NBT contains KeystoneData", tag.contains("KeystoneData"));
         data.clear();
         check(label + " data cleared before reload", data.getInt("keystone:smoke", 0) == 0);
-        entity.load(net.minecraft.world.level.storage.TagValueInput.create(
+        entity.load(tagValueInput(
                 net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(), tag));
         var loaded = ((KeystoneDataHolder) entity).keystone$data();
         check(label + " data survived NBT round-trip",
                 loaded.getInt("keystone:smoke", 0) == 11 && "ent".equals(loaded.getString("keystone:smoke_s", "")) && loaded.getBoolean("keystone:smoke_b", false));
+    }
+
+    /** 26.1–26.3 has 4-arg {@code Block.getDrops}; 26.4 only has the 6-arg overload taking {@code ItemInstance}. */
+    @SuppressWarnings("unchecked")
+    static java.util.List<ItemStack> blockDrops(net.minecraft.world.level.block.state.BlockState state, ServerLevel level, BlockPos pos, net.minecraft.world.level.block.entity.BlockEntity be) {
+        try {
+            try {
+                return (java.util.List<ItemStack>) Block.class.getMethod("getDrops",
+                        net.minecraft.world.level.block.state.BlockState.class, ServerLevel.class, BlockPos.class,
+                        net.minecraft.world.level.block.entity.BlockEntity.class).invoke(null, state, level, pos, be);
+            } catch (NoSuchMethodException ignored) {
+                for (var m : Block.class.getMethods()) {
+                    if (m.getName().equals("getDrops") && m.getParameterCount() == 6) {
+                        return (java.util.List<ItemStack>) m.invoke(null, state, level, pos, be, null, ItemStack.EMPTY);
+                    }
+                }
+                throw new NoSuchMethodException("Block.getDrops");
+            }
+        } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
+    }
+
+    /** 26.4 widened {@code HolderLookup.Provider} to {@code HolderGetter.Provider}. */
+    static net.minecraft.world.level.storage.TagValueOutput tagValueOutput(net.minecraft.util.ProblemReporter r, Object provider) {
+        try {
+            for (var m : net.minecraft.world.level.storage.TagValueOutput.class.getMethods()) {
+                if (m.getName().equals("createWithContext") && m.getParameterCount() == 2)
+                    return (net.minecraft.world.level.storage.TagValueOutput) m.invoke(null, r, provider);
+            }
+            throw new NoSuchMethodException("TagValueOutput.createWithContext");
+        } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
+    }
+
+    static net.minecraft.world.level.storage.ValueInput tagValueInput(net.minecraft.util.ProblemReporter r, Object provider, net.minecraft.nbt.CompoundTag tag) {
+        try {
+            for (var m : net.minecraft.world.level.storage.TagValueInput.class.getMethods()) {
+                if (m.getName().equals("create") && m.getParameterCount() == 3)
+                    return (net.minecraft.world.level.storage.ValueInput) m.invoke(null, r, provider, tag);
+            }
+            throw new NoSuchMethodException("TagValueInput.create");
+        } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
     }
 
 }

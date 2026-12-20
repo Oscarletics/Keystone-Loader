@@ -25,6 +25,12 @@ public final class ClientGui {
     private static final Method BLIT_10 = blit10();
 
     private static Object pipeline(String name) {
+        // 26.4 moved GUI pipelines to GuiPipeline (e.g. GuiPipeline.TEXTURED).
+        try {
+            Class<?> gp = Class.forName("net.minecraft.client.gui.GuiPipeline");
+            String field = name.startsWith("GUI_") ? name.substring(4) : name;
+            return gp.getField(field).get(null);
+        } catch (ReflectiveOperationException ignored) {}
         try {
             return RenderPipelines.class.getField(name).get(null);
         } catch (ReflectiveOperationException e) {
@@ -143,6 +149,35 @@ public final class ClientGui {
         } catch (ReflectiveOperationException e) {
             throw new RuntimeException("Screenshot.grab", e);
         }
+    }
+
+    /** Calls {@code super.extractRenderState(g)} on 26.4+ screens (1-arg signature) from a subclass compiled against 26.3. */
+    public static void superExtractRenderState(java.lang.invoke.MethodHandles.Lookup lookup, Screen self, GuiGraphicsExtractor g) {
+        try {
+            Class<?> sup = self.getClass().getSuperclass();
+            java.lang.invoke.MethodHandle mh = lookup.findSpecial(
+                    sup, "extractRenderState",
+                    java.lang.invoke.MethodType.methodType(void.class, GuiGraphicsExtractor.class),
+                    self.getClass());
+            mh.invoke(self, g);
+        } catch (Throwable t) {
+            throw new RuntimeException("super.extractRenderState(GuiGraphicsExtractor)", t);
+        }
+    }
+
+    public static int mouseX(GuiGraphicsExtractor g) {
+        try { return (int) GuiGraphicsExtractor.class.getMethod("mouseX").invoke(g); }
+        catch (ReflectiveOperationException e) { return 0; }
+    }
+
+    public static int mouseY(GuiGraphicsExtractor g) {
+        try { return (int) GuiGraphicsExtractor.class.getMethod("mouseY").invoke(g); }
+        catch (ReflectiveOperationException e) { return 0; }
+    }
+
+    public static float partialTicks(GuiGraphicsExtractor g) {
+        try { return (float) GuiGraphicsExtractor.class.getMethod("partialTicks").invoke(g); }
+        catch (ReflectiveOperationException e) { return 0f; }
     }
 
     private ClientGui() {}

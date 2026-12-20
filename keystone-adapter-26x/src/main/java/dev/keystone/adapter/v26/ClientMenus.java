@@ -16,8 +16,21 @@ public final class ClientMenus {
     public static void registerScreens() {
         try {
             Class<?> ctor = Class.forName("net.minecraft.client.gui.screens.MenuScreens$ScreenConstructor");
-            var register = MenuScreens.class.getDeclaredMethod("register", net.minecraft.world.inventory.MenuType.class, ctor);
-            register.setAccessible(true);
+            java.lang.reflect.Method register2 = null, register3 = null;
+            Object menuScreenRegistry = null;
+            try {
+                register2 = MenuScreens.class.getDeclaredMethod("register", net.minecraft.world.inventory.MenuType.class, ctor);
+                register2.setAccessible(true);
+            } catch (NoSuchMethodException e) {
+                // 26.4 moved menu screens to BuiltInClientRegistries.MENU_SCREEN
+                Class<?> bicr = Class.forName("net.minecraft.client.core.registries.BuiltInClientRegistries");
+                menuScreenRegistry = bicr.getField("MENU_SCREEN").get(null);
+                register3 = MenuScreens.class.getDeclaredMethod("register",
+                        net.minecraft.core.WritableRegistry.class, net.minecraft.world.inventory.MenuType.class, ctor);
+                register3.setAccessible(true);
+            }
+            final java.lang.reflect.Method fReg2 = register2, fReg3 = register3;
+            final Object fRegObj = menuScreenRegistry;
             Menus26.eachBoundMenu(tw -> {
                 Object factory = java.lang.reflect.Proxy.newProxyInstance(ctor.getClassLoader(), new Class<?>[]{ctor}, (pxy, m, args) -> {
                     if ("create".equals(m.getName()) && args != null && args.length == 3)
@@ -41,7 +54,10 @@ public final class ClientMenus {
                     if (m.isDefault()) return java.lang.reflect.InvocationHandler.invokeDefault(pxy, m, args);
                     throw new UnsupportedOperationException(m.toString());
                 });
-                try { register.invoke(null, tw.mc(), factory); }
+                try {
+                    if (fReg2 != null) fReg2.invoke(null, tw.mc(), factory);
+                    else fReg3.invoke(null, fRegObj, tw.mc(), factory);
+                }
                 catch (ReflectiveOperationException e) { throw new RuntimeException("Could not register a menu screen", e); }
             });
         } catch (ReflectiveOperationException e) {

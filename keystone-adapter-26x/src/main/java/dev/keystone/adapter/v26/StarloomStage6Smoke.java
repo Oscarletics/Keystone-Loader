@@ -60,9 +60,9 @@ final class StarloomStage6Smoke {
         net.minecraft.world.item.Item shard = item(n + ":star_shard");
         for (String t : new String[]{"blocks/star_ore", "blocks/star_glass", "blocks/star_loom", "entities/star_mite"})
             check(who + " loot table " + n + ":" + t + " loaded", Stage6Smoke.loot(server, n + ":" + t) != net.minecraft.world.level.storage.loot.LootTable.EMPTY);
-        var oreDrops = Block.getDrops(block(n + ":star_ore").defaultBlockState(), level, new BlockPos(0, 200, 0), null);
+        var oreDrops = SmokeTest.blockDrops(block(n + ":star_ore").defaultBlockState(), level, new BlockPos(0, 200, 0), null);
         check(who + " star_ore drops shards: " + oreDrops, oreDrops.stream().anyMatch(s -> s.is(shard)));
-        var loomDrops = Block.getDrops(block(n + ":star_loom").defaultBlockState(), level, new BlockPos(0, 200, 0), null);
+        var loomDrops = SmokeTest.blockDrops(block(n + ":star_loom").defaultBlockState(), level, new BlockPos(0, 200, 0), null);
         check(who + " star_loom drops itself: " + loomDrops, loomDrops.stream().anyMatch(s -> s.is(block(n + ":star_loom").asItem())));
         String chest = py ? "minecraft:chests/shipwreck_treasure" : "minecraft:chests/spawn_bonus_chest";
         boolean injected = false, vanilla = false;

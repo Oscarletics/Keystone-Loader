@@ -32,6 +32,14 @@ public final class KeystoneSimpleScreen extends Screen {
         api.render(ctx(mouseX, mouseY, g));
     }
 
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        ClientGui.superExtractRenderState(java.lang.invoke.MethodHandles.lookup(), this, g);
+        int mouseX = ClientGui.mouseX(g), mouseY = ClientGui.mouseY(g);
+        this.mx = mouseX;
+        this.my = mouseY;
+        api.render(ctx(mouseX, mouseY, g));
+    }
+
     @Override
     public boolean mouseClicked(MouseButtonEvent e, boolean doubled) {
         if (api.mouseClicked(ctx((int) e.x(), (int) e.y(), null), (int) e.x(), (int) e.y(), e.button())) return true;

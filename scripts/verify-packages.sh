@@ -5,7 +5,7 @@
 cd "$(dirname "$0")/.." || exit 1
 python3 - <<'PY'
 import glob, os, sys, zipfile, re
-VERSIONS = ["26.3", "26.2", "26.1.2", "26.1.1", "26.1", "1.21.1", "1.20.1"]
+VERSIONS = ["26.4.1", "26.4", "26.3", "26.2", "26.1.2", "26.1.1", "26.1", "1.21.1", "1.20.1"]
 JAVA = ["glowberries", "starloom"]
 PY = ["pythonberries", "starloom-python"]
 problems = []

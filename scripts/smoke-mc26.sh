@@ -14,7 +14,7 @@ if [ -z "${JAVA_HOME:-}" ]; then
   exit 1
 fi
 export PATH="$JAVA_HOME/bin:$PATH"
-versions=${MC26_VERSIONS:-"26.3 26.2 26.1.2 26.1.1 26.1"}
+versions=${MC26_VERSIONS:-"26.4.1 26.4 26.3 26.2 26.1.2 26.1.1 26.1"}
 fail=0
 for v in $versions; do
   echo "==== server $v ===="

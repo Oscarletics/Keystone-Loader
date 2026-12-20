@@ -37,15 +37,15 @@ public final class KeystoneContainerMenu extends AbstractContainerMenu {
         int rows = (slots + 8) / 9;
         for (int i = 0; i < slots; i++) {
             int col = i % 9, row = i / 9;
-            addSlot(new Slot(container, i, 8 + col * 18, 18 + row * 18));
+            addSlot(createSlot(container, i, 8 + col * 18, 18 + row * 18, "CONTAINER"));
         }
         if (def.playerInventory()) {
             int invY = 18 + rows * 18 + 13;
             for (int row = 0; row < 3; row++)
                 for (int col = 0; col < 9; col++)
-                    addSlot(new Slot(inv, col + row * 9 + 9, 8 + col * 18, invY + row * 18));
+                    addSlot(createSlot(inv, col + row * 9 + 9, 8 + col * 18, invY + row * 18, "INVENTORY"));
             int hotbarY = invY + 58;
-            for (int col = 0; col < 9; col++) addSlot(new Slot(inv, col, 8 + col * 18, hotbarY));
+            for (int col = 0; col < 9; col++) addSlot(createSlot(inv, col, 8 + col * 18, hotbarY, "HOTBAR"));
         }
         if (server) {
             MenuHandler h = def.handler();
@@ -53,6 +53,24 @@ public final class KeystoneContainerMenu extends AbstractContainerMenu {
                 h.opened(apiMenu());
                 opened = true;
             }
+        }
+    }
+
+    /** 26.4 added {@code Slot.Section} as a 5th constructor argument to {@code Slot}. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static Slot createSlot(Container c, int idx, int x, int y, String section) {
+        try {
+            try {
+                Class<?> secClass = Class.forName("net.minecraft.world.inventory.Slot$Section");
+                Object sec = Enum.valueOf((Class<Enum>) secClass, section);
+                return Slot.class.getConstructor(Container.class, int.class, int.class, int.class, secClass)
+                        .newInstance(c, idx, x, y, sec);
+            } catch (ClassNotFoundException ignored) {
+                return Slot.class.getConstructor(Container.class, int.class, int.class, int.class)
+                        .newInstance(c, idx, x, y);
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Could not create Slot", e);
         }
     }
 

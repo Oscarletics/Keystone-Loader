@@ -104,7 +104,7 @@ public final class ModConverter {
     }
 
     /**
-     * Refuses Fabric/NeoForge mods on 26.x below 26.3, including results already in the conversion cache.
+     * Refuses Fabric/NeoForge mods on 26.x versions other than 26.3, including results already in the conversion cache.
      * The reason matches the usual "built for Minecraft 26.3, but this is …" blocked-mod message.
      */
     private ConvertedMod gateCompatLayer(ConvertedMod m) {

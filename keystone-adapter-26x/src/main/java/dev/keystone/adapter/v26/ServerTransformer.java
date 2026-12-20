@@ -14,6 +14,7 @@ public final class ServerTransformer implements ClassTransformer {
     static final String DEDICATED = "net/minecraft/server/dedicated/DedicatedServer";
     static final String SERVER = "net/minecraft/server/MinecraftServer";
     static final String REGISTRIES = "net/minecraft/core/registries/BuiltInRegistries";
+    static final String REGISTRIES_BUILDER = "net/minecraft/core/registries/BuiltinRegistryBuilder";
     static final String COMMANDS = "net/minecraft/commands/Commands";
     static final String GAME_MODE = "net/minecraft/server/level/ServerPlayerGameMode";
     static final String PACK_REPO = "net/minecraft/server/packs/repository/PackRepository";
@@ -22,7 +23,7 @@ public final class ServerTransformer implements ClassTransformer {
     private static final String CLIENT_HOOKS = "dev/keystone/adapter/v26/ClientHooks";
 
     @Override public boolean handles(String n) {
-        return n.equals(DEDICATED) || n.equals(SERVER) || n.equals(REGISTRIES) || n.equals(COMMANDS) || n.equals(GAME_MODE)
+        return n.equals(DEDICATED) || n.equals(SERVER) || n.equals(REGISTRIES) || n.equals(REGISTRIES_BUILDER) || n.equals(COMMANDS) || n.equals(GAME_MODE)
                 || n.equals(PACK_REPO) || n.equals(MINECRAFT);
     }
 
@@ -40,7 +41,11 @@ public final class ServerTransformer implements ClassTransformer {
                     case SERVER + ".tickServer(Ljava/util/function/BooleanSupplier;)V":
                         done.add(target); return head(mv, Opcodes.ALOAD, 0, HOOKS, "onServerTick", "(L" + SERVER + ";)V");
                     case REGISTRIES + ".freeze()V":
+                    case REGISTRIES_BUILDER + ".freeze()V":
                         done.add(target); return head(mv, -1, 0, HOOKS, "beforeRegistryFreeze", "()V");
+                    case REGISTRIES + ".bootStrap()V":
+                        // 26.4 moved freeze() to BuiltinRegistryBuilder; BuiltInRegistries still has bootStrap().
+                        done.add(target); return mv;
                     case GAME_MODE + ".destroyBlock(Lnet/minecraft/core/BlockPos;)Z":
                         done.add(target); return blockBreak(mv);
                     case PACK_REPO + ".<init>([Lnet/minecraft/server/packs/repository/RepositorySource;)V":
@@ -50,7 +55,8 @@ public final class ServerTransformer implements ClassTransformer {
                     case MINECRAFT + ".tick()V":
                         done.add(target); return head(mv, Opcodes.ALOAD, 0, CLIENT_HOOKS, "onClientTick", "(L" + MINECRAFT + ";)V");
                     default:
-                        if (name.equals(COMMANDS) && m.equals("<init>")) { done.add(COMMANDS); return beforeReturn(mv, HOOKS, "onCommands", "(L" + COMMANDS + ";)V"); }
+                        if (name.equals(COMMANDS) && m.equals("registerVanillaCommands") && desc.startsWith("(Lcom/mojang/brigadier/CommandDispatcher;")) { done.add(COMMANDS); return beforeReturn(mv, HOOKS, "onCommandDispatcher", "(Lcom/mojang/brigadier/CommandDispatcher;)V"); }
+                        if (name.equals(COMMANDS) && m.equals("<init>") && !desc.equals("(Ljava/util/function/Consumer;)V")) { done.add(COMMANDS); return beforeReturn(mv, HOOKS, "onCommands", "(L" + COMMANDS + ";)V"); }
                         return mv;
                 }
             }

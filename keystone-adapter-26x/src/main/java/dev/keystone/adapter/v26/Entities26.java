@@ -38,6 +38,7 @@ public final class Entities26 {
             new Runtime26.Deferred<>(Identifier.of("minecraft", "entity_type"), BuiltInRegistries.ENTITY_TYPE, Entities26::wrapUnknown);
 
     public static final Map<net.minecraft.world.entity.EntityType<? extends LivingEntity>, AttributeSupplier> ATTRIBUTES = new ConcurrentHashMap<>();
+    private static final Map<net.minecraft.world.entity.EntityType<? extends LivingEntity>, EntityDefinition> ATTRIBUTE_DEFS = new ConcurrentHashMap<>();
     static final List<NaturalRule> NATURAL = new ArrayList<>();
     public static final Map<Identifier, EntityDefinition> DEFINITIONS = new ConcurrentHashMap<>();
 
@@ -76,7 +77,7 @@ public final class Entities26 {
                         .clientTrackingRange(8);
                 if (d.fireImmune()) builder.fireImmune();
                 type = builder.build(key);
-                ATTRIBUTES.put((net.minecraft.world.entity.EntityType<? extends LivingEntity>) type, attributesOf(d));
+                ATTRIBUTE_DEFS.put((net.minecraft.world.entity.EntityType<? extends LivingEntity>) type, d);
             }
             net.minecraft.core.Registry.register(BuiltInRegistries.ENTITY_TYPE, key, type);
             ENTITIES.bound.put(id, new TypeW(type, id));
@@ -86,10 +87,22 @@ public final class Entities26 {
         }
     }
 
+    /** 26.4 renamed {@code Item.Properties.spawnEgg} to {@code spawns}. */
+    private static Item.Properties applySpawnEgg(Item.Properties p, net.minecraft.world.entity.EntityType<?> type) {
+        try {
+            java.lang.reflect.Method m;
+            try { m = Item.Properties.class.getMethod("spawns", net.minecraft.world.entity.EntityType.class); }
+            catch (NoSuchMethodException e) { m = Item.Properties.class.getMethod("spawnEgg", net.minecraft.world.entity.EntityType.class); }
+            return (Item.Properties) m.invoke(p, type);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Could not configure spawn egg for " + type, e);
+        }
+    }
+
     private static void registerEgg(Identifier entityId, net.minecraft.world.entity.EntityType<?> type) {
         Identifier eggId = Identifier.of(entityId.namespace(), entityId.path() + "_spawn_egg");
         ResourceKey<Item> ik = ResourceKey.create(Registries.ITEM, Wrappers.mc(eggId));
-        Item.Properties p = new Item.Properties().setId(ik).spawnEgg(type);
+        Item.Properties p = applySpawnEgg(new Item.Properties().setId(ik), type);
         Item egg = new SpawnEggItem(p);
         net.minecraft.core.Registry.register(BuiltInRegistries.ITEM, ik, egg);
         Runtime26.ITEMS.bound.put(eggId, new Wrappers.ItemW(egg));
@@ -111,6 +124,17 @@ public final class Entities26 {
         } catch (Throwable t) {
             KeystoneLoader.log("WARN could not register spawn placement for " + type + ": " + t);
         }
+    }
+
+    public static boolean hasSupplier(net.minecraft.world.entity.EntityType<?> type) {
+        return ATTRIBUTE_DEFS.containsKey(type) || ATTRIBUTES.containsKey(type);
+    }
+
+    public static AttributeSupplier supplier(net.minecraft.world.entity.EntityType<? extends LivingEntity> type) {
+        AttributeSupplier s = ATTRIBUTES.get(type);
+        if (s != null) return s;
+        EntityDefinition d = ATTRIBUTE_DEFS.get(type);
+        return d == null ? null : ATTRIBUTES.computeIfAbsent(type, k -> attributesOf(d));
     }
 
     static AttributeSupplier attributesOf(EntityDefinition d) {

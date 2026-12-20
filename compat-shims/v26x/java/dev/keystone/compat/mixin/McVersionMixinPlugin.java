@@ -93,6 +93,8 @@ public final class McVersionMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        // Fabric/NeoForge compat layer on 26.x is 26.3-only; 26.4+ runs native Keystone mods only.
+        if (atLeast(26, 4, 0)) return false;
         String simple = mixinClassName.substring(mixinClassName.lastIndexOf('.') + 1);
         // Client compat layer: 26.3 only. Native Keystone clients on 26.1/26.2 skip these.
         if (CLIENT_COMPAT.contains(simple) && !atLeast(26, 3, 0)) return false;
