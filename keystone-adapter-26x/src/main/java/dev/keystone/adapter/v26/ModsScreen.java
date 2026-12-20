@@ -92,6 +92,13 @@ public final class ModsScreen extends Screen {
             addRenderableWidget(Button.builder(Component.literal("<"), b -> { page--; rebuildWidgets(); }).bounds(10, height - 52, 20, 20).build()).active = page > 0;
             addRenderableWidget(Button.builder(Component.literal(">"), b -> { page++; rebuildWidgets(); }).bounds(LIST_W - 10, height - 52, 20, 20).build()).active = (page + 1) * per < entries.size();
         }
+        {
+            // Keystone Settings: privacy & diagnostics (local crash reports), compatibility cache, mods & info.
+            // top-right corner: the bottom rows belong to Done/Config, and the details text can reach height - 52 on small screens
+            int sw = 110;
+            addRenderableWidget(Button.builder(Component.literal("Keystone Settings"), b -> ClientGui.setScreen(minecraft, new KeystoneSettingsScreen(this)))
+                    .bounds(width - sw - 6, 6, sw, 20).build());
+        }
         boolean hasConfig = dev.keystone.loader.config.ConfigRegistry.get(entries.get(selected).id()) != null;
         if (hasConfig) {
             addRenderableWidget(Button.builder(Component.literal("Config"), b -> ClientGui.setScreen(minecraft, new ConfigScreen(this, entries.get(selected).id())))
@@ -129,6 +136,9 @@ public final class ModsScreen extends Screen {
         if (e.problem() != null) y += wrap(g, Component.literal("Problem: " + e.problem()), x, y, w, 0xFFFF5555) + 6;
         if (e.compat() != null) y += wrap(g, Component.literal(e.compat()), x, y, w, e.problem() != null ? 0xFFFFAA55 : 0xFF77DD77) + 6;
         if (e.description() != null) y += wrap(g, Component.literal(e.description()), x, y, w, 0xFFE0E0E0) + 8;
+        if (e.id().equals("keystone")) {
+            y += wrap(g, Component.literal("Local crash reports, the compatibility cache and Keystone info are in Keystone Settings. Everything stays on this computer; nothing is uploaded."), x, y, w, 0xFFA0A0A0) + 6;
+        }
         if (!e.authors().isEmpty()) { g.text(font, Component.literal("Authors: " + String.join(", ", e.authors())), x, y, 0xFFA0A0A0); y += 12; }
         if (e.license() != null) g.text(font, Component.literal("License: " + e.license()), x, y, 0xFFA0A0A0);
     }

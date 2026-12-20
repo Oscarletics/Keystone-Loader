@@ -8,6 +8,7 @@ For Keystone **v0.1.0-alpha.1** ([release](https://github.com/Oscarletics/Keysto
 - [What's new: the API update](#whats-new-the-api-update)
 - [Using Fabric, NeoForge and Forge mods](#using-fabric-neoforge-and-forge-mods)
 - [The conversion cache](#the-conversion-cache)
+- [Keystone Settings](#keystone-settings)
 - [Troubleshooting and crash reports](#troubleshooting-and-crash-reports)
 - [Known caveats](#known-caveats)
 - [What was tested, and how](#what-was-tested-and-how)
@@ -81,10 +82,19 @@ the converter format version. So:
 - a Keystone update that changes conversion bumps the format version and reconverts everything;
 - deleting `~/.keystone/cache` is always safe (it only costs a slower next launch, and on 1.21.1 / 1.20.1 a mappings re-download).
 
+## Keystone Settings
+**Mods** > **Keystone Settings** opens Keystone's own settings page (Done or Esc returns to the Mods screen). It has three tabs:
+- **Privacy & Diagnostics:** the **Local crash reports: On/Off** toggle (off by default), the **Export crash report** button with the result and exact path shown below it, how many reports are saved, and a note that everything stays on your computer: nothing is uploaded and no telemetry is sent.
+- **Compatibility Cache:** how many converted mods are cached, how many files and how much space they use in `~/.keystone/cache/converted`, and **Clear compatibility cache**. Clearing removes the cached converted jars and their metadata only (mappings, the remapped game and the Python runtime stay); converted mods are rebuilt on the next launch.
+- **Mods & Info:** the Keystone and Minecraft versions, how many native and converted mods are loaded, Java and OS, and the update status. Keystone does not check for updates online.
+
+All settings are local; the settings page makes no network requests.
+
 ## Troubleshooting and crash reports
 1. Read `logs/keystone-compat.txt` (what converted, what was blocked or reported missing) and `logs/latest.log`.
 2. If the game crashes, Keystone writes a crash report into `crash-reports/`.
 3. Remove compatibility-mode mods one at a time to find the cause; for rendering problems remove Sodium first.
+5. **Local crash reports (opt-in, off by default).** Set `crashReports.local = true` in `config/keystone.toml`, or open **Mods**, press **Keystone Settings**, and on the **Privacy & Diagnostics** tab press **Local crash reports: Off** to turn it on. While it is on, every crash the game saves gets a Keystone report in `keystone/crash-reports/` with the time, versions, Java/OS, loaded and converted mods, compatibility warnings and the stack trace (paths under your home folder are written as `~`). **Export crash report** (on the same **Privacy & Diagnostics** tab, and on the Keystone error screen) copies the latest one to `keystone/crash-reports/export/keystone-crash-report-latest.txt` and shows the exact path. Reports stay on your computer; nothing is uploaded. The newest 50 are kept.
 4. Check [COMPAT.md](COMPAT.md) for known gaps before reporting. Reports go to the repository's issues; attach both log files and the crash report.
 
 <a id="known-caveats-dev7"></a>
