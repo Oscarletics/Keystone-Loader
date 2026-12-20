@@ -138,6 +138,7 @@ class DataPackWriterTest {
         assertEquals(DataPackWriter.Format.V26_1, DataPackWriter.Format.forGame("26.2"));
         assertEquals(DataPackWriter.Format.V26_3, DataPackWriter.Format.forGame("26.3"));
         assertEquals(DataPackWriter.Format.V26_3, DataPackWriter.Format.forGame("26.4"));
+        assertEquals(DataPackWriter.Format.V26_3, DataPackWriter.Format.forGame("26.4.1"));
     }
 
     @Test void writesAndReplacesFiles() throws Exception {

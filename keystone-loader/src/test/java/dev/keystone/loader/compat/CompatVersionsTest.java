@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class CompatVersionsTest {
     @Test
     void fabricAndNeoForgeCompatOn26LineIs26_3Only() {
-        for (String v : new String[]{"26.1", "26.1.1", "26.1.2", "26.2", "26.4"}) {
+        for (String v : new String[]{"26.1", "26.1.1", "26.1.2", "26.2", "26.4", "26.4.1"}) {
             assertFalse(CompatVersions.compatLayerSupported("fabric", v), v);
             assertFalse(CompatVersions.compatLayerSupported("neoforge", v), v);
         }
