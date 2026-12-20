@@ -8,16 +8,15 @@ many Fabric, NeoForge and Forge mods — on 26.3 and 1.21.1, and at a basic leve
 > **Alpha software.** Keystone is a pre-1.0 alpha: the API can still change, compatibility
 > with other loaders is incomplete, and you should back up worlds before playing.
 >
-> The latest tagged build is
-> [v0.1.0-alpha.1](https://github.com/Oscarletics/Keystone-Loader/releases/tag/v0.1.0-alpha.1)
-> (29 November 2026). This `main` branch is ahead of that tag: it adds native Keystone
-> support for Minecraft 26.1, 26.1.1, 26.1.2 and 26.2 (client and server), and it can build
-> Prism and server packages for those versions. Pre-built packages on the alpha.1 release
-> itself are for **26.3, 1.21.1 and 1.20.1** only.
+> The latest release is
+> [v0.1.0-alpha.2](https://github.com/Oscarletics/Keystone-Loader/releases/tag/v0.1.0-alpha.2),
+> "The API Update" (20 December 2026). It is on this `main` branch and ships pre-built
+> packages for all nine supported Minecraft versions: **26.4.1, 26.4, 26.3, 26.2, 26.1.2,
+> 26.1.1, 26.1, 1.21.1 and 1.20.1**.
 >
-> **The API update (Stages 1–6) is not released yet.** It lives on the `batch/api-expansion`
-> branch; the public alpha "The API update" is not out, and the merge to `main` is on hold.
-> Everything about Stages 1–6 below (and Starloom) describes that branch, not alpha.1.
+> **The API update (Stages 1–6) is released** in v0.1.0-alpha.2, together with the Starloom
+> example mods, the in-game Keystone Settings screen and opt-in local crash reports.
+> Everything about Stages 1–6 below (and Starloom) describes this release.
 
 [Player guide](docs/PLAYERS.md) ·
 [Write a first mod](docs/FIRST_MOD.md) ·
@@ -69,6 +68,8 @@ Keystone mods also run on the other 26.x releases, 26.1–26.2 and 26.4 / 26.4.1
 - A Mods button on the title screen, a handshake so a Keystone server and client must share the same mods, and a full-screen error when they don't.
 - Drop Fabric, NeoForge or Forge jars into `mods/` — where the compatibility layer is available, Keystone converts them on first launch.
 - Python mods are ordinary Keystone jars. The first one you install downloads a pinned, SHA-256-verified GraalPy runtime (about 198 MB) from Maven Central; later launches reuse the cache.
+- A **Keystone Settings** screen in game (**Mods > Keystone Settings**) with three tabs: **Privacy & Diagnostics**, **Compatibility Cache** and **Mods & Info**.
+- **Opt-in local crash reports**, off by default. When turned on, Keystone saves crash reports to `keystone/crash-reports/`, and **Export crash report** copies the latest one for sharing. Reports stay on your computer: nothing is uploaded and no network traffic is involved.
 
 **For mod developers**
 
@@ -114,24 +115,26 @@ Build artifacts are still versioned `0.1.0-SNAPSHOT`. Full player instructions, 
 upgrading, conversion-cache notes and troubleshooting, are in the
 [player guide](docs/PLAYERS.md).
 
-### Pre-built packages (v0.1.0-alpha.1)
+### Pre-built packages (v0.1.0-alpha.2)
 
 Download from the
-[v0.1.0-alpha.1 release](https://github.com/Oscarletics/Keystone-Loader/releases/tag/v0.1.0-alpha.1).
-That release ships packages for **26.3, 1.21.1 and 1.20.1**:
+[v0.1.0-alpha.2 release](https://github.com/Oscarletics/Keystone-Loader/releases/tag/v0.1.0-alpha.2)
+("The API Update", 20 December 2026). That release ships packages for all nine supported
+versions: **26.4.1, 26.4, 26.3, 26.2, 26.1.2, 26.1.1, 26.1, 1.21.1 and 1.20.1**.
 
 | Package | Files |
 |---|---|
 | Installer (Windows) | `Keystone-Installer-0.1.0-SNAPSHOT.exe` |
 | Installer (any OS, Java 8+) | `keystone-installer-0.1.0-SNAPSHOT.jar` |
-| Prism instance | `Keystone-<mc>-prism.zip` or `Keystone-<mc>-prism-python.zip` |
-| Dedicated server | `Keystone-<mc>-server.zip` |
-| Example mods | `glowberries-0.1.0-SNAPSHOT.jar`, `pythonberries-0.1.0-SNAPSHOT.jar`, `starloom-0.1.0-SNAPSHOT.jar`, `starloom-python-0.1.0-SNAPSHOT.jar` (Starloom is part of the unreleased API update: it is not attached to alpha.1 and is built from source) |
+| Prism instances | `Keystone-v0.1.0-alpha.2-prism-packs.zip`: 18 instance zips, `Keystone-<mc>-prism.zip` and `Keystone-<mc>-prism-python.zip` for each of the nine versions |
+| Dedicated servers | `Keystone-v0.1.0-alpha.2-server-packs.zip`: 9 zips, `Keystone-<mc>-server.zip` for each of the nine versions |
+| Example mods | `Keystone-v0.1.0-alpha.2-examples.zip`: `glowberries-0.1.0-SNAPSHOT.jar`, `pythonberries-0.1.0-SNAPSHOT.jar`, `starloom-0.1.0-SNAPSHOT.jar`, `starloom-python-0.1.0-SNAPSHOT.jar` |
+| Core jars | `Keystone-v0.1.0-alpha.2-core-jars.zip`: `keystone-api`, `keystone-loader` and the `keystone-adapter` jars for 26.x, 1.21.1 and 1.20.1 |
+| Checksums | `SHA256SUMS.txt`: SHA-256 checksums of the six files above (verify with `sha256sum -c SHA256SUMS.txt`) |
 
-The current `main` branch can also build installer, Prism and server packages for
-**26.1, 26.1.1, 26.1.2 and 26.2**. Those zips are not attached to the alpha.1 release;
-build them from this source (see [Building from source](#building-from-source)) until a
-later tag is published.
+The standard Prism zips include the Glow Berries and Starloom example mods; the
+`-prism-python` zips and the server zips also include Python Berries and Starloom (Python).
+The installers can install Keystone for any of the nine versions directly.
 
 **Installer.** Download the `.exe` (Windows) or the `.jar` (any OS; run
 `java -jar keystone-installer-0.1.0-SNAPSHOT.jar`). Pick the Minecraft version, then
@@ -144,7 +147,7 @@ further mod jars in the `mods` folder the installer shows.
 The Windows exe is not code-signed; SmartScreen or antivirus tools may warn. The installer
 logs to `%LOCALAPPDATA%\Keystone\installer.log` on Windows. CLI flags are listed by
 `--help`: `--example` installs Glow Berries and Starloom, `--python-example` installs Python Berries and
-Starloom (Python) (GraalPy is downloaded on first start). The installer's default game version is 26.4.1 on this branch (26.3 on `main` and in the alpha.1 release).
+Starloom (Python) (GraalPy is downloaded on first start). The installer's default game version is 26.4.1.
 
 **Prism zip.** In Prism Launcher: **Add Instance → Import**, choose
 `Keystone-<mc>-prism.zip` (or `-prism-python.zip`), launch it, and add mods to the
@@ -158,9 +161,10 @@ and clients with a different mod set.
 
 ## The API update (Stages 1–6)
 
-> **Status: not released.** This is on the `batch/api-expansion` branch only. The public alpha
-> "The API update" has not been published and the merge to `main` is on hold, so the pre-built
-> alpha.1 packages do not include it. Build from this branch to try it.
+> **Status: released** in
+> [v0.1.0-alpha.2](https://github.com/Oscarletics/Keystone-Loader/releases/tag/v0.1.0-alpha.2),
+> "The API Update" (20 December 2026), which is on this `main` branch. The pre-built
+> packages on that release include it.
 
 The Keystone API covers, on all nine supported versions and for both Java and Python mods: blocks, items,
 tools and armour, entities, sounds, particles, effects, menus, screens and the HUD, saved data and
@@ -170,7 +174,7 @@ biome changes, enchantments (data-driven on 1.21.1 and 26.x, resolved by Keyston
 including tags and exact weights), and cross-mod hooks (`Mods.provide`, `Mods.call`, messages).
 Keystone tools and armour are automatically enchantable like vanilla ones, and `Enchantments.canApply` tells a mod
 whether an enchantment fits a stack.
-The Prism zips and server zips built from this branch include Glow Berries and Starloom (`-prism-python` and server zips
+The Prism zips and server zips in that release include Glow Berries and Starloom (`-prism-python` and server zips
 also carry the Python twins).
 **[Starloom](examples/starloom/README.md)** (Java, with a Python twin) shows all of it in one small mod;
 see [docs/API.md](docs/API.md) for the reference.
@@ -259,11 +263,11 @@ Run Keystone from this tree (accepts Mojang's EULA via the property):
 ./gradlew :keystone-adapter-1201:runClient -Pkeystone.acceptEula=true
 ```
 
-Package Prism instances and the installer, including 26.1–26.2 (outputs under each
+Package Prism instances and the installer, including every 26.x version (outputs under each
 module's `build/distributions/`):
 
 ```bash
-./gradlew :keystone-adapter-26x:prismInstances    # Keystone-<mc>-prism.zip for all five 26.x versions
+./gradlew :keystone-adapter-26x:prismInstances    # Keystone-<mc>-prism.zip for all seven 26.x versions
 ./gradlew :keystone-adapter-1211:prismInstance :keystone-adapter-1201:prismInstance
 ./gradlew :keystone-installer:assemble            # installer jar + Windows exe + server zips
 ```
@@ -296,11 +300,12 @@ Phases 1–3 (API, core on 26.x, and the 1.21.1 / 1.20.1 adapters) are done. Pyt
 and a substantial Fabric / NeoForge / Forge compatibility layer are in place; Phase 5
 is not declared finished while the known gaps above remain. Older Minecraft versions
 (1.19, 1.18, 1.16, potentially 1.12.2) are still ahead. Stages 1–6 of the API expansion (GUI,
-entities, rendering, worldgen, data, enchantments and more) are done on the unreleased
-`batch/api-expansion` branch; later API gaps follow the coverage tracker.
+entities, rendering, worldgen, data, enchantments and more) shipped in v0.1.0-alpha.2
+("The API Update"), along with the Keystone Settings screen and opt-in local crash
+reports; later API gaps follow the coverage tracker.
 
 The honest, dated status of each phase, plus planned alpha work (mod failure isolation,
-a settings screen, crash reports, an AI porting tool), is in
+broader 26.x compatibility, an AI porting tool), is in
 [ROADMAP.md](docs/ROADMAP.md).
 
 ## Repository layout
