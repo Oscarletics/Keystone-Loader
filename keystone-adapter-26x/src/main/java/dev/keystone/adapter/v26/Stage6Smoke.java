@@ -92,7 +92,7 @@ final class Stage6Smoke {
 
         var ore = BuiltInRegistries.BLOCK.getValue(Identifier.parse("glowberries:glow_ore"));
         check("generated loot table glowberries:blocks/glow_ore loaded", loot(server, "glowberries:blocks/glow_ore") != net.minecraft.world.level.storage.loot.LootTable.EMPTY);
-        var drops = Block.getDrops(ore.defaultBlockState(), level, new BlockPos(0, 200, 0), null);
+        var drops = SmokeTest.blockDrops(ore.defaultBlockState(), level, new BlockPos(0, 200, 0), null);
         check("glow_ore drops glow berries: " + drops, drops.stream().anyMatch(s -> s.is(net.minecraft.world.item.Items.GLOW_BERRIES)));
         check("generated loot table glowberries:entities/glow_mite loaded", loot(server, "glowberries:entities/glow_mite") != net.minecraft.world.level.storage.loot.LootTable.EMPTY);
         var pie = BuiltInRegistries.ITEM.getValue(Identifier.parse("glowberries:glow_pie"));
@@ -196,7 +196,7 @@ final class Stage6Smoke {
         check("Python block tag: python_ore is #minecraft:mineable/pickaxe", Tags.contains(TagType.BLOCK, ks("minecraft:mineable/pickaxe"), ks("pythonberries:python_ore")));
         var pyOre = BuiltInRegistries.BLOCK.getValue(Identifier.parse("pythonberries:python_ore"));
         var pyPie = BuiltInRegistries.ITEM.getValue(Identifier.parse("pythonberries:python_pie"));
-        var drops = Block.getDrops(pyOre.defaultBlockState(), level, new BlockPos(0, 200, 0), null);
+        var drops = SmokeTest.blockDrops(pyOre.defaultBlockState(), level, new BlockPos(0, 200, 0), null);
         check("python_ore drops python pies: " + drops, drops.stream().anyMatch(s -> s.is(pyPie)));
         check("Python loot table pythonberries:entities/python_mite loaded", loot(server, "pythonberries:entities/python_mite") != net.minecraft.world.level.storage.loot.LootTable.EMPTY);
         boolean injected = false, vanilla = false;

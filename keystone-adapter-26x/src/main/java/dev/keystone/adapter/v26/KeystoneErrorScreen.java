@@ -27,6 +27,15 @@ public final class KeystoneErrorScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
         super.extractRenderState(g, mouseX, mouseY, partial);
+        drawBody(g);
+    }
+
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        ClientGui.superExtractRenderState(java.lang.invoke.MethodHandles.lookup(), this, g);
+        drawBody(g);
+    }
+
+    private void drawBody(GuiGraphicsExtractor g) {
         int n = KeystoneLoader.failures().size();
         g.centeredText(font, Component.literal("Keystone: " + n + " problem" + (n == 1 ? "" : "s") + " while loading mods"), width / 2, 16, 0xFFFF5555);
         int x = Math.max(20, width / 2 - 200), w = Math.min(400, width - 40), y = 40;

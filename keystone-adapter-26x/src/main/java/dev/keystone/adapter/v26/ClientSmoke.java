@@ -557,7 +557,7 @@ final class ClientSmoke {
         try {
             var connection = mc.getConnection();
             if (connection == null) { check("client connection present for command tree", false); return; }
-            var dispatcher = connection.getCommands();
+            var dispatcher = clientCommands(connection);
             boolean hasGive = dispatcher != null && dispatcher.getRoot().getChild("give") != null;
             String perms = String.valueOf(mc.player.permissions());
             int nodes = dispatcher == null ? 0 : dispatcher.getRoot().getChildren().size();
@@ -760,7 +760,7 @@ final class ClientSmoke {
     private static void pressKey(Minecraft mc, String name) {
         try {
             var key = com.mojang.blaze3d.platform.InputConstants.getKey("key.keyboard." + name.toLowerCase(java.util.Locale.ROOT));
-            var ev = new net.minecraft.client.input.KeyEvent(key.getValue(), key.getValue(), 0);
+            var ev = createKeyEvent(key.getValue(), key.getValue(), 0);
             var m = net.minecraft.client.KeyboardHandler.class.getDeclaredMethod("keyPress", long.class, int.class, net.minecraft.client.input.KeyEvent.class);
             m.setAccessible(true);
             long win = mc.getWindow().handle();
@@ -834,4 +834,37 @@ final class ClientSmoke {
         if (failures != 0) System.exit(1);
         mc.stop();
     }
+    /** 26.1–26.3: {@code connection.getCommands()}; 26.4+: {@code connection.commandSuggestions().dispatcher}. */
+    @SuppressWarnings("unchecked")
+    private static com.mojang.brigadier.CommandDispatcher<?> clientCommands(net.minecraft.client.multiplayer.ClientPacketListener conn) throws Exception {
+        try {
+            return (com.mojang.brigadier.CommandDispatcher<?>) conn.getClass().getMethod("getCommands").invoke(conn);
+        } catch (NoSuchMethodException ignored) {
+            Object box = conn.getClass().getMethod("commandSuggestions").invoke(conn);
+            if (box == null) return null;
+            Class<?> c = box.getClass();
+            while (c != null && c != Object.class) {
+                try {
+                    var f = c.getDeclaredField("dispatcher");
+                    f.setAccessible(true);
+                    return (com.mojang.brigadier.CommandDispatcher<?>) f.get(box);
+                } catch (NoSuchFieldException e) { c = c.getSuperclass(); }
+            }
+            return null;
+        }
+    }
+
+    /** 26.1–26.3: {@code KeyEvent(int, int, int)}; 26.4+: {@code KeyEvent(int, int, int, boolean)}. */
+    private static net.minecraft.client.input.KeyEvent createKeyEvent(int key, int scancode, int mods) throws Exception {
+        try {
+            return net.minecraft.client.input.KeyEvent.class
+                    .getConstructor(int.class, int.class, int.class, boolean.class)
+                    .newInstance(key, scancode, mods, false);
+        } catch (NoSuchMethodException ignored) {
+            return net.minecraft.client.input.KeyEvent.class
+                    .getConstructor(int.class, int.class, int.class)
+                    .newInstance(key, scancode, mods);
+        }
+    }
+
 }

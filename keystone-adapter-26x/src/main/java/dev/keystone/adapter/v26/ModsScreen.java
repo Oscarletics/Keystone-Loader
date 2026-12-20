@@ -105,6 +105,15 @@ public final class ModsScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
         super.extractRenderState(g, mouseX, mouseY, partial);
+        drawBody(g);
+    }
+
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        ClientGui.superExtractRenderState(java.lang.invoke.MethodHandles.lookup(), this, g);
+        drawBody(g);
+    }
+
+    private void drawBody(GuiGraphicsExtractor g) {
         g.centeredText(font, Component.literal("Mods (" + (entries.size() - 1) + ")"), width / 2, 14, 0xFFFFFFFF);
         Entry e = entries.get(selected);
         int x = LIST_W + 24, y = TOP;

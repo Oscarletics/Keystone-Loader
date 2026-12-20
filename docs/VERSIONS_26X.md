@@ -1,9 +1,10 @@
 # Supporting Minecraft 26.x
 
-The 26.x adapter is compiled against **Minecraft 26.3** and, by runtime version gating (mixin config plugin, reflection, and small shims), also runs **native Keystone mods** on earlier 26.x releases. The Fabric and NeoForge compatibility layer is **26.3 only** for now.
+The 26.x adapter is compiled against **Minecraft 26.3** and, by runtime version gating (mixin config plugin, reflection, and small shims), also runs **native Keystone mods** on earlier 26.x releases and **Minecraft 26.4**. The Fabric and NeoForge compatibility layer is **26.3 only** for now.
 
 | Minecraft | Native Keystone mods (Java + Python) | Fabric / NeoForge compatibility layer |
 |---|---|---|
+| **26.4** | yes (client + server) | blocked with a message |
 | **26.3** | yes (client + server) | yes (client + server; known gaps in COMPAT.md) |
 | **26.2** | yes (client + server) | blocked with a message |
 | **26.1.2** | yes (client + server) | blocked with a message |

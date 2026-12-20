@@ -14,12 +14,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class DefaultAttributesMixin {
     @Inject(method = "getSupplier", at = @At("HEAD"), cancellable = true)
     private static void keystone$getSupplier(EntityType<? extends LivingEntity> type, CallbackInfoReturnable<AttributeSupplier> cir) {
-        AttributeSupplier s = Entities26.ATTRIBUTES.get(type);
+        AttributeSupplier s = Entities26.supplier(type);
         if (s != null) cir.setReturnValue(s);
     }
 
     @Inject(method = "hasSupplier", at = @At("HEAD"), cancellable = true)
     private static void keystone$hasSupplier(EntityType<?> type, CallbackInfoReturnable<Boolean> cir) {
-        if (Entities26.ATTRIBUTES.containsKey(type)) cir.setReturnValue(true);
+        if (Entities26.hasSupplier(type)) cir.setReturnValue(true);
     }
 }

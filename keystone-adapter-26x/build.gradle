@@ -13,7 +13,7 @@ def mcDir = rootProject.file(".cache/minecraft/${mcVersion}")
 ext.mcVersion = mcVersion
 ext.compileMcVersion = compileMcVersion
 // Every 26.x release Keystone ships native support for (installer + Prism/server zips).
-ext.mc26Versions = ['26.1', '26.1.1', '26.1.2', '26.2', '26.3']
+ext.mc26Versions = ['26.1', '26.1.1', '26.1.2', '26.2', '26.3', '26.4']
 
 java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }
 tasks.withType(JavaCompile).configureEach { options.release = 25; options.compilerArgs += ['-Xlint:-classfile,-processing', '-Xmaxerrs', '2000'] }

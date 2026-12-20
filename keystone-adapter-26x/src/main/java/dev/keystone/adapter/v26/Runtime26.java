@@ -32,7 +32,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 
 import java.lang.reflect.Field;
@@ -143,14 +142,31 @@ public final class Runtime26 implements KeystoneRuntime {
         return tab.toString();
     }
 
-    static SoundType sound(BlockDefinition.Material m) {
+    /** Applies the block sound for {@code m} across 26.1–26.3 ({@code SoundType}) and 26.4+ ({@code BlockSoundSets}). */
+    static void applySound(BlockBehaviour.Properties p, BlockDefinition.Material m) {
+        String field;
         switch (m) {
-            case WOOD: return SoundType.WOOD;
-            case GLASS: return SoundType.GLASS;
-            case METAL: return SoundType.METAL;
-            case PLANT: return SoundType.GRASS;
-            case SOIL: return SoundType.GRAVEL;
-            default: return SoundType.STONE;
+            case WOOD: field = "WOOD"; break;
+            case GLASS: field = "GLASS"; break;
+            case METAL: field = "METAL"; break;
+            case PLANT: field = "GRASS"; break;
+            case SOIL: field = "GRAVEL"; break;
+            default: field = "STONE"; break;
+        }
+        try {
+            Class<?> holder;
+            Class<?> param;
+            try {
+                holder = Class.forName("net.minecraft.world.level.block.sounds.BlockSoundSets");
+                param = ResourceKey.class;
+            } catch (ClassNotFoundException e) {
+                holder = Class.forName("net.minecraft.world.level.block.SoundType");
+                param = holder;
+            }
+            Object val = holder.getField(field).get(null);
+            BlockBehaviour.Properties.class.getMethod("sound", param).invoke(p, val);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Could not apply block sound " + field, e);
         }
     }
 
@@ -160,7 +176,8 @@ public final class Runtime26 implements KeystoneRuntime {
             BlockDefinition d = e.getValue();
             ResourceKey<net.minecraft.world.level.block.Block> key = ResourceKey.create(Registries.BLOCK, Wrappers.mc(e.getKey()));
             BlockBehaviour.Properties p = BlockBehaviour.Properties.of().setId(key)
-                    .strength(d.hardness(), d.resistance()).sound(sound(d.material()));
+                    .strength(d.hardness(), d.resistance());
+            applySound(p, d.material());
             if (d.requiresTool()) p.requiresCorrectToolForDrops();
             if (d.material() == BlockDefinition.Material.GLASS) p.noOcclusion();
             java.util.Map<dev.keystone.api.block.StateProperty<?>, net.minecraft.world.level.block.state.properties.Property<?>> props = KeystoneBlock.prepareProps(d);

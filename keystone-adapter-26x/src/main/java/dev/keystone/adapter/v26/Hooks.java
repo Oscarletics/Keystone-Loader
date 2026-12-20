@@ -66,11 +66,32 @@ public final class Hooks {
      * @param commands the freshly built command set
      */
     public static void onCommands(Commands commands) {
+        onCommandDispatcher(commands.getDispatcher());
+    }
+
+    /**
+     * Injected before each return of {@code Commands.registerVanillaCommands} on 26.4+, or called from {@link #onCommands} on 26.1–26.3.
+     * @param dispatcher the Brigadier command dispatcher
+     */
+    /** 26.4 requires {@code net.minecraft.commands.arguments.StringArgument} ({@code SerializableArgument}) instead of raw Brigadier {@code StringArgumentType}. */
+    @SuppressWarnings("unchecked")
+    private static com.mojang.brigadier.arguments.ArgumentType<String> greedyStringArg() {
+        try {
+            Class<?> sa = Class.forName("net.minecraft.commands.arguments.StringArgument");
+            return (com.mojang.brigadier.arguments.ArgumentType<String>) sa.getMethod("greedyString").invoke(null);
+        } catch (ClassNotFoundException e) {
+            return StringArgumentType.greedyString();
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Could not create greedyString argument", e);
+        }
+    }
+
+    public static void onCommandDispatcher(com.mojang.brigadier.CommandDispatcher<CommandSourceStack> dispatcher) {
         for (Map.Entry<String, dev.keystone.api.command.Commands.CommandExecutor> e : COMMANDS.entrySet()) {
             dev.keystone.api.command.Commands.CommandExecutor ex = e.getValue();
-            commands.getDispatcher().register(Commands.literal(e.getKey())
+            dispatcher.register(Commands.literal(e.getKey())
                     .executes(c -> run(ex, c, new String[0]))
-                    .then(Commands.argument("args", StringArgumentType.greedyString())
+                    .then(Commands.argument("args", greedyStringArg())
                             .executes(c -> run(ex, c, StringArgumentType.getString(c, "args").trim().split("\\s+")))));
         }
     }
