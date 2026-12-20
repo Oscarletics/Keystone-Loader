@@ -24,7 +24,6 @@ public final class ModsScreen extends Screen {
     private final Screen parent;
     private final List<Entry> entries = new ArrayList<>();
     private int selected, page;
-    private String crashStatus;
 
     /** @param parent screen to return to */
     public ModsScreen(Screen parent) {
@@ -93,14 +92,12 @@ public final class ModsScreen extends Screen {
             addRenderableWidget(Button.builder(Component.literal("<"), b -> { page--; rebuildWidgets(); }).bounds(10, height - 52, 20, 20).build()).active = page > 0;
             addRenderableWidget(Button.builder(Component.literal(">"), b -> { page++; rebuildWidgets(); }).bounds(LIST_W - 10, height - 52, 20, 20).build()).active = (page + 1) * per < entries.size();
         }
-        if (entries.get(selected).id().equals("keystone")) {
-            // Local crash reports (opt-in, local only): toggle and export the latest report.
-            addRenderableWidget(Button.builder(Component.literal(dev.keystone.loader.crash.LocalCrashReports.toggleLabel()), b -> {
-                crashStatus = dev.keystone.loader.crash.LocalCrashReports.toggle().message; rebuildWidgets();
-            }).bounds(LIST_W + 24, height - 52, 170, 20).build());
-            addRenderableWidget(Button.builder(Component.literal("Export crash report"), b -> {
-                crashStatus = dev.keystone.loader.crash.LocalCrashReports.exportLatest().message;
-            }).bounds(LIST_W + 198, height - 52, 140, 20).build());
+        {
+            // Keystone Settings: privacy & diagnostics (local crash reports), compatibility cache, mods & info.
+            // top-right corner: the bottom rows belong to Done/Config, and the details text can reach height - 52 on small screens
+            int sw = 110;
+            addRenderableWidget(Button.builder(Component.literal("Keystone Settings"), b -> minecraft.setScreen(new KeystoneSettingsScreen(this)))
+                    .bounds(width - sw - 6, 6, sw, 20).build());
         }
         boolean hasConfig = dev.keystone.loader.config.ConfigRegistry.get(entries.get(selected).id()) != null;
         if (hasConfig) {
@@ -132,9 +129,7 @@ public final class ModsScreen extends Screen {
         if (e.compat() != null) y += wrap(g, Component.literal(e.compat()), x, y, w, e.problem() != null ? 0xFFFFAA55 : 0xFF77DD77) + 6;
         if (e.description() != null) y += wrap(g, Component.literal(e.description()), x, y, w, 0xFFE0E0E0) + 8;
         if (e.id().equals("keystone")) {
-            y += wrap(g, Component.literal("Local crash reports: " + (dev.keystone.loader.crash.LocalCrashReports.enabled() ? "on" : "off (default)")
-                    + ". When on, Keystone saves a report in keystone/crash-reports/ whenever the game crashes. Reports stay on this computer; nothing is uploaded."), x, y, w, 0xFFA0A0A0) + 6;
-            if (crashStatus != null) y += wrap(g, Component.literal(crashStatus), x, y, w, 0xFFFFFF55) + 6;
+            y += wrap(g, Component.literal("Local crash reports, the compatibility cache and Keystone info are in Keystone Settings. Everything stays on this computer; nothing is uploaded."), x, y, w, 0xFFA0A0A0) + 6;
         }
         if (!e.authors().isEmpty()) { g.drawString(font, Component.literal("Authors: " + String.join(", ", e.authors())), x, y, 0xFFA0A0A0); y += 12; }
         if (e.license() != null) g.drawString(font, Component.literal("License: " + e.license()), x, y, 0xFFA0A0A0);
