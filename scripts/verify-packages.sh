@@ -1,5 +1,5 @@
 #!/bin/bash
-# Checks the packages built by `./gradlew --offline assemble --continue`: every Prism and server zip exists for all 7
+# Checks the packages built by `./gradlew --offline assemble --continue`: every Prism and server zip exists for all 9
 # versions, has no duplicate entries, and carries the right example mods (plain Prism zips: Java examples only, so a plain
 # install never downloads GraalPy; -prism-python and server zips: all four). Run it after assemble; exits 1 on any problem.
 cd "$(dirname "$0")/.." || exit 1

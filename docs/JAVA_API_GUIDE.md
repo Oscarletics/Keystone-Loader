@@ -41,7 +41,7 @@ Other pages:
 
 ## How the API works
 
-- **One jar, every supported version.** A mod that only calls `dev.keystone.api.*` runs unchanged on Minecraft 26.1–26.3, 1.21.1 and 1.20.1. No Minecraft class appears in any API signature. You work with Keystone's own types: `Identifier`, `BlockState`, `World`, `Player`, `ItemStack`, `Text` and so on.
+- **One jar, every supported version.** A mod that only calls `dev.keystone.api.*` runs unchanged on Minecraft 26.1–26.4.1, 1.21.1 and 1.20.1. No Minecraft class appears in any API signature. You work with Keystone's own types: `Identifier`, `BlockState`, `World`, `Player`, `ItemStack`, `Text` and so on.
 - **Definitions, not subclasses.** You describe new content with a definition (`ItemDefinition`, `BlockDefinition`, `EntityDefinition`...) and register it. The adapter for the running game version builds the real object.
 - **Java 8 bytecode.** Mods compile with `--release 8`, so the same class files load on Java 17, 21 and 25. You can still use lambdas.
 - **Checked.** `keystone-check` scans your jar. It fails the build if code outside a declared `direct` module refers to Minecraft, Forge, NeoForge, Fabric or Mixin classes, or if any class targets a Java version newer than 8.

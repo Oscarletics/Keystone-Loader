@@ -80,7 +80,7 @@
 </ol>
 <h2 id="how-python-mods-work">How Python mods work<a class="anchor" href="#how-python-mods-work" aria-label="Link to this section">#</a></h2>
 <ul>
-<li>Python mods run on <strong>GraalPy 24.2.2 Community</strong> (Python 3.11) inside the game&#39;s JVM. They work on Minecraft 26.1–26.3, 1.21.1 and 1.20.1.</li>
+<li>Python mods run on <strong>GraalPy 24.2.2 Community</strong> (Python 3.11) inside the game&#39;s JVM. They work on Minecraft 26.1–26.4.1, 1.21.1 and 1.20.1.</li>
 <li>A Python mod is a normal Keystone jar. Its sources live under <code>python/</code> in the jar, and the <strong>same jar runs on every supported version</strong>.</li>
 <li><code>import keystone as ks</code> gives a Pythonic layer over the same stable Java API that Java mods use. Java and Python mods can use each other&#39;s content, APIs and messages.</li>
 <li>The first Python mod in an install makes Keystone download GraalPy (about 198 MB, verified with SHA-256) once. See <a href="python-mods.html">PYTHON_MODS.md</a>.</li>

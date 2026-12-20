@@ -116,7 +116,7 @@ func TestOfficialMatchesJava(t *testing.T) {
 				}
 			}
 			same(t, tree(t, j), tree(t, g))
-			if tc.twice && strings.Count(tree(t, g)["launcher_profiles.json"], `"keystone-26.3": {`) != 1 {
+			if tc.twice && strings.Count(tree(t, g)["launcher_profiles.json"], `"keystone-26.4.1": {`) != 1 {
 				t.Error("profile duplicated")
 			}
 		})

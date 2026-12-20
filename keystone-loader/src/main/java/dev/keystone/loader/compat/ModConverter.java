@@ -105,15 +105,30 @@ public final class ModConverter {
 
     /**
      * Refuses Fabric/NeoForge mods on 26.x versions other than 26.3, including results already in the conversion cache.
-     * The reason matches the usual "built for Minecraft 26.3, but this is …" blocked-mod message.
+     * The reason is {@link #compatLayerBlockedReason}.
      */
     private ConvertedMod gateCompatLayer(ConvertedMod m) {
         if ((m.status == ConvertedMod.Status.CONVERTED || m.status == ConvertedMod.Status.WARNINGS)
                 && !CompatVersions.compatLayerSupported(m.loader, mc)) {
             m.status = ConvertedMod.Status.BLOCKED;
-            m.reason = "built for Minecraft 26.3, but this is " + mc + ". Converted mods only run on the version they were made for.";
+            m.reason = compatLayerBlockedReason(m.builtFor, mc);
         }
         return m;
+    }
+
+    /**
+     * Why a converted Fabric/NeoForge mod is refused on a 26.x version other than 26.3. A mod made for 26.3 (or one that
+     * declares no Minecraft range) keeps the usual "built for Minecraft 26.3, but this is …" wording; a mod whose declared
+     * range does not include 26.3 (for example Fabric {@code >=26.4} or NeoForge {@code [26.4,)}) is told that converted
+     * mods are not supported on this version yet, instead of being described as built for 26.3.
+     */
+    static String compatLayerBlockedReason(String builtFor, String mc) {
+        String range = builtFor == null ? "" : builtFor.trim();
+        if (range.isEmpty() || CompatVersions.matches("fabric", range, "26.3") || CompatVersions.matches("neoforge", range, "26.3")) {
+            return "built for Minecraft 26.3, but this is " + mc + ". Converted mods only run on the version they were made for.";
+        }
+        return "converted Fabric/NeoForge mods are not supported on Minecraft " + mc + " yet (declares Minecraft " + range
+                + "); on the 26 line, compatibility conversion currently supports Minecraft 26.3 only.";
     }
 
     /**
@@ -229,7 +244,7 @@ public final class ModConverter {
         }
         if (!CompatVersions.compatLayerSupported(m.loader, mc)) {
             m.status = ConvertedMod.Status.BLOCKED;
-            m.reason = "built for Minecraft 26.3, but this is " + mc + ". Converted mods only run on the version they were made for.";
+            m.reason = compatLayerBlockedReason(m.builtFor, mc);
             return m;
         }
         CompatPatches.apply(m);

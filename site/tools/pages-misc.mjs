@@ -84,22 +84,22 @@ export function configurationHtml() {
 <tr><td><code>direct</code></td><td>Version-specific direct-access modules, with optional Mixins.</td></tr></tbody></table></div>
 <p>Version ranges: <code>*</code>, an exact version, space-separated comparators that must all hold (<code>&gt;=1.20.1 &lt;1.21</code>), and alternatives joined by <code>||</code>.</p>
 <h2 id="installer">Installer options</h2>
-<p>The installer is a GUI by default; the command line takes <code>--official | --prism | --prism-zip | --server [--minecraft 26.3|1.21.1|1.20.1] [--dir PATH] [--example] [--python-example]</code>. <code>--help</code> lists everything.</p>
+<p>The installer is a GUI by default; the command line takes <code>--official | --prism | --prism-zip | --server [--minecraft 26.4.1|26.4|26.3|26.2|26.1.2|26.1.1|26.1|1.21.1|1.20.1] [--dir PATH] [--example] [--python-example]</code>. <code>--help</code> lists everything.</p>
 <h2 id="planned">Planned: the settings screen</h2>
-<p>A dedicated Keystone settings page (title screen and Mods screen) is planned for alpha, with sections for privacy and telemetry, mods, the compatibility layer, updates, Python mods, diagnostics, and language and accessibility. The same options will be available in a config file and in server config. See the <a href="../roadmap.html#settings">roadmap</a>.</p>`;
+<p>A dedicated Keystone settings page (opened from the Mods screen) is built on the <code>batch/api-expansion</code> branch and not released yet; it was planned for alpha, with sections for privacy and telemetry, mods, the compatibility layer, updates, Python mods, diagnostics, and language and accessibility. The same options will be available in a config file and in server config. See the <a href="../roadmap.html#settings">roadmap</a>.</p>`;
 }
 
 export const FAQ = [
   ['General', [
     ['What is Keystone?', 'A Minecraft mod loader written from scratch. Its own mods (built on the Keystone API, in Java or Python) run unchanged on every Minecraft version Keystone supports. It can also load many Fabric, NeoForge and Forge mods in a compatibility mode.'],
-    ['Which Minecraft versions are supported?', '26.3 (Java 25), 1.21.1 (Java 21) and 1.20.1 (Java 17). Older versions (1.19.x, 1.18.2, 1.16.5, 1.12.2) are planned for Phase 6.'],
+    ['Which Minecraft versions are supported?', '26.1 through 26.4.1 (Java 25), 1.21.1 (Java 21) and 1.20.1 (Java 17); pre-built alpha.1 packages cover 26.3, 1.21.1 and 1.20.1. Older versions (1.19.x, 1.18.2, 1.16.5, 1.12.2) are planned for Phase 6.'],
     ['Is it ready for everyday play?', 'It is early alpha. v0.1.0-alpha.1 is a pre-release (artifacts still versioned 0.1.0-SNAPSHOT); the API can still change before 1.0. Back up your worlds before using it.'],
     ['What licence is it under?', 'LGPL-3.0. The licence is in <code>LICENSE</code> at the repo root; the GPL-3.0 text it builds on is in <code>LICENSES/GPL-3.0.txt</code>. Mods that only use the Keystone API can use any licence; changes to Keystone itself must be shared under the LGPL.'],
     ['Does Keystone redistribute Minecraft or other people\u2019s mods?', 'No. It never redistributes Minecraft code, mappings or third-party mods. The installer downloads the vanilla jar from Mojang and remaps it locally; you supply your own mod jars.'],
     ['Is there telemetry?', 'Telemetry is planned, not something the docs describe as shipped. When it exists it will be off by default, opt-in, anonymous and switchable at any time; see the roadmap.'],
   ]],
   ['Using mods', [
-    ['Can I run Fabric, NeoForge or Forge mods?', 'Many, in compatibility mode: Fabric and NeoForge on 26.3 and 1.21.1; Fabric and basic Forge on 1.20.1. On the 26 line the compatibility layer is 26.3 only — converted mods are refused on 26.1–26.2 with a clear message. Drop the jar into <code>mods</code>; Keystone converts it on first launch.'],
+    ['Can I run Fabric, NeoForge or Forge mods?', 'Many, in compatibility mode: Fabric and NeoForge on 26.3 and 1.21.1; Fabric and basic Forge on 1.20.1. On the 26 line the compatibility layer is 26.3 only — converted mods are refused on 26.1–26.2 and on 26.4 / 26.4.1 with a clear message. Drop the jar into <code>mods</code>; Keystone converts it on first launch.'],
     ['Will a 1.21.1 mod run on 26.3?', 'Not if it is a converted Fabric / NeoForge / Forge mod: those only run on the game version they were built for. Only mods written against the stable Keystone API run on all three versions.'],
     ['Does NeoForge work on 26.x?', 'Not yet; it is deferred. Fabric 26.3 mods do run in compatibility mode.'],
     ['Can I use Sodium?', 'Yes, through its <b>Fabric</b> build, alone or mixed with NeoForge mods. The NeoForge and Forge Sodium builds are blocked with a message. FerriteCore: also use the Fabric build.'],

@@ -48,13 +48,13 @@ export function home() {
     <div>
       <a class="eyebrow" href="${TAG}" rel="noopener"><b>PRE-RELEASE</b> ${BUILD.version} &middot; ${BUILD.date} ${icon('arrow')}</a>
       <h1>Write a mod once. <span class="grad">Run it on every version.</span></h1>
-      <p class="lead">Keystone is a Minecraft mod loader written from scratch. Write one Java or Python mod against a version-independent API, and the same jar runs on Minecraft 26.1 through 26.3, 1.21.1 and 1.20.1. A compatibility layer also loads many Fabric, NeoForge and Forge mods — on 26.3 and 1.21.1, and at a basic level on 1.20.1.</p>
+      <p class="lead">Keystone is a Minecraft mod loader written from scratch. Write one Java or Python mod against a version-independent API, and the same jar runs on Minecraft 26.1 through 26.4.1, 1.21.1 and 1.20.1. A compatibility layer also loads many Fabric, NeoForge and Forge mods — on 26.3 and 1.21.1, and at a basic level on 1.20.1.</p>
       <div class="cta">
         <a class="btn primary" href="downloads.html">${icon('download')} Get ${BUILD.version}</a>
         <a class="btn ghost" href="docs/index.html">${icon('book')} Read the docs</a>
       </div>
       <div class="chips" aria-label="Supported Minecraft versions">
-        <span class="chip"><i></i>26.1–26.3 &middot; Java 25</span><span class="chip ice"><i></i>1.21.1 &middot; Java 21</span><span class="chip"><i></i>1.20.1 &middot; Java 17</span><span class="chip ok"><i></i>LGPL-3.0</span>
+        <span class="chip"><i></i>26.1–26.4.1 &middot; Java 25</span><span class="chip ice"><i></i>1.21.1 &middot; Java 21</span><span class="chip"><i></i>1.20.1 &middot; Java 17</span><span class="chip ok"><i></i>LGPL-3.0</span>
       </div>
     </div>
     <div class="shot">
@@ -66,7 +66,7 @@ export function home() {
   </div>
 </section>
 <div class="strip"><div class="wrap">
-  <div class="fact"><strong>26.1–26.3</strong><span>plus 1.21.1 and 1.20.1, client and server</span></div>
+  <div class="fact"><strong>26.1–26.4.1</strong><span>plus 1.21.1 and 1.20.1, client and server</span></div>
   <div class="fact"><strong>1 jar</strong><span>the same Keystone mod on every supported version</span></div>
   <div class="fact"><strong>Compat</strong><span>Fabric / NeoForge on 26.3 and 1.21.1; basic Forge on 1.20.1</span></div>
   <div class="fact"><strong>LGPL-3.0</strong><span>free software; mods on the API can use any licence</span></div>
@@ -87,6 +87,8 @@ export function home() {
   const versions = `<section class="s alt stone-tex" id="versions"><div class="wrap">
   ${head('Supported versions', 'One jar, <span class="grad-ice">every supported version</span>', 'Native Keystone mods (Java and Python) run on every version below, client and dedicated server. The Fabric / NeoForge / Forge compatibility layer is version-specific. Keystone picks the right adapter, so mods don\u2019t ship per-version builds.', false, true)}
   <div class="table-wrap reveal"><table><thead><tr><th>Minecraft</th><th>Java</th><th>Native Keystone mods</th><th>Other-loader mods</th></tr></thead><tbody>
+    <tr><td><strong>26.4.1</strong></td><td>25</td><td>client + server</td><td>not yet (refused with a clear message)</td></tr>
+    <tr><td><strong>26.4</strong></td><td>25</td><td>client + server</td><td>not yet (refused with a clear message)</td></tr>
     <tr><td><strong>26.3</strong></td><td>25</td><td>client + server</td><td>Fabric 26.3 and NeoForge 26.3 (<a href="docs/compat.html">known gaps</a>)</td></tr>
     <tr><td><strong>26.2</strong></td><td>25</td><td>client + server</td><td>not yet (refused with a clear message)</td></tr>
     <tr><td><strong>26.1.2</strong></td><td>25</td><td>client + server</td><td>not yet</td></tr>
@@ -106,7 +108,7 @@ export function home() {
   const compat = `<section class="s" id="compat"><div class="wrap">
   ${head('Compatibility, honestly', 'What works <span class="grad">today</span>', 'Nothing here means \u201Cfully compatible\u201D. Status below is taken from the project docs, including a Project Tester PASS of <code>b832415</code> on 26.3.')}
   <div class="table-wrap reveal"><table><thead><tr><th>What</th><th>Status</th><th>Detail</th></tr></thead><tbody>
-    <tr><td><strong>Native Keystone mods</strong> (Java, Python)</td><td>${badge('ok', 'Works')}</td><td>Example mods tested on 26.1, 26.1.1, 26.1.2, 26.2, 26.3, 1.21.1 and 1.20.1 (client + server)</td></tr>
+    <tr><td><strong>Native Keystone mods</strong> (Java, Python)</td><td>${badge('ok', 'Works')}</td><td>Example mods tested on 26.1, 26.1.1, 26.1.2, 26.2, 26.3, 26.4, 26.4.1, 1.21.1 and 1.20.1 (client + server)</td></tr>
     <tr><td><strong>Fabric and NeoForge content mods on 26.3</strong></td><td>${badge('ok', 'Works, with gaps')}</td><td>Project Tester PASS of <code>b832415</code> (JEI, Traveler\u2019s Backpack, Sophisticated Backpacks and a 27-mod set). Open 26.3 items: Alchemy Upgrade icons, custom ingredient codecs, leftover particle-slot warnings. See <a href="docs/players.html#known-caveats">known caveats</a>.</td></tr>
     <tr><td><strong>JEI</strong> (NeoForge 1.21.1)</td><td>${badge('ok', 'Mostly works')}</td><td>Automated probes and real-input QA</td></tr>
     <tr><td><strong>Farmer\u2019s Delight</strong> (NeoForge 1.21.1)</td><td>${badge('ok', 'Mostly works')}</td><td>Cooking pot GUI, recipe book, cutting board, crops; gaps listed in the player guide</td></tr>
@@ -157,5 +159,5 @@ export function home() {
   <div class="cta"><a class="btn primary" href="downloads.html">${icon('download')} Downloads</a><a class="btn ghost" href="docs/players.html">${icon('book')} Player guide</a></div>
 </div></div></section>`;
 
-  return layout({ title: 'Keystone: one stable API, every supported Minecraft version', desc: 'Keystone is a from-scratch Minecraft mod loader. One Java or Python jar runs on 26.1–26.3, 1.21.1 and 1.20.1. A compatibility layer loads many Fabric, NeoForge and Forge mods (26.3-only on the 26 line).', active: 'home', path: 'index.html', body: hero + features + versions + compat + modders + road + status });
+  return layout({ title: 'Keystone: one stable API, every supported Minecraft version', desc: 'Keystone is a from-scratch Minecraft mod loader. One Java or Python jar runs on 26.1–26.4.1, 1.21.1 and 1.20.1. A compatibility layer loads many Fabric, NeoForge and Forge mods (26.3-only on the 26 line).', active: 'home', path: 'index.html', body: hero + features + versions + compat + modders + road + status });
 }

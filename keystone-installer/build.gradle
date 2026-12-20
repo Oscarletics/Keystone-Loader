@@ -3,12 +3,13 @@ evaluationDependsOn(':keystone-adapter-26x')
 evaluationDependsOn(':keystone-adapter-1211')
 evaluationDependsOn(':keystone-adapter-1201')
 // Minecraft versions -> Java they need. The loader picks the adapter matching the game, so every install ships all adapters.
-// 26.3 is the default; earlier 26.x are listed so the installer (and per-version Prism/server zips) can pick them.
-def defaultMc = '26.3'
+// 26.4.1 (the newest 26.x) is the default; the other 26.x are listed newest first so the installer
+// (and per-version Prism/server zips) can pick them.
+def defaultMc = '26.4.1'
 def mc26Versions = project(':keystone-adapter-26x').ext.mc26Versions
 def targets = new LinkedHashMap()
 targets.put(defaultMc, 25)
-mc26Versions.findAll { it != defaultMc }.each { targets.put(it, 25) }
+mc26Versions.findAll { it != defaultMc }.reverse().each { targets.put(it, 25) }
 targets.put('1.21.1', 21)
 targets.put('1.20.1', 17)
 def obfAdapters = [':keystone-adapter-1211', ':keystone-adapter-1201']

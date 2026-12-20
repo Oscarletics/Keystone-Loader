@@ -119,13 +119,27 @@ public final class KeystoneSettingsScreen extends Screen {
             all.addAll(font.split(Component.literal(s), b.rect.w));
         }
         int n = Math.min(all.size(), b.maxLines);
-        for (int i = 0; i < n; i++) g.text(font, all.get(i), b.rect.x, b.rect.y + i * SettingsLayout.LINE, color);
-        if (all.size() > n) {
-            g.text(font, "...", b.rect.right() - font.width("..."), b.rect.y + (n - 1) * SettingsLayout.LINE, color);
+        boolean clipped = all.size() > n;
+        for (int i = 0; i < n; i++) {
+            FormattedCharSequence line = all.get(i);
+            if (clipped && i == n - 1) line = ellipsis(g, line, b, b.rect.y + i * SettingsLayout.LINE, color);
+            g.text(font, line, b.rect.x, b.rect.y + i * SettingsLayout.LINE, color);
+        }
+        if (clipped) {
             List<String> full = new ArrayList<>();
             for (String s : src) if (!s.isEmpty()) for (FormattedCharSequence f : font.split(Component.literal(s), Math.min(width - 24, 400))) full.add(seqToString(f));
             tips.add(new Tip(b.rect, full));
         }
+    }
+
+    /** Marks a clipped block: "..." after the end of the last visible line (not on top of its last character). */
+    private FormattedCharSequence ellipsis(GuiGraphicsExtractor g, FormattedCharSequence last, Block b, int y, int color) {
+        int gap = 3, dots = font.width("...");
+        String s = seqToString(last);
+        while (!s.isEmpty() && font.width(s) + gap + dots > b.rect.w) s = s.substring(0, s.offsetByCodePoints(s.length(), -1));
+        s = s.stripTrailing();
+        g.text(font, "...", b.rect.x + font.width(s) + gap, y, color);
+        return Component.literal(s).getVisualOrderText();
     }
 
     private static String seqToString(FormattedCharSequence f) {

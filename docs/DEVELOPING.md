@@ -14,13 +14,13 @@ The first build downloads Minecraft and Mojang's mappings into `.cache/` (never 
 ```bash
 ./gradlew build                                   # everything, with tests
 ./gradlew publishToMavenLocal                     # API, plugin and loader into ~/.m2 (for mod projects)
-./gradlew :keystone-adapter-26x:prismInstances    # Prism zips for 26.1, 26.1.1, 26.1.2, 26.2, 26.3
+./gradlew :keystone-adapter-26x:prismInstances    # Prism zips for 26.1, 26.1.1, 26.1.2, 26.2, 26.3, 26.4, 26.4.1
 ./gradlew :keystone-adapter-1211:prismInstance :keystone-adapter-1201:prismInstance
 ./gradlew :keystone-adapter-1211:prismInstancePython   # one Prism zip with the Python example
 ./gradlew :keystone-installer:assemble            # installer jar + Windows exe + server zips (every supported version)
 ./gradlew :keystone-installer:windowsExe          # the exe only
 ./gradlew :keystone-installer:serverZip           # server zips only
-./scripts/verify-packages.sh                      # after assemble: all 7 versions have prism, prism-python and server zips, no duplicate entries, the right example mods
+./scripts/verify-packages.sh                      # after assemble: all 9 versions have prism, prism-python and server zips, no duplicate entries, the right example mods
 ```
 The `-prism` zips carry only the Java examples (Glow Berries and Starloom), so a plain install never downloads GraalPy; `-prism-python` and the server zips carry all four examples.
 
@@ -62,7 +62,7 @@ evidence, not manual QA; record them as such in [TESTING.md](TESTING.md).
 Architecture: [DESIGN.md](DESIGN.md).
 
 ## API scope
-- **Stable API** (`keystone-api`): mods using only it run unchanged on 26.1–26.3, 1.21.1 and 1.20.1. `keystone-check` enforces API-only bytecode (Mixin packages excepted).
+- **Stable API** (`keystone-api`): mods using only it run unchanged on 26.1–26.4.1, 1.21.1 and 1.20.1. `keystone-check` enforces API-only bytecode (Mixin packages excepted).
 - **Direct access**: version-specific modules declared in `keystone.mod.json` (`"direct": [{ "versions": ..., "entry": ..., "mixins": ... }]`); they load only on the versions they name. See [MOD_FORMAT.md](MOD_FORMAT.md).
 - **Converted mods**: no cross-version guarantee; tied to their original game version.
 - **Python**: entrypoints `"main": "py:mymod.main:init"`; API, examples and limits in [PYTHON_MODS.md](PYTHON_MODS.md); template in `templates/python-mod-template`.

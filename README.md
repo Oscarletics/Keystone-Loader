@@ -1,7 +1,7 @@
 # Keystone
 
 Keystone is a from-scratch Minecraft mod loader. Write one Java or Python mod against a
-version-independent API, and the same jar runs on Minecraft **26.1 through 26.3**, **1.21.1**
+version-independent API, and the same jar runs on Minecraft **26.1 through 26.4.1**, **1.21.1**
 and **1.20.1**, on both the client and a dedicated server. A compatibility layer also loads
 many Fabric, NeoForge and Forge mods — on 26.3 and 1.21.1, and at a basic level on 1.20.1.
 
@@ -42,6 +42,8 @@ server. The Fabric / NeoForge / Forge compatibility layer is version-specific.
 
 | Minecraft | Java | Native Keystone mods | Other-loader mods |
 |---|---|---|---|
+| **26.4.1** | 25 | client + server | not yet (refused with a clear message) |
+| **26.4** | 25 | client + server | not yet (refused with a clear message) |
 | **26.3** | 25 | client + server | Fabric 26.3 and NeoForge 26.3 ([known gaps](docs/COMPAT.md)) |
 | **26.2** | 25 | client + server | not yet (refused with a clear message) |
 | **26.1.2** | 25 | client + server | not yet |
@@ -51,7 +53,7 @@ server. The Fabric / NeoForge / Forge compatibility layer is version-specific.
 | **1.20.1** | 17 | client + server | Fabric; basic Forge only |
 
 The 26.x adapter is compiled against Minecraft 26.3 and uses runtime gating so native
-Keystone mods also run on earlier 26.x releases. Details:
+Keystone mods also run on the other 26.x releases, 26.1–26.2 and 26.4 / 26.4.1. Details:
 [Supporting Minecraft 26.x](docs/VERSIONS_26X.md).
 
 <p align="center">
@@ -74,7 +76,7 @@ Keystone mods also run on earlier 26.x releases. Details:
 - Registries for blocks and items (real `BuiltInRegistries` injection, recipes, tags, loot, and generated client assets), Brigadier commands, typed events, configuration, and a packet API.
 - Java mods use a Gradle plugin (`dev.keystone.mod`). Python 3.11 mods use the same Keystone surface (`import keystone as ks`) and ship as a normal jar.
 - Mixin 0.8.7 is on the runtime classpath if you need your own mixins.
-- **The API update (Stages 1–6)** widens the API on all seven versions, for Java and Python mods:
+- **The API update (Stages 1–6)** widens the API on all nine supported versions, for Java and Python mods:
   see [below](#the-api-update-stages-16).
 
 ### In game
@@ -142,7 +144,7 @@ further mod jars in the `mods` folder the installer shows.
 The Windows exe is not code-signed; SmartScreen or antivirus tools may warn. The installer
 logs to `%LOCALAPPDATA%\Keystone\installer.log` on Windows. CLI flags are listed by
 `--help`: `--example` installs Glow Berries and Starloom, `--python-example` installs Python Berries and
-Starloom (Python) (GraalPy is downloaded on first start). The default game version is 26.3.
+Starloom (Python) (GraalPy is downloaded on first start). The installer's default game version is 26.4.1 on this branch (26.3 on `main` and in the alpha.1 release).
 
 **Prism zip.** In Prism Launcher: **Add Instance → Import**, choose
 `Keystone-<mc>-prism.zip` (or `-prism-python.zip`), launch it, and add mods to the
@@ -160,7 +162,7 @@ and clients with a different mod set.
 > "The API update" has not been published and the merge to `main` is on hold, so the pre-built
 > alpha.1 packages do not include it. Build from this branch to try it.
 
-The Keystone API covers, on all seven versions and for both Java and Python mods: blocks, items,
+The Keystone API covers, on all nine supported versions and for both Java and Python mods: blocks, items,
 tools and armour, entities, sounds, particles, effects, menus, screens and the HUD, saved data and
 synced config, and the Stage 6 additions: item and block rendering hooks, recipes (shaped, shapeless,
 cooking, stonecutting), tags, loot tables and injections, advancements, ore and flower worldgen with

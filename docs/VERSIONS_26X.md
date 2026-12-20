@@ -73,7 +73,7 @@ The 26.3 client runs headless here with `-Pkeystone.headless=true` (SDL offscree
 2. ~~Brigadier bridge for commands; a block-break event hook; config files on disk.~~ **Done**.
 3. ~~Bring in Mixin (official names, no refmap needed on 26.x) to replace hand-written ASM.~~ **Done**.
 4. ~~Client: download the client jar and libraries from the version JSON; headless client smoke test under Xvfb.~~ **Done**.
-5. Run the smoke test on every 26.x release in CI (26.1, 26.1.1, 26.1.2, 26.2, 26.3). Local and branch smokes already pass on all five; there is no GitHub Actions workflow yet.
+5. Run the smoke test on every 26.x release in CI (26.1, 26.1.1, 26.1.2, 26.2, 26.3, 26.4, 26.4.1). Local and branch smokes already pass on all seven; there is no GitHub Actions workflow yet.
 6. ~~Then the 1.21.1 adapter (needs the remapper) to prove one jar works on both lines.~~ **Done**.
 
 

@@ -16,6 +16,8 @@ For Keystone **v0.1.0-alpha.1** ([release](https://github.com/Oscarletics/Keysto
 ## Requirements
 | Minecraft | Java | Native Keystone mods | Compatibility mode |
 |---|---|---|---|
+| 26.4.1 | 25 | yes (client + server) | 26.3 only: Fabric/NeoForge mods are blocked with a message |
+| 26.4 | 25 | yes (client + server) | 26.3 only: Fabric/NeoForge mods are blocked with a message |
 | 26.3 | 25 | yes (client + server) | Fabric 26.3 and NeoForge 26.3 mods (client + server). Known gaps on 26.3: Sophisticated Backpacks Alchemy / Advanced Alchemy Upgrade missing-texture icons; custom ingredient codecs; leftover `particle` texture-slot warnings |
 | 26.2 | 25 | yes (client + server) | 26.3 only: Fabric/NeoForge mods are blocked with a message |
 | 26.1.2 | 25 | yes (client + server) | 26.3 only: Fabric/NeoForge mods are blocked with a message |
@@ -24,7 +26,7 @@ For Keystone **v0.1.0-alpha.1** ([release](https://github.com/Oscarletics/Keysto
 | 1.21.1 | 21 | yes | Fabric and NeoForge 1.21.1 mods |
 | 1.20.1 | 17 | yes | Fabric and Forge 1.20.1 mods (basic) |
 
-Native Keystone mods (Java and Python) run on **26.1, 26.1.1, 26.1.2, 26.2, 26.3**, 1.21.1 and 1.20.1 (client and server). The Fabric and NeoForge compatibility layer on the 26 line is **26.3 only** for now: on 26.1 to 26.2 those mods are cleanly blocked with a message ("built for Minecraft 26.3, but this is 26.1") and the game still starts.
+Native Keystone mods (Java and Python) run on **26.1, 26.1.1, 26.1.2, 26.2, 26.3, 26.4, 26.4.1**, 1.21.1 and 1.20.1 (client and server). The Fabric and NeoForge compatibility layer on the 26 line is **26.3 only** for now: on 26.1 to 26.2 and on 26.4 / 26.4.1 those mods are cleanly blocked with a message ("built for Minecraft 26.3, but this is 26.1") and the game still starts.
 
 The Minecraft Launcher brings its own Java; Prism can download it. A dedicated server needs that Java installed. On
 1.21.1 and 1.20.1 the first launch downloads Mojang's mappings and remaps the game locally (a few seconds, cached in
@@ -39,10 +41,10 @@ The Minecraft Launcher brings its own Java; Prism can download it. A dedicated s
 
 The Windows exe isn't code-signed; SmartScreen or antivirus tools may warn. The installer logs to `%LOCALAPPDATA%\Keystone\installer.log` on Windows.
 
-Command line: `java -jar keystone-installer-0.1.0-SNAPSHOT.jar --official | --prism | --prism-zip | --server [--minecraft 26.3|26.2|26.1.2|26.1.1|26.1|1.21.1|1.20.1] [--dir PATH] [--example] [--python-example]`; `--example` installs Glow Berries and Starloom, `--python-example` installs Python Berries and Starloom (Python); `--help` lists everything. The installer GUI also has a version picker; the default is 26.3. The installer **built from this `main` branch** offers all of those versions. The installer attached to the v0.1.0-alpha.1 release only offers **26.3, 1.21.1 and 1.20.1**.
+Command line: `java -jar keystone-installer-0.1.0-SNAPSHOT.jar --official | --prism | --prism-zip | --server [--minecraft 26.4.1|26.4|26.3|26.2|26.1.2|26.1.1|26.1|1.21.1|1.20.1] [--dir PATH] [--example] [--python-example]`; `--example` installs Glow Berries and Starloom, `--python-example` installs Python Berries and Starloom (Python); `--help` lists everything. The installer GUI also has a version picker; the default is 26.4.1 on this branch (26.3 on `main`). The installer **built from `main`** offers 26.1–26.3, 1.21.1 and 1.20.1; one built from this `batch/api-expansion` branch also offers 26.4 and 26.4.1. The installer attached to the v0.1.0-alpha.1 release only offers **26.3, 1.21.1 and 1.20.1**.
 
 ### Prism zip
-In Prism Launcher: **Add Instance > Import**, choose `Keystone-<mc>-prism.zip` (or `-prism-python.zip`, which adds the Python examples and downloads GraalPy, about 198 MB, on first launch), launch it, and add mods to the instance's `mods` folder. The alpha.1 release includes zips for 26.3, 1.21.1 and 1.20.1; zips for 26.1–26.2 can be built from `main` (see [DEVELOPING.md](DEVELOPING.md)).
+In Prism Launcher: **Add Instance > Import**, choose `Keystone-<mc>-prism.zip` (or `-prism-python.zip`, which adds the Python examples and downloads GraalPy, about 198 MB, on first launch), launch it, and add mods to the instance's `mods` folder. The alpha.1 release includes zips for 26.3, 1.21.1 and 1.20.1; zips for 26.1–26.2 can be built from `main`, and zips for 26.4 and 26.4.1 from this `batch/api-expansion` branch (see [DEVELOPING.md](DEVELOPING.md)).
 
 ### Dedicated server
 Unzip `Keystone-<mc>-server.zip`, run `start.sh` (macOS/Linux) or `start.bat` (Windows) with the right Java, and on first start
@@ -117,7 +119,7 @@ All settings are local; the settings page makes no network requests.
 ## What was tested, and how
 | Area | Status | Evidence |
 |---|---|---|
-| Native Keystone mods on 26.1, 26.1.1, 26.1.2, 26.2, 26.3, 1.21.1 and 1.20.1 | tested | example mods: automated client + server smoke (and Oscar's own game on 26.1 / 26.3 / 1.21.1 / 1.20.1) |
+| Native Keystone mods on 26.1, 26.1.1, 26.1.2, 26.2, 26.3, 26.4, 26.4.1, 1.21.1 and 1.20.1 | tested | example mods: automated client + server smoke (and Oscar's own game on 26.1 / 26.3 / 1.21.1 / 1.20.1) |
 | JEI 1.21.1 | mostly works | probes + real-input QA (lookups, search, tooltips, key binds) |
 | Farmer's Delight 1.21.1 | mostly works, caveats above | probes on integrated and dedicated server; real-input QA of cooking pot, recipe book, cutting board, break/pickup/place |
 | Sodium (Fabric build), alone and mixed | works (experimental) | client smoke tests |

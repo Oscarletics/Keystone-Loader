@@ -27,9 +27,10 @@ public final class KeystoneSettingsScreen extends Screen {
     private String privacyStatus, cacheStatus;
     private boolean privacyOk = true, cacheOk = true;
     private Layout layout;
+    /** Text that did not fit its block, shown in full in a box above Done while hovered. */
     private final List<Tip> tips = new ArrayList<>();
 
-    private record Tip(Rect rect, String text) {}
+    private record Tip(Rect rect, List<String> lines) {}
 
     /** @param parent screen to return to */
     public KeystoneSettingsScreen(Screen parent) {
@@ -91,7 +92,7 @@ public final class KeystoneSettingsScreen extends Screen {
             if (!lines.isEmpty()) lines.remove(lines.size() - 1);
             lines(g, layout.info, lines, 0xFFE0E0E0);
         }
-        for (Tip t : tips) if (t.rect().contains(mouseX, mouseY)) { tooltip(g, t.text(), mouseX, mouseY); break; }
+        for (Tip t : tips) if (t.rect().contains(mouseX, mouseY)) { hoverBox(g, t.lines()); break; }
     }
 
     /** Draws wrapped text clipped to the block; clipped blocks get a hover tooltip with the full text. */
@@ -108,20 +109,47 @@ public final class KeystoneSettingsScreen extends Screen {
             all.addAll(font.split(Component.literal(s), b.rect.w));
         }
         int n = Math.min(all.size(), b.maxLines);
-        for (int i = 0; i < n; i++) g.drawString(font, all.get(i), b.rect.x, b.rect.y + i * SettingsLayout.LINE, color);
-        if (all.size() > n) {
-            // mark the cut and offer the full text on hover
-            g.drawString(font, "...", b.rect.right() - font.width("..."), b.rect.y + (n - 1) * SettingsLayout.LINE, color);
-            StringBuilder sb = new StringBuilder();
-            for (String s : src) { if (sb.length() > 0) sb.append('\n'); sb.append(s); }
-            tips.add(new Tip(b.rect, sb.toString()));
+        boolean clipped = all.size() > n;
+        for (int i = 0; i < n; i++) {
+            FormattedCharSequence line = all.get(i);
+            if (clipped && i == n - 1) line = ellipsis(g, line, b, b.rect.y + i * SettingsLayout.LINE, color);
+            g.drawString(font, line, b.rect.x, b.rect.y + i * SettingsLayout.LINE, color);
+        }
+        if (clipped) {
+            // offer the full text on hover, wrapped so it never runs off the screen
+            List<String> full = new ArrayList<>();
+            for (String s : src) if (!s.isEmpty()) for (FormattedCharSequence f : font.split(Component.literal(s), Math.min(width - 24, 400))) full.add(seqToString(f));
+            tips.add(new Tip(b.rect, full));
         }
     }
 
-    private void tooltip(GuiGraphics g, String s, int mx, int my) {
-        List<Component> c = new ArrayList<>();
-        for (String part : s.split("\n")) if (!part.isEmpty()) c.add(Component.literal(part));
-        g.renderComponentTooltip(font, c, mx, my);
+    private static String seqToString(FormattedCharSequence f) {
+        StringBuilder sb = new StringBuilder();
+        f.accept((index, style, cp) -> { sb.appendCodePoint(cp); return true; });
+        return sb.toString();
+    }
+
+    /** Marks a clipped block: "..." after the end of the last visible line (not on top of its last character). */
+    private FormattedCharSequence ellipsis(GuiGraphics g, FormattedCharSequence last, Block b, int y, int color) {
+        int gap = 3, dots = font.width("...");
+        String s = seqToString(last);
+        while (!s.isEmpty() && font.width(s) + gap + dots > b.rect.w) s = s.substring(0, s.offsetByCodePoints(s.length(), -1));
+        s = s.stripTrailing();
+        g.drawString(font, "...", b.rect.x + font.width(s) + gap, y, color);
+        return Component.literal(s).getVisualOrderText();
+    }
+
+    /** Full text of a clipped block, wrapped and centred in a box just above the Done button (always on screen). */
+    private void hoverBox(GuiGraphics g, List<String> lines) {
+        int w = 0;
+        for (String s : lines) w = Math.max(w, font.width(s));
+        w = Math.min(w, width - 16) + 8;
+        int h = lines.size() * SettingsLayout.LINE + 6;
+        int x = (width - w) / 2, y = layout.done.y - 4 - h;
+        g.fill(x, y, x + w, y + h, 0xF0100010);
+        g.fill(x, y, x + w, y + 1, 0xFF5000FF);
+        g.fill(x, y + h - 1, x + w, y + h, 0xFF28007F);
+        for (int i = 0; i < lines.size(); i++) g.drawString(font, lines.get(i), x + 4, y + 3 + i * SettingsLayout.LINE, 0xFFFFFFFF);
     }
 
     @Override public void onClose() { minecraft.setScreen(parent); }

@@ -28,7 +28,7 @@ export const STAGES = [
   },
   {
     id: 'testing', key: 'testing', icon: 'refresh', title: 'In testing: The API update', when: 'Not released \u00b7 on batch/api-expansion',
-    blurb: 'Stages 1\u20136 of the API expansion pass the server and client smokes on all seven versions. They are <b>not released</b>: the public alpha \u201CThe API update\u201D is not out and the merge to <code>main</code> is on hold.',
+    blurb: 'Stages 1\u20136 of the API expansion pass the server and client smokes on all nine supported versions. They are <b>not released</b>: the public alpha \u201CThe API update\u201D is not out and the merge to <code>main</code> is on hold.',
     cards: [
       ['api-events', 'Events and interactions', 'Use item, block and entity interact, damage, death, chat, craft, client tick and chunk load/unload.', 'Stage 1', ['docs/api.html#events', 'Events']],
       ['api-blockentities', 'Block entities and block states', 'Ticking block entities, block properties, <code>onUse</code> and sneak-use handling.', 'Stage 1', ['docs/api.html', 'API']],

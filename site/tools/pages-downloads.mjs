@@ -7,7 +7,7 @@ cp -r templates/mod-template ~/mymod && cd ~/mymod   # or templates/python-mod-t
 ./gradlew build                        # compiles and runs keystone-check
 ./gradlew runClient                    # or runServer (needs JDK 25)`;
 const CLI = `java -jar keystone-installer-0.1.0-SNAPSHOT.jar --official | --prism | --prism-zip | --server \\
-    [--minecraft 26.3|26.2|26.1.2|26.1.1|26.1|1.21.1|1.20.1] [--dir PATH] [--example] [--python-example]
+    [--minecraft 26.4.1|26.4|26.3|26.2|26.1.2|26.1.1|26.1|1.21.1|1.20.1] [--dir PATH] [--example] [--python-example]
 java -jar keystone-installer-0.1.0-SNAPSHOT.jar --help`;
 const SERVER = `unzip Keystone-26.3-server.zip && cd Keystone-26.3-server
 # first start creates eula.txt: set eula=true (you agree to Mojang's EULA)
@@ -46,6 +46,7 @@ export function downloads() {
 
   <h3 class="sub-h" id="reqs">Requirements</h3>
   <div class="table-wrap reveal"><table><thead><tr><th>Minecraft</th><th>Java</th><th>Native Keystone mods</th><th>Compatibility mode</th></tr></thead><tbody>
+    <tr><td><strong>26.4.1, 26.4</strong></td><td>25</td><td>Yes (client + server; <code>batch/api-expansion</code> branch, not released)</td><td>not yet (refused with a clear message)</td></tr>
     <tr><td><strong>26.3</strong></td><td>25</td><td>Yes (client + server)</td><td>Fabric 26.3 and NeoForge 26.3 (known gaps)</td></tr>
     <tr><td><strong>26.2, 26.1.2, 26.1.1, 26.1</strong></td><td>25</td><td>Yes (client + server)</td><td>not yet (refused with a clear message)</td></tr>
     <tr><td><strong>1.21.1</strong></td><td>21</td><td>Yes (client + server)</td><td>Fabric and NeoForge</td></tr>

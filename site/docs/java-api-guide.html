@@ -81,7 +81,7 @@
 </ol>
 <h2 id="how-the-api-works">How the API works<a class="anchor" href="#how-the-api-works" aria-label="Link to this section">#</a></h2>
 <ul>
-<li><strong>One jar, every supported version.</strong> A mod that only calls <code>dev.keystone.api.*</code> runs unchanged on Minecraft 26.1–26.3, 1.21.1 and 1.20.1. No Minecraft class appears in any API signature. You work with Keystone&#39;s own types: <code>Identifier</code>, <code>BlockState</code>, <code>World</code>, <code>Player</code>, <code>ItemStack</code>, <code>Text</code> and so on.</li>
+<li><strong>One jar, every supported version.</strong> A mod that only calls <code>dev.keystone.api.*</code> runs unchanged on Minecraft 26.1–26.4.1, 1.21.1 and 1.20.1. No Minecraft class appears in any API signature. You work with Keystone&#39;s own types: <code>Identifier</code>, <code>BlockState</code>, <code>World</code>, <code>Player</code>, <code>ItemStack</code>, <code>Text</code> and so on.</li>
 <li><strong>Definitions, not subclasses.</strong> You describe new content with a definition (<code>ItemDefinition</code>, <code>BlockDefinition</code>, <code>EntityDefinition</code>...) and register it. The adapter for the running game version builds the real object.</li>
 <li><strong>Java 8 bytecode.</strong> Mods compile with <code>--release 8</code>, so the same class files load on Java 17, 21 and 25. You can still use lambdas.</li>
 <li><strong>Checked.</strong> <code>keystone-check</code> scans your jar. It fails the build if code outside a declared <code>direct</code> module refers to Minecraft, Forge, NeoForge, Fabric or Mixin classes, or if any class targets a Java version newer than 8.</li>

@@ -50,13 +50,13 @@
 <h2 id="build-commands">Build commands<a class="anchor" href="#build-commands" aria-label="Link to this section">#</a></h2>
 <div class="code"><div class="code-head"><div class="dots"><i></i><i></i><i></i><span>bash</span></div><button class="copy" type="button" aria-label="Copy code"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button></div><pre><code class="hljs language-bash">./gradlew build                                   <span class="hljs-comment"># everything, with tests</span>
 ./gradlew publishToMavenLocal                     <span class="hljs-comment"># API, plugin and loader into ~/.m2 (for mod projects)</span>
-./gradlew :keystone-adapter-26x:prismInstances    <span class="hljs-comment"># Prism zips for 26.1, 26.1.1, 26.1.2, 26.2, 26.3</span>
+./gradlew :keystone-adapter-26x:prismInstances    <span class="hljs-comment"># Prism zips for 26.1, 26.1.1, 26.1.2, 26.2, 26.3, 26.4, 26.4.1</span>
 ./gradlew :keystone-adapter-1211:prismInstance :keystone-adapter-1201:prismInstance
 ./gradlew :keystone-adapter-1211:prismInstancePython   <span class="hljs-comment"># one Prism zip with the Python example</span>
 ./gradlew :keystone-installer:assemble            <span class="hljs-comment"># installer jar + Windows exe + server zips (every supported version)</span>
 ./gradlew :keystone-installer:windowsExe          <span class="hljs-comment"># the exe only</span>
 ./gradlew :keystone-installer:serverZip           <span class="hljs-comment"># server zips only</span>
-./scripts/verify-packages.sh                      <span class="hljs-comment"># after assemble: all 7 versions have prism, prism-python and server zips, no duplicate entries, the right example mods</span></code></pre></div>
+./scripts/verify-packages.sh                      <span class="hljs-comment"># after assemble: all 9 versions have prism, prism-python and server zips, no duplicate entries, the right example mods</span></code></pre></div>
 <p>The <code>-prism</code> zips carry only the Java examples (Glow Berries and Starloom), so a plain install never downloads GraalPy; <code>-prism-python</code> and the server zips carry all four examples.</p>
 <h2 id="tests">Tests<a class="anchor" href="#tests" aria-label="Link to this section">#</a></h2>
 <p>Unit tests: <code>./gradlew build</code>, or one module, e.g. <code>./gradlew :keystone-adapter-1211:test</code> (includes <code>EnumExtenderTest</code>).</p>
@@ -144,7 +144,7 @@ evidence, not manual QA; record them as such in <a href="testing.html">TESTING.m
 </div><p>Architecture: <a href="design.html">DESIGN.md</a>.</p>
 <h2 id="api-scope">API scope<a class="anchor" href="#api-scope" aria-label="Link to this section">#</a></h2>
 <ul>
-<li><strong>Stable API</strong> (<code>keystone-api</code>): mods using only it run unchanged on 26.1–26.3, 1.21.1 and 1.20.1. <code>keystone-check</code> enforces API-only bytecode (Mixin packages excepted).</li>
+<li><strong>Stable API</strong> (<code>keystone-api</code>): mods using only it run unchanged on 26.1–26.4.1, 1.21.1 and 1.20.1. <code>keystone-check</code> enforces API-only bytecode (Mixin packages excepted).</li>
 <li><strong>Direct access</strong>: version-specific modules declared in <code>keystone.mod.json</code> (<code>&quot;direct&quot;: [{ &quot;versions&quot;: ..., &quot;entry&quot;: ..., &quot;mixins&quot;: ... }]</code>); they load only on the versions they name. See <a href="mod-format.html">MOD_FORMAT.md</a>.</li>
 <li><strong>Converted mods</strong>: no cross-version guarantee; tied to their original game version.</li>
 <li><strong>Python</strong>: entrypoints <code>&quot;main&quot;: &quot;py:mymod.main:init&quot;</code>; API, examples and limits in <a href="python-mods.html">PYTHON_MODS.md</a>; template in <code>templates/python-mod-template</code>.</li>

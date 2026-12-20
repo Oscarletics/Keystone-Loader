@@ -39,7 +39,7 @@
 <main id="main">
 <div class="wrap docs"><aside class="side"><nav aria-label="Documentation"><h4>Start here</h4><a href="overview.html" aria-current="page">Overview</a><a href="index.html">Docs home</a><h4>Players</h4><a href="players.html">Player guide</a><a href="compat.html">Compatibility layer</a><a href="configuration.html">Configuration &amp; files</a><a href="faq.html">FAQ &amp; troubleshooting</a><h4>Mod developers</h4><a href="first-mod.html">Your first mod</a><a href="api.html">Keystone API</a><a href="java-api-guide.html">Java API guide</a><a href="mod-format.html">Mod format</a><a href="python-mods.html">Python mods</a><a href="python-api-guide.html">Python API guide</a><h4>Contributors</h4><a href="developing.html">Developing Keystone</a><a href="design.html">Design</a><a href="versions-26x.html">Minecraft 26.x notes</a><a href="roadmap-full.html">Full roadmap document</a><a href="testing.html">Testing log</a></nav></aside><article class="prose"><div class="note-bar preview"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><span><b>Preview docs.</b> These pages are built from the <a href="https://github.com/Oscarletics/Keystone-Loader/tree/batch/api-expansion" rel="noopener"><code>batch/api-expansion</code> branch</a> and describe <b>The API update</b> (Stages 1–6), which is <b>not released yet</b>: the public alpha is not out and the merge to <code>main</code> is on hold. The latest release, <a href="../downloads.html">v0.1.0-alpha.1</a>, does not include it.</span></div><div class="note-bar"><svg class="i " viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span>Rendered from <code>README.md</code> in the repository. Links to source files point at the GitHub repo.</span></div><h1 id="keystone">Keystone</h1>
 <p>Keystone is a from-scratch Minecraft mod loader. Write one Java or Python mod against a
-version-independent API, and the same jar runs on Minecraft <strong>26.1 through 26.3</strong>, <strong>1.21.1</strong>
+version-independent API, and the same jar runs on Minecraft <strong>26.1 through 26.4.1</strong>, <strong>1.21.1</strong>
 and <strong>1.20.1</strong>, on both the client and a dedicated server. A compatibility layer also loads
 many Fabric, NeoForge and Forge mods — on 26.3 and 1.21.1, and at a basic level on 1.20.1.</p>
 <blockquote>
@@ -82,6 +82,18 @@ server. The Fabric / NeoForge / Forge compatibility layer is version-specific.</
 </tr>
 </thead>
 <tbody><tr>
+<td><strong>26.4.1</strong></td>
+<td>25</td>
+<td>client + server</td>
+<td>not yet (refused with a clear message)</td>
+</tr>
+<tr>
+<td><strong>26.4</strong></td>
+<td>25</td>
+<td>client + server</td>
+<td>not yet (refused with a clear message)</td>
+</tr>
+<tr>
 <td><strong>26.3</strong></td>
 <td>25</td>
 <td>client + server</td>
@@ -125,7 +137,7 @@ server. The Fabric / NeoForge / Forge compatibility layer is version-specific.</
 </tr>
 </tbody></table>
 </div><p>The 26.x adapter is compiled against Minecraft 26.3 and uses runtime gating so native
-Keystone mods also run on earlier 26.x releases. Details:
+Keystone mods also run on the other 26.x releases, 26.1–26.2 and 26.4 / 26.4.1. Details:
 <a href="versions-26x.html">Supporting Minecraft 26.x</a>.</p>
 <p align="center">
   <img src="../assets/img/docs/client-title-26.1.webp" alt="Minecraft 26.1 title screen running Keystone with two example mods" width="720">
@@ -144,7 +156,7 @@ Keystone mods also run on earlier 26.x releases. Details:
 <li>Registries for blocks and items (real <code>BuiltInRegistries</code> injection, recipes, tags, loot, and generated client assets), Brigadier commands, typed events, configuration, and a packet API.</li>
 <li>Java mods use a Gradle plugin (<code>dev.keystone.mod</code>). Python 3.11 mods use the same Keystone surface (<code>import keystone as ks</code>) and ship as a normal jar.</li>
 <li>Mixin 0.8.7 is on the runtime classpath if you need your own mixins.</li>
-<li><strong>The API update (Stages 1–6)</strong> widens the API on all seven versions, for Java and Python mods:
+<li><strong>The API update (Stages 1–6)</strong> widens the API on all nine supported versions, for Java and Python mods:
 see <a href="#the-api-update-stages-16">below</a>.</li>
 </ul>
 <h3 id="in-game">In game<a class="anchor" href="#in-game" aria-label="Link to this section">#</a></h3>
@@ -222,7 +234,7 @@ further mod jars in the <code>mods</code> folder the installer shows.</p>
 <p>The Windows exe is not code-signed; SmartScreen or antivirus tools may warn. The installer
 logs to <code>%LOCALAPPDATA%\Keystone\installer.log</code> on Windows. CLI flags are listed by
 <code>--help</code>: <code>--example</code> installs Glow Berries and Starloom, <code>--python-example</code> installs Python Berries and
-Starloom (Python) (GraalPy is downloaded on first start). The default game version is 26.3.</p>
+Starloom (Python) (GraalPy is downloaded on first start). The installer&#39;s default game version is 26.4.1 on this branch (26.3 on <code>main</code> and in the alpha.1 release).</p>
 <p><strong>Prism zip.</strong> In Prism Launcher: <strong>Add Instance → Import</strong>, choose
 <code>Keystone-&lt;mc&gt;-prism.zip</code> (or <code>-prism-python.zip</code>), launch it, and add mods to the
 instance&#39;s <code>mods</code> folder.</p>
@@ -237,7 +249,7 @@ and clients with a different mod set.</p>
 &quot;The API update&quot; has not been published and the merge to <code>main</code> is on hold, so the pre-built
 alpha.1 packages do not include it. Build from this branch to try it.</p>
 </blockquote>
-<p>The Keystone API covers, on all seven versions and for both Java and Python mods: blocks, items,
+<p>The Keystone API covers, on all nine supported versions and for both Java and Python mods: blocks, items,
 tools and armour, entities, sounds, particles, effects, menus, screens and the HUD, saved data and
 synced config, and the Stage 6 additions: item and block rendering hooks, recipes (shaped, shapeless,
 cooking, stonecutting), tags, loot tables and injections, advancements, ore and flower worldgen with
