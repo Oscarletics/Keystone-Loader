@@ -46,6 +46,7 @@
 <li><a href="#whats-new-the-api-update">What&#39;s new: the API update</a></li>
 <li><a href="#using-fabric-neoforge-and-forge-mods">Using Fabric, NeoForge and Forge mods</a></li>
 <li><a href="#the-conversion-cache">The conversion cache</a></li>
+<li><a href="#keystone-settings">Keystone Settings</a></li>
 <li><a href="#troubleshooting-and-crash-reports">Troubleshooting and crash reports</a></li>
 <li><a href="#known-caveats">Known caveats</a></li>
 <li><a href="#what-was-tested-and-how">What was tested, and how</a></li>
@@ -156,11 +157,20 @@ the converter format version. So:</p>
 <li>a Keystone update that changes conversion bumps the format version and reconverts everything;</li>
 <li>deleting <code>~/.keystone/cache</code> is always safe (it only costs a slower next launch, and on 1.21.1 / 1.20.1 a mappings re-download).</li>
 </ul>
+<h2 id="keystone-settings">Keystone Settings<a class="anchor" href="#keystone-settings" aria-label="Link to this section">#</a></h2>
+<p><strong>Mods</strong> &gt; <strong>Keystone Settings</strong> opens Keystone&#39;s own settings page (Done or Esc returns to the Mods screen). It has three tabs:</p>
+<ul>
+<li><strong>Privacy &amp; Diagnostics:</strong> the <strong>Local crash reports: On/Off</strong> toggle (off by default), the <strong>Export crash report</strong> button with the result and exact path shown below it, how many reports are saved, and a note that everything stays on your computer: nothing is uploaded and no telemetry is sent.</li>
+<li><strong>Compatibility Cache:</strong> how many converted mods are cached, how many files and how much space they use in <code>~/.keystone/cache/converted</code>, and <strong>Clear compatibility cache</strong>. Clearing removes the cached converted jars and their metadata only (mappings, the remapped game and the Python runtime stay); converted mods are rebuilt on the next launch.</li>
+<li><strong>Mods &amp; Info:</strong> the Keystone and Minecraft versions, how many native and converted mods are loaded, Java and OS, and the update status. Keystone does not check for updates online.</li>
+</ul>
+<p>All settings are local; the settings page makes no network requests.</p>
 <h2 id="troubleshooting-and-crash-reports">Troubleshooting and crash reports<a class="anchor" href="#troubleshooting-and-crash-reports" aria-label="Link to this section">#</a></h2>
 <ol>
 <li>Read <code>logs/keystone-compat.txt</code> (what converted, what was blocked or reported missing) and <code>logs/latest.log</code>.</li>
 <li>If the game crashes, Keystone writes a crash report into <code>crash-reports/</code>.</li>
 <li>Remove compatibility-mode mods one at a time to find the cause; for rendering problems remove Sodium first.</li>
+<li><strong>Local crash reports (opt-in, off by default).</strong> Set <code>crashReports.local = true</code> in <code>config/keystone.toml</code>, or open <strong>Mods</strong>, press <strong>Keystone Settings</strong>, and on the <strong>Privacy &amp; Diagnostics</strong> tab press <strong>Local crash reports: Off</strong> to turn it on. While it is on, every crash the game saves gets a Keystone report in <code>keystone/crash-reports/</code> with the time, versions, Java/OS, loaded and converted mods, compatibility warnings and the stack trace (paths under your home folder are written as <code>~</code>). <strong>Export crash report</strong> (on the same <strong>Privacy &amp; Diagnostics</strong> tab, and on the Keystone error screen) copies the latest one to <code>keystone/crash-reports/export/keystone-crash-report-latest.txt</code> and shows the exact path. Reports stay on your computer; nothing is uploaded. The newest 50 are kept.</li>
 <li>Check <a href="compat.html">COMPAT.md</a> for known gaps before reporting. Reports go to the repository&#39;s issues; attach both log files and the crash report.</li>
 </ol>
 <p><a id="known-caveats-dev7"></a></p>
@@ -229,7 +239,7 @@ accepted this risk (first noted for dev7). Avoid breaking a pot holding somethin
 </tbody></table>
 </div><p>Dev7 evidence is split into <strong>probes</strong> (scripted, programmatic input) and <strong>real input</strong> (a person playing). The dated
 details are in <a href="testing.html">TESTING.md</a>.</p>
-<div class="pager"><a class="prev" href="overview.html"><small>&larr; Previous</small>Overview</a><a class="next" href="compat.html"><small>Next &rarr;</small>Compatibility layer</a></div></article><aside class="toc"><h4>On this page</h4><a class="l2" href="#requirements">Requirements</a><a class="l2" href="#installing">Installing</a><a class="l3" href="#installer-minecraft-launcher-or-prism">Installer (Minecraft Launcher or Prism)</a><a class="l3" href="#prism-zip">Prism zip</a><a class="l3" href="#dedicated-server">Dedicated server</a><a class="l2" href="#upgrading">Upgrading</a><a class="l2" href="#whats-new-the-api-update">What's new: the API update</a><a class="l2" href="#using-fabric-neoforge-and-forge-mods">Using Fabric, NeoForge and Forge mods</a><a class="l2" href="#the-conversion-cache">The conversion cache</a><a class="l2" href="#troubleshooting-and-crash-reports">Troubleshooting and crash reports</a><a class="l2" href="#known-caveats">Known caveats</a><a class="l2" href="#what-was-tested-and-how">What was tested, and how</a></aside></div>
+<div class="pager"><a class="prev" href="overview.html"><small>&larr; Previous</small>Overview</a><a class="next" href="compat.html"><small>Next &rarr;</small>Compatibility layer</a></div></article><aside class="toc"><h4>On this page</h4><a class="l2" href="#requirements">Requirements</a><a class="l2" href="#installing">Installing</a><a class="l3" href="#installer-minecraft-launcher-or-prism">Installer (Minecraft Launcher or Prism)</a><a class="l3" href="#prism-zip">Prism zip</a><a class="l3" href="#dedicated-server">Dedicated server</a><a class="l2" href="#upgrading">Upgrading</a><a class="l2" href="#whats-new-the-api-update">What's new: the API update</a><a class="l2" href="#using-fabric-neoforge-and-forge-mods">Using Fabric, NeoForge and Forge mods</a><a class="l2" href="#the-conversion-cache">The conversion cache</a><a class="l2" href="#keystone-settings">Keystone Settings</a><a class="l2" href="#troubleshooting-and-crash-reports">Troubleshooting and crash reports</a><a class="l2" href="#known-caveats">Known caveats</a><a class="l2" href="#what-was-tested-and-how">What was tested, and how</a></aside></div>
 </main>
 <footer>
   <div class="wrap">
