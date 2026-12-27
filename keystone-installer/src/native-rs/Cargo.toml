@@ -3,7 +3,7 @@ name = "keystone-installer"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.85"
-description = "Native Keystone installer (Windows GUI and CLI)"
+description = "Native Keystone installer (GUI and CLI)"
 license = "LGPL-3.0-only"
 publish = false
 
@@ -16,28 +16,26 @@ regex = "1"
 sha1 = "0.10"
 ureq = { version = "2.12", default-features = false, features = ["tls"] }
 zip = { version = "2", default-features = false, features = ["deflate"] }
+png = "0.17"
+# glow (OpenGL) rather than wgpu: llvmpipe under Xvfb and Wine's OpenGL both work.
+# 0.32 is the newest eframe that builds on Rust 1.85 (0.33 needs 1.92).
+eframe = { version = "=0.32.3", default-features = false, features = ["glow", "default_fonts", "wayland", "x11"] }
+# gtk3 file dialogs on Linux (no portal). The feature is Linux-only inside rfd, so the Windows build does not link GTK.
+rfd = { version = "=0.15.4", default-features = false, features = ["gtk3"] }
 
 [target.'cfg(windows)'.dependencies]
-png = "0.17"
 windows-sys = { version = "0.59", features = [
     "Win32_Foundation",
-    "Win32_Graphics_Gdi",
-    "Win32_System_Com",
-    "Win32_System_Console",
-    "Win32_System_DataExchange",
-    "Win32_System_LibraryLoader",
-    "Win32_System_Ole",
-    "Win32_System_Memory",
     "Win32_Security",
+    "Win32_System_Console",
     "Win32_Storage_FileSystem",
     "Win32_System_IO",
-    "Win32_UI_Controls",
-    "Win32_UI_Controls_Dialogs",
-    "Win32_UI_Input_KeyboardAndMouse",
-    "Win32_UI_Shell",
-    "Win32_UI_Shell_Common",
     "Win32_UI_WindowsAndMessaging",
 ] }
+
+[profile.release]
+# The unstripped Windows exe carried about 2.5 MB of COFF debug symbols.
+strip = true
 
 [dev-dependencies]
 tempfile = "3"

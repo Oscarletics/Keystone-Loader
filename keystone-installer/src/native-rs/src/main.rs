@@ -2,13 +2,9 @@
 
 mod cli;
 mod core;
+mod gui;
 mod logutil;
 mod paths;
-#[cfg(windows)]
-#[path = "gui.rs"]
-mod platform;
-#[cfg(not(windows))]
-#[path = "gui_other.rs"]
 mod platform;
 #[cfg(test)]
 mod tests;
@@ -28,7 +24,7 @@ fn main() {
         if !args.is_empty() {
             std::process::exit(cli::cli(&args));
         }
-        if let Err(e) = platform::gui() {
+        if let Err(e) = gui::gui() {
             logutil::log(&format!("gui error: {e}"));
             platform::fatal(&format!(
                 "Keystone Installer could not open its window: {e}\n\nDetails are in {}",
