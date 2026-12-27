@@ -6,7 +6,7 @@ How to build Keystone, run its tests, and find your way around the code. For wri
 ## Requirements
 - **JDK 17+** to run Gradle.
 - **JDK 25, 21 and 17** for the 26.x, 1.21.1 and 1.20.1 adapters. Gradle finds installed JDKs; otherwise set `org.gradle.java.installations.paths` in `~/.gradle/gradle.properties`.
-- **Go 1.22+ and Node.js** only for the Windows installer exe.
+- **Rust 1.85+ (rustup) and mingw-w64** for the native installer. Install Rust from [rustup](https://rustup.rs), then `rustup target add x86_64-pc-windows-gnu`. The compiler has to be an official rustup build: one that reports "built from a source tarball" rejects the official Windows standard library (error E0514) even when that folder is on disk. Also install `gcc-mingw-w64-x86-64` and `binutils-mingw-w64-x86-64`, and select the posix gcc (`x86_64-w64-mingw32-gcc-posix`). If `cargo` on `PATH` is not that toolchain, set `KEYSTONE_CARGO` to the rustup `cargo`. `~/opt/rust-1.85.1` is only the copy on one build machine, not the normal install. A missing `KEYSTONE_CARGO` path fails the Gradle build with that same install note. `-PskipNativeExe` builds the jar and server zips without the exe.
 
 The first build downloads Minecraft and Mojang's mappings into `.cache/` (never committed or redistributed).
 
@@ -17,11 +17,27 @@ The first build downloads Minecraft and Mojang's mappings into `.cache/` (never 
 ./gradlew :keystone-adapter-26x:prismInstances    # Prism zips for 26.1, 26.1.1, 26.1.2, 26.2, 26.3, 26.4, 26.4.1
 ./gradlew :keystone-adapter-1211:prismInstance :keystone-adapter-1201:prismInstance
 ./gradlew :keystone-installer:assemble            # installer jar + Windows exe + server zips (every supported version)
+./gradlew :keystone-installer:assemble -PskipNativeExe   # jar and server zips, no exe
 ./gradlew :keystone-installer:windowsExe          # the exe only
 ./gradlew :keystone-installer:serverZip           # server zips only
 ./scripts/verify-packages.sh                      # after assemble: all 9 versions have prism and server zips, no prism-python zip, no duplicate entries, all four example mods
 ```
 Each Prism zip carries Glow Berries, Starloom, Python Berries and Starloom (Python). Python support is on by default and can be turned off in Keystone Settings (restart to apply); while it is off, Python mods are skipped and GraalPy is not downloaded. Server zips carry the same four examples. `prismInstancePython` is an old task name that builds the same zip.
+
+### Native installer (Rust)
+
+The window is one egui/eframe app (`keystone-installer/src/native-rs`) for Windows, Linux and macOS. It paints with **glow** (OpenGL), not wgpu: OpenGL runs under Xvfb with llvmpipe and under Wine, where a Vulkan device often is not there. It follows the OS light or dark theme (dark if the OS does not say), and a Light/Dark button in the header switches it. File dialogs use `rfd` (GTK 3 on Linux, the native dialogs on Windows and macOS).
+
+```bash
+# Linux, from keystone-installer/src/native-rs, after Gradle has synced assets:
+cargo build --release
+# Windows cross build (Gradle windowsExe does this):
+cargo build --release --target x86_64-pc-windows-gnu
+```
+
+On Linux the build needs `pkg-config`, GTK 3 development files, and the X11/OpenGL/xkbcommon headers. Browse/Save needs `libgtk-3` at runtime. On a Mac, `cargo build --release` in that directory is the build. An optional app bundle is a folder `Keystone Installer.app/Contents/MacOS/` with the binary inside, plus an `Info.plist` (`CFBundleName`, `CFBundleExecutable`, `CFBundleIdentifier`) and the icon if you want one in the Dock; the binary itself already sets its window icon.
+
+The icon and the Java installer's `logo.png` come from `keystone-installer/src/brand/keystone-symbol.svg` (the light stones, so the mark stays visible on a dark taskbar). The light theme's header uses `keystone-symbol-dark.svg`, rendered to `keystone-symbol-dark-256.png`. Regenerate all of them with `python3 keystone-installer/src/brand/render.py` (`rsvg-convert` from `librsvg2-bin`). The wordmarks sit next to the symbols as source art; the window header is the symbol plus text, not the wordmark.
 
 ## Tests
 Unit tests: `./gradlew build`, or one module, e.g. `./gradlew :keystone-adapter-1211:test` (includes `EnumExtenderTest`).

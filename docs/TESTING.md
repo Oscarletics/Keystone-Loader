@@ -47,10 +47,11 @@ Expect missing textures/models/names
 Please send `logs/latest.log` from the instance if launch fails.
 
 ## Installer (official launcher, Prism, server)
-* **Windows:** `Keystone-Installer-<v>.exe`. It's a native Windows app (about 13 MB) and needs no Java to install.
+* **Windows:** `Keystone-Installer-<v>.exe`. Native window, no Java to install. See the size note below.
 * **macOS / Linux / Windows with Java:** `keystone-installer-<v>.jar`. This is a universal jar: Java 8+, FlatLaf included, double-click it or run `java -jar`.
+* **Linux / macOS without Java:** the same native GUI as the exe (`cargo build --release` in `keystone-installer/src/native-rs`).
 
-Build both with `./gradlew :keystone-installer:assemble` (exe in `build/distributions/`, jar in `build/libs/`). Building the exe needs Go 1.22+ and Node.
+Build with `./gradlew :keystone-installer:assemble` (exe in `build/distributions/`, jar in `build/libs/`). `-PskipNativeExe` skips the exe. Building the exe needs Rust 1.85 from rustup and mingw-w64, not Go or Node.
 
 The installer has light and dark themes, **Client** (Minecraft Launcher / Prism instance / Prism zip) and **Server** tabs, and a Minecraft version list.
 It finds the launcher folders itself (or use Browse), warns if Java 25 isn't found, and can add the Glow Berries example mod.
@@ -85,7 +86,7 @@ set `eula=true` in `eula.txt`, then start it again. It includes Glow Berries in 
 | Server zip: start, accept EULA, start again | server downloaded, Glow Berries initialized, `Done`, "Server started … with 1 Keystone mod(s)" |
 | `--example` on every target | `glowberries.jar` in `mods/` (also in the Prism zip) |
 | GUI under Xvfb | light and dark themes, both tabs, success page (screenshots above) |
-| Windows exe | `go test` checks the output against the jar (see below); GUI and CLI tried under Wine 10. **Not run on real Windows yet** |
+| Windows exe | Rust tests check the output against the jar (see below). The GUI has not been run under Wine or on real Windows in this build |
 | Universal jar | all 340 classes are Java 8 (major 52); FlatLaf's 5 Java 9 classes are under `META-INF/versions` (Multi-Release); FlatLaf natives for Windows, macOS and Linux included |
 
 ### Windows exe: native, no Java
@@ -93,36 +94,39 @@ Earlier Windows builds were flagged by some antivirus engines, and the last one 
 * The Launch4j exe got 3 detections.
 * The Go launcher that unpacked a bundled Java got a few small-vendor detections.
 
-So the Windows installer is now a native Win32 app written in Go (`keystone-installer/src/native`, GUI with `lxn/walk`), cross-compiled on Linux.
-* No Java, no packer, no self-extraction. It writes no executables and starts no programs (except Explorer, when you click "Open folder").
-* The Keystone jars and the example mod are embedded as plain files (`go:embed`) and only written where you install.
-* The window runs its message loop on the locked main thread. The install runs on a goroutine and reports back through posted messages, so the window keeps painting.
-* It has the same features as the jar: Client tab (Minecraft Launcher profile / Prism instance / Prism zip), Server tab, version list, Browse, an example mod option, progress, log and a success page.
-* It finds `%APPDATA%\.minecraft` and Prism: `%APPDATA%\PrismLauncher`, portable installs (next to the installer, `%LOCALAPPDATA%\Programs\PrismLauncher`), and Scoop.
-* It warns when Java 25 isn't found (it reads the `release` files of installed JDKs; nothing is run).
+The native installer is one egui window (`keystone-installer/src/native-rs`) for Windows, Linux and macOS, cross-compiled for Windows on Linux with mingw-w64. The Go sources in `src/native` are the previous implementation and are no longer built.
+* No Java, no packer, no self-extraction. It writes no executables and starts no programs except the folder opener ("Open folder": Explorer on Windows, `open` on macOS, `xdg-open` elsewhere).
+* The Keystone jars and the example mods are embedded as plain files and only written where you install.
+* The window uses the site's stone-and-ember colours. It starts in the OS theme and falls back to dark when the OS theme is unknown. A Light/Dark button in the header switches; the ember accent stays, and the light theme darkens text, borders, the log and the success/warning colours so they stay readable on paper. The header mark is the light-stone symbol on dark and the dark-stone symbol on light. Painting is **glow** (OpenGL), chosen because it runs under Xvfb/llvmpipe and under Wine; wgpu wants a Vulkan device those environments often lack. The install runs on a worker thread and the window polls it.
+* It has the same features as the jar: Client tab (Minecraft Launcher profile / Prism instance / Prism zip), Server tab, version list, Browse/Save (`rfd`), example mods, progress, a log that wraps long lines, and a success page.
+* It finds `%APPDATA%\.minecraft` and Prism: `%APPDATA%\PrismLauncher`, portable installs (next to the installer, `%LOCALAPPDATA%\Programs\PrismLauncher`), and Scoop. On Windows the home directory is `USERPROFILE`, then `HOME`.
+* It warns when the Java version that Minecraft needs isn't found (it reads the `release` files of installed JDKs; nothing is run).
 * The server download comes from Mojang and is SHA-1 checked.
-* There's no dark theme (it uses the normal Windows controls).
-* Command line: the same flags as the jar (`Keystone-Installer.exe --prism-zip --dir C:\x.zip --example`); output goes to the console it was started from.
+* Command line: the same flags as the jar (`Keystone-Installer.exe --prism-zip --dir C:\x.zip --example`); output goes to the console it was started from (the exe reattaches to cmd/PowerShell).
 * Log: `%LOCALAPPDATA%\Keystone\installer.log` (startup, Java found, every install step, errors, crashes). Please send it if something fails.
+* The icon, manifest (DPI awareness, common controls, long paths, `asInvoker`) and version info are embedded at link time (`build.rs` / windres). The window icon is also set at runtime from the new gradient mark. There is no post-build PE edit. Release builds strip debug symbols.
+* The mark is `src/brand/keystone-symbol.svg`, regenerated into `src/windows/keystone.ico` (16, 20, 24, 32, 48, 64, 128, 256), `logo.png` and `src/brand/keystone-symbol-dark-256.png` by `src/brand/render.py`.
+* The screenshots below are this egui window on Linux (`DISPLAY=:2`), which is the same UI the Windows exe builds. They are not Wine and not a Windows desktop. A real Prism-zip install was run from the window (the success page, dark theme). Browse/Save was not opened (it is a GTK dialog). Wine and a real Windows or Mac desktop were not used. The light shots were opened with `KEYSTONE_INSTALLER_THEME=light` (a screenshot hook, not a user setting).
 
 ![client tab](img/installer-windows-client.png)
 ![server tab](img/installer-windows-server.png)
 ![done](img/installer-windows-success.png)
+![client tab, light](img/installer-light-client.png)
+![server tab, light](img/installer-light-server.png)
+![done, light](img/installer-light-success.png)
 
-Tests (`./gradlew :keystone-installer:nativeTest`, part of `check`):
-* The Go installer and the Java jar install into temp folders, and every file must be identical (timestamps aside):
+Tests (`./gradlew :keystone-installer:nativeTest`, part of `check`). Plain `cargo test` in `src/native-rs` runs the tests that do not need the jar. The five Java comparisons are `#[ignore]`d until `KEYSTONE_INSTALLER_JAR` is set; Gradle passes `--include-ignored` and the jar path. A comparison run without the jar fails instead of passing.
+* The Rust installer and the Java jar install into temp folders, and every file must be identical (timestamps aside):
   * official: existing profiles run twice (no duplicate, backup written), no profiles file, empty profiles, `--no-profile`
   * Prism instance run twice (makes "(2)")
-  * Prism zip with and without the example mod
+  * Prism zip with and without the example mods
   * server with a pre-seeded game jar
 * Missing folders and a bad `launcher_profiles.json` give the same messages.
 * A fake Mojang server checks the server download, the SHA-1 mismatch case and `--if-missing`.
 * The Windows default paths (Prism portable) and Java detection are tested on Linux through a fake environment.
-* By hand: a real `--server` download from Mojang (62 MB, SHA-1 OK).
-* In Wine 10 (a portable build in `/tmp`, not part of the build), the window painted correctly, an official install with the example mod worked, and the CLI wrote a Prism zip.
+* Every supported Minecraft version's Prism zip matches the jar, including the Java 25 native-access flags.
 
-PE check (pefile): x64, GUI subsystem, ASLR/DEP, valid checksum, no overlay, normal entropy (no packed data).
-It imports only `kernel32.dll`, and has an icon, a manifest (common controls v6, per-monitor DPI v2, `asInvoker`) and version info (company "Keystone Project", product "Keystone", "Keystone Installer", 0.1.0-SNAPSHOT).
+The exe is x64, GUI subsystem, with an icon, a manifest (common controls v6, per-monitor DPI v2, `asInvoker`) and version info (company "Keystone Project", product "Keystone", "Keystone Installer"). It is statically linked against the mingw runtime so it does not need `libgcc_s_seh-1.dll` or `libwinpthread-1.dll`.
 
 **Not signed.** A new unsigned exe can still get a Windows SmartScreen "unrecognized app" warning or a Norton reputation check until it's code-signed or has been downloaded enough.
 VirusTotal hasn't been rerun on this build (no API key on the box).
@@ -661,7 +665,7 @@ Visible SP client under Xvfb (`LD_PRELOAD=.../libno-srgb-glx.so`), tester's cont
 
 ## Packaging check
 
-`./gradlew test` and the in-game smokes do not build the release packages, so run this before shipping: `./gradlew --offline assemble --continue` (Go and Node on the PATH for the Windows installer), then `./scripts/verify-packages.sh`. The script checks that all nine versions have a `-prism` and a `-server` zip, that no `-prism-python` zip was built, that none has a duplicate entry, and that every Prism and server zip carries all four examples (Glow Berries, Starloom, Python Berries, Starloom Python). Python support in those packs is turned off from Keystone Settings.
+`./gradlew test` and the in-game smokes do not build the release packages, so run this before shipping: `./gradlew --offline assemble --continue` (Rust 1.85 from rustup, the `x86_64-pc-windows-gnu` target, and mingw-w64 for the Windows installer), then `./scripts/verify-packages.sh`. The script checks that all nine versions have a `-prism` and a `-server` zip, that no `-prism-python` zip was built, that none has a duplicate entry, and that every Prism and server zip carries all four examples (Glow Berries, Starloom, Python Berries, Starloom Python). Python support in those packs is turned off from Keystone Settings.
 
 ## API update smokes (batch/api-expansion)
 
