@@ -2,8 +2,11 @@ package dev.keystone.adapter.v26;
 
 import org.junit.jupiter.api.Test;
 import org.objectweb.asm.*;
+import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.VarInsnNode;
 import org.objectweb.asm.tree.analysis.Analyzer;
 import org.objectweb.asm.tree.analysis.BasicValue;
 import org.objectweb.asm.tree.analysis.BasicInterpreter;
@@ -105,6 +108,78 @@ class ServerTransformerTest {
         try (ZipFile z = new ZipFile(System.getProperty("keystone.gameJar"))) {
             byte[] blockOut = t.transform(block, entry(z, block));
             assertEquals(1, methods(blockOut, "blockPos", "()L" + block + ";"));
+        }
+    }
+
+    /** 26.4 place plays a Holder from getPlaceSound(BlockSoundSet). That invoke becomes BlockSounds.placeSoundHolder. */
+    @Test void redirects264PlaceSound() throws Exception {
+        String item = ServerTransformer.BLOCK_ITEM;
+        ServerTransformer t = new ServerTransformer();
+        assertTrue(t.handles(item));
+        for (String version : new String[] {"26.4", "26.4.1"}) {
+            Path jar = gameJar(version);
+            try (ZipFile z = new ZipFile(jar.toFile())) {
+                byte[] out = t.transform(item, entry(z, item));
+                assertPlaceSoundRedirect(out);
+                assertValid(out, "place");
+            }
+        }
+        try (ZipFile z = new ZipFile(System.getProperty("keystone.gameJar"))) {
+            byte[] out = t.transform(item, entry(z, item));
+            assertFalse(calls(out, "place").contains("dev/keystone/compat/neoforge/BlockSounds.placeSoundHolder"),
+                    "26.3 place should keep getPlaceSound(BlockState)");
+            assertTrue(calls(out, "place").contains("net/minecraft/world/item/BlockItem.getPlaceSound"));
+            assertValid(out, "place");
+        }
+        Path classes = Path.of("build/classes/java/main");
+        for (String name : new String[] {
+                "net/neoforged/neoforge/common/extensions/IBlockExtension.class",
+                "net/neoforged/neoforge/common/extensions/IBlockStateExtension.class"}) {
+            byte[] bytes = Files.readAllBytes(classes.resolve(name));
+            assertFalse(new String(bytes, java.nio.charset.StandardCharsets.ISO_8859_1).contains("net/minecraft/world/level/block/SoundType"), name);
+            String[] desc = {null};
+            new ClassReader(bytes).accept(new ClassVisitor(Opcodes.ASM9) {
+                @Override public MethodVisitor visitMethod(int a, String m, String d, String s, String[] e) {
+                    if (m.equals("getSoundType")) desc[0] = d;
+                    return null;
+                }
+            }, 0);
+            assertNotNull(desc[0], name);
+            assertTrue(desc[0].endsWith(")Ljava/lang/Object;"), desc[0]);
+        }
+    }
+
+    private static Path gameJar(String version) {
+        Path jar = Path.of(System.getProperty("user.dir")).resolve(".cache/minecraft/" + version + "/game.jar");
+        if (!Files.isRegularFile(jar)) jar = Path.of(System.getProperty("user.dir")).resolve("../.cache/minecraft/" + version + "/game.jar");
+        assertTrue(Files.isRegularFile(jar), version + " game.jar missing at " + jar);
+        return jar;
+    }
+
+    private static void assertPlaceSoundRedirect(byte[] bytes) {
+        ClassNode cn = new ClassNode();
+        new ClassReader(bytes).accept(cn, 0);
+        MethodInsnNode call = null;
+        for (MethodNode mn : cn.methods) {
+            if (!mn.name.equals("place")) continue;
+            for (AbstractInsnNode in : mn.instructions) {
+                if (!(in instanceof MethodInsnNode m)) continue;
+                if (m.name.equals("getPlaceSound") && m.desc.contains("BlockSoundSet"))
+                    fail("place still calls getPlaceSound(BlockSoundSet)");
+                if (m.name.equals("placeSoundHolder")) call = m;
+            }
+        }
+        assertNotNull(call, "placeSoundHolder call missing");
+        assertEquals("dev/keystone/compat/neoforge/BlockSounds", call.owner);
+        assertTrue(call.desc.endsWith(")Lnet/minecraft/core/Holder;"), call.desc);
+        int[] locals = {6, 4, 5, 8};
+        AbstractInsnNode prev = call.getPrevious();
+        for (int local : locals) {
+            assertInstanceOf(VarInsnNode.class, prev);
+            VarInsnNode v = (VarInsnNode) prev;
+            assertEquals(Opcodes.ALOAD, v.getOpcode());
+            assertEquals(local, v.var);
+            prev = prev.getPrevious();
         }
     }
 

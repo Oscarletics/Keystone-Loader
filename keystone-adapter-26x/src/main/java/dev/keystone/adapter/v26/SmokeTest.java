@@ -878,8 +878,7 @@ final class SmokeTest {
 
     /**
      * 26.1–26.3 has 4-arg {@code Block.getDrops}; 26.4 only has the 6-arg overload taking {@code ItemInstance}.
-     * {@code Class.getMethod} is not used: on 26.4 it resolves every public method, including the NeoForge
-     * extension that still names the removed {@code SoundType} class.
+     * MethodHandles selects the overload that exists on this version.
      */
     @SuppressWarnings("unchecked")
     static java.util.List<ItemStack> blockDrops(net.minecraft.world.level.block.state.BlockState state, ServerLevel level, BlockPos pos, net.minecraft.world.level.block.entity.BlockEntity be) {

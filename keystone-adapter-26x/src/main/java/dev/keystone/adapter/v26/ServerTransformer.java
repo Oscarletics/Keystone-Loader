@@ -24,6 +24,7 @@ public final class ServerTransformer implements ClassTransformer {
     static final String PARSE_CONTEXT = "net/minecraft/commands/ParseContext";
     static final String COMMAND_SOURCE = "net/minecraft/commands/CommandSourceStack";
     static final String SUGGESTION_PROVIDER = "net/minecraft/commands/SharedSuggestionProvider";
+    static final String BLOCK_ITEM = "net/minecraft/world/item/BlockItem";
     private static final String LEGACY_REQ = "dev/keystone/compat/LegacyRequirement";
     private static final String HOOKS = "dev/keystone/adapter/v26/Hooks";
     private static final String CLIENT_HOOKS = "dev/keystone/adapter/v26/ClientHooks";
@@ -31,7 +32,7 @@ public final class ServerTransformer implements ClassTransformer {
     @Override public boolean handles(String n) {
         return n.equals(DEDICATED) || n.equals(SERVER) || n.equals(REGISTRIES) || n.equals(REGISTRIES_BUILDER) || n.equals(COMMANDS) || n.equals(GAME_MODE)
                 || n.equals(PACK_REPO) || n.equals(MINECRAFT) || n.equals(COMMAND_BOX) || n.equals(PARSE_CONTEXT)
-                || n.equals(COMMAND_SOURCE) || argumentBridge(n);
+                || n.equals(COMMAND_SOURCE) || n.equals(BLOCK_ITEM) || argumentBridge(n);
     }
 
     @Override public byte[] transform(String name, byte[] bytes) {
@@ -41,7 +42,7 @@ public final class ServerTransformer implements ClassTransformer {
         Set<String> seen = new HashSet<>();
         cr.accept(new ClassVisitor(Opcodes.ASM9, cw) {
             @Override public void visit(int version, int access, String n, String sig, String superName, String[] ifaces) {
-                if (argumentBridge(name)) done.add(name);
+                if (name.equals(BLOCK_ITEM) || argumentBridge(name)) done.add(name);
                 if (name.equals(COMMAND_SOURCE)) {
                     done.add(name);
                     boolean has = false;
@@ -85,6 +86,9 @@ public final class ServerTransformer implements ClassTransformer {
                         done.add(target); return canNodeRun(mv);
                     case COMMAND_BOX + ".convertNodePermissionCheck(Ljava/util/function/Predicate;)Ljava/util/function/Predicate;":
                         done.add(target); return keepLegacyRequirement(mv);
+                    case BLOCK_ITEM + ".place(Lnet/minecraft/world/item/context/BlockPlaceContext;)Lnet/minecraft/world/InteractionResult;":
+                        // 26.4/26.4.1 only. 26.1–26.3 keep getPlaceSound(BlockState), which the mixin redirects.
+                        return placeSound264(mv);
                     default:
                         if (name.equals(COMMANDS) && m.equals("registerVanillaCommands") && desc.startsWith("(Lcom/mojang/brigadier/CommandDispatcher;")) { done.add(COMMANDS); return beforeReturn(mv, HOOKS, "onCommandDispatcher", "(Lcom/mojang/brigadier/CommandDispatcher;)V"); }
                         if (name.equals(COMMANDS) && m.equals("<init>") && !desc.equals("(Ljava/util/function/Consumer;)V")) { done.add(COMMANDS); return beforeReturn(mv, HOOKS, "onCommands", "(L" + COMMANDS + ";)V"); }
@@ -264,6 +268,32 @@ public final class ServerTransformer implements ClassTransformer {
             }
             @Override public void visitMaxs(int s, int l) { delegate.visitMaxs(Math.max(s, 4), Math.max(l, 4)); }
             @Override public void visitEnd() { delegate.visitEnd(); }
+        };
+    }
+
+    /**
+     * 26.4 {@code BlockItem.place} calls {@code getPlaceSound(BlockSoundSet)} and plays the holder.
+     * Locals at that call, on both 26.4 and 26.4.1: 4 = pos, 5 = level, 6 = player, 8 = placed state,
+     * and the sound set is already on the stack. The helper returns a {@code Holder}, so the following
+     * {@code astore} and the existing frames stay valid. 26.1–26.3 have no such invoke.
+     */
+    private static MethodVisitor placeSound264(MethodVisitor mv) {
+        final String desc = "(Lnet/minecraft/world/level/block/sounds/BlockSoundSet;)Lnet/minecraft/core/Holder;";
+        return new MethodVisitor(Opcodes.ASM9, mv) {
+            @Override public void visitMethodInsn(int opcode, String owner, String name, String d, boolean itf) {
+                if (opcode == Opcodes.INVOKEVIRTUAL && owner.equals(BLOCK_ITEM) && name.equals("getPlaceSound") && d.equals(desc)) {
+                    super.visitVarInsn(Opcodes.ALOAD, 8);
+                    super.visitVarInsn(Opcodes.ALOAD, 5);
+                    super.visitVarInsn(Opcodes.ALOAD, 4);
+                    super.visitVarInsn(Opcodes.ALOAD, 6);
+                    super.visitMethodInsn(Opcodes.INVOKESTATIC, "dev/keystone/compat/neoforge/BlockSounds", "placeSoundHolder",
+                            "(Ljava/lang/Object;Ljava/lang/Object;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;)Lnet/minecraft/core/Holder;",
+                            false);
+                    return;
+                }
+                super.visitMethodInsn(opcode, owner, name, d, itf);
+            }
+            @Override public void visitMaxs(int s, int l) { super.visitMaxs(Math.max(s, 8), l); }
         };
     }
 
