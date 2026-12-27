@@ -234,7 +234,7 @@ Also checked:
 - **No Python, no cost:** with `-Pkeystone.mods=glowberries` the runtime isn't downloaded or started.
 - Unit tests: `GraalPyHostTest` (tracebacks, paths) and the manifest/checker tests for `py:` entrypoints.
 
-Try it in Prism: import `Keystone-<mc>-prism-python.zip`. The first launch downloads GraalPy (about 198 MB). In a world, run `/pyberries` and break a sweet berry bush.
+Try it in Prism: import `Keystone-<mc>-prism.zip` (Python examples are included). The first launch downloads GraalPy (about 198 MB) unless Python support is turned off in Keystone Settings. In a world, run `/pyberries` and break a sweet berry bush.
 
 ## Compatibility smoke tests (dev4)
 Put third-party test jars in a folder outside the repo (they are never committed or redistributed) and pass it with `-Pkeystone.extraMods=<dir>`:
@@ -660,7 +660,7 @@ Visible SP client under Xvfb (`LD_PRELOAD=.../libno-srgb-glx.so`), tester's cont
 
 ## Packaging check
 
-`./gradlew test` and the in-game smokes do not build the release packages, so run this before shipping: `./gradlew --offline assemble --continue` (Go and Node on the PATH for the Windows installer), then `./scripts/verify-packages.sh`. The script checks that all nine versions have a `-prism`, `-prism-python` and `-server` zip, that none has a duplicate entry, that the plain Prism zips carry only the Java examples (Glow Berries and Starloom, so a plain install never downloads GraalPy), and that the Python and server zips carry all four examples.
+`./gradlew test` and the in-game smokes do not build the release packages, so run this before shipping: `./gradlew --offline assemble --continue` (Go and Node on the PATH for the Windows installer), then `./scripts/verify-packages.sh`. The script checks that all nine versions have a `-prism` and a `-server` zip, that no `-prism-python` zip was built, that none has a duplicate entry, and that every Prism and server zip carries all four examples (Glow Berries, Starloom, Python Berries, Starloom Python). Python support in those packs is turned off from Keystone Settings.
 
 ## API update smokes (batch/api-expansion)
 

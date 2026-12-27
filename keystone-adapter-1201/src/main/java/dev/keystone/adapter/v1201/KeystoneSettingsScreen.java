@@ -17,7 +17,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Keystone Settings (alpha roadmap): Privacy &amp; Diagnostics (local crash reports toggle and export),
+ * Keystone Settings (alpha roadmap): Privacy &amp; Diagnostics (Python support, local crash reports toggle and export),
  * Compatibility Cache (stats and clear) and Mods &amp; Info. Strictly local; nothing is uploaded.
  * Opened from the "Keystone Settings" button on the Mods screen.
  */
@@ -51,7 +51,11 @@ public final class KeystoneSettingsScreen extends Screen {
             b.active = t != tab;
         }
         if (tab == 0) {
-            Rect a = layout.crashToggle, e = layout.exportButton;
+            Rect py = layout.pythonToggle, a = layout.crashToggle, e = layout.exportButton;
+            addRenderableWidget(Button.builder(Component.literal(KeystoneSettings.pythonToggleLabel()), b -> {
+                KeystoneSettings.Result r = KeystoneSettings.togglePython();
+                privacyStatus = r.message; privacyOk = r.ok; rebuildWidgets();
+            }).bounds(py.x, py.y, py.w, py.h).build());
             addRenderableWidget(Button.builder(Component.literal(KeystoneSettings.crashToggleLabel()), b -> {
                 KeystoneSettings.Result r = KeystoneSettings.toggleCrashReports();
                 privacyStatus = r.message; privacyOk = r.ok; rebuildWidgets();
@@ -78,6 +82,7 @@ public final class KeystoneSettingsScreen extends Screen {
         tips.clear();
         g.drawCenteredString(font, title, width / 2, layout.titleY, 0xFFFFFFFF);
         if (tab == 0) {
+            text(g, layout.pythonNote, KeystoneSettings.pythonNote(), 0xFFA0A0A0);
             text(g, layout.crashInfo, "Local crash reports: " + KeystoneSettings.crashStatusLine()
                     + ". When on, Keystone saves a report whenever the game crashes.", 0xFFE0E0E0);
             if (privacyStatus != null) text(g, layout.privacyStatus, privacyStatus, privacyOk ? 0xFFFFFF55 : 0xFFFF5555);

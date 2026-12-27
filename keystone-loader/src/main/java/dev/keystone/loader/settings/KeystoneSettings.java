@@ -5,6 +5,7 @@ import dev.keystone.loader.compat.CompatSupport;
 import dev.keystone.loader.compat.ConvertedMod;
 import dev.keystone.loader.crash.LocalCrashReports;
 import dev.keystone.loader.discovery.ModDiscovery;
+import dev.keystone.loader.python.PythonSupport;
 import dev.keystone.loader.remap.GameRemapper;
 
 import java.io.File;
@@ -21,7 +22,7 @@ import java.util.Locale;
  * Backing logic for the in-game <b>Keystone Settings</b> screen (alpha roadmap: "Keystone settings screen").
  * The version adapters only draw the screen; values and actions live here so they can be unit tested:
  * <ul>
- *   <li><b>Privacy &amp; Diagnostics:</b> the local crash reports toggle and export ({@link LocalCrashReports}).</li>
+ *   <li><b>Privacy &amp; Diagnostics:</b> the Python support toggle ({@link PythonSupport}), and the local crash reports toggle and export ({@link LocalCrashReports}).</li>
  *   <li><b>Compatibility Cache:</b> stats of the conversion cache ({@code <cache>/converted}) and clearing it.</li>
  *   <li><b>Mods &amp; Info:</b> Keystone and Minecraft versions, loaded mod counts, local-only update status.</li>
  * </ul>
@@ -38,6 +39,26 @@ public final class KeystoneSettings {
     }
 
     // ------------------------------------------------------------------ privacy & diagnostics
+
+    /** @return true if Python mods are allowed to load (default on) */
+    public static boolean pythonEnabled() { return PythonSupport.enabled(); }
+
+    /** @return label for the Python support toggle, showing the current state */
+    public static String pythonToggleLabel() { return PythonSupport.toggleLabel(); }
+
+    /**
+     * Toggles Python support and saves it. The running game does not pick this up until the next launch.
+     * @return outcome; the message says to restart
+     */
+    public static Result togglePython() {
+        PythonSupport.Result r = PythonSupport.toggle();
+        return new Result(r.ok, r.message);
+    }
+
+    /** @return the note under the Python toggle: default on, and a restart is required */
+    public static String pythonNote() {
+        return "Restart the game after changing this. While off, Python mods are not loaded (no packs, not in the mods list) and the Python runtime is not downloaded.";
+    }
 
     /** @return true if local crash reports are on */
     public static boolean crashReportsEnabled() { return LocalCrashReports.enabled(); }

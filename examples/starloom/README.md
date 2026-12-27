@@ -51,7 +51,7 @@ All recipes are written once with the `Recipes` API, so each Minecraft version g
 
 ## Python runtime
 
-The Python twin runs on GraalPy 24.2.2 Community, which implements Python 3.11. Keystone downloads it (about 198 MB, SHA-256-checked) the first time a Python mod loads, so only the `-prism-python` Prism zip and the server zips ship `starloom-python`; the plain Prism zips and installs carry the Java Starloom only.
+The Python twin runs on GraalPy 24.2.2 Community, which implements Python 3.11. Keystone downloads it (about 198 MB, SHA-256-checked) the first time a Python mod loads. Prism zips and server zips ship `starloom-python`. Turn Python support off in Keystone Settings and restart to skip Python mods without downloading GraalPy. The installer still has a separate option for the Python examples.
 
 ## Building
 

@@ -195,6 +195,7 @@ class KeystoneSettingsTest {
         for (int[] s : sizes) for (int tab = 0; tab < SettingsLayout.TABS; tab++) {
             SettingsLayout.Layout l = SettingsLayout.compute(s[0], s[1], tab);
             if (!l.fits()) bad.add(s[0] + "x" + s[1] + " tab " + tab);
+            if (tab == 0 && (l.pythonToggle == null || l.buttons.size() != 3)) bad.add("python toggle missing " + s[0] + "x" + s[1]);
             // content must stay below the tab row and above Done
             for (SettingsLayout.Block b : l.blocks) if (b.rect.y < SettingsLayout.TAB_Y + SettingsLayout.BTN_H) bad.add("block under tabs " + s[0] + "x" + s[1]);
             for (SettingsLayout.Rect r : l.buttons) if (r.y < SettingsLayout.TAB_Y + SettingsLayout.BTN_H || r.bottom() > l.done.y) bad.add("button out of content " + s[0] + "x" + s[1] + " " + r);

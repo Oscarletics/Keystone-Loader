@@ -104,6 +104,16 @@ public final class ModDiscovery {
                     for (Problem p : pr.problems()) (p.severity() == Problem.Severity.ERROR ? r.fatal : r.warnings).add(f.getName() + ": " + p);
                     if (pr.manifest() == null) continue;
                     ModManifest m = pr.manifest();
+                    // Python off: drop the whole mod before it can satisfy dependencies or join the class path.
+                    // Mod packs, the mods list and Mods.isLoaded all read this result, so leaving it out
+                    // also drops its data pack and resource pack.
+                    if (dev.keystone.loader.python.PythonSupport.unloadMod(m)) {
+                        String prefix = f.getName() + ": ";
+                        r.fatal.removeIf(s -> s.startsWith(prefix));
+                        r.warnings.removeIf(s -> s.startsWith(prefix));
+                        KeystoneLoader.log(dev.keystone.loader.python.PythonSupport.skipMessage(m.name(), m.id(), m.version()));
+                        continue;
+                    }
                     if (byId.containsKey(m.id())) {
                         // a library bundled inside another mod (jar-in-jar) that is also installed on its own, or bundled
                         // by two mods: like NeoForge/Fabric, keep the newest copy instead of refusing to start

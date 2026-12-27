@@ -55,6 +55,10 @@ public final class KeystoneLoader {
             if (entry == null) continue;
             try {
                 if (dev.keystone.loader.python.PythonSupport.isPython(entry)) {
+                    if (dev.keystone.loader.python.PythonSupport.skipEntrypoint(entry)) {
+                        log(dev.keystone.loader.python.PythonSupport.skipMessage(m.name(), m.id(), m.version(), entry));
+                        continue;
+                    }
                     runPython(c, entry, contexts.apply(m));
                     log("Initialized " + m.name() + " (" + m.id() + " " + m.version() + ", Python)");
                     continue;
@@ -94,6 +98,10 @@ public final class KeystoneLoader {
             if (entry == null) continue;
             try {
                 if (dev.keystone.loader.python.PythonSupport.isPython(entry)) {
+                    if (dev.keystone.loader.python.PythonSupport.skipEntrypoint(entry)) {
+                        log(dev.keystone.loader.python.PythonSupport.skipMessage(m.name(), m.id(), m.version(), entry));
+                        continue;
+                    }
                     runPython(c, entry, contexts.apply(m));
                     log("Initialized client side of " + m.name() + " (" + m.id() + ", Python)");
                     continue;

@@ -1,6 +1,8 @@
 package dev.keystone.loader.python;
 
 import dev.keystone.loader.KeystoneLoader;
+import dev.keystone.loader.config.KeystoneConfig;
+import dev.keystone.manifest.ModManifest;
 
 import java.io.*;
 import java.net.URL;
@@ -19,11 +21,20 @@ import java.util.zip.ZipEntry;
  * to {@code ~/.keystone/cache/graalpy-<version>/} (or {@code -Dkeystone.cacheDir}) and every file is
  * checked against its hash. {@code -Dkeystone.graalpyDir=<dir>} uses a folder prepared by hand
  * (offline installs); the hashes are still checked.</p>
+ *
+ * <p>{@code python.enabled} in {@code config/keystone.toml} is on by default. When it is off, a mod
+ * that declares any {@code py:} entrypoint is not discovered and not loaded: it is not on the game
+ * class path, it adds no data pack or resource pack, it is not in the mods list, and other mods see
+ * it as not loaded. The log names each such mod and says it was skipped because Python support is
+ * disabled. That skip is not a loading failure. A mod with only Java entrypoints still loads.
+ * Changing the setting applies on the next launch.</p>
  */
 public final class PythonSupport {
     private PythonSupport() {}
     /** Manifest attribute that marks the bridge jar. */
     public static final String BRIDGE_ATTRIBUTE = "Keystone-Python-Bridge";
+    /** Config key in {@code config/keystone.toml}. Default {@code true}. */
+    public static final String KEY = KeystoneConfig.PYTHON;
     private static File bridgeJar;
     private static PythonHost host;
     private static long startupMillis = -1;
@@ -32,6 +43,102 @@ public final class PythonSupport {
     public static void setBridgeJar(File jar) { bridgeJar = jar; }
     /** @param entry an entrypoint value @return whether it names a Python function */
     public static boolean isPython(String entry) { return entry != null && entry.startsWith("py:"); }
+
+    /**
+     * @return true when Python mods should load. Missing config, a missing key, or an unreadable
+     * file all count as on (the default). An explicit {@code python.enabled = false} is off.
+     */
+    public static boolean enabled() { return KeystoneConfig.flag(KEY, true); }
+
+    /** @return label for the settings toggle */
+    public static String toggleLabel() { return "Python support: " + (enabled() ? "On" : "Off"); }
+
+    /**
+     * Saves the toggle. Takes effect on the next launch.
+     * @param on new value
+     * @return outcome for the settings screen
+     */
+    public static synchronized Result setEnabled(boolean on) {
+        if (!KeystoneConfig.readable())
+            return new Result(false, "Could not open " + KeystoneConfig.configFile(java.nio.file.Paths.get("")));
+        try {
+            KeystoneConfig.setFlag(KEY, on);
+        } catch (Throwable t) {
+            return new Result(false, "Could not save the setting: " + t);
+        }
+        return new Result(true, on
+                ? "Python support: on. Restart the game to load Python mods."
+                : "Python support: off. Restart the game. Python mods will be skipped and the Python runtime will not be downloaded or started.");
+    }
+
+    /** @return toggles the setting */
+    public static Result toggle() { return setEnabled(!enabled()); }
+
+    /**
+     * The load-time decision: a {@code py:} entrypoint is skipped only when Python support is off.
+     * Java entrypoints are never skipped here. A skip is not a failure. Discovery already leaves
+     * Python mods out entirely; this only guards a {@code py:} entrypoint that still reached init.
+     * @param entry entrypoint value, or null
+     * @return true when the loader must not initialise this entrypoint
+     */
+    public static boolean skipEntrypoint(String entry) { return isPython(entry) && !enabled(); }
+
+    /**
+     * A mod is a Python mod when any entrypoint (main, client, or another kind) is {@code py:}.
+     * One {@code py:} entrypoint unloads the whole jar: its data pack and assets ship in that jar,
+     * so leaving the jar loaded would keep recipes and models for content the Python code never registers.
+     * @param manifest parsed manifest, or null
+     * @return true when the mod declares a Python entrypoint
+     */
+    public static boolean isPythonMod(ModManifest manifest) {
+        if (manifest == null) return false;
+        for (String entry : manifest.entrypoints().values()) if (isPython(entry)) return true;
+        return false;
+    }
+
+    /**
+     * Discovery rule when Python support is off: do not load a mod that declares any {@code py:}
+     * entrypoint, including a mod that also has Java entrypoints. A pure Java mod is kept.
+     * When Python support is on, or the config has not been loaded yet, nothing is unloaded
+     * (the default is on, and discovery must not create the config file).
+     * @param manifest parsed manifest, or null
+     * @return true when discovery must drop this mod
+     */
+    public static boolean unloadMod(ModManifest manifest) {
+        return isPythonMod(manifest) && !KeystoneConfig.flagIfLoaded(KEY, true);
+    }
+
+    /**
+     * @param name mod name
+     * @param id mod id
+     * @param version mod version
+     * @return the info log line for a Python mod left out of discovery
+     */
+    public static String skipMessage(String name, String id, String version) {
+        return "Skipped " + name + " (" + id + " " + version + ") because Python support is disabled. "
+                + "The mod was not loaded: it is not on the class path, adds no data pack or resource pack, and is not in the mods list. "
+                + "The Python runtime was not downloaded or started. This skip is not a loading failure; Java mods still load.";
+    }
+
+    /**
+     * @param name mod name
+     * @param id mod id
+     * @param version mod version
+     * @param entry the skipped {@code py:} entrypoint
+     * @return the info log line for a {@code py:} entrypoint that still reached init
+     */
+    public static String skipMessage(String name, String id, String version, String entry) {
+        return "Skipped " + name + " (" + id + " " + version + ") because Python support is disabled. Not running " + entry
+                + ". The Python runtime was not downloaded or started. This skip is not a loading failure; Java mods still load.";
+    }
+
+    /** Outcome of {@link #setEnabled(boolean)}. */
+    public static final class Result {
+        /** True when the setting was saved. */ public final boolean ok;
+        /** Player-facing message. */ public final String message;
+        Result(boolean ok, String message) { this.ok = ok; this.message = message; }
+    }
+
     /** @return milliseconds spent starting Python (download excluded), or -1 if it never started */
     public static long startupMillis() { return startupMillis; }
 
@@ -41,6 +148,7 @@ public final class PythonSupport {
      * @throws Exception if the runtime cannot be fetched or started
      */
     public static synchronized PythonHost host(ClassLoader gameLoader) throws Exception {
+        if (!enabled()) throw new IllegalStateException("Python support is disabled; not starting the Python runtime");
         if (host != null) return host;
         String spec = System.getProperty("java.specification.version");
         if (spec.startsWith("1.") || Integer.parseInt(spec) < 17)
