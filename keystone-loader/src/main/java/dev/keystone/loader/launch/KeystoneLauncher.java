@@ -76,7 +76,9 @@ public final class KeystoneLauncher {
         String side = mainClass.contains(".client.") ? "client" : "server";
         System.setProperty("keystone.side", side);
         // Before discovery, so python.enabled=false can leave Python mods out of the class path and the packs.
-        dev.keystone.loader.config.KeystoneConfig.install(java.nio.file.Paths.get(""));
+        // The game directory follows --gameDir (copied to keystone.gameDir above), like the safe-mode marker.
+        java.nio.file.Path gameDir = ModDiscovery.gameDirectory(modsDir).toPath();
+        dev.keystone.loader.config.KeystoneConfig.install(gameDir);
         // Fabric/Forge/NeoForge jars are converted (and cached) here; the converter only builds its indexes if one is found.
         final File adapterJar = adapterFile;
         final dev.keystone.loader.compat.ModConverter[] conv = new dev.keystone.loader.compat.ModConverter[1];
@@ -97,7 +99,7 @@ public final class KeystoneLauncher {
             transformers.add(t.getClass().getSimpleName());
         }
         KeystoneLoader.setup(loader, gameVersion, mods);
-        dev.keystone.loader.crash.LocalCrashReports.install(java.nio.file.Paths.get(""));
+        dev.keystone.loader.crash.LocalCrashReports.install(gameDir);
         dev.keystone.loader.compat.CompatSupport.setup(loader);
         KeystoneLoader.log("Keystone " + KeystoneLoader.VERSION + " starting Minecraft " + gameVersion + " (Java " + System.getProperty("java.version") + ") with adapter " + adapter);
         mods.printReport();

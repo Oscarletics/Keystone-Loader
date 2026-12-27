@@ -240,6 +240,42 @@ class ModIsolationTest {
         assertThrows(ThreadDeath.class, () -> HandlerGuard.onFailure("tick", null, new ThreadDeath()));
     }
 
+    @Test void rateLimitMapIsCapped() {
+        HandlerGuard.resetForTests();
+        PrintStream old = System.out;
+        System.setOut(new PrintStream(new ByteArrayOutputStream(), true, StandardCharsets.UTF_8));
+        try {
+            for (int i = 0; i < HandlerGuard.MAX_BUCKETS * 3; i++) {
+                IllegalStateException ex = new IllegalStateException("boom");
+                ex.setStackTrace(new StackTraceElement[]{
+                        new StackTraceElement("com.example.many.Many", "m" + i, "Many.java", 1)});
+                HandlerGuard.onFailure("EventKey[test:tick]", null, ex);
+                assertTrue(HandlerGuard.trackedForTests() <= HandlerGuard.MAX_BUCKETS,
+                        "tracked " + HandlerGuard.trackedForTests());
+            }
+        } finally {
+            System.setOut(old);
+            HandlerGuard.resetForTests();
+        }
+    }
+
+    @Test void linkageErrorFromHandlerIsIsolatedNotFatal() {
+        HandlerGuard.resetForTests();
+        PrintStream old = System.out;
+        ByteArrayOutputStream buf = new ByteArrayOutputStream();
+        System.setOut(new PrintStream(buf, true, StandardCharsets.UTF_8));
+        try {
+            HandlerGuard.onFailure("EventKey[test:tick]", null, new NoSuchMethodError("missing"));
+            HandlerGuard.onFailure("EventKey[test:tick]", null, new NoClassDefFoundError("gone"));
+        } finally {
+            System.setOut(old);
+            HandlerGuard.resetForTests();
+        }
+        String log = buf.toString(StandardCharsets.UTF_8);
+        assertTrue(log.contains("NoSuchMethodError"), log);
+        assertTrue(log.contains("NoClassDefFoundError"), log);
+    }
+
     @Test void entrypointVirtualMachineErrorIsNotSwallowed() throws Exception {
         String oom = "{\"schema\":1,\"id\":\"oommod\",\"version\":\"1.0.0\",\"name\":\"Oom Mod\",\"api\":\">=0.1\","
                 + "\"entrypoints\":{\"main\":\"dev.keystone.loader.ModIsolationTest$OomMod\"}}";

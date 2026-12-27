@@ -196,7 +196,7 @@ public final class ModDiscovery {
      * @param modsDir mods folder, or null
      * @return game directory
      */
-    static File gameDirectory(File modsDir) {
+    public static File gameDirectory(File modsDir) {
         String prop = System.getProperty("keystone.gameDir");
         if (prop != null && !prop.isEmpty()) return new File(prop);
         if (modsDir != null) {

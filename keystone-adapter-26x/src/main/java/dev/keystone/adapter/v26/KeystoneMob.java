@@ -55,7 +55,10 @@ public class KeystoneMob extends PathfinderMob {
         super.tick();
         if (definition != null && definition.onTick() != null && !level().isClientSide()) {
             try { definition.onTick().accept(new Wrappers.LivingW(this)); }
-            catch (Throwable t) { dev.keystone.loader.KeystoneLoader.log("Entity onTick failed: " + t); }
+            catch (Throwable t) {
+                // Same isolation guard as event handlers: fatal JVM errors propagate, repeats are rate limited and named.
+                dev.keystone.loader.failure.HandlerGuard.onFailure("entity onTick " + keystoneId, definition, t);
+            }
         }
     }
 }

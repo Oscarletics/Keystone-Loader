@@ -19,12 +19,12 @@ public final class ForgeClientHooks {
             int w = g.guiWidth(), h = g.guiHeight();
             for (Iterator<IGuiOverlay> it = overlays.iterator(); it.hasNext(); ) {
                 IGuiOverlay o = it.next();
-                try { o.render(mc.gui instanceof ForgeGui fg ? fg : null, g, pt, w, h); } catch (Throwable e) { it.remove(); fail(e); }
+                try { o.render(mc.gui instanceof ForgeGui fg ? fg : null, g, pt, w, h); } catch (Throwable e) { dev.keystone.loader.failure.HandlerGuard.rethrowIfFatal(e); it.remove(); fail(e); }
             }
             if (eventsBroken) return;
             try {
                 for (VanillaGuiOverlay v : FIRED) MinecraftForge.EVENT_BUS.post(new RenderGuiOverlayEvent.Post(mc.getWindow(), g, pt, v.type()));
-            } catch (Throwable e) { eventsBroken = true; fail(e); }
+            } catch (Throwable e) { dev.keystone.loader.failure.HandlerGuard.rethrowIfFatal(e); eventsBroken = true; fail(e); }
         };
     }
     private static void fail(Throwable e) { org.apache.logging.log4j.LogManager.getLogger("Keystone").error("HUD code of a converted Forge mod failed and was turned off", e); }

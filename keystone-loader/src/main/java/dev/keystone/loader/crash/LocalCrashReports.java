@@ -78,7 +78,7 @@ public final class LocalCrashReports {
      * Loads the setting from {@code <gameDir>/config/keystone.toml} (created with the default, off, if missing).
      * The file is shared with the other loader settings ({@link KeystoneConfig}). Called once by the launcher
      * before the game starts. Never throws.
-     * @param dir the game directory (the process working directory)
+     * @param dir the game directory ({@code --gameDir} when given, otherwise the folder holding the mods folder)
      */
     public static synchronized void install(Path dir) {
         if (installed) return;
@@ -93,8 +93,15 @@ public final class LocalCrashReports {
     static Path configFile(Path dir) { return KeystoneConfig.configFile(dir); }
 
     private static synchronized Path dir() {
-        if (gameDir == null) gameDir = Paths.get("").toAbsolutePath().normalize();
+        if (gameDir == null) gameDir = defaultGameDir();
         return gameDir;
+    }
+
+    /** Game directory used when {@link #install} has not run: the same rule as the safe-mode marker. */
+    private static Path defaultGameDir() {
+        String mods = System.getProperty("keystone.modsDir");
+        File modsDir = mods == null || mods.isEmpty() ? null : new File(mods);
+        return ModDiscovery.gameDirectory(modsDir).toPath().toAbsolutePath().normalize();
     }
 
     /** @return folder holding Keystone's local crash reports */
@@ -102,7 +109,7 @@ public final class LocalCrashReports {
 
     /** @return true if the player opted in */
     public static synchronized boolean enabled() {
-        if (!installed) install(Paths.get(""));
+        if (!installed) install(defaultGameDir());
         return KeystoneConfig.flag(KEY, false);
     }
 

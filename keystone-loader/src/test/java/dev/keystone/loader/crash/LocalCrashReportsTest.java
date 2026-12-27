@@ -209,4 +209,29 @@ class LocalCrashReportsTest {
         String src = new String(Files.readAllBytes(Path.of("src/main/java/dev/keystone/loader/crash/LocalCrashReports.java")), StandardCharsets.UTF_8);
         assertFalse(src.contains("java.net"));
     }
+
+    @Test void reportsFollowGameDirNotWorkingDirectory(@TempDir Path other) throws Exception {
+        String savedGame = System.getProperty("keystone.gameDir");
+        String savedMods = System.getProperty("keystone.modsDir");
+        try {
+            System.clearProperty("keystone.configDir");
+            // --gameDir wins, as it does for the safe-mode marker.
+            System.setProperty("keystone.gameDir", other.toString());
+            LocalCrashReports.resetForTests(null);
+            assertEquals(other.toAbsolutePath().normalize().resolve("keystone/crash-reports"),
+                    LocalCrashReports.reportsDir().toAbsolutePath().normalize());
+            // Without --gameDir, the folder that contains the mods folder.
+            System.clearProperty("keystone.gameDir");
+            Path inst = other.resolve("instance");
+            Files.createDirectories(inst.resolve("mods"));
+            System.setProperty("keystone.modsDir", inst.resolve("mods").toString());
+            LocalCrashReports.resetForTests(null);
+            assertEquals(inst.toAbsolutePath().normalize().resolve("keystone/crash-reports"),
+                    LocalCrashReports.reportsDir().toAbsolutePath().normalize());
+        } finally {
+            if (savedGame == null) System.clearProperty("keystone.gameDir"); else System.setProperty("keystone.gameDir", savedGame);
+            if (savedMods == null) System.clearProperty("keystone.modsDir"); else System.setProperty("keystone.modsDir", savedMods);
+            LocalCrashReports.resetForTests(null);
+        }
+    }
 }

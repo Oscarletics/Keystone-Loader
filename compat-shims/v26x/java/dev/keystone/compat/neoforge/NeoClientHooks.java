@@ -26,6 +26,7 @@ public final class NeoClientHooks {
             GuiLayerManager.NamedLayer n = it.next();
             try { n.layer().render(g, t); }
             catch (Throwable e) {
+                dev.keystone.loader.failure.HandlerGuard.rethrowIfFatal(e);
                 it.remove();
                 org.apache.logging.log4j.LogManager.getLogger("Keystone").error("HUD layer of a converted mod failed and was turned off", e);
             }
@@ -61,6 +62,7 @@ public final class NeoClientHooks {
                 dev.keystone.loader.KeystoneLoader.log("Compat: rebuilt entity and block-entity renderers " + when);
             }
         } catch (Throwable t) {
+            dev.keystone.loader.failure.HandlerGuard.rethrowIfFatal(t);
             dev.keystone.loader.KeystoneLoader.logError("Compat: failed to rebuild renderers " + when + ": " + t);
         }
     }
