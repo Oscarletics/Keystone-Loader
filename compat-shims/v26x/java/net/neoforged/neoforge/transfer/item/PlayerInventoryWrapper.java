@@ -62,11 +62,55 @@ public final class PlayerInventoryWrapper extends VanillaContainerWrapper {
             int left = amount;
             while (left > 0) {
                 int n = Math.min(left, Math.max(1, r.getMaxStackSize()));
-                ItemStack s = r.toStack(n);
-                player.drop(s, throwRandomly, retainOwnership ? net.minecraft.util.Prediction.SERVER_ONLY : net.minecraft.util.Prediction.PREDICTED);
+                dropStack(player, r.toStack(n), throwRandomly, retainOwnership);
                 left -= n;
             }
         }).updateSnapshots(tx);
+    }
+
+    /**
+     * 26.3 and 26.4 take {@code (ItemStack, boolean, Prediction)}. 26.1 and 26.2 take
+     * {@code (ItemStack, boolean, boolean)}. {@code Prediction} is not on the classpath before 26.3, so the call is reflective.
+     */
+    private static void dropStack(Player player, ItemStack stack, boolean throwRandomly, boolean retainOwnership) {
+        try {
+            if (DropDispatch.PREDICTION) {
+                Class<?> prediction = DropDispatch.METHOD.getParameterTypes()[2];
+                @SuppressWarnings({"unchecked", "rawtypes"})
+                Object mode = Enum.valueOf((Class) prediction, retainOwnership ? "SERVER_ONLY" : "PREDICTED");
+                DropDispatch.METHOD.invoke(player, stack, throwRandomly, mode);
+            } else {
+                DropDispatch.METHOD.invoke(player, stack, throwRandomly, retainOwnership);
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    private static final class DropDispatch {
+        static final java.lang.reflect.Method METHOD;
+        static final boolean PREDICTION;
+        static {
+            java.lang.reflect.Method method;
+            boolean prediction;
+            try {
+                Class<?> pred = Class.forName("net.minecraft.util.Prediction");
+                method = net.minecraft.world.entity.LivingEntity.class.getMethod("drop", ItemStack.class, boolean.class, pred);
+                prediction = true;
+            } catch (ClassNotFoundException | NoSuchMethodException e) {
+                method = booleanDrop();
+                prediction = false;
+            }
+            METHOD = method;
+            PREDICTION = prediction;
+        }
+        private static java.lang.reflect.Method booleanDrop() {
+            try {
+                return net.minecraft.world.entity.LivingEntity.class.getMethod("drop", ItemStack.class, boolean.class, boolean.class);
+            } catch (NoSuchMethodException e) {
+                throw new ExceptionInInitializerError(e);
+            }
+        }
     }
 
     @Override public String toString() { return "PlayerInventoryWrapper[" + inventory.player.getName().getString() + "]"; }

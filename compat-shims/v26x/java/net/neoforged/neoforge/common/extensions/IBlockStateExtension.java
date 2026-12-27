@@ -19,7 +19,6 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.SignalGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Rotation;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
@@ -52,7 +51,10 @@ public interface IBlockStateExtension {
     default void onNeighborChange(LevelReader level, BlockPos pos, BlockPos neighbor) { block().onNeighborChange(self(), level, pos, neighbor); }
     default boolean shouldCheckWeakPower(SignalGetter level, BlockPos pos, Direction side) { return block().shouldCheckWeakPower(self(), level, pos, side); }
     default boolean getWeakChanges(LevelReader level, BlockPos pos) { return block().getWeakChanges(self(), level, pos); }
-    default SoundType getSoundType(LevelReader level, BlockPos pos, Entity entity) { return block().getSoundType(self(), level, pos, entity); }
+    /** Contextual sound. {@code Object} because 26.4 removed {@code SoundType}; see {@code IBlockExtension.getSoundType}. */
+    default Object getSoundType(LevelReader level, BlockPos pos, Entity entity) {
+        return dev.keystone.compat.neoforge.BlockSounds.stateSoundType(self(), level, pos, entity);
+    }
     default Integer getBeaconColorMultiplier(LevelReader level, BlockPos pos, BlockPos beaconPos) { return block().getBeaconColorMultiplier(self(), level, pos, beaconPos); }
     default BlockState getStateAtViewpoint(BlockGetter level, BlockPos pos, Vec3 viewpoint) { return block().getStateAtViewpoint(self(), level, pos, viewpoint); }
     default boolean isSlimeBlock() { return block().isSlimeBlock(self()); }

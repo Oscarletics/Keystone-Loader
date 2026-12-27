@@ -287,9 +287,10 @@ are documented in [COMPAT.md](docs/COMPAT.md).
 
 Notable current limits:
 
-- On the 26 line, the compatibility layer is **26.3 only**. A converted Fabric or NeoForge
-  mod is refused on 26.1–26.2 with a clear message. Native Keystone mods still run on
-  those versions.
+- On the 26 line, Fabric and NeoForge mods load when their own Minecraft range includes the
+  running version (26.1 through 26.4.1). A mod built for a different version is still refused
+  with a clear message. Client-event and 26.4 command gaps are listed in
+  [docs/VERSIONS_26X.md](docs/VERSIONS_26X.md).
 - 26.3 content-mod support has been exercised with a 27-mod set (Project Tester PASS of
   `b832415`), including JEI, Traveler's Backpack and Sophisticated Backpacks. Remaining
   26.3 gaps include missing-texture icons for Sophisticated Backpacks Alchemy / Advanced

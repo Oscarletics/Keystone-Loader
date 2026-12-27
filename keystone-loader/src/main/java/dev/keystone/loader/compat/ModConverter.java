@@ -28,8 +28,8 @@ import java.util.zip.ZipInputStream;
  * </ol>
  */
 public final class ModConverter {
-    /** Bump when the output format or rewrite rules change: invalidates the cache. */
-    public static final int FORMAT = 86;
+    /** Bump when the output format or rewrite rules change: invalidates the cache. 87 retargets patched @Inject overloads onto the vanilla method. */
+    public static final int FORMAT = 87;
     static final String[] SHIM_PREFIXES = {"net/fabricmc/", "net/neoforged/", "net/minecraftforge/"};
     /** Fabric API / loader mod ids that Keystone's compatibility layer stands in for. */
     static final Set<String> PROVIDED_IDS = new HashSet<String>(Arrays.asList("minecraft", "java", "fabricloader", "fabric", "fabric-api",
@@ -104,8 +104,8 @@ public final class ModConverter {
     }
 
     /**
-     * Refuses Fabric/NeoForge mods on 26.x versions other than 26.3, including results already in the conversion cache.
-     * The reason is {@link #compatLayerBlockedReason}.
+     * Refuses Fabric/NeoForge mods on 26.x versions outside {@link CompatVersions#supported26Line}, including results
+     * already in the conversion cache. The reason is {@link #compatLayerBlockedReason}.
      */
     private ConvertedMod gateCompatLayer(ConvertedMod m) {
         if ((m.status == ConvertedMod.Status.CONVERTED || m.status == ConvertedMod.Status.WARNINGS)
@@ -117,18 +117,15 @@ public final class ModConverter {
     }
 
     /**
-     * Why a converted Fabric/NeoForge mod is refused on a 26.x version other than 26.3. A mod made for 26.3 (or one that
-     * declares no Minecraft range) keeps the usual "built for Minecraft 26.3, but this is …" wording; a mod whose declared
-     * range does not include 26.3 (for example Fabric {@code >=26.4} or NeoForge {@code [26.4,)}) is told that converted
-     * mods are not supported on this version yet, instead of being described as built for 26.3.
+     * Why a converted Fabric/NeoForge mod is refused on a 26.x version Keystone does not convert (for example 26.5).
+     * Mods whose declared range excludes the running version never reach this: {@code convert} blocks them first with
+     * "built for Minecraft &lt;range&gt;".
      */
     static String compatLayerBlockedReason(String builtFor, String mc) {
         String range = builtFor == null ? "" : builtFor.trim();
-        if (range.isEmpty() || CompatVersions.matches("fabric", range, "26.3") || CompatVersions.matches("neoforge", range, "26.3")) {
-            return "built for Minecraft 26.3, but this is " + mc + ". Converted mods only run on the version they were made for.";
-        }
-        return "converted Fabric/NeoForge mods are not supported on Minecraft " + mc + " yet (declares Minecraft " + range
-                + "); on the 26 line, compatibility conversion currently supports Minecraft 26.3 only.";
+        String tail = "on the 26 line, compatibility conversion supports Minecraft " + CompatVersions.supported26Line() + ".";
+        if (range.isEmpty()) return "converted Fabric/NeoForge mods are not supported on Minecraft " + mc + " yet; " + tail;
+        return "converted Fabric/NeoForge mods are not supported on Minecraft " + mc + " yet (declares Minecraft " + range + "); " + tail;
     }
 
     /**
@@ -720,18 +717,38 @@ public final class ModConverter {
         if (!(parsed instanceof Map)) return;
         Map<String, Object> cfg = (Map<String, Object>) parsed;
         String pkg = cfg.get("package") instanceof String ? ((String) cfg.get("package")).replace('.', '/') + "/" : "";
-        boolean changed = false;
+        boolean changed = false, refmapDirty = false;
+        Map<String, Object> refmapRoot = null;
         Map<String, Object> refmap = Collections.emptyMap();
         if (cfg.get("refmap") instanceof String && out.get(cfg.get("refmap")) != null) {
             Object r = MiniJson.parse(new String(out.get(cfg.get("refmap")), StandardCharsets.UTF_8));
-            if (r instanceof Map && ((Map<String, Object>) r).get("mappings") instanceof Map) refmap = (Map<String, Object>) ((Map<String, Object>) r).get("mappings");
+            if (r instanceof Map && ((Map<String, Object>) r).get("mappings") instanceof Map) {
+                refmapRoot = (Map<String, Object>) r;
+                refmap = (Map<String, Object>) refmapRoot.get("mappings");
+            }
         }
         for (String list : new String[]{"mixins", "client", "server"}) {
             if (!(cfg.get(list) instanceof List) || list.equals(side.equals("server") ? "client" : "server")) continue; // the other side's list never applies
             List<Object> keep = new ArrayList<Object>();
             for (Object o : (List<Object>) cfg.get(list)) {
-                String missing = o instanceof String ? missingTarget(out.get(pkg + ((String) o).replace('.', '/') + ".class"), own, names) : null;
-                String patched = missing == null && o instanceof String && !m.loader.equals("fabric") ? patchedTarget(out.get(pkg + ((String) o).replace('.', '/') + ".class"), own, names, refmap) : null;
+                String classPath = o instanceof String ? pkg + ((String) o).replace('.', '/') + ".class" : null;
+                String missing = classPath != null ? missingTarget(out.get(classPath), own, names) : null;
+                if (missing == null && classPath != null && !m.loader.equals("fabric")) {
+                    Map<String, Object> refs = Collections.emptyMap();
+                    byte[] raw = out.get(classPath);
+                    if (raw != null) {
+                        ClassNode peek = new ClassNode();
+                        new ClassReader(raw).accept(peek, ClassReader.SKIP_CODE);
+                        if (refmap.get(peek.name) instanceof Map) refs = (Map<String, Object>) refmap.get(peek.name);
+                    }
+                    PatchedMixinRetarget.Result retargeted = PatchedMixinRetarget.rewrite(raw, index, names, refs, String.valueOf(o));
+                    if (retargeted != null) {
+                        out.put(classPath, retargeted.bytes);
+                        m.warnings.addAll(retargeted.warnings);
+                        if (retargeted.refmapChanged) refmapDirty = true;
+                    }
+                }
+                String patched = missing == null && classPath != null && !m.loader.equals("fabric") ? patchedTarget(out.get(classPath), own, names, refmap) : null;
                 if (patched != null && patched.startsWith("~")) { changed = true; m.warnings.add("Mixin " + o + " skipped: it hooks a lambda (" + patched.substring(1) + ") that is numbered differently in this game build"); continue; }
                 // a mixin into code only the patched game has is dropped on its own: the rest of the mod still runs (partial)
                 if (patched != null && patched.startsWith("!")) { m.patchedTargets.add(patched.substring(1)); keep.add(o); continue; }
@@ -742,6 +759,8 @@ public final class ModConverter {
             cfg.put(list, keep);
         }
         if (changed) out.put(cfgName, MiniJson.write(cfg).getBytes(StandardCharsets.UTF_8));
+        if (refmapDirty && refmapRoot != null && cfg.get("refmap") instanceof String)
+            out.put((String) cfg.get("refmap"), MiniJson.write(refmapRoot).getBytes(StandardCharsets.UTF_8));
     }
 
     private String missingTarget(byte[] cls, Set<String> own, NameMap names) {

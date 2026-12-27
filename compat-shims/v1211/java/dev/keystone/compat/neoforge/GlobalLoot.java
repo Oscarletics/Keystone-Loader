@@ -40,11 +40,54 @@ public final class GlobalLoot {
     /** Number of global loot modifier definitions read at the last data reload. */
     public static int definitions() { return raw.size(); }
 
+    /** Every loot_modifiers/*.json, on whichever listResources overload this game has. */
+    @SuppressWarnings("unchecked")
+    private static Map<ResourceLocation, JsonElement> readModifierFiles(ResourceManager rm) {
+        Map<ResourceLocation, Resource> listed;
+        java.util.function.Predicate<ResourceLocation> json = f -> f.getPath().endsWith(".json");
+        try {
+            java.lang.reflect.Method direct = ResourceManager.class.getMethod("listResources", String.class, java.util.function.Predicate.class);
+            listed = (Map<ResourceLocation, Resource>) direct.invoke(rm, "loot_modifiers", json);
+        } catch (NoSuchMethodException ignored) {
+            listed = listResourcesBySelector(rm, json);
+        } catch (ReflectiveOperationException e) {
+            throw new RuntimeException(e);
+        }
+        Map<ResourceLocation, JsonElement> all = new TreeMap<>();
+        listed.forEach((f, r) -> {
+            try (Reader in = r.openAsReader()) {
+                all.put(f.withPath(x -> x.substring(15, x.length() - 5)), GsonHelper.parse(in));
+            } catch (Exception e) { LOG.error("Could not read global loot modifier {}: {}", f, e.toString()); }
+        });
+        return all;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<ResourceLocation, Resource> listResourcesBySelector(ResourceManager rm, java.util.function.Predicate<ResourceLocation> json) {
+        try {
+            Class<?> selector = Class.forName("net.minecraft.server.packs.resources.ResourceManager$Selector");
+            Object sel = java.lang.reflect.Proxy.newProxyInstance(selector.getClassLoader(), new Class<?>[]{selector}, (proxy, method, args) -> {
+                if ("isIncluded".equals(method.getName()) && args != null && args.length == 1) return json.test((ResourceLocation) args[0]);
+                if (method.getDeclaringClass() == Object.class) {
+                    if ("equals".equals(method.getName())) return proxy == args[0];
+                    if ("hashCode".equals(method.getName())) return System.identityHashCode(proxy);
+                    return "loot-modifier-json";
+                }
+                return false;
+            });
+            java.lang.reflect.Method m = ResourceManager.class.getMethod("listResources", String.class, selector);
+            return (Map<ResourceLocation, Resource>) m.invoke(rm, "loot_modifiers", sel);
+        } catch (ReflectiveOperationException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
     /** Data reload listener; Keystone adds it next to mods' listeners. */
     public static final PreparableReloadListener LISTENER = new SimplePreparableReloadListener<Map<ResourceLocation, JsonElement>>() {
         @Override protected Map<ResourceLocation, JsonElement> prepare(ResourceManager rm, ProfilerFiller p) {
-            // NeoForge 26.x loads every loot_modifiers/*.json (no global_loot_modifiers.json list) and sorts them by priority
-            //26x if (true) { Map<ResourceLocation, JsonElement> all = new TreeMap<>(); rm.listResources("loot_modifiers", f -> f.getPath().endsWith(".json")).forEach((f, r) -> { try (Reader in = r.openAsReader()) { all.put(f.withPath(x -> x.substring(15, x.length() - 5)), GsonHelper.parse(in)); } catch (Exception e) { LOG.error("Could not read global loot modifier {}: {}", f, e.toString()); } }); return all; }
+            // NeoForge 26.x loads every loot_modifiers/*.json (no global_loot_modifiers.json list) and sorts them by priority.
+            // listResources takes a Predicate through 26.2 and ResourceManager.Selector from 26.3, so the call stays reflective.
+            //26x if (true) return readModifierFiles(rm);
             LinkedHashSet<ResourceLocation> order = new LinkedHashSet<>();
             for (String ns : rm.getNamespaces()) {
                 for (Resource r : rm.getResourceStack(ResourceLocation.fromNamespaceAndPath(ns, "loot_modifiers/global_loot_modifiers.json"))) {

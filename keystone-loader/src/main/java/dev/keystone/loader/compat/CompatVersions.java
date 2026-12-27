@@ -7,14 +7,23 @@ import java.util.List;
 final class CompatVersions {
     private CompatVersions() {}
 
+    /** Fabric and NeoForge compatibility on the 26 year-line, in release order. 26.5 and other unlisted releases stay refused. */
+    private static final String[] COMPAT_26 = {"26.1", "26.1.1", "26.1.2", "26.2", "26.3", "26.4", "26.4.1"};
+
+    /** @return the supported 26.x versions, for player-facing messages */
+    static String supported26Line() {
+        return "26.1, 26.1.1, 26.1.2, 26.2, 26.3, 26.4 and 26.4.1";
+    }
+
     /**
-     * Fabric and NeoForge compatibility on the 26 year-line is 26.3 only for now.
-     * Mods that declare a wider range (for example Fabric {@code >=26.1}) are still refused on 26.1–26.2 and 26.4+.
+     * Fabric and NeoForge compatibility on the 26 year-line covers every version Keystone itself runs.
+     * A mod whose declared range excludes the running version is still refused by {@link #matches}.
      */
     static boolean compatLayerSupported(String loader, String mc) {
         if (!"fabric".equals(loader) && !"neoforge".equals(loader)) return true;
         if (!mc.startsWith("26.")) return true;
-        return cmp(mc, "26.3") == 0;
+        for (String v : COMPAT_26) if (v.equals(mc)) return true;
+        return false;
     }
 
     static boolean matches(String loader, String range, String version) {

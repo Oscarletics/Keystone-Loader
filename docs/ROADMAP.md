@@ -15,7 +15,7 @@
 Alpha has started at **v0.1.0-alpha.1** (29 Nov 2026). Later stages are defined by what a player or mod developer can rely on, not just by how much exists.
 
 ### Alpha (`v0.1.0-alpha.N`)
-Started with **v0.1.0-alpha.1** (29 Nov 2026) after Fabric and NeoForge content mods were verified on the **26.3** client and server (Project Tester PASS of `b832415`). Native Keystone mods also run on 26.1, 26.1.1, 26.1.2 and 26.2 (client and server); the Fabric/NeoForge compatibility layer on the 26 line is 26.3 only for now. The start criteria were:
+Started with **v0.1.0-alpha.1** (29 Nov 2026) after Fabric and NeoForge content mods were verified on the **26.3** client and server (Project Tester PASS of `b832415`). Native Keystone mods also run on 26.1, 26.1.1, 26.1.2 and 26.2 (client and server). The Fabric/NeoForge layer started as 26.3 only; dedicated-server conversion now covers 26.1 through 26.4.1, with the gaps in [VERSIONS_26X.md](VERSIONS_26X.md). The start criteria were:
 - Fabric and basic NeoForge content mods work on the **26.3 client and server**, as well as on 1.21.1 (NeoForge) and 1.20.1 (Forge, which stays 1.20.1-only for now).
 - Farmer's Delight and Sodium (Fabric build) work pretty well (with the known caveats in [PLAYERS.md](PLAYERS.md#known-caveats)).
 - Project Tester has passed the 26.3 work with real-input QA (`b832415`).

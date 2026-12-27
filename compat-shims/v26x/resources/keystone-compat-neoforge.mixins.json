@@ -68,6 +68,7 @@
     "MinecraftBlockModelResolverMixin",
     "EntityModelSetMixin",
     "AbstractContainerScreenAccessMixin",
+    "AbstractContainerScreenAccess26Mixin",
     "HudMixin",
     "ClientTooltipComponentMixin",
     "GuiGraphicsExtractorTooltipMixin",

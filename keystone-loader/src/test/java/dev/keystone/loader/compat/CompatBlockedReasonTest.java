@@ -2,31 +2,23 @@ package dev.keystone.loader.compat;
 
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CompatBlockedReasonTest {
     @Test
-    void modsMadeFor263KeepTheUsualWording() {
-        for (String range : new String[]{"26.3", "=26.3", "[26.3]", "~26.3", ">=26.1", "*", "", null}) {
-            assertEquals("built for Minecraft 26.3, but this is 26.4. Converted mods only run on the version they were made for.",
-                    ModConverter.compatLayerBlockedReason(range, "26.4"), String.valueOf(range));
+    void unsupported26LineNamesTheVersionsThatWork() {
+        for (String range : new String[]{">=26.1", ">=26.4", "[26.4,)", "26.5", "*", ""}) {
+            String r = ModConverter.compatLayerBlockedReason(range, "26.5");
+            assertTrue(r.startsWith("converted Fabric/NeoForge mods are not supported on Minecraft 26.5 yet"), r);
+            assertTrue(r.contains("26.1, 26.1.1, 26.1.2, 26.2, 26.3, 26.4 and 26.4.1"), r);
+            assertFalse(r.contains("built for Minecraft 26.3"), r);
+            assertFalse(r.contains("26.3 only"), r);
+            if (range.isEmpty()) assertFalse(r.contains("declares Minecraft"), r);
+            else assertTrue(r.contains("declares Minecraft " + range), r);
         }
-        assertEquals("built for Minecraft 26.3, but this is 26.1. Converted mods only run on the version they were made for.",
-                ModConverter.compatLayerBlockedReason("26.3", "26.1"));
-    }
-
-    @Test
-    void modsTargeting264OrLaterAreNotCalledBuiltFor263() {
-        for (String range : new String[]{">=26.4", "[26.4,)", "26.4", "26.4.1", "~26.4"}) {
-            for (String mc : new String[]{"26.4", "26.4.1"}) {
-                String r = ModConverter.compatLayerBlockedReason(range, mc);
-                assertFalse(r.contains("built for Minecraft 26.3"), range + " on " + mc + ": " + r);
-                assertTrue(r.startsWith("converted Fabric/NeoForge mods are not supported on Minecraft " + mc + " yet"), r);
-                assertTrue(r.contains("declares Minecraft " + range), r);
-                assertTrue(r.contains("supports Minecraft 26.3 only"), r);
-            }
-        }
+        String noRange = ModConverter.compatLayerBlockedReason(null, "26.0");
+        assertTrue(noRange.contains("not supported on Minecraft 26.0 yet"), noRange);
+        assertFalse(noRange.contains("declares Minecraft"), noRange);
     }
 }

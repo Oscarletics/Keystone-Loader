@@ -99,6 +99,104 @@ final class SmokeTest {
         Stage6Smoke.run(server, level, fake, asPlayer);
         if (hasMod("starloom")) StarloomStage6Smoke.run(server, level, fake, asPlayer, "starloom", false, 42);
         if (hasMod("starloompy")) StarloomStage6Smoke.run(server, level, fake, asPlayer, "starloompy", true, 46);
+        chunkyPermission(server, fake, asPlayer);
+    }
+
+    /**
+     * 26.4 only: a converted mod {@code requires} predicate must still see the command source.
+     * Chunky allows {@code /chunky} for singleplayer or gamemaster; a dedicated server is neither for a non-op.
+     */
+    private static void chunkyPermission(MinecraftServer server, ServerPlayer fake, CommandSourceStack op) {
+        try {
+            Class.forName("net.minecraft.commands.ParseBox");
+        } catch (ClassNotFoundException e) {
+            return;
+        }
+        if (!hasMod("chunky")) return;
+        try {
+            CommandSourceStack nonOp = fake.createCommandSourceStack().withPermission(net.minecraft.server.permissions.PermissionSet.NO_PERMISSIONS);
+            boolean nonOpIsOp = nonOp.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER);
+            boolean opIsOp = op.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER);
+            boolean nonOpRuns = chunkyCommandRuns(server, nonOp);
+            boolean opRuns = chunkyCommandRuns(server, op);
+            check("26.4 non-op source is not gamemaster (got " + nonOpIsOp + ")", !nonOpIsOp);
+            check("26.4 op source is gamemaster (got " + opIsOp + ")", opIsOp);
+            check("26.4 /chunky denied to a non-op source", !nonOpRuns);
+            check("26.4 /chunky allowed for an op source", opRuns);
+            Object commands = server.getCommands();
+            Object suggestionBox = commands.getClass().getMethod("suggestionBox").invoke(commands);
+            suggestionBox.getClass().getMethod("toPacket", ServerPlayer.class).invoke(suggestionBox, fake);
+            check("26.4 command tree packet builds for a non-op player", true);
+            chunkyShapeSuggestions(suggestionBox, fake);
+        } catch (Throwable t) {
+            check("26.4 chunky permission: " + t, false);
+            t.printStackTrace();
+        }
+    }
+
+    /**
+     * Remote clients only receive {@code serializable()}. That must be {@code AskServer} so tab-complete
+     * comes back to the server, and the server-side provider must still list Chunky's shapes.
+     */
+    @SuppressWarnings("unchecked")
+    private static void chunkyShapeSuggestions(Object suggestionBox, ServerPlayer fake) throws Exception {
+        java.lang.reflect.Field dispatcherField = suggestionBox.getClass().getDeclaredField("dispatcher");
+        dispatcherField.setAccessible(true);
+        Object dispatcher = dispatcherField.get(suggestionBox);
+        Object root = dispatcher.getClass().getMethod("getRoot").invoke(dispatcher);
+        Object chunky = root.getClass().getMethod("getChild", String.class).invoke(root, "chunky");
+        Object shapeLiteral = chunky == null ? null : chunky.getClass().getMethod("getChild", String.class).invoke(chunky, "shape");
+        Object shapeArg = null;
+        if (shapeLiteral != null) {
+            for (Object child : (java.util.Collection<Object>) shapeLiteral.getClass().getMethod("getChildren").invoke(shapeLiteral)) {
+                if ("shape".equals(child.getClass().getMethod("getName").invoke(child))) shapeArg = child;
+            }
+        }
+        if (shapeArg == null) {
+            check("26.4 /chunky shape argument is registered", false);
+            return;
+        }
+        Object provider = shapeArg.getClass().getMethod("getCustomSuggestions").invoke(shapeArg);
+        Class<?> customType = Class.forName("net.minecraft.commands.suggestions.CustomSuggestion");
+        Object custom = customType.getMethod("unwrapOrThrow", com.mojang.brigadier.suggestion.SuggestionProvider.class).invoke(null, provider);
+        Object serial = custom.getClass().getMethod("serializable").invoke(custom);
+        check("26.4 /chunky shape suggestions ask the server (got " + (serial == null ? "null" : serial.getClass().getName()) + ")",
+                serial != null && serial.getClass().getName().equals("net.minecraft.commands.suggestions.AskServer"));
+
+        Class<?> contextType = Class.forName("com.mojang.brigadier.context.CommandContext");
+        Class<?> rangeType = Class.forName("com.mojang.brigadier.context.StringRange");
+        Object range = rangeType.getMethod("at", int.class).invoke(null, 0);
+        Object suggestionContext = Class.forName("net.minecraft.commands.ServerPlayerSuggestionContext")
+                .getConstructor(ServerPlayer.class).newInstance(fake);
+        Object context = contextType.getConstructor(Object.class, String.class, java.util.Map.class,
+                Class.forName("com.mojang.brigadier.Command"),
+                Class.forName("com.mojang.brigadier.tree.CommandNode"),
+                java.util.List.class, rangeType, contextType,
+                Class.forName("com.mojang.brigadier.RedirectModifier"), boolean.class)
+                .newInstance(suggestionContext, "chunky shape ", java.util.Map.of(), null, root, java.util.List.of(), range, null, null, false);
+        Class<?> builderType = Class.forName("com.mojang.brigadier.suggestion.SuggestionsBuilder");
+        Object builder = builderType.getConstructor(String.class, int.class).newInstance("", 0);
+        Object future = provider.getClass().getMethod("getSuggestions", contextType, builderType).invoke(provider, context, builder);
+        Object suggestions = future.getClass().getMethod("join").invoke(future);
+        java.util.List<?> list = (java.util.List<?>) suggestions.getClass().getMethod("getList").invoke(suggestions);
+        boolean square = false;
+        for (Object s : list) if ("square".equals(s.getClass().getMethod("getText").invoke(s))) square = true;
+        check("26.4 /chunky shape suggests square (" + list.size() + " suggestion(s))", square);
+    }
+
+    private static boolean chunkyCommandRuns(MinecraftServer server, CommandSourceStack src) throws Exception {
+        Object commands = server.getCommands();
+        Object parseBox = commands.getClass().getMethod("parseBox").invoke(commands);
+        Class<?> ctxType = Class.forName("net.minecraft.commands.ParseContext");
+        Object ctx = ctxType.getMethod("of", CommandSourceStack.class).invoke(null, src);
+        Object result = parseBox.getClass().getMethod("parse", String.class, ctxType).invoke(parseBox, "chunky", ctx);
+        try {
+            result.getClass().getMethod("unpack").invoke(result);
+            return true;
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            if (e.getCause() != null && e.getCause().getClass().getName().equals("com.mojang.brigadier.exceptions.CommandSyntaxException")) return false;
+            throw e;
+        }
     }
 
     /** Generic checks for converted mod content (Project Tester findings at 65feb52), run when the mods are present. */
@@ -778,23 +876,30 @@ final class SmokeTest {
                 loaded.getInt("keystone:smoke", 0) == 11 && "ent".equals(loaded.getString("keystone:smoke_s", "")) && loaded.getBoolean("keystone:smoke_b", false));
     }
 
-    /** 26.1–26.3 has 4-arg {@code Block.getDrops}; 26.4 only has the 6-arg overload taking {@code ItemInstance}. */
+    /**
+     * 26.1–26.3 has 4-arg {@code Block.getDrops}; 26.4 only has the 6-arg overload taking {@code ItemInstance}.
+     * MethodHandles selects the overload that exists on this version.
+     */
     @SuppressWarnings("unchecked")
     static java.util.List<ItemStack> blockDrops(net.minecraft.world.level.block.state.BlockState state, ServerLevel level, BlockPos pos, net.minecraft.world.level.block.entity.BlockEntity be) {
         try {
+            var lookup = java.lang.invoke.MethodHandles.publicLookup();
+            var four = java.lang.invoke.MethodType.methodType(java.util.List.class,
+                    net.minecraft.world.level.block.state.BlockState.class, ServerLevel.class, BlockPos.class,
+                    net.minecraft.world.level.block.entity.BlockEntity.class);
             try {
-                return (java.util.List<ItemStack>) Block.class.getMethod("getDrops",
-                        net.minecraft.world.level.block.state.BlockState.class, ServerLevel.class, BlockPos.class,
-                        net.minecraft.world.level.block.entity.BlockEntity.class).invoke(null, state, level, pos, be);
+                return (java.util.List<ItemStack>) lookup.findStatic(Block.class, "getDrops", four)
+                        .invoke(state, level, pos, be);
             } catch (NoSuchMethodException ignored) {
-                for (var m : Block.class.getMethods()) {
-                    if (m.getName().equals("getDrops") && m.getParameterCount() == 6) {
-                        return (java.util.List<ItemStack>) m.invoke(null, state, level, pos, be, null, ItemStack.EMPTY);
-                    }
-                }
-                throw new NoSuchMethodException("Block.getDrops");
+                Class<?> itemInstance = Class.forName("net.minecraft.world.item.ItemInstance");
+                var six = java.lang.invoke.MethodType.methodType(java.util.List.class,
+                        net.minecraft.world.level.block.state.BlockState.class, ServerLevel.class, BlockPos.class,
+                        net.minecraft.world.level.block.entity.BlockEntity.class,
+                        net.minecraft.world.entity.Entity.class, itemInstance);
+                return (java.util.List<ItemStack>) lookup.findStatic(Block.class, "getDrops", six)
+                        .invoke(state, level, pos, be, null, ItemStack.EMPTY);
             }
-        } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
+        } catch (Throwable e) { throw new IllegalStateException(e); }
     }
 
     /** 26.4 widened {@code HolderLookup.Provider} to {@code HolderGetter.Provider}. */
@@ -811,7 +916,9 @@ final class SmokeTest {
     static net.minecraft.world.level.storage.ValueInput tagValueInput(net.minecraft.util.ProblemReporter r, Object provider, net.minecraft.nbt.CompoundTag tag) {
         try {
             for (var m : net.minecraft.world.level.storage.TagValueInput.class.getMethods()) {
-                if (m.getName().equals("create") && m.getParameterCount() == 3)
+                // 26.4 also has create(ProblemReporter, HolderLookup.Provider, List<CompoundTag>).
+                if (m.getName().equals("create") && m.getParameterCount() == 3
+                        && m.getParameterTypes()[2] == net.minecraft.nbt.CompoundTag.class)
                     return (net.minecraft.world.level.storage.ValueInput) m.invoke(null, r, provider, tag);
             }
             throw new NoSuchMethodException("TagValueInput.create");

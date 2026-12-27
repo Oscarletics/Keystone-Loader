@@ -29,7 +29,6 @@ import net.minecraft.world.level.block.HalfTransparentBlock;
 import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.Rotation;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -79,7 +78,10 @@ public interface IBlockExtension {
     default void onNeighborChange(BlockState state, LevelReader level, BlockPos pos, BlockPos neighbor) {}
     default boolean shouldCheckWeakPower(BlockState state, SignalGetter level, BlockPos pos, Direction side) { return state.isRedstoneConductor(level, pos); }
     default boolean getWeakChanges(BlockState state, LevelReader level, BlockPos pos) { return false; }
-    default SoundType getSoundType(BlockState state, LevelReader level, BlockPos pos, Entity entity) { return state.getSoundType(); }
+    /** Contextual sound. {@code Object} because 26.4 removed {@code SoundType}; 26.1–26.3 overrides of that class are still called. */
+    default Object getSoundType(BlockState state, LevelReader level, BlockPos pos, Entity entity) {
+        return dev.keystone.compat.neoforge.BlockSounds.blockSoundType(self(), state, level, pos, entity);
+    }
     default Integer getBeaconColorMultiplier(BlockState state, LevelReader level, BlockPos pos, BlockPos beaconPos) {
         return self() instanceof net.minecraft.world.level.block.BeaconBeamBlock b ? b.getColor().getTextureDiffuseColor() : null;
     }

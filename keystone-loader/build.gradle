@@ -12,6 +12,8 @@ dependencies {
     // MixinExtras (MIT): many Fabric/Forge mods' mixins use its injectors
     api 'io.github.llamalad7:mixinextras-common:0.5.5'
     compileOnly 'com.google.guava:guava:33.3.1-jre'
+    testImplementation 'org.ow2.asm:asm-util:9.8'
+    testImplementation 'org.ow2.asm:asm-analysis:9.8'
 }
 
 // Vanilla access that NeoForge/Fabric open for their mods, applied at runtime whenever converted mods load

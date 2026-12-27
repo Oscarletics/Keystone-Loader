@@ -12,7 +12,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** Fabric client commands: registration on the server's command tree, execution before sending. */
 @Mixin(ClientPacketListener.class)
 abstract class FabricClientCommandsMixin {
-    @Inject(method = "handleCommands", at = @At("TAIL"))
+    // 26.4 has no handleCommands. sendCommand still registers and runs client commands; suggestions are not merged.
+    @Inject(method = "handleCommands", at = @At("TAIL"), require = 0)
     private void keystone$clientCommands(ClientboundCommandsPacket p, CallbackInfo ci) {
         if (net.minecraft.client.Minecraft.getInstance().isSameThread()) ClientCommandHooks.onCommandTree((ClientPacketListener) (Object) this);
     }
