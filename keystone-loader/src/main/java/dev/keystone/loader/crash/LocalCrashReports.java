@@ -1,10 +1,9 @@
 package dev.keystone.loader.crash;
 
-import dev.keystone.api.config.ConfigSpec;
 import dev.keystone.loader.KeystoneLoader;
 import dev.keystone.loader.compat.CompatSupport;
 import dev.keystone.loader.compat.ConvertedMod;
-import dev.keystone.loader.config.ConfigFile;
+import dev.keystone.loader.config.KeystoneConfig;
 import dev.keystone.loader.discovery.ModDiscovery;
 
 import java.io.File;
@@ -48,7 +47,6 @@ public final class LocalCrashReports {
     private static final int KEEP = 50;
 
     private static Path gameDir;
-    private static ConfigFile config;
     private static boolean installed;
     private static final Set<Object> seen = Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>());
     private static Path lastWritten;
@@ -76,35 +74,21 @@ public final class LocalCrashReports {
 
     /**
      * Loads the setting from {@code <gameDir>/config/keystone.toml} (created with the default, off, if missing).
-     * Called once by the launcher before the game starts. Never throws.
+     * The file is shared with the other loader settings ({@link KeystoneConfig}). Called once by the launcher
+     * before the game starts. Never throws.
      * @param dir the game directory (the process working directory)
      */
     public static synchronized void install(Path dir) {
         if (installed) return;
         installed = true;
         gameDir = dir.toAbsolutePath().normalize();
-        try {
-            config = ConfigFile.load(configFile(gameDir), spec());
-        } catch (Throwable t) {
-            config = null;
-            KeystoneLoader.log("Local crash reports: could not read the Keystone config (" + t + "); staying off");
-        }
+        KeystoneConfig.install(gameDir);
+        if (KeystoneConfig.loadProblem() != null)
+            KeystoneLoader.log("Local crash reports: could not read the Keystone config (" + KeystoneConfig.loadProblem() + "); staying off");
         if (enabled()) KeystoneLoader.log("Local crash reports: on (saving to " + reportsDir() + ")");
     }
 
-    static ConfigSpec spec() {
-        ConfigSpec s = new ConfigSpec();
-        s.bool(KEY, false, "Save a local Keystone crash report (keystone/crash-reports/) whenever the game crashes. "
-                + "Off by default. Reports stay on this computer; Keystone never uploads them.");
-        return s;
-    }
-
-    static Path configFile(Path dir) {
-        String cfg = System.getProperty("keystone.configDir");
-        Path c = cfg != null ? Paths.get(cfg) : dir.resolve("config");
-        if (!c.isAbsolute()) c = dir.resolve(c);
-        return c.resolve("keystone.toml");
-    }
+    static Path configFile(Path dir) { return KeystoneConfig.configFile(dir); }
 
     private static synchronized Path dir() {
         if (gameDir == null) gameDir = Paths.get("").toAbsolutePath().normalize();
@@ -117,17 +101,7 @@ public final class LocalCrashReports {
     /** @return true if the player opted in */
     public static synchronized boolean enabled() {
         if (!installed) install(Paths.get(""));
-        if (config == null) return false;
-        Boolean b = config.get(boolKey());
-        return b != null && b;
-    }
-
-    private static ConfigSpec.Key<Boolean> boolKey() {
-        for (ConfigSpec.Key<?> k : spec().keys()) if (k.path().equals(KEY)) {
-            @SuppressWarnings("unchecked") ConfigSpec.Key<Boolean> b = (ConfigSpec.Key<Boolean>) k;
-            return b;
-        }
-        throw new IllegalStateException(KEY);
+        return KeystoneConfig.flag(KEY, false);
     }
 
     /**
@@ -137,9 +111,9 @@ public final class LocalCrashReports {
      */
     public static synchronized Result setEnabled(boolean on) {
         enabled();
-        if (config == null) return new Result(false, "Could not open " + configFile(dir()), null);
+        if (!KeystoneConfig.readable()) return new Result(false, "Could not open " + configFile(dir()), null);
         try {
-            config.set(boolKey(), on);
+            KeystoneConfig.setFlag(KEY, on);
             return new Result(true, on ? "Local crash reports: on. Saved locally only, nothing is uploaded."
                     : "Local crash reports: off. No new reports will be saved.", configFile(dir()));
         } catch (Throwable t) {
@@ -366,8 +340,9 @@ public final class LocalCrashReports {
 
     /** For tests: forgets the loaded config so the next call reloads from {@code dir}. */
     static synchronized void resetForTests(Path dir) {
-        installed = false; config = null; gameDir = null; lastWritten = null;
+        installed = false; gameDir = null; lastWritten = null;
         synchronized (seen) { seen.clear(); }
+        KeystoneConfig.resetForTests(null);
         if (dir != null) install(dir);
     }
 }

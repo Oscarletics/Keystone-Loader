@@ -1,6 +1,7 @@
 package dev.keystone.loader.python;
 
 import dev.keystone.loader.KeystoneLoader;
+import dev.keystone.loader.config.KeystoneConfig;
 
 import java.io.*;
 import java.net.URL;
@@ -19,11 +20,19 @@ import java.util.zip.ZipEntry;
  * to {@code ~/.keystone/cache/graalpy-<version>/} (or {@code -Dkeystone.cacheDir}) and every file is
  * checked against its hash. {@code -Dkeystone.graalpyDir=<dir>} uses a folder prepared by hand
  * (offline installs); the hashes are still checked.</p>
+ *
+ * <p>{@code python.enabled} in {@code config/keystone.toml} is on by default. When it is off,
+ * {@code py:} entrypoints are skipped: they are not initialised, and this class does not download
+ * or start GraalPy. A skip is not a mod failure and does not crash the game. The log names the mod
+ * and says it was skipped because Python support is disabled. Java mods are not affected. Changing
+ * the setting applies on the next launch.</p>
  */
 public final class PythonSupport {
     private PythonSupport() {}
     /** Manifest attribute that marks the bridge jar. */
     public static final String BRIDGE_ATTRIBUTE = "Keystone-Python-Bridge";
+    /** Config key in {@code config/keystone.toml}. Default {@code true}. */
+    public static final String KEY = KeystoneConfig.PYTHON;
     private static File bridgeJar;
     private static PythonHost host;
     private static long startupMillis = -1;
@@ -32,6 +41,64 @@ public final class PythonSupport {
     public static void setBridgeJar(File jar) { bridgeJar = jar; }
     /** @param entry an entrypoint value @return whether it names a Python function */
     public static boolean isPython(String entry) { return entry != null && entry.startsWith("py:"); }
+
+    /**
+     * @return true when Python mods should load. Missing config, a missing key, or an unreadable
+     * file all count as on (the default). An explicit {@code python.enabled = false} is off.
+     */
+    public static boolean enabled() { return KeystoneConfig.flag(KEY, true); }
+
+    /** @return label for the settings toggle */
+    public static String toggleLabel() { return "Python support: " + (enabled() ? "On" : "Off"); }
+
+    /**
+     * Saves the toggle. Takes effect on the next launch.
+     * @param on new value
+     * @return outcome for the settings screen
+     */
+    public static synchronized Result setEnabled(boolean on) {
+        if (!KeystoneConfig.readable())
+            return new Result(false, "Could not open " + KeystoneConfig.configFile(java.nio.file.Paths.get("")));
+        try {
+            KeystoneConfig.setFlag(KEY, on);
+        } catch (Throwable t) {
+            return new Result(false, "Could not save the setting: " + t);
+        }
+        return new Result(true, on
+                ? "Python support: on. Restart the game to load Python mods."
+                : "Python support: off. Restart the game. Python mods will be skipped and the Python runtime will not be downloaded or started.");
+    }
+
+    /** @return toggles the setting */
+    public static Result toggle() { return setEnabled(!enabled()); }
+
+    /**
+     * The load-time decision: a {@code py:} entrypoint is skipped only when Python support is off.
+     * Java entrypoints are never skipped here. A skip is not a failure.
+     * @param entry entrypoint value, or null
+     * @return true when the loader must not initialise this entrypoint
+     */
+    public static boolean skipEntrypoint(String entry) { return isPython(entry) && !enabled(); }
+
+    /**
+     * @param name mod name
+     * @param id mod id
+     * @param version mod version
+     * @param entry the skipped {@code py:} entrypoint
+     * @return the info log line for a skipped Python mod
+     */
+    public static String skipMessage(String name, String id, String version, String entry) {
+        return "Skipped " + name + " (" + id + " " + version + ") because Python support is disabled. Not running " + entry
+                + ". The Python runtime was not downloaded or started. This skip is not a loading failure; Java mods still load.";
+    }
+
+    /** Outcome of {@link #setEnabled(boolean)}. */
+    public static final class Result {
+        /** True when the setting was saved. */ public final boolean ok;
+        /** Player-facing message. */ public final String message;
+        Result(boolean ok, String message) { this.ok = ok; this.message = message; }
+    }
+
     /** @return milliseconds spent starting Python (download excluded), or -1 if it never started */
     public static long startupMillis() { return startupMillis; }
 
@@ -41,6 +108,7 @@ public final class PythonSupport {
      * @throws Exception if the runtime cannot be fetched or started
      */
     public static synchronized PythonHost host(ClassLoader gameLoader) throws Exception {
+        if (!enabled()) throw new IllegalStateException("Python support is disabled; not starting the Python runtime");
         if (host != null) return host;
         String spec = System.getProperty("java.specification.version");
         if (spec.startsWith("1.") || Integer.parseInt(spec) < 17)

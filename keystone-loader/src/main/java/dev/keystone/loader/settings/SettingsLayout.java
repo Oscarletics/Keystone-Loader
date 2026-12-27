@@ -59,6 +59,8 @@ public final class SettingsLayout {
         /** Done button. */ public final Rect done;
 
         // Privacy & Diagnostics
+        /** Python support toggle (tab 0). */ public Rect pythonToggle;
+        /** Python support note (tab 0). */ public Block pythonNote;
         /** Crash reports toggle (tab 0). */ public Rect crashToggle;
         /** Export crash report button (tab 0). */ public Rect exportButton;
         /** Crash reports state (tab 0). */ public Block crashInfo;
@@ -126,14 +128,20 @@ public final class SettingsLayout {
         int g = roomy ? 6 : 3;
 
         if (tab == 0) {
+            // Three buttons plus two notes have to fit the 320x240 minimum, so this tab stays tight
+            // (no extra top padding). The restart sentence lives in pythonNote, always on screen.
+            int y0 = TOP;
+            int g0 = 3;
             int bw = Math.min(200, colW);
-            l.crashToggle = new Rect(left, y, bw, BTN_H); l.buttons.add(l.crashToggle); y += BTN_H + 2;
-            l.exportButton = new Rect(left, y, bw, BTN_H); l.buttons.add(l.exportButton); y += BTN_H + g + 1;
-            l.crashInfo = add(l, left, y, colW, 2); y += 2 * LINE + g;
-            int noteLines = 3;
-            int statusLines = Math.max(2, Math.min(4, (contentBottom - y - g - noteLines * LINE) / LINE));
-            l.privacyStatus = add(l, left, y, colW, statusLines); y += statusLines * LINE + g;
-            l.privacyNote = add(l, left, y, colW, noteLines);
+            l.pythonToggle = new Rect(left, y0, bw, BTN_H); l.buttons.add(l.pythonToggle); y0 += BTN_H + 2;
+            l.crashToggle = new Rect(left, y0, bw, BTN_H); l.buttons.add(l.crashToggle); y0 += BTN_H + 2;
+            l.exportButton = new Rect(left, y0, bw, BTN_H); l.buttons.add(l.exportButton); y0 += BTN_H + g0 + 1;
+            l.pythonNote = add(l, left, y0, colW, 2); y0 += 2 * LINE + g0;
+            l.crashInfo = add(l, left, y0, colW, 2); y0 += 2 * LINE + g0;
+            int noteLines = 2;
+            int statusLines = Math.max(2, Math.min(4, (contentBottom - y0 - g0 - noteLines * LINE) / LINE));
+            l.privacyStatus = add(l, left, y0, colW, statusLines); y0 += statusLines * LINE + g0;
+            l.privacyNote = add(l, left, y0, colW, noteLines);
         } else if (tab == 1) {
             l.cacheNote = add(l, left, y, colW, 3); y += 3 * LINE + g;
             l.cacheStats = add(l, left, y, colW, 3); y += 3 * LINE + g + 1;
