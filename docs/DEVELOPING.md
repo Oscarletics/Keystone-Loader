@@ -1,7 +1,7 @@
 # Developing Keystone
 
 How to build Keystone, run its tests, and find your way around the code. For writing mods see
-[FIRST_MOD.md](FIRST_MOD.md), [API.md](API.md) and [PYTHON_MODS.md](PYTHON_MODS.md). The API update (Stages 1–6) described there is on the `batch/api-expansion` branch and is not publicly released yet.
+[FIRST_MOD.md](FIRST_MOD.md), [API.md](API.md) and [PYTHON_MODS.md](PYTHON_MODS.md). The API update (Stages 1–6) described there is released in v0.1.0-alpha.2.
 
 ## Requirements
 - **JDK 17+** to run Gradle.

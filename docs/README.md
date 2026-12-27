@@ -1,8 +1,8 @@
 # Keystone documentation
 
-Current tagged build: **[v0.1.0-alpha.1](https://github.com/Oscarletics/Keystone-Loader/releases/tag/v0.1.0-alpha.1)** (29 Nov 2026). This is alpha software: back up worlds before playing. Native Keystone mods run on **26.1, 26.1.1, 26.1.2, 26.2, 26.3** (plus **26.4 and 26.4.1** on the `batch/api-expansion` branch), 1.21.1 and 1.20.1 (client and server). Fabric/NeoForge compatibility on the 26 line is **26.3 only** for now. `main` is ahead of that tag (native 26.1–26.2 support, and Prism/server packages for those versions). Project overview: [../README.md](../README.md).
+Current release: **[v0.1.0-alpha.2](https://github.com/Oscarletics/Keystone-Loader/releases/tag/v0.1.0-alpha.2)**, "The API Update" (20 Dec 2026). This is alpha software: back up worlds before playing. Native Keystone mods run on **26.1, 26.1.1, 26.1.2, 26.2, 26.3**, **26.4 and 26.4.1**, 1.21.1 and 1.20.1 (client and server). Fabric/NeoForge compatibility on the 26 line is **26.3 only** for now. The release ships pre-built packages for all nine versions. Project overview: [../README.md](../README.md).
 
-> **The API update (Stages 1–6) is not released yet.** It is documented here from the `batch/api-expansion` branch: the public alpha "The API update" is not out and the merge to `main` is on hold. The tagged alpha.1 does not include it.
+> **The API update (Stages 1–6) is released** in v0.1.0-alpha.2, together with the Starloom example mods, the Keystone Settings screen and opt-in local crash reports.
 
 ## Players
 - [PLAYERS.md](PLAYERS.md): installing (Minecraft Launcher, Prism, server), upgrading, using Fabric / NeoForge / Forge mods, the conversion cache, troubleshooting and crash reports, known caveats.
@@ -10,11 +10,11 @@ Current tagged build: **[v0.1.0-alpha.1](https://github.com/Oscarletics/Keystone
 
 ## Mod developers
 - [FIRST_MOD.md](FIRST_MOD.md): your first Keystone mod from the template.
-- [API.md](API.md): the stable Keystone API (the only part with a cross-version guarantee), including the Stage 1–6 additions (unreleased) and the [Starloom](../examples/starloom/README.md) showcase.
-- [JAVA_API_GUIDE.md](JAVA_API_GUIDE.md): the full Java API guide for outside mod developers, covering getting started, the manifest, the Gradle plugin and every Stage 1–6 API with compiled examples (unreleased API update).
+- [API.md](API.md): the stable Keystone API (the only part with a cross-version guarantee), including the Stage 1–6 additions released in v0.1.0-alpha.2 and the [Starloom](../examples/starloom/README.md) showcase.
+- [JAVA_API_GUIDE.md](JAVA_API_GUIDE.md): the full Java API guide for outside mod developers, covering getting started, the manifest, the Gradle plugin and every Stage 1–6 API with compiled examples (released in v0.1.0-alpha.2).
 - [MOD_FORMAT.md](MOD_FORMAT.md): `keystone.mod.json`, version overlays, direct-access modules, the converted-mod cache.
 - [PYTHON_MODS.md](PYTHON_MODS.md): Python mods (GraalPy): setup, API, errors, runtime download, limits.
-- [PYTHON_API_GUIDE.md](PYTHON_API_GUIDE.md): the full Python API guide, covering the `keystone` package, every Stage 1–6 API from Python, Java interop and GraalPy specifics (unreleased API update).
+- [PYTHON_API_GUIDE.md](PYTHON_API_GUIDE.md): the full Python API guide, covering the `keystone` package, every Stage 1–6 API from Python, Java interop and GraalPy specifics (released in v0.1.0-alpha.2).
 
 ## Contributors
 - [DEVELOPING.md](DEVELOPING.md): building Keystone, dev/test commands, repository layout, compatibility internals.

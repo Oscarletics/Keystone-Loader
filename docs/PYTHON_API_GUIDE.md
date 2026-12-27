@@ -1,8 +1,8 @@
 # Python API guide
 
-> **Status.** This guide describes the API on the `batch/api-expansion` branch, including **Stages 1–6 of the API update**. That API is **not in any public release yet**: the public alpha "The API update" is not out and the merge to `main` is on hold. The released v0.1.0-alpha.1 only has the original API.
+> **Status.** This guide describes the API in [v0.1.0-alpha.2](https://github.com/Oscarletics/Keystone-Loader/releases/tag/v0.1.0-alpha.2), "The API Update" (20 December 2026), including **Stages 1–6 of the API update**.
 
-This is a task-by-task guide to writing a Keystone mod in **Python 3.11**, with no Java needed. It covers setup, then the whole `keystone` package: events, blocks and block entities, items, recipes, loot, entities, world and chunks, commands, networking, config, saved data, client UI, rendering, worldgen, enchantments, other mods, and calling the Java API from Python. Every sample uses names that exist in `keystone-python/src/main/resources/keystone_py/keystone/__init__.py` on this branch, and the samples were checked with Python's compiler.
+This is a task-by-task guide to writing a Keystone mod in **Python 3.11**, with no Java needed. It covers setup, then the whole `keystone` package: events, blocks and block entities, items, recipes, loot, entities, world and chunks, commands, networking, config, saved data, client UI, rendering, worldgen, enchantments, other mods, and calling the Java API from Python. Every sample uses names that exist in `keystone-python/src/main/resources/keystone_py/keystone/__init__.py` in this release, and the samples were checked with Python's compiler.
 
 Other pages:
 - [PYTHON_MODS.md](PYTHON_MODS.md) covers the GraalPy runtime, its download, startup cost and limits.
@@ -49,7 +49,7 @@ Other pages:
 
 ```bash
 git clone https://github.com/Oscarletics/Keystone-Loader && cd Keystone-Loader
-git switch batch/api-expansion      # the API update (Stages 1-6) lives on this branch
+git switch main                     # the API update (Stages 1-6) is released in v0.1.0-alpha.2
 ./gradlew publishToMavenLocal       # once
 
 cp -r templates/python-mod-template ~/mymod && cd ~/mymod

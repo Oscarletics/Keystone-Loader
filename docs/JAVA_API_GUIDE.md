@@ -1,8 +1,8 @@
 # Java API guide
 
-> **Status.** This guide describes the API on the `batch/api-expansion` branch, including **Stages 1–6 of the API update**. That API is **not in any public release yet**: the public alpha "The API update" is not out and the merge to `main` is on hold. The released v0.1.0-alpha.1 only has the original API.
+> **Status.** This guide describes the API in [v0.1.0-alpha.2](https://github.com/Oscarletics/Keystone-Loader/releases/tag/v0.1.0-alpha.2), "The API Update" (20 December 2026), including **Stages 1–6 of the API update**.
 
-This is a task-by-task guide to writing a Keystone mod in **Java**. It covers getting a project running, then every part of the stable API: events, blocks and block entities, items, recipes, loot, entities, world and chunks, commands, networking, config, saved data, client UI, rendering, worldgen, enchantments and talking to other mods. Every code sample uses classes and methods that exist on this branch, and the samples were compiled against `keystone-api`.
+This is a task-by-task guide to writing a Keystone mod in **Java**. It covers getting a project running, then every part of the stable API: events, blocks and block entities, items, recipes, loot, entities, world and chunks, commands, networking, config, saved data, client UI, rendering, worldgen, enchantments and talking to other mods. Every code sample uses classes and methods that exist in this release, and the samples were compiled against `keystone-api`.
 
 Other pages:
 - [API.md](API.md) is the short reference and lists the events table.
@@ -54,7 +54,7 @@ Keystone isn't on a public Maven repository yet, so publish it to your local Mav
 
 ```bash
 git clone https://github.com/Oscarletics/Keystone-Loader && cd Keystone-Loader
-git switch batch/api-expansion      # the API update (Stages 1-6) lives on this branch
+git switch main                     # the API update (Stages 1-6) is released in v0.1.0-alpha.2
 ./gradlew publishToMavenLocal
 ```
 
@@ -1011,7 +1011,7 @@ The examples in the repo go further: [Glow Berries](../examples/glowberries) and
 
 | Symptom | What to check |
 |---|---|
-| `Plugin [id: 'dev.keystone.mod' ...] was not found` | Run `./gradlew publishToMavenLocal` in the Keystone repo (on `batch/api-expansion`), and keep `mavenLocal()` first in `settings.gradle` |
+| `Plugin [id: 'dev.keystone.mod' ...] was not found` | Run `./gradlew publishToMavenLocal` in the Keystone repo (on `main`), and keep `mavenLocal()` first in `settings.gradle` |
 | `keystone-check` fails with a Minecraft class | Move version-specific code into a `direct` module, or use the stable API instead |
 | `IllegalStateException` from `ref.get()` during `init` | The content isn't bound yet; call `get()` later, in handlers or commands |
 | A block is invisible or purple-black | Missing blockstate, model or texture in `assets/<id>/` |

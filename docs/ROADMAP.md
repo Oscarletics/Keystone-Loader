@@ -8,7 +8,7 @@
 | **4 — Python** | GraalPy runtime component, bindings generator, type stubs, hot reload | ✅ Done (dev3): GraalPy 24.2.2 downloaded on demand with SHA-256 checks, `py:` entrypoints, a Pythonic `keystone` package, tracebacks, Python Berries on 1.20.1/1.21.1/26.3, startup numbers in [PYTHON_MODS.md](PYTHON_MODS.md). Not done yet: type stubs and hot reload |
 | **5 — Forge/NeoForge + Fabric loading** | Remapper, compatibility layers for Forge 1.20.1 / NeoForge 1.21.1 and Fabric (Fabric Loader + Fabric API shims, intermediary mapping), cache, reports | Exit criteria: **Fabric mods work very well; basic NeoForge/Forge content mods work decently; a few popular mods work via specialist compat patches.** Priority NeoForge > Fabric polish > Forge, then API expansion. Status (dev4): Fabric and Forge 1.20.1 test sets pass; 21 of 26 NeoForge test mods load and pass client/server smoke (Jade partially), the rest fail cleanly or are blocked with a message; compat patch table in place. Status (dev5): Sodium (Fabric) and Farmer's Delight (NeoForge) work partially; single failing mixins are dropped instead of the whole mod; **26.x compat mode** runs Fabric 26.3 mods (7 of 9 test mods fully, 2 partially); compatibility report on every mods screen. Status (dev7, 7 Nov 2026, merged to main): JEI + Farmer's Delight on NeoForge 1.21.1 pass automated probes and real-input QA for tooltips, search, recipe pages, key binds, crop growth, cutting board, in-world clicks, the cooking pot GUI with its recipe book, and a Survival break / pickup / place cycle that keeps the pot's meal. Generic NeoForge enum extensions (`enumextensions.json`) are implemented at class load. **Phase 5 finish criteria (narrowed Nov 2026):** Farmer's Delight and Sodium work pretty well, plus basic NeoForge/Forge/Fabric mods; exhaustive popular-mod coverage is out of scope. Sodium counts via its **Fabric** build (works alone and mixed with NeoForge mods); the native NeoForge Sodium build stays **blocked**. **Status (alpha.1, 29 Nov 2026):** Fabric and NeoForge content mods work on the **26.3 client and server** (not 26.1, 26.1.1, 26.1.2 or 26.2; Project Tester PASS of `b832415`: JEI, Traveler's Backpack, Sophisticated Backpacks, Advanced Netherite and the 27-mod content set). Known remaining 26.3 gaps: Sophisticated Backpacks Alchemy / Advanced Alchemy Upgrade missing-texture icons (names are correct); custom ingredients are not yet serialized through `Ingredient.CODEC` / `CONTENTS_STREAM_CODEC`; leftover `particle` texture-slot warnings on custom backpack models. **Phase 5 is not declared fully finished:** known FD gaps remain (some events only emulated, tooltip details) and an occasional unexplained missing/displaced drop after breaking a filled cooking pot was accepted as a risk (dev7). The native NeoForge Sodium build stays blocked. See [COMPAT.md](COMPAT.md) |
 | **6 — Older versions** | Adapters for 1.19.x, 1.18.2, 1.16.5, 1.12.2 (LWJGL2, pre-flattening) | API mods run on 1.12.2–1.21.x |
-| ongoing | Keep filling out the API. **Stages 1–6 are done on all nine supported versions** (on the `batch/api-expansion` branch; **not publicly released yet**: the public alpha "The API update" is not out and the merge to `main` is on hold) (events, menus, screens and HUD, networking, saved data and config, entities, sounds and particles; rendering hooks, recipes, tags, loot, advancements, worldgen and biome changes, enchantments, cross-mod hooks), shown by the Starloom example (Java + Python) | Coverage tracker: "can a mod author do X?"; the next gaps are driven by it |
+| ongoing | Keep filling out the API. **Stages 1–6 are done on all nine supported versions** and **released in v0.1.0-alpha.2, "The API Update"** (20 December 2026) (events, menus, screens and HUD, networking, saved data and config, entities, sounds and particles; rendering hooks, recipes, tags, loot, advancements, worldgen and biome changes, enchantments, cross-mod hooks), shown by the Starloom example (Java + Python) | Coverage tracker: "can a mod author do X?"; the next gaps are driven by it |
 
 ## Release stages
 
@@ -26,8 +26,8 @@ Planned during alpha:
 - **Mod failure isolation** (see below).
 - **Keystone's API docs** brought up to a standard where outside developers can write mods without help.
 - **AI porting tool** (late alpha, see below).
-- **Keystone settings screen** (see below).
-- **Local crash reports** (opt-in, with an export button; uploads, usage stats and the blocklist wait for beta — see Telemetry and mod blocklist below).
+- ~~**Keystone settings screen**~~ done: shipped in v0.1.0-alpha.2 (see below).
+- ~~**Local crash reports**~~ done: shipped in v0.1.0-alpha.2 (opt-in, with an export button; uploads, usage stats and the blocklist wait for beta — see Telemetry and mod blocklist below).
 
 ### Beta (`v0.N.0-beta.N`)
 Starts when all of these hold:
@@ -103,7 +103,7 @@ Goal: an anonymous, optional way to learn which mods crash or are widely used, s
 **Consent**
 - Telemetry is off by default.
 - The first launch prompts the player and explains what would be sent; nothing is uploaded unless they opt in.
-- After first launch, telemetry can be turned on or off at any time if someone changes their mind. The toggle is on the [Keystone settings screen](#keystone-settings-screen-planned-alpha) (under Privacy and telemetry), in the config file, and as a server config option.
+- After first launch, telemetry can be turned on or off at any time if someone changes their mind. The toggle is on the [Keystone settings screen](#keystone-settings-screen-shipped-in-v010-alpha2) (under Privacy and telemetry), in the config file, and as a server config option.
 - Changes take effect immediately. If a player opts out, any pending unsent reports are deleted locally.
 - Dedicated servers enable or disable it in their config, not via the first-launch prompt.
 
@@ -137,7 +137,9 @@ Goal: an anonymous, optional way to learn which mods crash or are widely used, s
 
 **Open questions:** the exact crash payload after scrubbing, and how long reports are kept; who holds the blocklist signing key and how updates are published; how often clients fetch the list, and what happens while offline; whether dedicated servers should default the blocklist on; the minimum install threshold for a mod to appear on the public dashboard.
 
-## Keystone settings screen (planned, alpha)
+## Keystone settings screen (shipped in v0.1.0-alpha.2)
+
+Shipped in **v0.1.0-alpha.2** as **Mods > Keystone Settings**, with three tabs: Privacy & Diagnostics (local crash reports and export), Compatibility Cache, and Mods & Info. The original goal below lists more sections (telemetry, blocklist, per-mod toggles, Python and others) that can be added later.
 Goal: a dedicated in-game Keystone settings page, so players and server operators can change Keystone options without digging through files. The same options are available in a config file, and on dedicated servers.
 
 **How to open it**
