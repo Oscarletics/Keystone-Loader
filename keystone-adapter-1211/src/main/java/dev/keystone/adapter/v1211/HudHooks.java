@@ -28,8 +28,10 @@ public final class HudHooks {
         };
         for (HudOverlay o : Menus1211.overlays()) {
             try { o.render(ctx); }
-            catch (VirtualMachineError t) { throw t; }
-            catch (Throwable t) { dev.keystone.loader.failure.HandlerGuard.onFailure("HUD overlay", o, t); }
+            catch (Throwable t) {
+                dev.keystone.loader.failure.HandlerGuard.rethrowIfFatal(t);
+                dev.keystone.loader.failure.HandlerGuard.onFailure("HUD overlay", o, t);
+            }
         }
     }
 }

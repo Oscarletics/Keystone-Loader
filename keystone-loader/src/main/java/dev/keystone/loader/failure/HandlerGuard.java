@@ -9,7 +9,9 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Logs a mod event or callback failure with the mod id, then suppresses repeats so a ticking handler
- * cannot flood the log. Never throws.
+ * cannot flood the log. Repeats are grouped by mod id, handler, exception class and top stack frame,
+ * not by the exception message. Does not throw, except {@link ThreadDeath} and {@link VirtualMachineError}
+ * (for example {@link OutOfMemoryError}), which propagate.
  */
 public final class HandlerGuard {
     private static final class Bucket { int count; long lastLog; }
@@ -23,12 +25,23 @@ public final class HandlerGuard {
     public static void resetForTests() { buckets.clear(); }
 
     /**
+     * Rethrows errors the JVM uses to stop a thread or the process. Handlers must not swallow these.
+     * @param error a throwable from a mod, or null
+     */
+    @SuppressWarnings("removal")
+    public static void rethrowIfFatal(Throwable error) {
+        if (error instanceof ThreadDeath) throw (ThreadDeath) error;
+        if (error instanceof VirtualMachineError) throw (VirtualMachineError) error;
+    }
+
+    /**
      * @param where what was running, for the log (event id, bus name)
      * @param owner the listener, or its class
      * @param error what the handler threw
      */
     public static void onFailure(String where, Object owner, Throwable error) {
         if (error == null) return;
+        rethrowIfFatal(error);
         try {
             ModAttribution.Hit hit = ModAttribution.of(error);
             if (hit == null && owner != null) {
@@ -38,7 +51,8 @@ public final class HandlerGuard {
             String id = hit == null ? "unknown" : hit.modId;
             String label = hit == null ? listenerLabel(owner) : hit.describe();
             String top = top(error);
-            String sig = id + "\0" + where + "\0" + error.getClass().getName() + "\0" + String.valueOf(error.getMessage()) + "\0" + top;
+            // Message is deliberately not part of the key: a tick count or player name would defeat the limit.
+            String sig = id + "\0" + where + "\0" + error.getClass().getName() + "\0" + top;
             Bucket b = buckets.get(sig);
             if (b == null) {
                 Bucket created = new Bucket();
@@ -61,8 +75,10 @@ public final class HandlerGuard {
             } else {
                 KeystoneLoader.logError("Event handler from " + label + " failed again during " + where + " (" + n + " times, further repeats suppressed): " + brief(error));
             }
-        } catch (Throwable ignored) {
-            try { KeystoneLoader.logError("A mod event handler failed: " + error); } catch (Throwable nested) { }
+        } catch (Throwable secondary) {
+            rethrowIfFatal(secondary);
+            try { KeystoneLoader.logError("A mod event handler failed: " + error); }
+            catch (Throwable nested) { rethrowIfFatal(nested); }
         }
     }
 

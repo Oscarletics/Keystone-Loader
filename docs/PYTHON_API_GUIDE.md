@@ -172,7 +172,7 @@ def on_chat(e):
     mod.log.info("%s said %s", e.player.name, e.message)
 ```
 
-`priority` is `"highest"`, `"high"`, `"normal"` (default), `"low"` or `"lowest"`; highest runs first.
+`priority` is `"highest"`, `"high"`, `"normal"` (default), `"low"` or `"lowest"`; highest runs first. A listener that throws is reported and skipped. The exception is not propagated to the code that posted the event, and later listeners still run.
 
 | Event | Cancellable | Attributes |
 |---|---|---|

@@ -6,8 +6,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Reference, thread-safe {@link EventBus}. Adapters may use it directly; mods can use it for
- * their own internal events. A listener that throws is reported and skipped; later listeners still run.
- * {@link VirtualMachineError} is not caught.
+ * their own internal events. A listener that throws is reported and skipped; the exception is not
+ * propagated to the poster, and later listeners still run. {@link VirtualMachineError} (including
+ * {@link OutOfMemoryError}) and {@link ThreadDeath} are not caught.
  */
 public final class SimpleEventBus implements EventBus {
     /**
@@ -30,6 +31,9 @@ public final class SimpleEventBus implements EventBus {
      * @param sink handler, or null for the built-in logger
      */
     public static void setFailureSink(FailureSink sink) { globalSink = sink; }
+
+    /** For tests: forgets the built-in rate limiter and the sink. */
+    static void resetForTests() { repeats.clear(); globalSink = null; }
     private static final class Entry {
         final Priority priority; final boolean receiveCancelled; final Listener<Event> listener; final long order;
         Entry(Priority p, boolean rc, Listener<Event> l, long o) { priority = p; receiveCancelled = rc; listener = l; order = o; }
@@ -67,9 +71,8 @@ public final class SimpleEventBus implements EventBus {
             if (event instanceof Cancellable && ((Cancellable) event).isCancelled() && !e.receiveCancelled) continue;
             try {
                 e.listener.handle(event);
-            } catch (VirtualMachineError t) {
-                throw t;
             } catch (Throwable t) {
+                rethrowIfFatal(t);
                 report(key, e.listener, t);
             }
         }
@@ -80,13 +83,25 @@ public final class SimpleEventBus implements EventBus {
         FailureSink sink = globalSink;
         try {
             if (sink != null) { sink.onFailure(String.valueOf(key), listener, t); return; }
-        } catch (Throwable ignored) { }
+        } catch (Throwable fromSink) {
+            rethrowIfFatal(fromSink);
+        }
         builtin(key, listener, t);
+    }
+
+    /** Same rule as the loader guard: these must reach the JVM, not the log. */
+    @SuppressWarnings("removal")
+    private static void rethrowIfFatal(Throwable error) {
+        if (error instanceof ThreadDeath) throw (ThreadDeath) error;
+        if (error instanceof VirtualMachineError) throw (VirtualMachineError) error;
     }
 
     private static void builtin(EventKey<?> key, Listener<?> listener, Throwable t) {
         String id = listener == null ? "unknown" : listener.getClass().getName();
-        String sig = id + "|" + t.getClass().getName() + "|" + t.getMessage();
+        String top = "";
+        StackTraceElement[] st = t.getStackTrace();
+        if (st != null && st.length > 0) top = st[0].getClassName() + "." + st[0].getMethodName();
+        String sig = id + "|" + t.getClass().getName() + "|" + top;
         int[] n = repeats.get(sig);
         if (n == null) {
             int[] created = new int[]{0};

@@ -150,6 +150,7 @@ public final class KeystoneLoader {
      * @param id mod id @param name display name @param version version @param phase what failed @param t cause
      */
     public static void compatFailure(String id, String name, String version, String phase, Throwable t) {
+        dev.keystone.loader.failure.HandlerGuard.rethrowIfFatal(t);
         Failure f = new Failure(id, name, phase, t);
         failures.add(f);
         String ver = version == null || version.isEmpty() ? "" : " " + version;

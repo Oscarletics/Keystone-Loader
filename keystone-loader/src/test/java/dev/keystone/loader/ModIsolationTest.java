@@ -28,6 +28,7 @@ class ModIsolationTest {
 
     @AfterEach void cleanup() {
         System.clearProperty("keystone.safeMode");
+        System.clearProperty("keystone.gameDir");
         System.clearProperty("keystone.reportDir");
         new File("keystone-safe-mode").delete();
         KeystoneLoader.resetForTests();
@@ -43,6 +44,11 @@ class ModIsolationTest {
     /** Common entrypoint that fails. */
     public static final class BadMod implements ModInitializer {
         @Override public void init(ModContext ctx) { throw new IllegalStateException("nope-from-badmod"); }
+    }
+
+    /** Common entrypoint that throws a fatal JVM error. */
+    public static final class OomMod implements ModInitializer {
+        @Override public void init(ModContext ctx) { throw new OutOfMemoryError("oom-from-mod"); }
     }
 
     private File jar(String name, Object... entries) throws Exception {
@@ -96,15 +102,34 @@ class ModIsolationTest {
 
     @Test void safeModeMarkerInGameDirectory() throws Exception {
         jar("mods/good.jar", "keystone.mod.json", GOOD);
-        File marker = new File("keystone-safe-mode");
+        // The game directory is the parent of the mods folder when --gameDir is not set.
+        Path marker = tmp.resolve("keystone-safe-mode");
+        Files.write(marker, new byte[0]);
+        ModDiscovery.Result r = ModDiscovery.scan(tmp.resolve("mods").toFile(), "26.3", "0.1.0", KeystoneLoader.DEFAULT_MODULES);
+        assertTrue(r.mods().isEmpty());
+        assertTrue(r.warnings().toString().contains("keystone-safe-mode"), r.warnings().toString());
+        assertTrue(r.warnings().toString().contains(tmp.toFile().getAbsolutePath())
+                || r.warnings().get(0).contains("keystone-safe-mode"), r.warnings().toString());
+    }
+
+    @Test void safeModeMarkerUsesGameDirNotWorkingDirectory() throws Exception {
+        jar("mods/good.jar", "keystone.mod.json", GOOD);
+        File cwdMarker = new File("keystone-safe-mode");
         try {
-            Files.write(marker.toPath(), new byte[0]);
-            ModDiscovery.Result r = ModDiscovery.scan(tmp.resolve("mods").toFile(), "26.3", "0.1.0", KeystoneLoader.DEFAULT_MODULES);
-            assertTrue(r.mods().isEmpty());
-            assertTrue(r.warnings().toString().contains("keystone-safe-mode"), r.warnings().toString());
+            Files.write(cwdMarker.toPath(), new byte[0]);
+            ModDiscovery.Result ignored = ModDiscovery.scan(tmp.resolve("mods").toFile(), "26.3", "0.1.0", KeystoneLoader.DEFAULT_MODULES);
+            assertEquals(1, ignored.mods().size(), ignored.warnings().toString());
         } finally {
-            Files.deleteIfExists(marker.toPath());
+            Files.deleteIfExists(cwdMarker.toPath());
         }
+        Path game = tmp.resolve("instance");
+        Files.createDirectories(game);
+        Files.write(game.resolve("keystone-safe-mode"), new byte[0]);
+        System.setProperty("keystone.gameDir", game.toString());
+        ModDiscovery.Result safe = ModDiscovery.scan(tmp.resolve("mods").toFile(), "26.3", "0.1.0", KeystoneLoader.DEFAULT_MODULES);
+        assertTrue(safe.mods().isEmpty(), safe.mods().toString());
+        assertTrue(safe.warnings().toString().contains(game.toString()) || safe.warnings().toString().contains("keystone-safe-mode"),
+                safe.warnings().toString());
     }
 
     @Test void entrypointFailureSkipsThatModOnly() throws Exception {
@@ -187,7 +212,7 @@ class ModIsolationTest {
         System.setOut(new PrintStream(buf, true, StandardCharsets.UTF_8));
         try {
             for (int i = 0; i < 12; i++) {
-                IllegalStateException ex = new IllegalStateException("tick-broke");
+                IllegalStateException ex = new IllegalStateException("tick-broke-" + i);
                 ex.setStackTrace(new StackTraceElement[]{
                         new StackTraceElement("com.example.noisy.Noisy", "onTick", "Noisy.java", 4)});
                 HandlerGuard.onFailure("EventKey[test:tick]", null, ex);
@@ -201,11 +226,29 @@ class ModIsolationTest {
         }
         String log = buf.toString(StandardCharsets.UTF_8);
         assertTrue(log.contains("noisymod"), log);
-        assertTrue(log.contains("tick-broke"), log);
+        assertTrue(log.contains("tick-broke-0"), log);
+        assertFalse(log.contains("tick-broke-11"), log);
         assertTrue(log.contains("10 times"), log);
         assertTrue(log.contains("different"), log);
         int reports = count(log, "Event handler from");
-        assertEquals(3, reports, log); // first, the 10th reminder, and the different failure
+        assertEquals(3, reports, log); // first, the 10th reminder, and the different frame
+    }
+
+    @Test void fatalHandlerErrorsPropagate() {
+        OutOfMemoryError oom = new OutOfMemoryError("handler-oom");
+        assertThrows(OutOfMemoryError.class, () -> HandlerGuard.onFailure("tick", null, oom));
+        assertThrows(ThreadDeath.class, () -> HandlerGuard.onFailure("tick", null, new ThreadDeath()));
+    }
+
+    @Test void entrypointVirtualMachineErrorIsNotSwallowed() throws Exception {
+        String oom = "{\"schema\":1,\"id\":\"oommod\",\"version\":\"1.0.0\",\"name\":\"Oom Mod\",\"api\":\">=0.1\","
+                + "\"entrypoints\":{\"main\":\"dev.keystone.loader.ModIsolationTest$OomMod\"}}";
+        jar("mods/oom.jar", "keystone.mod.json", oom);
+        ModDiscovery.Result r = ModDiscovery.scan(tmp.resolve("mods").toFile(), "26.3", "0.1.0", KeystoneLoader.DEFAULT_MODULES);
+        KeystoneLoader.setup(ModIsolationTest.class.getClassLoader(), "26.3", r);
+        OutOfMemoryError thrown = assertThrows(OutOfMemoryError.class, () -> KeystoneLoader.initMods(m -> null));
+        assertEquals("oom-from-mod", thrown.getMessage());
+        assertTrue(KeystoneLoader.failures().isEmpty(), KeystoneLoader.failures().toString());
     }
 
     private static int count(String text, String needle) {

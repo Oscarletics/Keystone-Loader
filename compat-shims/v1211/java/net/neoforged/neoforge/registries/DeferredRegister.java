@@ -77,7 +77,7 @@ public class DeferredRegister<T> {
         // vanilla registry order (sounds and fluids before blocks, blocks before items), then mod registries
         List<String> first = Arrays.asList("minecraft:sound_event", "minecraft:fluid", "minecraft:mob_effect", "minecraft:block", "minecraft:entity_type", "minecraft:item");
         list.sort(Comparator.comparingInt(d -> { int i = first.indexOf(d.registryKey.location().toString()); return i < 0 ? first.size() : i; }));
-        // one mod's broken registration fails that mod (server refuses to start, client shows it) without stopping the others
+        // one mod's broken registration skips that mod; the others still load, and a dedicated server continues
         java.util.Set<String> failed = new java.util.HashSet<>();
         for (DeferredRegister<?> d : list) {
             if (failed.contains(d.namespace)) continue;

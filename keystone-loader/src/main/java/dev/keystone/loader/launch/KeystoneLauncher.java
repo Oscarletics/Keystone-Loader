@@ -22,9 +22,11 @@ import java.util.*;
  *   <li>{@code keystone.gameVersion}: e.g. {@code 26.3}</li>
  *   <li>{@code keystone.modsDir}: mods folder (default {@code mods})</li>
  *   <li>{@code keystone.safeMode}: if {@code true}, start with no mods loaded</li>
- *   <li>an empty file named {@code keystone-safe-mode} in the game directory or the mods folder does the same</li>
+ *   <li>{@code keystone.gameDir}: game directory; {@code --gameDir} is copied here before mods are scanned</li>
+ *   <li>a file named {@code keystone-safe-mode} in that game directory, or in the mods folder, loads no mods</li>
  * </ul>
- * Program arguments are passed to the game unchanged.
+ * Program arguments are passed to the game unchanged. {@code --gameDir} is the game directory used for the
+ * safe-mode marker; when it is absent, the folder that contains the mods folder is used.
  */
 public final class KeystoneLauncher {
     private KeystoneLauncher() {}
@@ -40,6 +42,8 @@ public final class KeystoneLauncher {
         String mainClass = System.getProperty("keystone.mainClass", "net.minecraft.client.main.Main");
         String gameVersion = required("keystone.gameVersion");
         File modsDir = new File(System.getProperty("keystone.modsDir", "mods"));
+        String gameDirArg = gameDirArgument(args);
+        if (gameDirArg != null) System.setProperty("keystone.gameDir", gameDirArg);
 
         List<URL> urls = new ArrayList<URL>();
         List<URL> hidden = new ArrayList<URL>();
@@ -119,6 +123,25 @@ public final class KeystoneLauncher {
             dev.keystone.loader.crash.LocalCrashReports.onLaunchCrash(t);
             throw t;
         }
+    }
+
+    /**
+     * @param args game arguments ({@code --gameDir path} or {@code --gameDir=path})
+     * @return the game directory argument, or null
+     */
+    static String gameDirArgument(String[] args) {
+        if (args == null) return null;
+        for (int i = 0; i < args.length; i++) {
+            String a = args[i];
+            if (a == null) continue;
+            if (a.startsWith("--gameDir=")) {
+                String v = a.substring("--gameDir=".length());
+                return v.isEmpty() ? null : v;
+            }
+            if ("--gameDir".equals(a) && i + 1 < args.length && args[i + 1] != null && !args[i + 1].startsWith("--"))
+                return args[i + 1];
+        }
+        return null;
     }
 
     static boolean isPythonBridge(File f) {

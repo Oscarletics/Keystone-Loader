@@ -104,11 +104,11 @@ All settings are local; the settings page makes no network requests.
 If the game will not start because of a mod, start it with mods turned off:
 
 - Add the JVM argument `-Dkeystone.safeMode=true`. In Prism: **Edit Instance → Settings → Java arguments**. In the Minecraft Launcher: edit the Keystone installation, **More Options**, JVM arguments. On a dedicated server, add it to `start.sh` / `start.bat`. The value has to be `true`.
-- Or create an empty file named `keystone-safe-mode` in the game directory (the folder the game starts in) or in the `mods` folder.
+- Or create an empty file named `keystone-safe-mode` in the game directory or in the `mods` folder. The game directory is the `--gameDir` folder (the instance folder in Prism and the Minecraft Launcher). A dedicated server has no `--gameDir`; put the file in the folder that contains `mods`.
 
 Keystone logs that safe mode is on and loads no mods, so you can reach the title screen or the server console. Remove the broken jar from `mods`, then remove the JVM argument or delete the `keystone-safe-mode` file, and start again.
 
-A mod that fails on its own — a jar that is not a valid zip, an invalid `keystone.mod.json`, or setup code that throws — is skipped and named in the log and on the Keystone error screen. The other mods still load, including on a dedicated server. The log line starts with `Skipping` and says that other mods will still load. A mod that fails a dependency or Minecraft-version check is different: a dedicated server still refuses to start until that is fixed, so a world is not opened with the wrong mod set.
+A mod that fails on its own — a jar that is not a valid zip, an invalid `keystone.mod.json`, or setup code that throws — is skipped and named in the log and on the Keystone error screen. The other mods still load, including on a dedicated server. A skipped jar is logged as `SKIPPED:`. A mod whose setup code throws is logged as `Skipping <name> (<id> <version>): … Other mods will still load.` A mod that fails a dependency or Minecraft-version check is different: a dedicated server still refuses to start until that is fixed, so a world is not opened with the wrong mod set.
 
 When the game does crash, Keystone's log names the mod whose class is on the stack trace when it can tell (`Crash attributed to mod …`). With local crash reports turned on, the same line is in the report under **Likely responsible mod**.
 

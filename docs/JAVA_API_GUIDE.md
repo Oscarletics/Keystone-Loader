@@ -265,7 +265,7 @@ ctx.events().on(PlayerEvents.BLOCK_BREAK, e -> {
 ctx.events().on(PlayerEvents.CHAT, Priority.HIGH, true, e -> ctx.logger().info("chat: {}", e.message()));
 ```
 
-`on` returns a `Subscription`; call `unsubscribe()` to remove the listener. Mods can define their own events with `EventKey.of(id, type)` and deliver them with `events().post(key, event)`.
+`on` returns a `Subscription`; call `unsubscribe()` to remove the listener. Mods can define their own events with `EventKey.of(id, type)` and deliver them with `events().post(key, event)`. `post` does not propagate a listener exception back to the poster: that listener is reported and skipped, and later listeners still run. `VirtualMachineError` and `ThreadDeath` still propagate.
 
 | Event | Key | Cancellable | Event data |
 |---|---|---|---|

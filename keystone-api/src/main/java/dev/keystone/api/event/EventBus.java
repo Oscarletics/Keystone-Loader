@@ -20,7 +20,9 @@ public interface EventBus {
      */
     default <E extends Event> Subscription on(EventKey<E> key, Listener<? super E> listener) { return on(key, Priority.NORMAL, false, listener); }
     /**
-     * Delivers an event to all listeners in priority order.
+     * Delivers an event to all listeners in priority order. A listener that throws is reported and
+     * skipped: the exception is not propagated to the caller, and later listeners still run.
+     * {@code VirtualMachineError} and {@code ThreadDeath} are not caught.
      * @param key event key
      * @param event the event
      * @param <E> event type

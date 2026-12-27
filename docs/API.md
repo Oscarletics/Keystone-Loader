@@ -76,6 +76,8 @@ Registration takes a version-independent *definition* (`ItemDefinition`, `BlockD
 | Client tick | `LifecycleEvents.CLIENT_TICK` | `events.CLIENT_TICK` | api-expansion stage 1 |
 | Chunk first-ticked / unloaded | `WorldEvents.CHUNK_LOAD` / `CHUNK_UNLOAD` | `events.CHUNK_LOAD` / `CHUNK_UNLOAD` | api-expansion stage 1 |
 
+A listener that throws is reported and skipped. `post` does not propagate that exception to the caller, and later listeners still run. `VirtualMachineError` (such as `OutOfMemoryError`) and `ThreadDeath` still propagate.
+
 All events fire identically on 1.20.1, 1.21.1 and 26.x. The Glow Berries example (`glow_jar`) shows a `BooleanProperty` (`lit`), a sneak-use light toggle, a ticking block entity with `PersistentData`, a one-slot container menu, and counters on the new events. `Features.Feature.BLOCK_ENTITIES`, `GUI_MENUS`, `HUD`, `EQUIPMENT`, `SOUNDS`, `PARTICLES`, `MOB_EFFECTS` and `KEY_INPUT` are available on every supported version. `KEY_INPUT` is experimental (1.20.1/1.21.1 use GLFW, 26.x uses SDL, so key names are best-effort). `GUI_MENUS` is experimental: slot layout helpers may change.
 
 Blocks may declare `property(...)`, `onUse(...)` and `blockEntity(BlockEntityDefinition)` on `BlockDefinition`. `World.getBlockEntity` returns Keystone block entities only. `Player` extends `LivingEntity` (`health`, `addEffect`, `hasEffect`) and adds `sneaking()`, `openMenu(...)` and `openSimpleScreen(...)`.

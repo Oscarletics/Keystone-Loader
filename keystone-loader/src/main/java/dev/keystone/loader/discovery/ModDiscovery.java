@@ -159,15 +159,17 @@ public final class ModDiscovery {
 
     /**
      * Why mods should not be loaded, or null when they should.
-     * {@code -Dkeystone.safeMode=true}, or an empty file named {@code keystone-safe-mode} in the game
-     * directory or in the mods folder.
+     * {@code -Dkeystone.safeMode=true}, or a file named {@code keystone-safe-mode} in the game
+     * directory or in the mods folder. The game directory is {@code -Dkeystone.gameDir} when that is
+     * set (the launcher copies {@code --gameDir} into it), otherwise the folder that contains the mods
+     * folder.
      * @param modsDir mods folder (may be null)
      * @return player-facing reason, or null
      */
     public static String safeModeReason(File modsDir) {
         if (Boolean.getBoolean("keystone.safeMode"))
             return "Safe mode is on (-Dkeystone.safeMode=true). No mods were loaded. Remove that flag to load mods again.";
-        File inGame = new File("keystone-safe-mode");
+        File inGame = new File(gameDirectory(modsDir), "keystone-safe-mode");
         if (inGame.isFile())
             return "Safe mode is on because " + inGame.getPath() + " exists. No mods were loaded. Delete that file to load mods again.";
         if (modsDir != null) {
@@ -176,6 +178,22 @@ public final class ModDiscovery {
                 return "Safe mode is on because " + inMods.getPath() + " exists. No mods were loaded. Delete that file to load mods again.";
         }
         return null;
+    }
+
+    /**
+     * Folder the game runs from. {@code --gameDir} wins when the launcher has copied it to
+     * {@code keystone.gameDir}; otherwise the parent of the mods folder.
+     * @param modsDir mods folder, or null
+     * @return game directory
+     */
+    static File gameDirectory(File modsDir) {
+        String prop = System.getProperty("keystone.gameDir");
+        if (prop != null && !prop.isEmpty()) return new File(prop);
+        if (modsDir != null) {
+            File parent = modsDir.getAbsoluteFile().getParentFile();
+            if (parent != null) return parent;
+        }
+        return new File(System.getProperty("user.dir", "."));
     }
 
     private static String detail(Throwable t) {

@@ -36,7 +36,7 @@ Priority: **Fabric first-class, NeoForge content mods next, Forge 1.20.1 after t
 - **Patched vanilla members.** NeoForge adds methods/fields to vanilla classes. `PatchedMembers` rewrites references to them at conversion time (NeoForge mods only) into static helpers (`Patched`, `ClientPatched`): creative tab builder extras, `Ingredient` list codecs, `BlockEntityType.getValidBlocks`, payload `send`/`hasChannel`, `getPersistentData`, `getCapability` on levels/entities/stacks, `isMultipartEntity`, NeoForge `KeyMapping` constructors, `ItemProperties`/render layer registration.
 - **Client-only members on servers.** `@OnlyIn(CLIENT)` / `@Environment(CLIENT)` members are stripped from mod classes at load time on a dedicated server (`DistStripper`), so it is not done during conversion and the same cached jar serves both sides.
 - **Jar-in-jar mods** (e.g. SpectreLib inside Comforts) are initialised as mods, before their parent.
-- **Failure isolation.** A mod that throws during registration or a mod-bus event is reported and skipped; the others keep loading. The client lists it in the Mods screen; a dedicated server refuses to start.
+- **Failure isolation.** A mod that throws during registration or a mod-bus event is reported and skipped; the others keep loading. The client lists it in the Mods screen. A dedicated server continues with the mods that loaded. It still refuses to start when a dependency, Minecraft version or duplicate mod id check fails.
 - **Compat report.** The Mods screen shows, per converted mod, its loader, target version and status (works / partial with warnings / not supported), lists blocked mods with the reason, and summarises the totals on the Keystone entry. The full report is `logs/keystone-compat.txt`.
 
 ## 6. Compat patches
