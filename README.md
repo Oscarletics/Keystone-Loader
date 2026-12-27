@@ -127,15 +127,17 @@ versions: **26.4.1, 26.4, 26.3, 26.2, 26.1.2, 26.1.1, 26.1, 1.21.1 and 1.20.1**.
 |---|---|
 | Installer (Windows) | `Keystone-Installer-0.1.0-SNAPSHOT.exe` |
 | Installer (any OS, Java 8+) | `keystone-installer-0.1.0-SNAPSHOT.jar` |
-| Prism instances | `Keystone-v0.1.0-alpha.2-prism-packs.zip`: 18 instance zips, `Keystone-<mc>-prism.zip` and `Keystone-<mc>-prism-python.zip` for each of the nine versions |
+| Prism instances | `Keystone-v0.1.0-alpha.2-prism-packs.zip`: the alpha.2 release shipped 18 zips (a plain and a `-prism-python` zip per version). Builds from this tree ship one `Keystone-<mc>-prism.zip` per version, with Python included |
 | Dedicated servers | `Keystone-v0.1.0-alpha.2-server-packs.zip`: 9 zips, `Keystone-<mc>-server.zip` for each of the nine versions |
 | Example mods | `Keystone-v0.1.0-alpha.2-examples.zip`: `glowberries-0.1.0-SNAPSHOT.jar`, `pythonberries-0.1.0-SNAPSHOT.jar`, `starloom-0.1.0-SNAPSHOT.jar`, `starloom-python-0.1.0-SNAPSHOT.jar` |
 | Core jars | `Keystone-v0.1.0-alpha.2-core-jars.zip`: `keystone-api`, `keystone-loader` and the `keystone-adapter` jars for 26.x, 1.21.1 and 1.20.1 |
 | Checksums | `SHA256SUMS.txt`: SHA-256 checksums of the six files above (verify with `sha256sum -c SHA256SUMS.txt`) |
 
-The standard Prism zips include the Glow Berries and Starloom example mods; the
-`-prism-python` zips and the server zips also include Python Berries and Starloom (Python).
-The installers can install Keystone for any of the nine versions directly.
+Each Prism zip includes Glow Berries, Starloom, Python Berries and Starloom (Python).
+Python support is on by default. Turn it off in the game under Mods → Keystone Settings
+(Privacy & Diagnostics); restart the game to skip Python mods and the GraalPy download.
+Server zips include the same four example mods. The installers can install Keystone for
+any of the nine versions directly.
 
 **Installer.** Download the `.exe` (Windows) or the `.jar` (any OS; run
 `java -jar keystone-installer-0.1.0-SNAPSHOT.jar`). Pick the Minecraft version, then
@@ -151,8 +153,9 @@ logs to `%LOCALAPPDATA%\Keystone\installer.log` on Windows. CLI flags are listed
 Starloom (Python) (GraalPy is downloaded on first start). The installer's default game version is 26.4.1.
 
 **Prism zip.** In Prism Launcher: **Add Instance → Import**, choose
-`Keystone-<mc>-prism.zip` (or `-prism-python.zip`), launch it, and add mods to the
-instance's `mods` folder.
+`Keystone-<mc>-prism.zip`, launch it, and add mods to the instance's `mods` folder.
+The instance includes Python support. To skip Python mods, turn Python support off in
+Keystone Settings and restart.
 
 **Dedicated server.** Unzip `Keystone-<mc>-server.zip` and run `start.sh` (macOS/Linux) or
 `start.bat` (Windows) with the matching Java version (25 / 21 / 17). On first start, set
@@ -175,8 +178,8 @@ biome changes, enchantments (data-driven on 1.21.1 and 26.x, resolved by Keyston
 including tags and exact weights), and cross-mod hooks (`Mods.provide`, `Mods.call`, messages).
 Keystone tools and armour are automatically enchantable like vanilla ones, and `Enchantments.canApply` tells a mod
 whether an enchantment fits a stack.
-The Prism zips and server zips in that release include Glow Berries and Starloom (`-prism-python` and server zips
-also carry the Python twins).
+Prism zips and server zips include Glow Berries, Starloom and the Python twins. Python support
+can be turned off in Keystone Settings.
 **[Starloom](examples/starloom/README.md)** (Java, with a Python twin) shows all of it in one small mod;
 see [docs/API.md](docs/API.md) for the reference.
 
@@ -268,7 +271,7 @@ Package Prism instances and the installer, including every 26.x version (outputs
 module's `build/distributions/`):
 
 ```bash
-./gradlew :keystone-adapter-26x:prismInstances    # Keystone-<mc>-prism.zip for all seven 26.x versions
+./gradlew :keystone-adapter-26x:prismInstances    # Keystone-<mc>-prism.zip for all seven 26.x versions (Python included)
 ./gradlew :keystone-adapter-1211:prismInstance :keystone-adapter-1201:prismInstance
 ./gradlew :keystone-installer:assemble            # installer jar + Windows exe + server zips
 ```

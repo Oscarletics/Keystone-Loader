@@ -16,13 +16,12 @@ The first build downloads Minecraft and Mojang's mappings into `.cache/` (never 
 ./gradlew publishToMavenLocal                     # API, plugin and loader into ~/.m2 (for mod projects)
 ./gradlew :keystone-adapter-26x:prismInstances    # Prism zips for 26.1, 26.1.1, 26.1.2, 26.2, 26.3, 26.4, 26.4.1
 ./gradlew :keystone-adapter-1211:prismInstance :keystone-adapter-1201:prismInstance
-./gradlew :keystone-adapter-1211:prismInstancePython   # one Prism zip with the Python example
 ./gradlew :keystone-installer:assemble            # installer jar + Windows exe + server zips (every supported version)
 ./gradlew :keystone-installer:windowsExe          # the exe only
 ./gradlew :keystone-installer:serverZip           # server zips only
-./scripts/verify-packages.sh                      # after assemble: all 9 versions have prism, prism-python and server zips, no duplicate entries, the right example mods
+./scripts/verify-packages.sh                      # after assemble: all 9 versions have prism and server zips, no prism-python zip, no duplicate entries, all four example mods
 ```
-The `-prism` zips carry only the Java examples (Glow Berries and Starloom), so a plain install never downloads GraalPy; `-prism-python` and the server zips carry all four examples.
+Each Prism zip carries Glow Berries, Starloom, Python Berries and Starloom (Python). Python support is on by default and can be turned off in Keystone Settings (restart to apply); while it is off, Python mods are skipped and GraalPy is not downloaded. Server zips carry the same four examples. `prismInstancePython` is an old task name that builds the same zip.
 
 ## Tests
 Unit tests: `./gradlew build`, or one module, e.g. `./gradlew :keystone-adapter-1211:test` (includes `EnumExtenderTest`).
