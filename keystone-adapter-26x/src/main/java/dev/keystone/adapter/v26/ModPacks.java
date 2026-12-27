@@ -40,27 +40,37 @@ public final class ModPacks implements RepositorySource {
                 new Pack.Metadata(Component.literal("Recipes, tags, loot, advancements, worldgen and enchantments registered by Keystone mods"),
                         PackCompatibility.COMPATIBLE, FeatureFlagSet.of(), List.of()),
                 new PackSelectionConfig(true, Pack.Position.TOP, false)));
-        if (!dev.keystone.loader.compat.CompatSupport.loaded().isEmpty()
-                && "26.3".equals(KeystoneLoader.gameVersion())) compatData(out);
+        String ver = KeystoneLoader.gameVersion();
+        if (!dev.keystone.loader.compat.CompatSupport.loaded().isEmpty() && ver != null && ver.startsWith("26.")) compatData(out);
     }
 
     /**
      * Convention tags (data/c, such as c:ingots/iron) that converted mods' recipes name: on 26.x a recipe naming a
      * missing tag fails to load. Keystone's own list (compat-shims/v26x/convention-tags.txt; NeoForge's and Fabric API's
-     * tag files are not bundled), generated into the adapter under keystone-compat-data/ at build time and added below
-     * the mods' packs, only when converted mods are loaded and the game is 26.3 (the pack names 26.3-only tags and biomes).
+     * tag files are not bundled) is generated against 26.3 and filtered, per running version, to ids and vanilla tags
+     * that exist. Added below the mods' packs, only when converted mods are loaded.
      */
     private static void compatData(java.util.function.Consumer<Pack> out) {
         try {
-            java.net.URL u = ModPacks.class.getClassLoader().getResource("keystone-compat-data/pack.mcmeta");
-            if (u == null) return;
-            java.net.URI uri = u.toURI();
-            if (uri.getScheme().equals("jar")) try { java.nio.file.FileSystems.newFileSystem(uri, java.util.Map.of()); } catch (java.nio.file.FileSystemAlreadyExistsException ignored) {}
-            java.nio.file.Path root = java.nio.file.Paths.get(uri).getParent();
+            java.nio.file.Path root = CompatData.prepare();
+            if (root == null && "26.3".equals(KeystoneLoader.gameVersion())) root = bundledCompatRoot();
+            if (root == null) {
+                KeystoneLoader.log("Keystone compat data pack skipped on Minecraft " + KeystoneLoader.gameVersion());
+                return;
+            }
             PackLocationInfo info = new PackLocationInfo("keystone/compat-data", Component.literal("Keystone compatibility data"), PackSource.BUILT_IN, Optional.empty());
             Pack.Metadata meta = new Pack.Metadata(Component.literal("Keystone convention tags for converted mods"), PackCompatibility.COMPATIBLE, FeatureFlagSet.of(), List.of());
             out.accept(new Pack(info, new net.minecraft.server.packs.PathPackResources.PathResourcesSupplier(root), meta, new PackSelectionConfig(true, Pack.Position.BOTTOM, false)));
         } catch (Exception e) { KeystoneLoader.log("Keystone compat data pack unavailable: " + e); }
+    }
+
+    /** The unfiltered pack inside the adapter jar. Valid on 26.3, the version it was generated against. */
+    private static java.nio.file.Path bundledCompatRoot() throws Exception {
+        java.net.URL u = ModPacks.class.getClassLoader().getResource("keystone-compat-data/pack.mcmeta");
+        if (u == null) return null;
+        java.net.URI uri = u.toURI();
+        if (uri.getScheme().equals("jar")) try { java.nio.file.FileSystems.newFileSystem(uri, java.util.Map.of()); } catch (java.nio.file.FileSystemAlreadyExistsException ignored) {}
+        return java.nio.file.Paths.get(uri).getParent();
     }
 
     static String jarStamp(ModDiscovery.Candidate c) {

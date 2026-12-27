@@ -5,9 +5,11 @@
 # Keystone's own, built from vanilla ids and vanilla tags.
 #
 # Generated at build time by keystone-adapter-26x:generateConventionTags into the keystone-compat-data pack, which is
-# only enabled when converted mods are loaded. Every id and #tag is checked against the 26.x game jar, so a typo or a
-# renamed vanilla id fails the build. Every c: tag NeoForge declares but that is not listed here is generated empty
-# (it exists, so recipes load, but matches nothing until a mod adds to it).
+# only enabled when converted mods are loaded. Every id and #tag is checked against the 26.3 game jar (the compile
+# target), so a typo or a renamed vanilla id fails the build. At runtime the pack is filtered to ids and vanilla tags
+# that exist on the running 26.x version, and its pack format is taken from that version. Every c: tag NeoForge
+# declares but that is not listed here is generated empty (it exists, so recipes load, but matches nothing until a
+# mod adds to it).
 #
 # Format:   <kind> <tag path>: <entry> <entry> ...
 #   kind     item | block | blockitem (both item and block tag) | biome | fluid | entity_type | enchantment

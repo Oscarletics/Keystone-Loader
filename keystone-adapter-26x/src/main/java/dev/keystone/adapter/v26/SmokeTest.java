@@ -778,23 +778,31 @@ final class SmokeTest {
                 loaded.getInt("keystone:smoke", 0) == 11 && "ent".equals(loaded.getString("keystone:smoke_s", "")) && loaded.getBoolean("keystone:smoke_b", false));
     }
 
-    /** 26.1–26.3 has 4-arg {@code Block.getDrops}; 26.4 only has the 6-arg overload taking {@code ItemInstance}. */
+    /**
+     * 26.1–26.3 has 4-arg {@code Block.getDrops}; 26.4 only has the 6-arg overload taking {@code ItemInstance}.
+     * {@code Class.getMethod} is not used: on 26.4 it resolves every public method, including the NeoForge
+     * extension that still names the removed {@code SoundType} class.
+     */
     @SuppressWarnings("unchecked")
     static java.util.List<ItemStack> blockDrops(net.minecraft.world.level.block.state.BlockState state, ServerLevel level, BlockPos pos, net.minecraft.world.level.block.entity.BlockEntity be) {
         try {
+            var lookup = java.lang.invoke.MethodHandles.publicLookup();
+            var four = java.lang.invoke.MethodType.methodType(java.util.List.class,
+                    net.minecraft.world.level.block.state.BlockState.class, ServerLevel.class, BlockPos.class,
+                    net.minecraft.world.level.block.entity.BlockEntity.class);
             try {
-                return (java.util.List<ItemStack>) Block.class.getMethod("getDrops",
-                        net.minecraft.world.level.block.state.BlockState.class, ServerLevel.class, BlockPos.class,
-                        net.minecraft.world.level.block.entity.BlockEntity.class).invoke(null, state, level, pos, be);
+                return (java.util.List<ItemStack>) lookup.findStatic(Block.class, "getDrops", four)
+                        .invoke(state, level, pos, be);
             } catch (NoSuchMethodException ignored) {
-                for (var m : Block.class.getMethods()) {
-                    if (m.getName().equals("getDrops") && m.getParameterCount() == 6) {
-                        return (java.util.List<ItemStack>) m.invoke(null, state, level, pos, be, null, ItemStack.EMPTY);
-                    }
-                }
-                throw new NoSuchMethodException("Block.getDrops");
+                Class<?> itemInstance = Class.forName("net.minecraft.world.item.ItemInstance");
+                var six = java.lang.invoke.MethodType.methodType(java.util.List.class,
+                        net.minecraft.world.level.block.state.BlockState.class, ServerLevel.class, BlockPos.class,
+                        net.minecraft.world.level.block.entity.BlockEntity.class,
+                        net.minecraft.world.entity.Entity.class, itemInstance);
+                return (java.util.List<ItemStack>) lookup.findStatic(Block.class, "getDrops", six)
+                        .invoke(state, level, pos, be, null, ItemStack.EMPTY);
             }
-        } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
+        } catch (Throwable e) { throw new IllegalStateException(e); }
     }
 
     /** 26.4 widened {@code HolderLookup.Provider} to {@code HolderGetter.Provider}. */
@@ -811,7 +819,9 @@ final class SmokeTest {
     static net.minecraft.world.level.storage.ValueInput tagValueInput(net.minecraft.util.ProblemReporter r, Object provider, net.minecraft.nbt.CompoundTag tag) {
         try {
             for (var m : net.minecraft.world.level.storage.TagValueInput.class.getMethods()) {
-                if (m.getName().equals("create") && m.getParameterCount() == 3)
+                // 26.4 also has create(ProblemReporter, HolderLookup.Provider, List<CompoundTag>).
+                if (m.getName().equals("create") && m.getParameterCount() == 3
+                        && m.getParameterTypes()[2] == net.minecraft.nbt.CompoundTag.class)
                     return (net.minecraft.world.level.storage.ValueInput) m.invoke(null, r, provider, tag);
             }
             throw new NoSuchMethodException("TagValueInput.create");

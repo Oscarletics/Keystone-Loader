@@ -80,7 +80,19 @@ public final class CompatIndex implements AutoCloseable {
         return false;
     }
 
-    /** @param owner class @param name method name @return true if the class or a non-JDK supertype the index knows declares a method with that name */
+    /**
+     * Descriptors of methods named {@code name} declared on {@code owner} itself (not supertypes).
+     * Name-only markers ({@code name(*}) are not included. Unknown classes return an empty list.
+     */
+    public List<String> methodDescriptors(String owner, String name) {
+        Info i = info(owner);
+        List<String> out = new ArrayList<String>();
+        if (i == null) return out;
+        String prefix = name + "(";
+        for (String mem : i.members) if (mem.startsWith(prefix) && mem.indexOf(')') > 0) out.add(mem.substring(name.length()));
+        return out;
+    }
+
     /** @return true if the class itself declares the method ("name(desc)" exact, or by name) — what mixin injectors need */
     public boolean declaresMethod(String owner, String method) {
         Info i = info(owner);
