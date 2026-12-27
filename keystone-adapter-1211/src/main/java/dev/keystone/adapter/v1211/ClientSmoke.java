@@ -232,7 +232,17 @@ final class ClientSmoke {
         if (worldTicks == end - 36) Stage6ClientSmoke.setUp(mc);
         if (worldTicks == end - 4) Stage6ClientSmoke.check(mc);
         if (StarloomClientSmoke.present() && worldTicks > end) StarloomClientSmoke.tick(mc, worldTicks - end);
-        int finishAt = end + (StarloomClientSmoke.present() ? StarloomClientSmoke.TICKS : 0);
+        int starloomTicks = StarloomClientSmoke.present() ? StarloomClientSmoke.TICKS : 0;
+        int fdAt = end + starloomTicks;
+        if (FdBreakClientSmoke.ENABLED) {
+            boolean fd = hasMod("farmersdelight") || dev.keystone.compat.neoforge.NeoForgeRuntime.isLoaded("farmersdelight");
+            if (!fd && worldTicks == fdAt + 8) check("Farmer's Delight is loaded for the break-progress watch", false);
+            if (fd && worldTicks == fdAt + 8) FdBreakClientSmoke.setUp(mc);
+            if (fd && worldTicks >= fdAt + 16 && worldTicks <= fdAt + 24) FdBreakClientSmoke.showProgress(mc);
+            if (fd && worldTicks == fdAt + 22) FdBreakClientSmoke.check(mc);
+        }
+        int fdTicks = FdBreakClientSmoke.ENABLED ? 30 : 0;
+        int finishAt = end + starloomTicks + fdTicks;
         if (worldTicks >= 120) statusPacketChecks(worldTicks, finishAt - 2);
         if (worldTicks == finishAt) finish(mc);
     }
