@@ -122,19 +122,17 @@ public final class ArgumentTypes26 {
 
     /**
      * 26.4 keeps only {@code PermissionProviderCheck} (or the brigadier default) on a node.
-     * A mod predicate that needs the full command source cannot be replayed from a
-     * {@code PermissionSet}, so the node is left open. Command bodies still see the source.
+     * Anything else is wrapped so the original predicate still runs against the command source.
+     * Never substitute an always-pass check: brigadier applies {@code requires} at execution.
      */
     public static Predicate<?> wrapRequirement(Predicate<?> requirement) {
-        if (requirement == null) return null;
+        if (requirement == null || requirement instanceof LegacyRequirement) return requirement;
         try {
             Class<?> check = Class.forName("net.minecraft.server.permissions.PermissionProviderCheck");
             if (check.isInstance(requirement)) return requirement;
-            return (Predicate<?>) check.getField("ALWAYS_PASS").get(null);
         } catch (ClassNotFoundException e) {
             return requirement;
-        } catch (ReflectiveOperationException e) {
-            return requirement;
         }
+        return new LegacyRequirement(requirement);
     }
 }

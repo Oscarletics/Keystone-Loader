@@ -72,6 +72,29 @@ public final class KeystoneClassLoader extends URLClassLoader {
     /** @param url jar to add at runtime */
     @Override public void addURL(URL url) { super.addURL(url); }
 
+    /**
+     * Defines a class that is in no jar yet. Used when a removed Minecraft type has to exist so a
+     * converted mod can link. No-op if the class is already defined or a jar already provides it.
+     * @param internalName internal name ({@code a/b/C})
+     * @param bytes class file bytes
+     */
+    public void defineGenerated(String internalName, byte[] bytes) {
+        String binary = internalName.replace('/', '.');
+        synchronized (getClassLoadingLock(binary)) {
+            if (findLoadedClass(binary) != null) return;
+            if (findResource(internalName + ".class") != null) return;
+            int dot = binary.lastIndexOf('.');
+            if (dot > 0) {
+                String pkg = binary.substring(0, dot);
+                if (getPackage(pkg) == null) {
+                    try { definePackage(pkg, null, null, null, null, null, null, null); }
+                    catch (IllegalArgumentException ignored) { }
+                }
+            }
+            defineClass(binary, bytes, 0, bytes.length);
+        }
+    }
+
     @Override
     protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
         for (String p : PARENT_FIRST) if (name.startsWith(p)) return super.loadClass(name, resolve);

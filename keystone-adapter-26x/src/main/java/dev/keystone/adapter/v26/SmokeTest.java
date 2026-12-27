@@ -99,6 +99,53 @@ final class SmokeTest {
         Stage6Smoke.run(server, level, fake, asPlayer);
         if (hasMod("starloom")) StarloomStage6Smoke.run(server, level, fake, asPlayer, "starloom", false, 42);
         if (hasMod("starloompy")) StarloomStage6Smoke.run(server, level, fake, asPlayer, "starloompy", true, 46);
+        chunkyPermission(server, fake, asPlayer);
+    }
+
+    /**
+     * 26.4 only: a converted mod {@code requires} predicate must still see the command source.
+     * Chunky allows {@code /chunky} for singleplayer or gamemaster; a dedicated server is neither for a non-op.
+     */
+    private static void chunkyPermission(MinecraftServer server, ServerPlayer fake, CommandSourceStack op) {
+        try {
+            Class.forName("net.minecraft.commands.ParseBox");
+        } catch (ClassNotFoundException e) {
+            return;
+        }
+        if (!hasMod("chunky")) return;
+        try {
+            CommandSourceStack nonOp = fake.createCommandSourceStack().withPermission(net.minecraft.server.permissions.PermissionSet.NO_PERMISSIONS);
+            boolean nonOpIsOp = nonOp.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER);
+            boolean opIsOp = op.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER);
+            boolean nonOpRuns = chunkyCommandRuns(server, nonOp);
+            boolean opRuns = chunkyCommandRuns(server, op);
+            check("26.4 non-op source is not gamemaster (got " + nonOpIsOp + ")", !nonOpIsOp);
+            check("26.4 op source is gamemaster (got " + opIsOp + ")", opIsOp);
+            check("26.4 /chunky denied to a non-op source", !nonOpRuns);
+            check("26.4 /chunky allowed for an op source", opRuns);
+            Object commands = server.getCommands();
+            Object suggestionBox = commands.getClass().getMethod("suggestionBox").invoke(commands);
+            suggestionBox.getClass().getMethod("toPacket", ServerPlayer.class).invoke(suggestionBox, fake);
+            check("26.4 command tree packet builds for a non-op player", true);
+        } catch (Throwable t) {
+            check("26.4 chunky permission: " + t, false);
+            t.printStackTrace();
+        }
+    }
+
+    private static boolean chunkyCommandRuns(MinecraftServer server, CommandSourceStack src) throws Exception {
+        Object commands = server.getCommands();
+        Object parseBox = commands.getClass().getMethod("parseBox").invoke(commands);
+        Class<?> ctxType = Class.forName("net.minecraft.commands.ParseContext");
+        Object ctx = ctxType.getMethod("of", CommandSourceStack.class).invoke(null, src);
+        Object result = parseBox.getClass().getMethod("parse", String.class, ctxType).invoke(parseBox, "chunky", ctx);
+        try {
+            result.getClass().getMethod("unpack").invoke(result);
+            return true;
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            if (e.getCause() != null && e.getCause().getClass().getName().equals("com.mojang.brigadier.exceptions.CommandSyntaxException")) return false;
+            throw e;
+        }
     }
 
     /** Generic checks for converted mod content (Project Tester findings at 65feb52), run when the mods are present. */

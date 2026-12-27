@@ -358,6 +358,8 @@ tasks.register('runServer', JavaExec) {
 
 dependencies {
     testImplementation project(':keystone-loader')
+    testImplementation 'org.ow2.asm:asm-util:9.8'
+    testImplementation 'org.ow2.asm:asm-analysis:9.8'
 }
 tasks.named('compileTestJava') { options.release = 25 }
 tasks.named('test') {
