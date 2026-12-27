@@ -149,6 +149,7 @@ pub fn gui() -> Result<(), String> {
         Box::new(move |cc| {
             let (light, pinned) = initial_theme(&cc.egui_ctx);
             apply_style(&cc.egui_ctx, palette(light));
+            install_fallback_fonts(&cc.egui_ctx);
             let logo = load_logo_texture(&cc.egui_ctx, "keystone-logo", &embedded_logo());
             let logo_dark = load_logo_texture(&cc.egui_ctx, "keystone-logo-dark", include_bytes!("../../brand/keystone-symbol-dark-256.png"));
             Ok(Box::new(InstallerApp::new(installer, env, javas, logo, logo_dark, light, pinned)))
@@ -204,6 +205,94 @@ fn apply_style(ctx: &egui::Context, p: &Palette) {
     style.spacing.item_spacing = egui::vec2(8.0, 6.0);
     style.spacing.button_padding = egui::vec2(12.0, 6.0);
     ctx.set_style(style);
+}
+
+/// System fonts that cover accented Latin and CJK, loaded at runtime so the exe does not
+/// carry a multi-megabyte font. Missing files are skipped; the bundled fonts stay first.
+fn fallback_font_candidates() -> Vec<(PathBuf, u32)> {
+    let mut out: Vec<(PathBuf, u32)> = Vec::new();
+    if cfg!(windows) {
+        let windir = std::env::var_os("WINDIR").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("C:\\Windows"));
+        let fonts = windir.join("Fonts");
+        for name in ["segoeui.ttf", "arial.ttf", "YuGothM.ttc", "YuGothR.ttc", "meiryo.ttc", "msgothic.ttc", "msyh.ttc", "malgun.ttf", "seguisym.ttf"] {
+            out.push((fonts.join(name), 0));
+        }
+    } else if cfg!(target_os = "macos") {
+        for p in [
+            "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
+            "/Library/Fonts/Arial Unicode.ttf",
+            "/System/Library/Fonts/Hiragino Sans GB.ttc",
+            "/System/Library/Fonts/Supplemental/Songti.ttc",
+            "/System/Library/Fonts/AppleSDGothicNeo.ttc",
+        ] {
+            out.push((PathBuf::from(p), 0));
+        }
+    }
+    // Linux, and a fallback for Wine prefixes or Macs without the fonts above.
+    let mut dirs = vec![PathBuf::from("/usr/share/fonts"), PathBuf::from("/usr/local/share/fonts")];
+    if let Some(home) = std::env::var_os("HOME") {
+        dirs.push(PathBuf::from(home).join(".local/share/fonts"));
+    }
+    let mut found: Vec<PathBuf> = Vec::new();
+    for d in dirs {
+        collect_fonts(&d, 0, &mut found);
+    }
+    found.sort();
+    let wanted = ["dejavusans.ttf", "notosans-regular.ttf", "liberationsans-regular.ttf", "notosanscjk-regular.ttc"];
+    for w in wanted {
+        for p in &found {
+            if p.file_name().map(|n| n.to_string_lossy().to_lowercase()).as_deref() == Some(w) {
+                out.push((p.clone(), 0));
+            }
+        }
+    }
+    // Variable Noto Sans (some distributions ship NotoSans-VariableFont_wdth,wght.ttf).
+    for p in &found {
+        let n = p.file_name().map(|n| n.to_string_lossy().to_lowercase()).unwrap_or_default();
+        if n.starts_with("notosans-variablefont") {
+            out.push((p.clone(), 0));
+        }
+    }
+    out
+}
+
+fn collect_fonts(dir: &Path, depth: usize, out: &mut Vec<PathBuf>) {
+    if depth > 4 {
+        return;
+    }
+    let Ok(rd) = std::fs::read_dir(dir) else { return };
+    for e in rd.flatten() {
+        let p = e.path();
+        if p.is_dir() {
+            collect_fonts(&p, depth + 1, out);
+        } else {
+            out.push(p);
+        }
+    }
+}
+
+fn install_fallback_fonts(ctx: &egui::Context) {
+    let mut fonts = egui::FontDefinitions::default();
+    let mut added = 0;
+    for (i, (path, index)) in fallback_font_candidates().into_iter().enumerate() {
+        let Ok(bytes) = std::fs::read(&path) else { continue };
+        if bytes.len() < 1024 {
+            continue;
+        }
+        let name = format!("keystone-fallback-{i}");
+        let mut data = egui::FontData::from_owned(bytes);
+        data.index = index;
+        fonts.font_data.insert(name.clone(), std::sync::Arc::new(data));
+        for family in [egui::FontFamily::Proportional, egui::FontFamily::Monospace] {
+            if let Some(list) = fonts.families.get_mut(&family) {
+                list.push(name.clone());
+            }
+        }
+        added += 1;
+    }
+    if added > 0 {
+        ctx.set_fonts(fonts);
+    }
 }
 
 impl InstallerApp {
@@ -613,16 +702,16 @@ impl InstallerApp {
                     ui.add_space(4.0);
                     if self.tab == 0 {
                         ui.add_enabled_ui(self.radio == 0, |ui| {
-                            ui.checkbox(&mut self.profile, "Create a launcher profile");
+                            square_checkbox(ui, &mut self.profile, "Create a launcher profile");
                         });
-                        ui.checkbox(&mut self.client_example, "Include the example mods Glow Berries and Starloom");
-                        ui.checkbox(
+                        square_checkbox(ui, &mut self.client_example, "Include the example mods Glow Berries and Starloom");
+                        square_checkbox(ui,
                             &mut self.client_py,
                             "Include the Python example mods Python Berries and Starloom (Python) (downloads ~200 MB on first start)",
                         );
                     } else {
-                        ui.checkbox(&mut self.server_example, "Include the example mods Glow Berries and Starloom");
-                        ui.checkbox(
+                        square_checkbox(ui, &mut self.server_example, "Include the example mods Glow Berries and Starloom");
+                        square_checkbox(ui,
                             &mut self.server_py,
                             "Include the Python example mods Python Berries and Starloom (Python) (downloads ~200 MB on first start)",
                         );
@@ -667,6 +756,7 @@ impl InstallerApp {
             if ui.button("Install another").clicked() {
                 self.page = Page::Form;
                 self.progress = 0;
+                self.log_lines.clear();
             }
             let close = egui::Button::new(egui::RichText::new("Close").strong().color(p.on_ember)).fill(p.ember);
             if ui.add(close).clicked() {
@@ -698,20 +788,89 @@ impl InstallerApp {
     }
 }
 
+/// Checkbox with a small corner radius. The shared style rounds every widget by 8 px, which
+/// turns the ~16 px checkbox into a circle that looks like a radio button.
+fn square_checkbox(ui: &mut egui::Ui, value: &mut bool, text: impl Into<egui::WidgetText>) -> egui::Response {
+    ui.scope(|ui| {
+        let v = ui.visuals_mut();
+        for w in [
+            &mut v.widgets.noninteractive,
+            &mut v.widgets.inactive,
+            &mut v.widgets.hovered,
+            &mut v.widgets.active,
+            &mut v.widgets.open,
+        ] {
+            w.corner_radius = egui::CornerRadius::same(3);
+        }
+        ui.checkbox(value, text)
+    })
+    .inner
+}
+
+/// Splits a log line into pieces that may start a new row: after a space, a path separator,
+/// a dash or other punctuation, or between CJK characters. A piece is kept whole when it fits.
+fn wrap_pieces(line: &str) -> Vec<String> {
+    let chars: Vec<char> = line.chars().collect();
+    let mut pieces = Vec::new();
+    let mut cur = String::new();
+    for (i, &c) in chars.iter().enumerate() {
+        cur.push(c);
+        let sep = c.is_whitespace() || matches!(c, '/' | '\\' | '-' | '_' | '.' | ',' | ';' | ':' | '=');
+        let cjk_here = is_cjk_char(c);
+        let next_cjk = chars.get(i + 1).map(|&n| is_cjk_char(n)).unwrap_or(false);
+        if sep || cjk_here || next_cjk {
+            pieces.push(std::mem::take(&mut cur));
+        }
+    }
+    if !cur.is_empty() {
+        pieces.push(cur);
+    }
+    pieces
+}
+
+fn is_cjk_char(c: char) -> bool {
+    matches!(c as u32, 0x2E80..=0x9FFF | 0xAC00..=0xD7AF | 0xF900..=0xFAFF | 0xFF00..=0xFFEF | 0x20000..=0x3134F)
+}
+
+/// Wraps a log line at word and path boundaries. Only a single piece wider than the row
+/// (a very long file name, say) is broken inside.
+fn wrap_log_line(ui: &egui::Ui, line: &str, font: &egui::FontId, max_width: f32) -> Vec<String> {
+    let width = |t: &str| ui.ctx().fonts(|f| f.layout_no_wrap(t.to_owned(), font.clone(), egui::Color32::WHITE).size().x);
+    let mut rows: Vec<String> = Vec::new();
+    let mut row = String::new();
+    for piece in wrap_pieces(line) {
+        if !row.is_empty() && width(&(row.clone() + piece.trim_end())) > max_width {
+            rows.push(row.trim_end().to_owned());
+            row.clear();
+        }
+        if row.is_empty() && width(piece.trim_end()) > max_width {
+            // One piece is wider than the row: break it between characters.
+            for c in piece.chars() {
+                if !row.is_empty() && width(&(row.clone() + &c.to_string())) > max_width {
+                    rows.push(std::mem::take(&mut row));
+                }
+                row.push(c);
+            }
+            continue;
+        }
+        row.push_str(&piece);
+    }
+    if !row.trim_end().is_empty() || rows.is_empty() {
+        rows.push(row.trim_end().to_owned());
+    }
+    rows
+}
+
 fn log_line(ui: &mut egui::Ui, line: &str, p: &Palette) {
-    let mut job = egui::text::LayoutJob::default();
-    job.wrap.max_width = ui.available_width();
-    job.wrap.break_anywhere = true;
-    job.append(
-        line,
-        0.0,
-        egui::TextFormat {
-            font_id: egui::FontId::monospace(13.0),
-            color: p.text2,
-            ..Default::default()
-        },
-    );
-    ui.label(job);
+    let font = egui::FontId::monospace(13.0);
+    let max_width = ui.available_width();
+    let rows = wrap_log_line(ui, line, &font, max_width);
+    ui.vertical(|ui| {
+        ui.spacing_mut().item_spacing.y = 0.0;
+        for row in rows {
+            ui.label(egui::RichText::new(row).font(font.clone()).color(p.text2));
+        }
+    });
 }
 
 fn kicker(ui: &mut egui::Ui, text: &str, p: &Palette) {
