@@ -29,8 +29,6 @@ import java.util.zip.ZipFile;
  * unbound biome holder freezes the registry. Pack format is taken from the running game's vanilla datapack metadata.
  */
 public final class CompatData {
-    private static final int REGISTRY_FLOOR = 10;
-
     private CompatData() {}
 
     /**
@@ -163,11 +161,8 @@ public final class CompatData {
         }
     }
 
-    /** A registry that is empty or still tiny is not trusted: keep the entry rather than drop a real id. */
     private static boolean regHas(Map<String, Set<String>> regs, String kind, String id) {
-        Set<String> ids = regs.get(kind);
-        if (ids == null || ids.size() < REGISTRY_FLOOR) return true;
-        return ids.contains(id);
+        return TagIdFilter.keep(kind, regs.get(kind), id);
     }
 
     private static boolean fileOrOpen(GameFiles game, String prefix, String path) {
