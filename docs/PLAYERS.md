@@ -16,17 +16,17 @@ For Keystone **v0.1.0-alpha.2**, "The API Update" ([v0.1.0-alpha.2](https://gith
 ## Requirements
 | Minecraft | Java | Native Keystone mods | Compatibility mode |
 |---|---|---|---|
-| 26.4.1 | 25 | yes (client + server) | 26.3 only: Fabric/NeoForge mods are blocked with a message |
-| 26.4 | 25 | yes (client + server) | 26.3 only: Fabric/NeoForge mods are blocked with a message |
+| 26.4.1 | 25 | yes (client + server) | Fabric and NeoForge mods whose range includes 26.4.1 (dedicated server smoked; headless client title smoked). A mod built only for 26.3 is still blocked |
+| 26.4 | 25 | yes (client + server) | same as 26.4.1 |
 | 26.3 | 25 | yes (client + server) | Fabric 26.3 and NeoForge 26.3 mods (client + server). Known gaps on 26.3: Sophisticated Backpacks Alchemy / Advanced Alchemy Upgrade missing-texture icons; custom ingredient codecs; leftover `particle` texture-slot warnings |
-| 26.2 | 25 | yes (client + server) | 26.3 only: Fabric/NeoForge mods are blocked with a message |
-| 26.1.2 | 25 | yes (client + server) | 26.3 only: Fabric/NeoForge mods are blocked with a message |
-| 26.1.1 | 25 | yes (client + server) | 26.3 only: Fabric/NeoForge mods are blocked with a message |
-| 26.1 | 25 | yes (client + server) | 26.3 only: Fabric/NeoForge mods are blocked with a message |
+| 26.2 | 25 | yes (client + server) | Fabric and NeoForge mods whose range includes 26.2 (dedicated server smoked). Some client events are missing; see [VERSIONS_26X.md](VERSIONS_26X.md) |
+| 26.1.2 | 25 | yes (client + server) | dedicated server smoked. No Hud compositing and no Gui screen lifecycle |
+| 26.1.1 | 25 | yes (client + server) | NeoForge dedicated server smoked. Fabric server started; one harness failure in `TagValueInput` |
+| 26.1 | 25 | yes (client + server) | dedicated server smoked. Same client gaps as 26.1.2 |
 | 1.21.1 | 21 | yes | Fabric and NeoForge 1.21.1 mods |
 | 1.20.1 | 17 | yes | Fabric and Forge 1.20.1 mods (basic) |
 
-Native Keystone mods (Java and Python) run on **26.1, 26.1.1, 26.1.2, 26.2, 26.3, 26.4, 26.4.1**, 1.21.1 and 1.20.1 (client and server). The Fabric and NeoForge compatibility layer on the 26 line is **26.3 only** for now: on 26.1 to 26.2 and on 26.4 / 26.4.1 those mods are cleanly blocked with a message ("built for Minecraft 26.3, but this is 26.1") and the game still starts.
+Native Keystone mods (Java and Python) run on **26.1, 26.1.1, 26.1.2, 26.2, 26.3, 26.4, 26.4.1**, 1.21.1 and 1.20.1 (client and server). Fabric and NeoForge mods whose declared Minecraft range includes the running version also load on those 26.x releases. A mod built for a different version is still refused, for example `built for Minecraft 26.3, but this is 26.1`, and the game still starts. Remaining gaps (client events, 26.4 command suggestions, convention tags) are in [VERSIONS_26X.md](VERSIONS_26X.md).
 
 The Minecraft Launcher brings its own Java; Prism can download it. A dedicated server needs that Java installed. On
 1.21.1 and 1.20.1 the first launch downloads Mojang's mappings and remaps the game locally (a few seconds, cached in
@@ -106,13 +106,13 @@ All settings are local; the settings page makes no network requests.
 - Crop growth, mob griefing and effect-cure events are **emulated** (vanilla behaviour imitated), not full NeoForge event support.
 - Soup tooltip lines and tooltip wrapping work; `RenderTooltipEvent` getters still don't.
 - Wild crops only generate in newly generated chunks (as with NeoForge).
-- The block-break-progress mixin and NeoForge fluid types aren't supported; datagen-only APIs are not provided.
+- `HideBlockBreakProgressMixin` is retargeted onto the vanilla break-progress method when its extra parameter is unused. That rewrite is unit-tested, not watched in game, so treat the hiding as unproven. NeoForge fluid types aren't supported; datagen-only APIs are not provided.
 - **Accepted drop risk:** in automated tests, 2 of about 8 cooking-pot breaks had a drop missing or displaced; one was
   vanilla auto-pickup, the other is unexplained. No item destruction was proven, and human QA kept the meal. Oscar
   accepted this risk (first noted for dev7). Avoid breaking a pot holding something valuable in a world you care about.
 
 **General**
-- NeoForge and Fabric compatibility is implemented on **Minecraft 26.3** only (client + dedicated server; Project Tester PASS of `b832415`). Native Keystone mods also run on 26.1, 26.1.1, 26.1.2 and 26.2 (client and server); converted Fabric/NeoForge mods on those versions are refused with a clear BLOCKED message. A 26.3 server plus a Keystone client can join the 27-mod content set (Biomes O' Plenty, TerraBlender, Waystones, Sophisticated Backpacks, Traveler's Backpack and others); official recipe packets arrive, both backpack GUIs open, and a dedicated join with JEI works after `keystone:registry_ids` remaps built-in registry ids. Still open: Sophisticated Backpacks Alchemy / Advanced Alchemy Upgrade icons show a missing texture (names are correct); custom ingredients are not yet serialized through `Ingredient.CODEC` / `CONTENTS_STREAM_CODEC`; leftover `particle` texture-slot warnings on custom backpack models; attachment sync is wired but not fully proven. Forge 1.20.1 supports basic mods only (Forge Farmer's Delight 1.20.1 does not load: 85 missing Forge APIs).
+- NeoForge and Fabric compatibility on **Minecraft 26.3** (client + dedicated server; Project Tester PASS of `b832415`) is the content-mod baseline. The same conversion also runs on 26.1 through 26.4.1 when the mod's own version range allows it; see the table above. A 26.3 server plus a Keystone client can join the 27-mod content set (Biomes O' Plenty, TerraBlender, Waystones, Sophisticated Backpacks, Traveler's Backpack and others); official recipe packets arrive, both backpack GUIs open, and a dedicated join with JEI works after `keystone:registry_ids` remaps built-in registry ids. Still open: Sophisticated Backpacks Alchemy / Advanced Alchemy Upgrade icons show a missing texture (names are correct); custom ingredients are not yet serialized through `Ingredient.CODEC` / `CONTENTS_STREAM_CODEC`; leftover `particle` texture-slot warnings on custom backpack models; attachment sync is wired but not fully proven. Forge 1.20.1 supports basic mods only (Forge Farmer's Delight 1.20.1 does not load: 85 missing Forge APIs).
 - Only `IExtensibleEnum` enums plus `RecipeBookType`, `RecipeBookCategories` and `ArmPose` can be extended.
 - Nothing about chat or messaging mods implies any security or privacy guarantee.
 

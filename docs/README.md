@@ -1,6 +1,6 @@
 # Keystone documentation
 
-Current release: **[v0.1.0-alpha.2](https://github.com/Oscarletics/Keystone-Loader/releases/tag/v0.1.0-alpha.2)**, "The API Update" (20 Dec 2026). This is alpha software: back up worlds before playing. Native Keystone mods run on **26.1, 26.1.1, 26.1.2, 26.2, 26.3**, **26.4 and 26.4.1**, 1.21.1 and 1.20.1 (client and server). Fabric/NeoForge compatibility on the 26 line is **26.3 only** for now. The release ships pre-built packages for all nine versions. Project overview: [../README.md](../README.md).
+Current release: **[v0.1.0-alpha.2](https://github.com/Oscarletics/Keystone-Loader/releases/tag/v0.1.0-alpha.2)**, "The API Update" (20 Dec 2026). This is alpha software: back up worlds before playing. Native Keystone mods run on **26.1, 26.1.1, 26.1.2, 26.2, 26.3**, **26.4 and 26.4.1**, 1.21.1 and 1.20.1 (client and server). Fabric/NeoForge compatibility on the 26 line covers 26.1 through 26.4.1, with the gaps in [VERSIONS_26X.md](VERSIONS_26X.md). The release ships pre-built packages for all nine versions. Project overview: [../README.md](../README.md).
 
 > **The API update (Stages 1–6) is released** in v0.1.0-alpha.2, together with the Starloom example mods, the Keystone Settings screen and opt-in local crash reports.
 
@@ -19,7 +19,7 @@ Current release: **[v0.1.0-alpha.2](https://github.com/Oscarletics/Keystone-Load
 ## Contributors
 - [DEVELOPING.md](DEVELOPING.md): building Keystone, dev/test commands, repository layout, compatibility internals.
 - [DESIGN.md](DESIGN.md): architecture and the key design decisions.
-- [VERSIONS_26X.md](VERSIONS_26X.md): notes on the 26 year-line: native Keystone mods on 26.1–26.4.1; Fabric/NeoForge compat is 26.3 only for now.
+- [VERSIONS_26X.md](VERSIONS_26X.md): notes on the 26 year-line: native Keystone mods and Fabric/NeoForge conversion on 26.1–26.4.1, plus the gaps that remain.
 - [ROADMAP.md](ROADMAP.md): phases and their honest status.
 - [TESTING.md](TESTING.md): the dated log of test runs (historical records, kept as written).
 
