@@ -153,7 +153,7 @@ def prismStage = tasks.register('prismStage') {
     def ver = rootProject.version.toString()
     def loaderRt = project(':keystone-loader').configurations.runtimeClasspath
     def libJars = { (loaderRt.files.findAll { !it.name.startsWith("gson") && !it.name.startsWith("error_prone") } + project(':keystone-loader').tasks.jar.archiveFile.get().asFile
-            + tasks.jar.archiveFile.get().asFile) }
+            + tasks.jar.archiveFile.get().asFile + project(':keystone-python').tasks.jar.archiveFile.get().asFile) }
     def stage = layout.buildDirectory.dir('prism-stage').get().asFile
     outputs.dir(stage)
     outputs.upToDateWhen { false }
