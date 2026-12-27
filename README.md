@@ -135,7 +135,8 @@ versions: **26.4.1, 26.4, 26.3, 26.2, 26.1.2, 26.1.1, 26.1, 1.21.1 and 1.20.1**.
 
 Each Prism zip includes Glow Berries, Starloom, Python Berries and Starloom (Python).
 Python support is on by default. Turn it off in the game under Mods → Keystone Settings
-(Privacy & Diagnostics); restart the game to skip Python mods and the GraalPy download.
+(Privacy & Diagnostics) and restart to leave Python mods unloaded (no packs, not in the mods
+list) and skip the GraalPy download.
 Server zips include the same four example mods. The installers can install Keystone for
 any of the nine versions directly.
 

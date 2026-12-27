@@ -77,6 +77,22 @@ public final class KeystoneConfig {
      */
     public static synchronized boolean flag(String key, boolean fallback) {
         if (!installed) install(Paths.get(""));
+        return readFlag(key, fallback);
+    }
+
+    /**
+     * Like {@link #flag(String, boolean)} but never creates or loads a file. Discovery uses this so a
+     * scan does not write {@code config/keystone.toml} as a side effect. The launcher loads the config first.
+     * @param key a boolean key in {@link #spec()}
+     * @param fallback used when nothing has been loaded, the file failed to load, or the key is missing
+     * @return the stored flag
+     */
+    public static synchronized boolean flagIfLoaded(String key, boolean fallback) {
+        if (!installed || config == null) return fallback;
+        return readFlag(key, fallback);
+    }
+
+    private static boolean readFlag(String key, boolean fallback) {
         if (config == null) return fallback;
         Boolean b = config.get(boolKey(key));
         return b == null ? fallback : b.booleanValue();

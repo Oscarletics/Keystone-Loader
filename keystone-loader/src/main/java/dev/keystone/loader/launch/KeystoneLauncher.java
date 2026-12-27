@@ -69,6 +69,8 @@ public final class KeystoneLauncher {
 
         String side = mainClass.contains(".client.") ? "client" : "server";
         System.setProperty("keystone.side", side);
+        // Before discovery, so python.enabled=false can leave Python mods out of the class path and the packs.
+        dev.keystone.loader.config.KeystoneConfig.install(java.nio.file.Paths.get(""));
         // Fabric/Forge/NeoForge jars are converted (and cached) here; the converter only builds its indexes if one is found.
         final File adapterJar = adapterFile;
         final dev.keystone.loader.compat.ModConverter[] conv = new dev.keystone.loader.compat.ModConverter[1];

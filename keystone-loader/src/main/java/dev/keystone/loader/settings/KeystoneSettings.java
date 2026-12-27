@@ -57,7 +57,7 @@ public final class KeystoneSettings {
 
     /** @return the note under the Python toggle: default on, and a restart is required */
     public static String pythonNote() {
-        return "Restart the game after changing this. Python mods load, and the Python runtime is downloaded, only while Python support is on.";
+        return "Restart the game after changing this. While off, Python mods are not loaded (no packs, not in the mods list) and the Python runtime is not downloaded.";
     }
 
     /** @return true if local crash reports are on */
