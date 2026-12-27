@@ -46,6 +46,7 @@
     "ClientVersionMixin",
     "FabricScreenMixin",
     "FabricGuiScreenMixin",
+    "MinecraftScreenLifecycleMixin",
     "FabricScreenInputMixin",
     "FabricScreenKeyMixin",
     "FabricClientCommandsMixin",

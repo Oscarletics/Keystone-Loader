@@ -1,6 +1,8 @@
 package dev.keystone.compat.mixin;
 
 import dev.keystone.loader.KeystoneLoader;
+import dev.keystone.loader.transform.KeystoneClassLoader;
+import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldInsnNode;
@@ -30,31 +32,26 @@ public final class McVersionMixinPlugin implements IMixinConfigPlugin {
             "FabricGuiScreenMixin"
     );
 
-    /**
-     * The {@code setTooltipForNextFrame(Font, List, Optional, int, int, Identifier, boolean)} overload
-     * this mixin injects into exists on 26.3 only. One required inject failing fails the whole mixin.
-     */
-    private static final Set<String> ONLY_26_3 = Set.of("GuiGraphicsExtractorTooltipMixin");
+    /** {@code Minecraft.screen} exists only through 26.1.x. Unset version stays on the 26.3 Gui path. */
+    private static final Set<String> ONLY_BEFORE_26_2 = Set.of("MinecraftScreenLifecycleMixin");
 
     /**
-     * 26.4 replaced {@code ID_MAPPER} with {@code bootstrap(WritableRegistry)}, removed
-     * {@code ClientSuggestionProvider} and {@code ClientPacketListener.handleCommands}, dropped
-     * {@code Hud.extractTabList} and {@code AbstractContainerScreen.hoveredSlot}, and replaced
-     * {@code Commands.dispatcher} with {@code SuggestionBox} / {@code ParseBox}. Command registration
-     * on 26.4 goes through {@code CommandsRegistrationMixin} instead.
+     * 26.4 dropped {@code hoveredSlot}. The 26.4 container mixin reads the slot widget instead.
+     * Unset version stays on the field mixin.
+     */
+    private static final Set<String> ONLY_FROM_26_4 = Set.of("AbstractContainerScreenAccess26Mixin");
+
+    /**
+     * 26.4 removed {@code ClientSuggestionProvider}, dropped {@code Hud.extractTabList} (and
+     * {@code DeltaTracker} from the other extractors), removed {@code AbstractContainerScreen.hoveredSlot},
+     * and replaced {@code Commands.dispatcher} with {@code SuggestionBox} / {@code ParseBox}.
+     * Id mappers, tooltips, extract-phase screen events and {@code sendCommand} are wired inside
+     * the mixins with {@code require = 0}. Command registration goes through {@code CommandsRegistrationMixin}.
      */
     private static final Set<String> FROM_26_4 = Set.of(
-            "FabricClientCommandsMixin",
             "FabricClientCommandSourceMixin",
-            "SpecialModelRenderersMixin",
-            "SpriteSourcesMixin",
-            "ItemModelsMixin",
             "AbstractContainerScreenAccessMixin",
             "HudMixin",
-            "ConditionalItemModelPropertiesMixin",
-            "SelectItemModelPropertiesMixin",
-            "ItemTintSourcesMixin",
-            "RangeSelectItemModelPropertiesMixin",
             "CommandsMixin"
     );
 
@@ -74,7 +71,18 @@ public final class McVersionMixinPlugin implements IMixinConfigPlugin {
         try { return Integer.parseInt(s); } catch (NumberFormatException e) { return 0; }
     }
 
-    @Override public void onLoad(String mixinPackage) {}
+    @Override
+    public void onLoad(String mixinPackage) {
+        // 26.4 removed SharedSuggestionProvider. FabricClientCommandSource extends it, so the empty
+        // interface has to exist before that class loads. defineGenerated no-ops when the jar has the real one.
+        ClassLoader loader = McVersionMixinPlugin.class.getClassLoader();
+        if (!(loader instanceof KeystoneClassLoader game)) return;
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT | Opcodes.ACC_INTERFACE,
+                "net/minecraft/commands/SharedSuggestionProvider", null, "java/lang/Object", null);
+        cw.visitEnd();
+        game.defineGenerated("net/minecraft/commands/SharedSuggestionProvider", cw.toByteArray());
+    }
     @Override public String getRefMapperConfig() { return null; }
 
     @Override
@@ -90,10 +98,18 @@ public final class McVersionMixinPlugin implements IMixinConfigPlugin {
             String v = KeystoneLoader.gameVersion();
             return v != null && !v.isEmpty() && atLeast(26, 4, 0);
         }
+        // These two are the opposite of the 26.3 default, including when the version is unset.
+        if (ONLY_BEFORE_26_2.contains(simple)) {
+            String v = KeystoneLoader.gameVersion();
+            return v != null && !v.isEmpty() && !atLeast(26, 2, 0);
+        }
+        if (ONLY_FROM_26_4.contains(simple)) {
+            String v = KeystoneLoader.gameVersion();
+            return v != null && !v.isEmpty() && atLeast(26, 4, 0);
+        }
         // Unset version: keep 26.3 behaviour (atLeast treats unset as "new enough", which would also trip the 26.4 skips).
         if (KeystoneLoader.gameVersion() == null || KeystoneLoader.gameVersion().isEmpty()) return true;
         if (!atLeast(26, 2, 0) && BEFORE_26_2.contains(simple)) return false;
-        if (!is26_3() && ONLY_26_3.contains(simple)) return false;
         if (atLeast(26, 4, 0) && FROM_26_4.contains(simple)) return false;
         return true;
     }
@@ -136,13 +152,6 @@ public final class McVersionMixinPlugin implements IMixinConfigPlugin {
         body.accept(bridge);
         bridge.maxLocals = 0;
         target.methods.add(bridge);
-    }
-
-    /** True for 26.3 and 26.3.x. An unset version counts as 26.3, matching {@link #atLeast}. */
-    private static boolean is26_3() {
-        String v = KeystoneLoader.gameVersion();
-        if (v == null || v.isEmpty()) return true;
-        return v.equals("26.3") || v.startsWith("26.3.");
     }
 
     @Override public void acceptTargets(Set<String> myTargets, Set<String> otherTargets) {}
