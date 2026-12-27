@@ -131,30 +131,79 @@ def downloadMinecraft = tasks.register('downloadMinecraft') {
 // Client jar + its libraries (compile-time only: the adapter's client hooks reference client classes).
 def compileClientDir = new File(compileMcDir, 'client')
 def clientDir = new File(mcDir, 'client')
+
+// A cache is ready only when libraries.sha1 lists client.jar and every linux library
+// and each file still matches. client.jar alone is not enough: 26.1-26.2 were cached
+// without jopt-simple, and the client then died with NoClassDefFoundError.
+def sha1Of = { File f ->
+    def md = MessageDigest.getInstance('SHA-1')
+    f.withInputStream { input ->
+        byte[] buf = new byte[1024 * 1024]
+        int n
+        while ((n = input.read(buf)) > 0) {
+            md.update(buf, 0, n)
+        }
+    }
+    md.digest().collect { String.format('%02x', it & 0xff) }.join('')
+}
+
+def mojangClientReady = { File dir ->
+    def marker = new File(dir, 'libraries.sha1')
+    if (!marker.isFile() || !new File(dir, 'client.jar').isFile()) return false
+    boolean ok = true
+    marker.eachLine { raw ->
+        def line = raw.trim()
+        if (!line || line.startsWith('#')) return
+        def sp = line.indexOf(' ')
+        if (sp < 1) { ok = false; return }
+        def expect = line.substring(0, sp)
+        def file = new File(dir, line.substring(sp + 1).trim())
+        if (!file.isFile() || sha1Of(file) != expect) ok = false
+    }
+    return ok
+}
+
+def downloadMojangClient = { String version, File dir ->
+    def manifest = new JsonSlurper().parse(new URL('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json'))
+    def versionInfo = manifest.versions.find { it.id == version }
+    if (versionInfo == null) throw new GradleException("Minecraft ${version} is not in Mojang's version manifest")
+    def meta = new JsonSlurper().parse(new URL(versionInfo.url))
+    def entries = []
+    def fetch = { String url, String sha1, File out, String rel ->
+        if (out.isFile() && sha1Of(out) == sha1) {
+            entries << "${sha1} ${rel}"
+            return
+        }
+        if (out.exists()) {
+            println "WARN: ${rel} does not match Mojang's SHA-1; re-downloading"
+            out.delete()
+        }
+        out.parentFile.mkdirs()
+        def tmp = new File(out.path + '.part')
+        println "Downloading ${rel}"
+        new URL(url).withInputStream { i -> tmp.withOutputStream { o -> o << i } }
+        def got = sha1Of(tmp)
+        if (got != sha1) throw new GradleException("SHA-1 mismatch for ${rel}: expected ${sha1}, got ${got}")
+        if (!tmp.renameTo(out)) throw new GradleException("Could not move ${tmp} to ${out}")
+        entries << "${sha1} ${rel}"
+    }
+    meta.libraries.each { l ->
+        boolean ok = true
+        (l.rules ?: []).each { r -> boolean m = r.os == null || r.os.name == 'linux'; if (r.action == 'allow') ok = m; else if (m) ok = false }
+        def a = l.downloads?.artifact
+        if (ok && a) fetch(a.url, a.sha1, new File(dir, 'libraries/' + a.path), 'libraries/' + a.path)
+    }
+    def client = meta.downloads.client
+    fetch(client.url, client.sha1, new File(dir, 'client.jar'), 'client.jar')
+    new File(dir, 'libraries.sha1').text = "# Minecraft ${version} client files verified against the Mojang manifest\n" +
+            entries.join('\n') + '\n'
+}
+
 def downloadClient = tasks.register('downloadClient') {
     description = "Downloads the Minecraft ${mcVersion} client jar and libraries from Mojang"
     outputs.dir(clientDir)
-    onlyIf { !new File(clientDir, 'client.jar').exists() }
-    doLast {
-        def manifest = new JsonSlurper().parse(new URL('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json'))
-        def meta = new JsonSlurper().parse(new URL(manifest.versions.find { it.id == mcVersion }.url))
-        def fetch = { String url, String sha, File out ->
-            if (out.exists()) return
-            out.parentFile.mkdirs()
-            def tmp = new File(out.path + '.part')
-            new URL(url).withInputStream { i -> tmp.withOutputStream { o -> o << i } }
-            def got = MessageDigest.getInstance('SHA-1').digest(tmp.bytes).encodeHex().toString()
-            if (got != sha) throw new GradleException("SHA-1 mismatch for ${url}")
-            tmp.renameTo(out)
-        }
-        meta.libraries.each { l ->
-            boolean ok = true
-            (l.rules ?: []).each { r -> boolean m = r.os == null || r.os.name == 'linux'; if (r.action == 'allow') ok = m; else if (m) ok = false }
-            def a = l.downloads?.artifact
-            if (ok && a) fetch(a.url, a.sha1, new File(clientDir, 'libraries/' + a.path))
-        }
-        fetch(meta.downloads.client.url, meta.downloads.client.sha1, new File(clientDir, 'client.jar'))
-    }
+    onlyIf { !mojangClientReady(clientDir) }
+    doLast { downloadMojangClient(mcVersion, clientDir) }
 }
 // Compile-time game/client always come from 26.3, even when testing an older -Pkeystone.mc26.version.
 def downloadCompileMinecraft = tasks.register('downloadCompileMinecraft') {
@@ -188,27 +237,8 @@ def downloadCompileMinecraft = tasks.register('downloadCompileMinecraft') {
 def downloadCompileClient = tasks.register('downloadCompileClient') {
     description = "Downloads the Minecraft ${compileMcVersion} client jar and libraries (compile classpath)"
     outputs.dir(compileClientDir)
-    onlyIf { !new File(compileClientDir, 'client.jar').exists() }
-    doLast {
-        def manifest = new JsonSlurper().parse(new URL('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json'))
-        def meta = new JsonSlurper().parse(new URL(manifest.versions.find { it.id == compileMcVersion }.url))
-        def fetch = { String url, String sha, File out ->
-            if (out.exists()) return
-            out.parentFile.mkdirs()
-            def tmp = new File(out.path + '.part')
-            new URL(url).withInputStream { i -> tmp.withOutputStream { o -> o << i } }
-            def got = MessageDigest.getInstance('SHA-1').digest(tmp.bytes).encodeHex().toString()
-            if (got != sha) throw new GradleException("SHA-1 mismatch for ${url}")
-            tmp.renameTo(out)
-        }
-        meta.libraries.each { l ->
-            boolean ok = true
-            (l.rules ?: []).each { r -> boolean m = r.os == null || r.os.name == 'linux'; if (r.action == 'allow') ok = m; else if (m) ok = false }
-            def a = l.downloads?.artifact
-            if (ok && a) fetch(a.url, a.sha1, new File(compileClientDir, 'libraries/' + a.path))
-        }
-        fetch(meta.downloads.client.url, meta.downloads.client.sha1, new File(compileClientDir, 'client.jar'))
-    }
+    onlyIf { !mojangClientReady(compileClientDir) }
+    doLast { downloadMojangClient(compileMcVersion, compileClientDir) }
 }
 def clientFiles = files({ new File(compileClientDir, 'client.jar') }, fileTree(new File(compileClientDir, 'libraries')) { include '**/*.jar' }).builtBy(downloadCompileClient)
 
