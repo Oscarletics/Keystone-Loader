@@ -19,10 +19,10 @@ For Keystone **v0.1.0-alpha.2**, "The API Update" ([v0.1.0-alpha.2](https://gith
 | 26.4.1 | 25 | yes (client + server) | Fabric and NeoForge mods whose range includes 26.4.1 (dedicated server smoked; headless client title smoked). A mod built only for 26.3 is still blocked |
 | 26.4 | 25 | yes (client + server) | same as 26.4.1 |
 | 26.3 | 25 | yes (client + server) | Fabric 26.3 and NeoForge 26.3 mods (client + server). Known gaps on 26.3: Sophisticated Backpacks Alchemy / Advanced Alchemy Upgrade missing-texture icons; custom ingredient codecs; leftover `particle` texture-slot warnings |
-| 26.2 | 25 | yes (client + server) | Fabric and NeoForge mods whose range includes 26.2 (dedicated server smoked). Some client events are missing; see [VERSIONS_26X.md](VERSIONS_26X.md) |
-| 26.1.2 | 25 | yes (client + server) | dedicated server smoked. No Hud compositing and no Gui screen lifecycle |
-| 26.1.1 | 25 | yes (client + server) | NeoForge dedicated server smoked. Fabric server started; one harness failure in `TagValueInput` |
-| 26.1 | 25 | yes (client + server) | dedicated server smoked. Same client gaps as 26.1.2 |
+| 26.2 | 25 | yes (client + server) | Fabric and NeoForge mods whose range includes 26.2 (dedicated server and client title smoked). Some client events are missing; see [VERSIONS_26X.md](VERSIONS_26X.md) |
+| 26.1.2 | 25 | yes (client + server) | dedicated server and client title smoked. No Hud compositing and no Gui screen lifecycle |
+| 26.1.1 | 25 | yes (client + server) | Fabric and NeoForge dedicated servers smoked, and the client title smoke passed. No Hud compositing and no Gui screen lifecycle |
+| 26.1 | 25 | yes (client + server) | dedicated server and client title smoked. Same client gaps as 26.1.2 |
 | 1.21.1 | 21 | yes | Fabric and NeoForge 1.21.1 mods |
 | 1.20.1 | 17 | yes | Fabric and Forge 1.20.1 mods (basic) |
 
@@ -106,7 +106,7 @@ All settings are local; the settings page makes no network requests.
 - Crop growth, mob griefing and effect-cure events are **emulated** (vanilla behaviour imitated), not full NeoForge event support.
 - Soup tooltip lines and tooltip wrapping work; `RenderTooltipEvent` getters still don't.
 - Wild crops only generate in newly generated chunks (as with NeoForge).
-- `HideBlockBreakProgressMixin` is retargeted onto the vanilla break-progress method when its extra parameter is unused. That rewrite is unit-tested, not watched in game, so treat the hiding as unproven. NeoForge fluid types aren't supported; datagen-only APIs are not provided.
+- `HideBlockBreakProgressMixin` is retargeted onto the vanilla break-progress method when its extra parameter is unused. The unit test uses the real mixin bytes and a stub dispatcher, and a 1.21.1 client logs the retarget. The hiding itself has not been watched in game, so treat it as unproven. NeoForge fluid types aren't supported; datagen-only APIs are not provided.
 - **Accepted drop risk:** in automated tests, 2 of about 8 cooking-pot breaks had a drop missing or displaced; one was
   vanilla auto-pickup, the other is unexplained. No item destruction was proven, and human QA kept the meal. Oscar
   accepted this risk (first noted for dev7). Avoid breaking a pot holding something valuable in a world you care about.
