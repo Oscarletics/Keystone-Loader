@@ -127,10 +127,61 @@ final class SmokeTest {
             Object suggestionBox = commands.getClass().getMethod("suggestionBox").invoke(commands);
             suggestionBox.getClass().getMethod("toPacket", ServerPlayer.class).invoke(suggestionBox, fake);
             check("26.4 command tree packet builds for a non-op player", true);
+            chunkyShapeSuggestions(suggestionBox, fake);
         } catch (Throwable t) {
             check("26.4 chunky permission: " + t, false);
             t.printStackTrace();
         }
+    }
+
+    /**
+     * Remote clients only receive {@code serializable()}. That must be {@code AskServer} so tab-complete
+     * comes back to the server, and the server-side provider must still list Chunky's shapes.
+     */
+    @SuppressWarnings("unchecked")
+    private static void chunkyShapeSuggestions(Object suggestionBox, ServerPlayer fake) throws Exception {
+        java.lang.reflect.Field dispatcherField = suggestionBox.getClass().getDeclaredField("dispatcher");
+        dispatcherField.setAccessible(true);
+        Object dispatcher = dispatcherField.get(suggestionBox);
+        Object root = dispatcher.getClass().getMethod("getRoot").invoke(dispatcher);
+        Object chunky = root.getClass().getMethod("getChild", String.class).invoke(root, "chunky");
+        Object shapeLiteral = chunky == null ? null : chunky.getClass().getMethod("getChild", String.class).invoke(chunky, "shape");
+        Object shapeArg = null;
+        if (shapeLiteral != null) {
+            for (Object child : (java.util.Collection<Object>) shapeLiteral.getClass().getMethod("getChildren").invoke(shapeLiteral)) {
+                if ("shape".equals(child.getClass().getMethod("getName").invoke(child))) shapeArg = child;
+            }
+        }
+        if (shapeArg == null) {
+            check("26.4 /chunky shape argument is registered", false);
+            return;
+        }
+        Object provider = shapeArg.getClass().getMethod("getCustomSuggestions").invoke(shapeArg);
+        Class<?> customType = Class.forName("net.minecraft.commands.suggestions.CustomSuggestion");
+        Object custom = customType.getMethod("unwrapOrThrow", com.mojang.brigadier.suggestion.SuggestionProvider.class).invoke(null, provider);
+        Object serial = custom.getClass().getMethod("serializable").invoke(custom);
+        check("26.4 /chunky shape suggestions ask the server (got " + (serial == null ? "null" : serial.getClass().getName()) + ")",
+                serial != null && serial.getClass().getName().equals("net.minecraft.commands.suggestions.AskServer"));
+
+        Class<?> contextType = Class.forName("com.mojang.brigadier.context.CommandContext");
+        Class<?> rangeType = Class.forName("com.mojang.brigadier.context.StringRange");
+        Object range = rangeType.getMethod("at", int.class).invoke(null, 0);
+        Object suggestionContext = Class.forName("net.minecraft.commands.ServerPlayerSuggestionContext")
+                .getConstructor(ServerPlayer.class).newInstance(fake);
+        Object context = contextType.getConstructor(Object.class, String.class, java.util.Map.class,
+                Class.forName("com.mojang.brigadier.Command"),
+                Class.forName("com.mojang.brigadier.tree.CommandNode"),
+                java.util.List.class, rangeType, contextType,
+                Class.forName("com.mojang.brigadier.RedirectModifier"), boolean.class)
+                .newInstance(suggestionContext, "chunky shape ", java.util.Map.of(), null, root, java.util.List.of(), range, null, null, false);
+        Class<?> builderType = Class.forName("com.mojang.brigadier.suggestion.SuggestionsBuilder");
+        Object builder = builderType.getConstructor(String.class, int.class).newInstance("", 0);
+        Object future = provider.getClass().getMethod("getSuggestions", contextType, builderType).invoke(provider, context, builder);
+        Object suggestions = future.getClass().getMethod("join").invoke(future);
+        java.util.List<?> list = (java.util.List<?>) suggestions.getClass().getMethod("getList").invoke(suggestions);
+        boolean square = false;
+        for (Object s : list) if ("square".equals(s.getClass().getMethod("getText").invoke(s))) square = true;
+        check("26.4 /chunky shape suggests square (" + list.size() + " suggestion(s))", square);
     }
 
     private static boolean chunkyCommandRuns(MinecraftServer server, CommandSourceStack src) throws Exception {

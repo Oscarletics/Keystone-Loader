@@ -37,6 +37,11 @@ public final class LegacyRequirement implements Predicate<Object> {
         }
     }
 
+    /** The command source a 26.3 predicate or suggestion provider expects, or null. */
+    static Object commandSource(Object source) {
+        return resolve(source);
+    }
+
     private static Object resolve(Object source) {
         if (source == null) return null;
         Class<?> stackClass = commandSourceStack();

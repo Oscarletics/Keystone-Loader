@@ -1,13 +1,24 @@
 package dev.keystone.compat;
 
 import com.mojang.brigadier.arguments.ArgumentType;
+import com.mojang.brigadier.arguments.BoolArgumentType;
+import com.mojang.brigadier.arguments.DoubleArgumentType;
+import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import dev.keystone.loader.KeystoneLoader;
+import net.minecraft.network.chat.Component;
 
+import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Proxy;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 
 /**
@@ -37,7 +48,104 @@ public final class ArgumentTypes26 {
         // Brigadier's own argument types are not SerializableArgument. 26.4's tree rejects them.
         if (type instanceof StringArgumentType string) return stringArgument(string);
         if (type instanceof IntegerArgumentType integer) return integerArgument(integer);
-        return type;
+        if (type instanceof BoolArgumentType) return invoke("net.minecraft.commands.arguments.BooleanArgument", "bool", type);
+        if (type instanceof FloatArgumentType f) return floatArgument(f);
+        if (type instanceof DoubleArgumentType d) return doubleArgument(d);
+        if (type instanceof LongArgumentType l) return longArgument(l);
+        return unsupported(type);
+    }
+
+    private static final Set<String> UNSUPPORTED_LOGGED = ConcurrentHashMap.newKeySet();
+
+    /**
+     * An argument this version cannot parse. The command still registers and the tree packet still
+     * builds; using the argument tells the player why. One log line per class, never the whole mod.
+     */
+    private static ArgumentType<?> unsupported(ArgumentType<?> type) {
+        String name = type.getClass().getName();
+        if (UNSUPPORTED_LOGGED.add(name)) {
+            KeystoneLoader.log("Keystone: command argument " + name
+                    + " is not bridged on this Minecraft version. Commands that use it reject that argument instead of failing the mod.");
+        }
+        try {
+            Class<?> serial = Class.forName("net.minecraft.commands.arguments.SerializableArgument");
+            Object[] typeHolder = new Object[1];
+            SimpleCommandExceptionType error = new SimpleCommandExceptionType(
+                    Component.literal("Keystone: argument " + name + " is not available on this Minecraft version"));
+            Object arg = Proxy.newProxyInstance(serial.getClassLoader(), new Class<?>[] { serial },
+                    (proxy, method, args) -> {
+                        if (method.getDeclaringClass() == Object.class) {
+                            return switch (method.getName()) {
+                                case "toString" -> "unsupported-argument:" + name;
+                                case "hashCode" -> System.identityHashCode(proxy);
+                                case "equals" -> proxy == (args == null ? null : args[0]);
+                                default -> null;
+                            };
+                        }
+                        if (method.isDefault()) return InvocationHandler.invokeDefault(proxy, method, args);
+                        return switch (method.getName()) {
+                            case "parse" -> { throw error.create(); }
+                            case "type" -> typeHolder[0];
+                            case "getExamples" -> List.of();
+                            default -> null;
+                        };
+                    });
+            typeHolder[0] = serial.getMethod("singletonType", serial).invoke(null, arg);
+            return (ArgumentType<?>) serial.getMethod("toBrigadier").invoke(arg);
+        } catch (ReflectiveOperationException e) {
+            return type;
+        }
+    }
+
+    private static ArgumentType<?> floatArgument(FloatArgumentType type) {
+        try {
+            Class<?> c = Class.forName("net.minecraft.commands.arguments.FloatArgument");
+            float min = type.getMinimum();
+            float max = type.getMaximum();
+            if (min == -Float.MAX_VALUE && max == Float.MAX_VALUE) {
+                return (ArgumentType<?>) c.getMethod("floatArg").invoke(null);
+            }
+            if (max == Float.MAX_VALUE) {
+                return (ArgumentType<?>) c.getMethod("floatArg", float.class).invoke(null, min);
+            }
+            return (ArgumentType<?>) c.getMethod("floatArg", float.class, float.class).invoke(null, min, max);
+        } catch (ReflectiveOperationException e) {
+            return unsupported(type);
+        }
+    }
+
+    private static ArgumentType<?> doubleArgument(DoubleArgumentType type) {
+        try {
+            Class<?> c = Class.forName("net.minecraft.commands.arguments.DoubleArgument");
+            double min = type.getMinimum();
+            double max = type.getMaximum();
+            if (min == -Double.MAX_VALUE && max == Double.MAX_VALUE) {
+                return (ArgumentType<?>) c.getMethod("doubleArg").invoke(null);
+            }
+            if (max == Double.MAX_VALUE) {
+                return (ArgumentType<?>) c.getMethod("doubleArg", double.class).invoke(null, min);
+            }
+            return (ArgumentType<?>) c.getMethod("doubleArg", double.class, double.class).invoke(null, min, max);
+        } catch (ReflectiveOperationException e) {
+            return unsupported(type);
+        }
+    }
+
+    private static ArgumentType<?> longArgument(LongArgumentType type) {
+        try {
+            Class<?> c = Class.forName("net.minecraft.commands.arguments.LongArgument");
+            long min = type.getMinimum();
+            long max = type.getMaximum();
+            if (min == Long.MIN_VALUE && max == Long.MAX_VALUE) {
+                return (ArgumentType<?>) c.getMethod("longArg").invoke(null);
+            }
+            if (max == Long.MAX_VALUE) {
+                return (ArgumentType<?>) c.getMethod("longArg", long.class).invoke(null, min);
+            }
+            return (ArgumentType<?>) c.getMethod("longArg", long.class, long.class).invoke(null, min, max);
+        } catch (ReflectiveOperationException e) {
+            return unsupported(type);
+        }
     }
 
     private static ArgumentType<?> stringArgument(StringArgumentType type) {
@@ -76,9 +184,9 @@ public final class ArgumentTypes26 {
 
     /**
      * 26.4's suggestion snapshot only accepts {@code CustomSuggestion.BrigadierWrapper}.
-     * A legacy provider is wrapped so the tree can be built. Tab-complete still calls
-     * {@code getSuggestions}; the serialized form is a unit type, so a remote client
-     * does not receive the mod's suggestion list.
+     * A legacy provider is wrapped so the tree can be built. The form sent to a remote client
+     * is {@code AskServer}: the client asks, and the server runs the original provider.
+     * When {@code AskServer} is missing the serialized form stays a unit type and stays quiet.
      */
     public static SuggestionProvider<?> wrapSuggestion(SuggestionProvider<?> provider) {
         if (provider == null) return null;
@@ -87,6 +195,7 @@ public final class ArgumentTypes26 {
             Class<?> wrapper = Class.forName("net.minecraft.commands.suggestions.CustomSuggestion$BrigadierWrapper");
             if (wrapper.isInstance(provider)) return provider;
             Class<?> serial = Class.forName("net.minecraft.commands.suggestions.SerializableCustomSuggestion");
+            Object ask = askServer();
             Object[] typeHolder = new Object[1];
             Object suggestion = Proxy.newProxyInstance(serial.getClassLoader(), new Class<?>[] { serial },
                     (proxy, method, args) -> {
@@ -100,7 +209,7 @@ public final class ArgumentTypes26 {
                         }
                         return switch (method.getName()) {
                             case "generate" -> suggest(provider, args[0], (SuggestionsBuilder) args[1]);
-                            case "serializable" -> proxy;
+                            case "serializable" -> ask != null ? ask : proxy;
                             case "type" -> typeHolder[0];
                             default -> null;
                         };
@@ -114,10 +223,46 @@ public final class ArgumentTypes26 {
         }
     }
 
+    /** {@code AskServer.INSTANCE}, or null when this game has no ask-server suggestion. */
+    private static Object askServer() {
+        try {
+            return Class.forName("net.minecraft.commands.suggestions.AskServer").getField("INSTANCE").get(null);
+        } catch (ReflectiveOperationException e) {
+            return null;
+        }
+    }
+
+    /**
+     * The suggestion dispatcher calls the provider with a {@code SuggestionContext}. A 26.3 provider
+     * reads a {@code CommandSourceStack}, so swap the source when one can be recovered from the
+     * context's entity. A provider that only reads the builder still sees the original context.
+     */
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static Object suggest(SuggestionProvider<?> provider, Object context, SuggestionsBuilder builder)
             throws com.mojang.brigadier.exceptions.CommandSyntaxException {
-        return provider.getSuggestions((CommandContext) context, builder);
+        CommandContext<?> ctx = (CommandContext<?>) context;
+        Object source = ctx.getSource();
+        Class<?> stackClass = commandSourceStack();
+        if (stackClass != null && !stackClass.isInstance(source)) {
+            Object stack = LegacyRequirement.commandSource(source);
+            if (stack != null) {
+                try {
+                    Object shifted = ctx.getClass().getMethod("copyFor", Object.class).invoke(ctx, stack);
+                    if (shifted instanceof CommandContext<?> next) ctx = next;
+                } catch (ReflectiveOperationException ignored) {
+                    // Keep the suggestion context. Builder-only providers still complete.
+                }
+            }
+        }
+        return provider.getSuggestions((CommandContext) ctx, builder);
+    }
+
+    private static Class<?> commandSourceStack() {
+        try {
+            return Class.forName("net.minecraft.commands.CommandSourceStack");
+        } catch (ClassNotFoundException e) {
+            return null;
+        }
     }
 
     /**

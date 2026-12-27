@@ -77,6 +77,48 @@ class ServerTransformerTest {
         }
     }
 
+    /** 26.4 dropped the concrete return type. The old descriptor is added once, and 26.3 is left alone. */
+    @Test void bridgesLegacyArgumentFactories() throws Exception {
+        String block = "net/minecraft/commands/arguments/coordinates/BlockPosArgument";
+        String vec = "net/minecraft/commands/arguments/coordinates/Vec3Argument";
+        String entity = "net/minecraft/commands/arguments/EntityArgument";
+        String item = "net/minecraft/commands/arguments/item/ItemArgument";
+        ServerTransformer t = new ServerTransformer();
+        Path jar = Path.of(System.getProperty("user.dir")).resolve(".cache/minecraft/26.4/game.jar");
+        if (!Files.isRegularFile(jar)) jar = Path.of(System.getProperty("user.dir")).resolve("../.cache/minecraft/26.4/game.jar");
+        assertTrue(Files.isRegularFile(jar), "26.4 game.jar missing at " + jar);
+        try (ZipFile z = new ZipFile(jar.toFile())) {
+            byte[] blockOut = t.transform(block, entry(z, block));
+            assertEquals(1, methods(blockOut, "blockPos", "()L" + block + ";"));
+            assertValid(blockOut, "blockPos");
+            byte[] vecOut = t.transform(vec, entry(z, vec));
+            assertEquals(1, methods(vecOut, "vec3", "()L" + vec + ";"));
+            assertEquals(1, methods(vecOut, "vec3", "(Z)L" + vec + ";"));
+            byte[] entityOut = t.transform(entity, entry(z, entity));
+            assertEquals(1, methods(entityOut, "entity", "()L" + entity + ";"));
+            assertEquals(1, methods(entityOut, "entities", "()L" + entity + ";"));
+            assertEquals(1, methods(entityOut, "players", "()L" + entity + ";"));
+            assertEquals(0, methods(entityOut, "player", "()L" + entity + ";"));
+            byte[] itemOut = t.transform(item, entry(z, item));
+            assertEquals(1, methods(itemOut, "item", "(Lnet/minecraft/commands/CommandBuildContext;)L" + item + ";"));
+        }
+        try (ZipFile z = new ZipFile(System.getProperty("keystone.gameJar"))) {
+            byte[] blockOut = t.transform(block, entry(z, block));
+            assertEquals(1, methods(blockOut, "blockPos", "()L" + block + ";"));
+        }
+    }
+
+    private static int methods(byte[] bytes, String name, String desc) {
+        int[] n = {0};
+        new ClassReader(bytes).accept(new ClassVisitor(Opcodes.ASM9) {
+            @Override public MethodVisitor visitMethod(int a, String m, String d, String s, String[] e) {
+                if (m.equals(name) && d.equals(desc)) n[0]++;
+                return null;
+            }
+        }, 0);
+        return n[0];
+    }
+
     private static int interfaces(byte[] bytes, String internal) {
         int[] n = {0};
         new ClassReader(bytes).accept(new ClassVisitor(Opcodes.ASM9) {

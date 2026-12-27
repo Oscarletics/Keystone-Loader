@@ -31,15 +31,17 @@ public final class ServerTransformer implements ClassTransformer {
     @Override public boolean handles(String n) {
         return n.equals(DEDICATED) || n.equals(SERVER) || n.equals(REGISTRIES) || n.equals(REGISTRIES_BUILDER) || n.equals(COMMANDS) || n.equals(GAME_MODE)
                 || n.equals(PACK_REPO) || n.equals(MINECRAFT) || n.equals(COMMAND_BOX) || n.equals(PARSE_CONTEXT)
-                || n.equals(COMMAND_SOURCE);
+                || n.equals(COMMAND_SOURCE) || argumentBridge(n);
     }
 
     @Override public byte[] transform(String name, byte[] bytes) {
         ClassReader cr = new ClassReader(bytes);
         ClassWriter cw = new ClassWriter(cr, 0);
         Set<String> done = new HashSet<>();
+        Set<String> seen = new HashSet<>();
         cr.accept(new ClassVisitor(Opcodes.ASM9, cw) {
             @Override public void visit(int version, int access, String n, String sig, String superName, String[] ifaces) {
+                if (argumentBridge(name)) done.add(name);
                 if (name.equals(COMMAND_SOURCE)) {
                     done.add(name);
                     boolean has = false;
@@ -57,6 +59,7 @@ public final class ServerTransformer implements ClassTransformer {
                 super.visit(version, access, n, sig, superName, ifaces);
             }
             @Override public MethodVisitor visitMethod(int access, String m, String desc, String sig, String[] ex) {
+                if (argumentBridge(name)) seen.add(m + desc);
                 MethodVisitor mv = super.visitMethod(access, m, desc, sig, ex);
                 String target = name + "." + m + desc;
                 switch (target) {
@@ -89,6 +92,10 @@ public final class ServerTransformer implements ClassTransformer {
                         if (name.equals(PARSE_CONTEXT) && m.equals("of") && desc.equals("(Lnet/minecraft/server/level/ServerPlayer;)Lnet/minecraft/commands/ParseContext;")) { done.add(target); return rememberSource(mv, true); }
                         return mv;
                 }
+            }
+            @Override public void visitEnd() {
+                if (argumentBridge(name)) addArgumentBridges(this, name, seen);
+                super.visitEnd();
             }
         }, 0);
         if (done.isEmpty()) throw new IllegalStateException("Keystone 26.x adapter: hook target not found in " + name + "; this game version is not supported");
@@ -258,5 +265,102 @@ public final class ServerTransformer implements ClassTransformer {
             @Override public void visitMaxs(int s, int l) { delegate.visitMaxs(Math.max(s, 4), Math.max(l, 4)); }
             @Override public void visitEnd() { delegate.visitEnd(); }
         };
+    }
+
+    /**
+     * 26.4 factory methods return {@code ArgumentType} instead of the concrete class, so a mod built
+     * against 26.3 cannot link {@code blockPos()LBlockPosArgument;}. Add the old descriptor when it
+     * is missing. {@code ArgumentTypes26.wrap} turns the returned object into the snapshot wrapper.
+     * {@code dimension()} and {@code player()} are added by their mixin classes instead.
+     */
+    static boolean argumentBridge(String internal) {
+        return internal.equals("net/minecraft/commands/arguments/coordinates/BlockPosArgument")
+                || internal.equals("net/minecraft/commands/arguments/coordinates/ColumnPosArgument")
+                || internal.equals("net/minecraft/commands/arguments/coordinates/RotationArgument")
+                || internal.equals("net/minecraft/commands/arguments/coordinates/Vec3Argument")
+                || internal.equals("net/minecraft/commands/arguments/coordinates/Vec2Argument")
+                || internal.equals("net/minecraft/commands/arguments/IdentifierArgument")
+                || internal.equals("net/minecraft/commands/arguments/item/ItemArgument")
+                || internal.equals("net/minecraft/commands/arguments/blocks/BlockStateArgument")
+                || internal.equals("net/minecraft/commands/arguments/GameProfileArgument")
+                || internal.equals("net/minecraft/commands/arguments/MessageArgument")
+                || internal.equals("net/minecraft/commands/arguments/EntityArgument");
+    }
+
+    private static void addArgumentBridges(ClassVisitor cv, String owner, Set<String> seen) {
+        String self = "()L" + owner + ";";
+        switch (owner) {
+            case "net/minecraft/commands/arguments/coordinates/BlockPosArgument" -> instanceBridge(cv, owner, seen, "blockPos", self);
+            case "net/minecraft/commands/arguments/coordinates/ColumnPosArgument" -> instanceBridge(cv, owner, seen, "columnPos", self);
+            case "net/minecraft/commands/arguments/coordinates/RotationArgument" -> instanceBridge(cv, owner, seen, "rotation", self);
+            case "net/minecraft/commands/arguments/IdentifierArgument" -> instanceBridge(cv, owner, seen, "id", self);
+            case "net/minecraft/commands/arguments/GameProfileArgument" -> instanceBridge(cv, owner, seen, "gameProfile", self);
+            case "net/minecraft/commands/arguments/MessageArgument" -> instanceBridge(cv, owner, seen, "message", self);
+            case "net/minecraft/commands/arguments/item/ItemArgument" -> instanceBridge(cv, owner, seen, "item",
+                    "(Lnet/minecraft/commands/CommandBuildContext;)L" + owner + ";");
+            case "net/minecraft/commands/arguments/blocks/BlockStateArgument" -> instanceBridge(cv, owner, seen, "block",
+                    "(Lnet/minecraft/commands/CommandBuildContext;)L" + owner + ";");
+            case "net/minecraft/commands/arguments/coordinates/Vec3Argument",
+                 "net/minecraft/commands/arguments/coordinates/Vec2Argument" -> {
+                boolCtor(cv, owner, seen, owner.endsWith("Vec3Argument") ? "vec3" : "vec2", self, true);
+                boolCtorArg(cv, owner, seen, owner.endsWith("Vec3Argument") ? "vec3" : "vec2", "(Z)L" + owner + ";");
+            }
+            case "net/minecraft/commands/arguments/EntityArgument" -> {
+                entityCtor(cv, owner, seen, "entity", self, true, false);
+                entityCtor(cv, owner, seen, "entities", self, false, false);
+                entityCtor(cv, owner, seen, "players", self, false, true);
+            }
+            default -> { }
+        }
+    }
+
+    private static void instanceBridge(ClassVisitor cv, String owner, Set<String> seen, String method, String desc) {
+        if (seen.contains(method + desc)) return;
+        MethodVisitor mv = cv.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, method, desc, null, null);
+        mv.visitCode();
+        mv.visitFieldInsn(Opcodes.GETSTATIC, owner, "INSTANCE", "L" + owner + ";");
+        mv.visitInsn(Opcodes.ARETURN);
+        mv.visitMaxs(1, Math.max(1, (org.objectweb.asm.Type.getArgumentTypes(desc).length)));
+        mv.visitEnd();
+    }
+
+    private static void boolCtor(ClassVisitor cv, String owner, Set<String> seen, String method, String desc, boolean centerCorrect) {
+        if (seen.contains(method + desc)) return;
+        MethodVisitor mv = cv.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, method, desc, null, null);
+        mv.visitCode();
+        mv.visitTypeInsn(Opcodes.NEW, owner);
+        mv.visitInsn(Opcodes.DUP);
+        mv.visitInsn(centerCorrect ? Opcodes.ICONST_1 : Opcodes.ICONST_0);
+        mv.visitMethodInsn(Opcodes.INVOKESPECIAL, owner, "<init>", "(Z)V", false);
+        mv.visitInsn(Opcodes.ARETURN);
+        mv.visitMaxs(3, 0);
+        mv.visitEnd();
+    }
+
+    private static void boolCtorArg(ClassVisitor cv, String owner, Set<String> seen, String method, String desc) {
+        if (seen.contains(method + desc)) return;
+        MethodVisitor mv = cv.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, method, desc, null, null);
+        mv.visitCode();
+        mv.visitTypeInsn(Opcodes.NEW, owner);
+        mv.visitInsn(Opcodes.DUP);
+        mv.visitVarInsn(Opcodes.ILOAD, 0);
+        mv.visitMethodInsn(Opcodes.INVOKESPECIAL, owner, "<init>", "(Z)V", false);
+        mv.visitInsn(Opcodes.ARETURN);
+        mv.visitMaxs(3, 1);
+        mv.visitEnd();
+    }
+
+    private static void entityCtor(ClassVisitor cv, String owner, Set<String> seen, String method, String desc, boolean single, boolean players) {
+        if (seen.contains(method + desc)) return;
+        MethodVisitor mv = cv.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, method, desc, null, null);
+        mv.visitCode();
+        mv.visitTypeInsn(Opcodes.NEW, owner);
+        mv.visitInsn(Opcodes.DUP);
+        mv.visitInsn(single ? Opcodes.ICONST_1 : Opcodes.ICONST_0);
+        mv.visitInsn(players ? Opcodes.ICONST_1 : Opcodes.ICONST_0);
+        mv.visitMethodInsn(Opcodes.INVOKESPECIAL, owner, "<init>", "(ZZ)V", false);
+        mv.visitInsn(Opcodes.ARETURN);
+        mv.visitMaxs(4, 0);
+        mv.visitEnd();
     }
 }
