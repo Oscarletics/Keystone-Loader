@@ -1,0 +1,92 @@
+package dev.keystone.loader.failure;
+
+import dev.keystone.loader.KeystoneLoader;
+import dev.keystone.loader.crash.ModAttribution;
+
+import java.io.PrintWriter;
+import java.io.StringWriter;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Logs a mod event or callback failure with the mod id, then suppresses repeats so a ticking handler
+ * cannot flood the log. Never throws.
+ */
+public final class HandlerGuard {
+    private static final class Bucket { int count; long lastLog; }
+    private static final ConcurrentHashMap<String, Bucket> buckets = new ConcurrentHashMap<String, Bucket>();
+    /** How long to wait before repeating a one-line reminder. */
+    private static final long REPEAT_MS = 30000L;
+
+    private HandlerGuard() {}
+
+    /** For tests: forgets rate-limit counters. */
+    public static void resetForTests() { buckets.clear(); }
+
+    /**
+     * @param where what was running, for the log (event id, bus name)
+     * @param owner the listener, or its class
+     * @param error what the handler threw
+     */
+    public static void onFailure(String where, Object owner, Throwable error) {
+        if (error == null) return;
+        try {
+            ModAttribution.Hit hit = ModAttribution.of(error);
+            if (hit == null && owner != null) {
+                Class<?> c = owner instanceof Class ? (Class<?>) owner : owner.getClass();
+                hit = ModAttribution.ofClassName(c.getName());
+            }
+            String id = hit == null ? "unknown" : hit.modId;
+            String label = hit == null ? listenerLabel(owner) : hit.describe();
+            String top = top(error);
+            String sig = id + "\0" + where + "\0" + error.getClass().getName() + "\0" + String.valueOf(error.getMessage()) + "\0" + top;
+            Bucket b = buckets.get(sig);
+            if (b == null) {
+                Bucket created = new Bucket();
+                Bucket prev = buckets.putIfAbsent(sig, created);
+                b = prev == null ? created : prev;
+            }
+            int n;
+            synchronized (b) {
+                n = ++b.count;
+                long now = System.currentTimeMillis();
+                boolean first = n == 1;
+                boolean milestone = n == 10 || n == 100 || n == 1000 || (n > 1000 && n % 1000 == 0);
+                boolean due = !first && now - b.lastLog >= REPEAT_MS;
+                if (!first && !milestone && !due) return;
+                b.lastLog = now;
+            }
+            if (n == 1) {
+                KeystoneLoader.logError("Event handler from " + label + " failed during " + where + " and was skipped: " + brief(error));
+                KeystoneLoader.logError(stack(error));
+            } else {
+                KeystoneLoader.logError("Event handler from " + label + " failed again during " + where + " (" + n + " times, further repeats suppressed): " + brief(error));
+            }
+        } catch (Throwable ignored) {
+            try { KeystoneLoader.logError("A mod event handler failed: " + error); } catch (Throwable nested) { }
+        }
+    }
+
+    private static String listenerLabel(Object owner) {
+        if (owner == null) return "an unknown mod";
+        Class<?> c = owner instanceof Class ? (Class<?>) owner : owner.getClass();
+        return "an unknown mod (" + c.getName() + ")";
+    }
+
+    private static String brief(Throwable t) {
+        String m = t.getMessage();
+        String n = t.getClass().getSimpleName();
+        return m == null || m.isEmpty() ? n : n + ": " + m;
+    }
+
+    private static String top(Throwable t) {
+        StackTraceElement[] st = t.getStackTrace();
+        if (st == null || st.length == 0) return "";
+        return st[0].getClassName() + "." + st[0].getMethodName();
+    }
+
+    private static String stack(Throwable t) {
+        StringWriter sw = new StringWriter();
+        t.printStackTrace(new PrintWriter(sw));
+        return sw.toString();
+    }
+}

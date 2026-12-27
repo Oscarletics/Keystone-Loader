@@ -51,6 +51,7 @@ public final class LocalCrashReports {
     private static ConfigFile config;
     private static boolean installed;
     private static final Set<Object> seen = Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>());
+    private static final Set<Throwable> blamed = Collections.newSetFromMap(new IdentityHashMap<Throwable, Boolean>());
     private static Path lastWritten;
 
     private LocalCrashReports() {}
@@ -70,6 +71,7 @@ public final class LocalCrashReports {
         /** The throwable, if any. */ public Throwable error;
         /** The game's own crash report file, if any. */ public Path gameReport;
         /** Extra text from the game's crash report (details), if any. */ public String details;
+        /** Mod named from the stack trace, or null when it could not be determined. */ public String blamedMod;
     }
 
     // ------------------------------------------------------------------ lifecycle
@@ -162,13 +164,17 @@ public final class LocalCrashReports {
      */
     public static void onGameCrashReport(Object crashReport) {
         try {
-            if (crashReport == null || !enabled()) return;
+            if (crashReport == null) return;
+            Object ex = call(crashReport, "getException");
+            Throwable error = ex instanceof Throwable ? (Throwable) ex : null;
+            String who = blame(error);
+            if (!enabled()) return;
             synchronized (seen) { if (!seen.add(crashReport)) return; }
             Crash c = new Crash();
             c.kind = "game crash";
             c.title = str(call(crashReport, "getTitle"));
-            Object ex = call(crashReport, "getException");
-            if (ex instanceof Throwable) c.error = (Throwable) ex;
+            c.error = error;
+            c.blamedMod = who;
             Object sf = call(crashReport, "getSaveFile");
             if (sf instanceof Path) c.gameReport = (Path) sf;
             else if (sf instanceof File) c.gameReport = ((File) sf).toPath();
@@ -186,6 +192,7 @@ public final class LocalCrashReports {
     public static void onLaunchCrash(Throwable t) {
         try {
             if (t instanceof InvocationTargetException && t.getCause() != null) t = t.getCause();
+            String who = blame(t);
             if (!enabled()) return;
             synchronized (seen) {
                 for (Object o : seen) {
@@ -197,8 +204,25 @@ public final class LocalCrashReports {
             Crash c = new Crash();
             c.kind = "crash while starting or running the game";
             c.error = t;
+            c.blamedMod = who;
             write(c);
         } catch (Throwable ignored) { }
+    }
+
+    /**
+     * Logs the mod that owns a frame on {@code error}, once per throwable.
+     * @param error the crash
+     * @return the description, or null when no loaded mod appears in the trace
+     */
+    private static String blame(Throwable error) {
+        try {
+            ModAttribution.Hit hit = ModAttribution.of(error);
+            if (hit == null) return null;
+            String text = hit.describe();
+            synchronized (blamed) { if (error != null && !blamed.add(error)) return text; }
+            KeystoneLoader.logError("Crash attributed to mod " + text);
+            return text;
+        } catch (Throwable ignored) { return null; }
     }
 
     private static Object call(Object o, String m) {
@@ -280,6 +304,10 @@ public final class LocalCrashReports {
         if (KeystoneLoader.failures().isEmpty()) b.append("  (none)\n");
         for (KeystoneLoader.Failure f : KeystoneLoader.failures())
             b.append("  ").append(f.modName()).append(f.modId().isEmpty() ? "" : " (" + f.modId() + ")").append(": ").append(f.reason()).append('\n');
+
+        b.append("\n-- Likely responsible mod --\n");
+        if (c.blamedMod != null && !c.blamedMod.isEmpty()) b.append("  ").append(c.blamedMod).append('\n');
+        else b.append("  (could not be determined from the stack trace)\n");
 
         b.append("\n-- Stack trace --\n");
         if (c.error != null) {
@@ -368,6 +396,7 @@ public final class LocalCrashReports {
     static synchronized void resetForTests(Path dir) {
         installed = false; config = null; gameDir = null; lastWritten = null;
         synchronized (seen) { seen.clear(); }
+        synchronized (blamed) { blamed.clear(); }
         if (dir != null) install(dir);
     }
 }

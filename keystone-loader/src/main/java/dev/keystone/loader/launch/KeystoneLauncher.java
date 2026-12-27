@@ -21,6 +21,8 @@ import java.util.*;
  *   <li>{@code keystone.mainClass}: the game's main class</li>
  *   <li>{@code keystone.gameVersion}: e.g. {@code 26.3}</li>
  *   <li>{@code keystone.modsDir}: mods folder (default {@code mods})</li>
+ *   <li>{@code keystone.safeMode}: if {@code true}, start with no mods loaded</li>
+ *   <li>an empty file named {@code keystone-safe-mode} in the game directory or the mods folder does the same</li>
  * </ul>
  * Program arguments are passed to the game unchanged.
  */
@@ -94,6 +96,7 @@ public final class KeystoneLauncher {
         KeystoneLoader.log("Keystone " + KeystoneLoader.VERSION + " starting Minecraft " + gameVersion + " (Java " + System.getProperty("java.version") + ") with adapter " + adapter);
         mods.printReport();
         boolean client = mainClass.contains(".client.");
+        for (String s : mods.skipped()) KeystoneLoader.addDiscoveryProblem(s);
         if (!mods.fatal().isEmpty()) {
             for (String e : mods.fatal()) KeystoneLoader.addDiscoveryProblem(e);
             KeystoneLoader.writeReport();
@@ -102,6 +105,9 @@ public final class KeystoneLauncher {
                 System.exit(1);
             }
             KeystoneLoader.log("Starting without the broken mods; the game will show what went wrong.");
+        } else if (!mods.skipped().isEmpty()) {
+            KeystoneLoader.writeReport();
+            KeystoneLoader.log("Skipped " + mods.skipped().size() + " broken mod(s); the other mods will still load.");
         }
         if (!transformers.isEmpty()) KeystoneLoader.log("Transformers: " + transformers);
         dev.keystone.loader.mixin.MixinSupport.init(loader, gameVersion, client, mods.mods());

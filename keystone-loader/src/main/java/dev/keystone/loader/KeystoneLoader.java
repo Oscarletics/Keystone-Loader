@@ -34,6 +34,8 @@ public final class KeystoneLoader {
     public static synchronized void setup(ClassLoader loader, String version, ModDiscovery.Result discovered) {
         gameLoader = loader; gameVersion = version; mods = discovered;
         dev.keystone.api.Mods.install(new ModsProvider());
+        dev.keystone.api.event.SimpleEventBus.setFailureSink((event, listener, error) ->
+                dev.keystone.loader.failure.HandlerGuard.onFailure(event, listener, error));
     }
 
     /** @return game version */ public static String gameVersion() { return gameVersion; }
@@ -150,7 +152,8 @@ public final class KeystoneLoader {
     public static void compatFailure(String id, String name, String version, String phase, Throwable t) {
         Failure f = new Failure(id, name, phase, t);
         failures.add(f);
-        logError(name + " (" + id + " " + version + ") " + f.reason());
+        String ver = version == null || version.isEmpty() ? "" : " " + version;
+        logError("Skipping " + name + " (" + id + ver + "): " + f.reason() + ". Other mods will still load.");
         java.io.StringWriter sw = new java.io.StringWriter();
         t.printStackTrace(new java.io.PrintWriter(sw));
         logError(sw.toString());
@@ -158,11 +161,11 @@ public final class KeystoneLoader {
     }
 
     /**
-     * Writes crash-reports/keystone-&lt;time&gt;.txt with every failure and stack trace.
+     * Writes {@code crash-reports/keystone-} plus the time (or under {@code -Dkeystone.reportDir}) with every failure and stack trace.
      * @return the file, or null if it could not be written
      */
     public static synchronized java.io.File writeReport() {
-        java.io.File dir = new java.io.File("crash-reports");
+        java.io.File dir = reportDir();
         java.io.File f = new java.io.File(dir, "keystone-" + new java.text.SimpleDateFormat("yyyy-MM-dd_HH.mm.ss").format(new Date()) + ".txt");
         StringBuilder b = new StringBuilder("---- Keystone mod loading report ----\n");
         b.append("Keystone ").append(VERSION).append(", Minecraft ").append(gameVersion).append(", Java ").append(System.getProperty("java.version")).append("\n\n");
@@ -183,6 +186,26 @@ public final class KeystoneLoader {
             log("Could not write the report: " + e);
             return null;
         }
+    }
+
+    /** @return directory for mod-loading reports ({@code -Dkeystone.reportDir}, or {@code crash-reports}) */
+    static java.io.File reportDir() {
+        String p = System.getProperty("keystone.reportDir");
+        return p == null || p.isEmpty() ? new java.io.File("crash-reports") : new java.io.File(p);
+    }
+
+    /** For tests: clears loaded mods, init flags and recorded failures. */
+    public static synchronized void resetForTests() {
+        initialized = false;
+        clientInitialized = false;
+        failures.clear();
+        lastReport = null;
+        mods = null;
+        gameLoader = null;
+        gameVersion = null;
+        dev.keystone.api.event.SimpleEventBus.setFailureSink(null);
+        dev.keystone.loader.crash.ModAttribution.resetForTests();
+        dev.keystone.loader.failure.HandlerGuard.resetForTests();
     }
 
     private static volatile Object slf4j;

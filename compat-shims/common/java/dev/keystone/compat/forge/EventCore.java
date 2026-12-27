@@ -92,7 +92,13 @@ public final class EventCore {
         for (L l : listeners) {
             if (!l.type.isInstance(event)) continue;
             if (!l.receiveCanceled && event instanceof Cancel && ((Cancel) event).keystone$isCanceled()) continue;
-            l.fn.accept(event);
+            try {
+                l.fn.accept(event);
+            } catch (VirtualMachineError t) {
+                throw t;
+            } catch (Throwable t) {
+                dev.keystone.loader.failure.HandlerGuard.onFailure(name + " " + event.getClass().getSimpleName(), l.owner, t);
+            }
         }
         return event;
     }
