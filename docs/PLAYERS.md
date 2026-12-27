@@ -106,7 +106,7 @@ All settings are local; the settings page makes no network requests.
 - Crop growth, mob griefing and effect-cure events are **emulated** (vanilla behaviour imitated), not full NeoForge event support.
 - Soup tooltip lines and tooltip wrapping work; `RenderTooltipEvent` getters still don't.
 - Wild crops only generate in newly generated chunks (as with NeoForge).
-- `HideBlockBreakProgressMixin` is retargeted onto the vanilla break-progress method when its extra parameter is unused. The unit test uses the real mixin bytes and a stub dispatcher, and a 1.21.1 client logs the retarget. The hiding itself has not been watched in game, so treat it as unproven. NeoForge fluid types aren't supported; datagen-only APIs are not provided.
+- `HideBlockBreakProgressMixin` is retargeted onto the vanilla break-progress method when its extra parameter is unused. The unit test uses the real mixin bytes and a stub dispatcher, and a 1.21.1 client logs the retarget. A 1.21.1 client with Farmer's Delight 1.3.4 watched destroy stage 8: the canvas rug drew no crack overlay and oak planks beside it still did, and the screenshot matches that. NeoForge fluid types aren't supported; datagen-only APIs are not provided.
 - **Accepted drop risk:** in automated tests, 2 of about 8 cooking-pot breaks had a drop missing or displaced; one was
   vanilla auto-pickup, the other is unexplained. No item destruction was proven, and human QA kept the meal. Oscar
   accepted this risk (first noted for dev7). Avoid breaking a pot holding something valuable in a world you care about.
