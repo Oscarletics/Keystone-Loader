@@ -43,22 +43,43 @@ tasks.named('jar') {
     manifest { attributes('Main-Class': 'dev.keystone.installer.Main', 'Multi-Release': 'true', 'Implementation-Title': 'Keystone Installer') }
 }
 
-// Windows: build/distributions/Keystone-Installer-<v>.exe, a native Win32 app written in Rust
-// (src/native-rs). No Java and no self-extraction. The icon, manifest and version info are
-// compiled in at link time by build.rs (windres); nothing patches the PE afterwards.
+// Windows: build/distributions/Keystone-Installer-<v>.exe, a native app written in Rust
+// (src/native-rs) with an egui window. No Java and no self-extraction. The icon, manifest
+// and version info are compiled in at link time by build.rs (windres); nothing patches the PE afterwards.
 // The previous Go sources stay in src/native, but this build no longer compiles them.
-// Needs Rust 1.85 (a stock rustc, not one "built from a source tarball"), the
-// x86_64-pc-windows-gnu standard library, and mingw-w64 (posix gcc, windres, ar).
+// Needs Rust 1.85 from rustup (a compiler "built from a source tarball" is rejected), the
+// x86_64-pc-windows-gnu target, and mingw-w64 (posix gcc, windres, ar).
+// -PskipNativeExe makes assemble skip the exe and still produce the jar and server zips.
 def nativeDir = file('src/native-rs')
 def syncNativeAssets = tasks.register('syncNativeAssets', Sync) {
     from(tasks.named('processResources')) { include 'keystone-install/**' }
     into new File(nativeDir, 'assets')
 }
-// A source-tarball rustc rejects the official windows-gnu std (same commit, different metadata).
-// KEYSTONE_CARGO overrides this. Otherwise prefer ~/opt/rust-1.85.1 when that toolchain is installed.
+// Normal install is rustup + `rustup target add x86_64-pc-windows-gnu`.
+// KEYSTONE_CARGO overrides PATH. ~/opt/rust-1.85.1 is only this build machine's copy.
+def rustInstallHint = '''
+Install Rust with rustup (https://rustup.rs), then:
+  rustup toolchain install 1.85.0
+  rustup default 1.85.0
+  rustup target add x86_64-pc-windows-gnu
+Install mingw-w64 and select the posix gcc:
+  gcc-mingw-w64-x86-64 and binutils-mingw-w64-x86-64
+  sudo update-alternatives --set x86_64-w64-mingw32-gcc /usr/bin/x86_64-w64-mingw32-gcc-posix
+If cargo on PATH is not that toolchain, set KEYSTONE_CARGO to its cargo binary.
+On this build machine that copy is ~/opt/rust-1.85.1. That path is not the normal install.
+To build the jar and server zips without the exe:
+  ./gradlew :keystone-installer:assemble -PskipNativeExe
+'''.stripIndent()
+def skipNativeExe = project.hasProperty('skipNativeExe') && project.property('skipNativeExe').toString() != 'false'
 def rustCargo = providers.provider {
     def fromEnv = System.getenv('KEYSTONE_CARGO')
-    if (fromEnv) return fromEnv
+    if (fromEnv != null && !fromEnv.isEmpty()) {
+        def f = new File(fromEnv)
+        if (!f.isFile()) {
+            throw new GradleException("KEYSTONE_CARGO points at '${fromEnv}', which is not a file.\n${rustInstallHint}")
+        }
+        return f.absolutePath
+    }
     def bundled = new File(System.getProperty('user.home'), 'opt/rust-1.85.1/bin/cargo')
     bundled.isFile() ? bundled.absolutePath : 'cargo'
 }
@@ -77,20 +98,7 @@ def requireRustWindows = { execOps ->
     def cargoFile = new File(cargo)
     def rustc = (cargoFile.parentFile != null && new File(cargoFile.parentFile, 'rustc').isFile())
             ? new File(cargoFile.parentFile, 'rustc').absolutePath : 'rustc'
-    def probe = new java.io.ByteArrayOutputStream()
-    try {
-        execOps.exec {
-            commandLine rustc, '--print', 'sysroot'
-            standardOutput = probe
-            errorOutput = new java.io.ByteArrayOutputStream()
-        }
-    } catch (Exception e) {
-        throw new GradleException("Rust toolchain not usable (${rustc}): ${e.message}. Install Rust 1.85 and put cargo on PATH, or set KEYSTONE_CARGO.")
-    }
-    def sysroot = probe.toString('UTF-8').trim().readLines().last()
-    def stdlib = new File(sysroot, 'lib/rustlib/x86_64-pc-windows-gnu')
     def missing = []
-    if (!stdlib.isDirectory()) missing << "rust-std for x86_64-pc-windows-gnu under ${stdlib}"
     ['x86_64-w64-mingw32-gcc', 'x86_64-w64-mingw32-windres', 'x86_64-w64-mingw32-ar'].each { tool ->
         def found = false
         (System.getenv('PATH') ?: '').split(File.pathSeparator).each { dir ->
@@ -99,8 +107,42 @@ def requireRustWindows = { execOps ->
         if (!found) missing << tool
     }
     if (!missing.isEmpty()) {
-        throw new GradleException('Cannot cross-compile the Windows installer. Missing: ' + missing.join('; ')
-            + '. Install the official rust-std 1.85.1 for x86_64-pc-windows-gnu (it must be built by the same rustc; a source-tarball rustc will not accept it) and mingw-w64: gcc-mingw-w64-x86-64 plus binutils-mingw-w64-x86-64, with the posix gcc alternative (x86_64-w64-mingw32-gcc-posix).')
+        throw new GradleException('Cannot cross-compile the Windows installer. Missing: ' + missing.join('; ') + '\n' + rustInstallHint)
+    }
+    def vv = new java.io.ByteArrayOutputStream()
+    def vvErr = new java.io.ByteArrayOutputStream()
+    try {
+        execOps.exec {
+            environment rustEnv([:])
+            commandLine rustc, '-vV'
+            standardOutput = vv
+            errorOutput = vvErr
+        }
+    } catch (Exception e) {
+        throw new GradleException("Rust toolchain not usable (${rustc}): ${e.message}\n${vvErr.toString('UTF-8')}\n${rustInstallHint}")
+    }
+    def vvText = vv.toString('UTF-8')
+    if (vvText.contains('built from a source tarball')) {
+        throw new GradleException("rustc at ${rustc} reports it was built from a source tarball. That compiler rejects the official x86_64-pc-windows-gnu standard library (error E0514) even when the std folder is present.\n${rustInstallHint}")
+    }
+    def probeDir = layout.buildDirectory.dir('rust-probe').get().asFile
+    probeDir.mkdirs()
+    def src = new File(probeDir, 'probe.rs')
+    src.text = 'fn main() {}\n'
+    def exe = new File(probeDir, 'probe.exe')
+    def compileOut = new java.io.ByteArrayOutputStream()
+    try {
+        execOps.exec {
+            environment rustEnv([:])
+            commandLine rustc, '--target', 'x86_64-pc-windows-gnu', '-o', exe.absolutePath, src.absolutePath
+            standardOutput = compileOut
+            errorOutput = compileOut
+        }
+    } catch (Exception e) {
+        throw new GradleException("Could not compile a tiny x86_64-pc-windows-gnu program with ${rustc}. The Windows installer toolchain is not usable.\n${compileOut.toString('UTF-8')}\n${rustInstallHint}")
+    }
+    if (!exe.isFile()) {
+        throw new GradleException("The Windows toolchain probe did not produce ${exe}.\n${rustInstallHint}")
     }
 }
 tasks.register('nativeTest') {
@@ -118,7 +160,7 @@ tasks.register('nativeTest') {
         execOps.exec {
             workingDir nativeDir
             environment rustEnv([KEYSTONE_INSTALLER_JAR: jarFile.path, JAVA_HOME: System.getProperty('java.home')])
-            commandLine rustCargo.get(), 'test', '--offline', '--jobs', '2', '--manifest-path', new File(nativeDir, 'Cargo.toml').absolutePath, '--', '--test-threads=8'
+            commandLine rustCargo.get(), 'test', '--offline', '--jobs', '2', '--manifest-path', new File(nativeDir, 'Cargo.toml').absolutePath, '--', '--include-ignored', '--test-threads=8'
         }
     }
 }
@@ -152,7 +194,12 @@ tasks.register('windowsExe') {
         java.nio.file.Files.copy(built.toPath(), exe.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
     }
 }
-tasks.named('assemble') { dependsOn 'windowsExe', 'serverZip' }
+tasks.named('assemble') {
+    dependsOn 'serverZip'
+    if (!skipNativeExe) {
+        dependsOn 'windowsExe'
+    }
+}
 
 // Dedicated-server package: build/distributions/Keystone-<mc>-server.zip (start.sh / start.bat fetch the server from Mojang on first run)
 // One server zip per Minecraft version: Keystone-<mc>-server.zip (scripts pass --minecraft <mc>).

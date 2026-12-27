@@ -45,8 +45,19 @@ pub fn system_env() -> Env {
     Env { home: home_dir(), getenv: Arc::new(|k| std::env::var(k).unwrap_or_default()), exe_dir }
 }
 
+/// Home-directory environment variables, most preferred first.
+/// On Windows this follows Go's `os.UserHomeDir`, which reads `USERPROFILE` ahead of `HOME`.
+pub fn home_env_keys_for(os: &str) -> &'static [&'static str] {
+    if os == "windows" {
+        &["USERPROFILE", "HOME"]
+    } else {
+        &["HOME", "USERPROFILE"]
+    }
+}
+
 pub fn home_dir() -> PathBuf {
-    for key in ["HOME", "USERPROFILE"] {
+    let os = if cfg!(windows) { "windows" } else { "unix" };
+    for key in home_env_keys_for(os) {
         if let Some(h) = std::env::var_os(key) {
             if !h.is_empty() {
                 return PathBuf::from(h);

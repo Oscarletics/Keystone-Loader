@@ -27,6 +27,14 @@ fn java_jar() -> Option<String> {
     std::env::var("KEYSTONE_INSTALLER_JAR").ok().filter(|s| !s.is_empty())
 }
 
+fn require_java_jar() {
+    if java_jar().is_none() {
+        panic!(
+            "KEYSTONE_INSTALLER_JAR is required for the Java comparison tests. Gradle nativeTest sets it and passes --include-ignored."
+        );
+    }
+}
+
 fn run_java(args: &[String]) {
     let jar = java_jar().expect("KEYSTONE_INSTALLER_JAR");
     let java = std::env::var("JAVA_HOME")
@@ -126,11 +134,9 @@ const EXISTING_PROFILES: &str =
     "{\n  \"profiles\" : {\n    \"abc\" : {\n      \"name\" : \"\",\n      \"type\" : \"latest-release\"\n    }\n  },\n  \"version\" : 3\n}\n";
 
 #[test]
+#[ignore = "needs KEYSTONE_INSTALLER_JAR to compare with the Java installer"]
 fn official_matches_java() {
-    if java_jar().is_none() {
-        eprintln!("SKIP official_matches_java: KEYSTONE_INSTALLER_JAR not set");
-        return;
-    }
+    require_java_jar();
     let cases = [
         ("existing profiles, twice", EXISTING_PROFILES, vec!["--example".into(), "--python-example".into()], true, true),
         ("no profiles file", "", vec![], true, false),
@@ -164,11 +170,9 @@ fn official_matches_java() {
 }
 
 #[test]
+#[ignore = "needs KEYSTONE_INSTALLER_JAR to compare with the Java installer"]
 fn prism_matches_java() {
-    if java_jar().is_none() {
-        eprintln!("SKIP prism_matches_java: KEYSTONE_INSTALLER_JAR not set");
-        return;
-    }
+    require_java_jar();
     let j = tempfile::tempdir().unwrap();
     let g = tempfile::tempdir().unwrap();
     for d in [j.path(), g.path()] {
@@ -188,11 +192,9 @@ fn prism_matches_java() {
 }
 
 #[test]
+#[ignore = "needs KEYSTONE_INSTALLER_JAR to compare with the Java installer"]
 fn prism_zip_matches_java() {
-    if java_jar().is_none() {
-        eprintln!("SKIP prism_zip_matches_java: KEYSTONE_INSTALLER_JAR not set");
-        return;
-    }
+    require_java_jar();
     for ex in [false, true] {
         let d = tempfile::tempdir().unwrap();
         let mut args = vec!["--prism-zip".into(), "--dir".into(), d.path().join("j.zip").display().to_string()];
@@ -207,11 +209,9 @@ fn prism_zip_matches_java() {
 }
 
 #[test]
+#[ignore = "needs KEYSTONE_INSTALLER_JAR to compare with the Java installer"]
 fn server_matches_java() {
-    if java_jar().is_none() {
-        eprintln!("SKIP server_matches_java: KEYSTONE_INSTALLER_JAR not set");
-        return;
-    }
+    require_java_jar();
     let j = tempfile::tempdir().unwrap();
     let g = tempfile::tempdir().unwrap();
     for d in [j.path(), g.path()] {
@@ -329,6 +329,12 @@ fn server_download_sha_mismatch() {
 }
 
 #[test]
+fn windows_home_prefers_userprofile() {
+    assert_eq!(paths::home_env_keys_for("windows"), ["USERPROFILE", "HOME"]);
+    assert_eq!(paths::home_env_keys_for("linux"), ["HOME", "USERPROFILE"]);
+}
+
+#[test]
 fn windows_paths() {
     let _guard = paths::override_os("windows");
     let root_dir = tempfile::tempdir().unwrap();
@@ -359,11 +365,9 @@ fn windows_paths() {
 }
 
 #[test]
+#[ignore = "needs KEYSTONE_INSTALLER_JAR to compare with the Java installer"]
 fn every_version_matches_java() {
-    if java_jar().is_none() {
-        eprintln!("SKIP every_version_matches_java: KEYSTONE_INSTALLER_JAR not set");
-        return;
-    }
+    require_java_jar();
     let inst = new_in(false);
     assert!(inst.supported.len() >= 3, "expected 26.x, 1.21.1 and 1.20.1, got {:?}", inst.supported);
     for mc in &inst.supported {
