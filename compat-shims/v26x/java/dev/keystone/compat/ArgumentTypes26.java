@@ -33,10 +33,12 @@ public final class ArgumentTypes26 {
         if (type == null) return null;
         try {
             Class<?> serializable = Class.forName("net.minecraft.commands.arguments.SerializableArgument");
+            // Contextful/ContextFree brigadier wrappers implement BrigadierWrapper, not SerializableArgument.
+            // Vanilla commands already pass those wrappers; replacing them rejects /setblock and /give.
+            Class<?> wrapper = Class.forName(
+                    "net.minecraft.commands.arguments.SerializableArgument$BrigadierWrapper");
+            if (wrapper.isInstance(type)) return type;
             if (serializable.isInstance(type)) {
-                Class<?> wrapper = Class.forName(
-                        "net.minecraft.commands.arguments.SerializableArgument$BrigadierWrapper");
-                if (wrapper.isInstance(type)) return type;
                 return (ArgumentType<?>) serializable.getMethod("toBrigadier").invoke(type);
             }
         } catch (ClassNotFoundException e) {
