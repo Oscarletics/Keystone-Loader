@@ -6,7 +6,7 @@ How to build Keystone, run its tests, and find your way around the code. For wri
 ## Requirements
 - **JDK 17+** to run Gradle.
 - **JDK 25, 21 and 17** for the 26.x, 1.21.1 and 1.20.1 adapters. Gradle finds installed JDKs; otherwise set `org.gradle.java.installations.paths` in `~/.gradle/gradle.properties`.
-- **Go 1.22+ and Node.js** only for the Windows installer exe.
+- **Rust 1.85 and mingw-w64** only for the Windows installer exe. The rustc must be a stock build (a compiler "built from a source tarball" rejects the official `x86_64-pc-windows-gnu` standard library). Also install `gcc-mingw-w64-x86-64` and `binutils-mingw-w64-x86-64`, and select the posix gcc (`x86_64-w64-mingw32-gcc-posix`). Set `KEYSTONE_CARGO` if `cargo` on `PATH` is not that toolchain. `~/opt/rust-1.85.1/bin/cargo` is used when it exists.
 
 The first build downloads Minecraft and Mojang's mappings into `.cache/` (never committed or redistributed).
 

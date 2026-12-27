@@ -85,7 +85,7 @@ set `eula=true` in `eula.txt`, then start it again. It includes Glow Berries in 
 | Server zip: start, accept EULA, start again | server downloaded, Glow Berries initialized, `Done`, "Server started … with 1 Keystone mod(s)" |
 | `--example` on every target | `glowberries.jar` in `mods/` (also in the Prism zip) |
 | GUI under Xvfb | light and dark themes, both tabs, success page (screenshots above) |
-| Windows exe | `go test` checks the output against the jar (see below); GUI and CLI tried under Wine 10. **Not run on real Windows yet** |
+| Windows exe | Rust tests check the output against the jar (see below). The GUI has not been run under Wine or on real Windows in this build |
 | Universal jar | all 340 classes are Java 8 (major 52); FlatLaf's 5 Java 9 classes are under `META-INF/versions` (Multi-Release); FlatLaf natives for Windows, macOS and Linux included |
 
 ### Windows exe: native, no Java
@@ -93,36 +93,35 @@ Earlier Windows builds were flagged by some antivirus engines, and the last one 
 * The Launch4j exe got 3 detections.
 * The Go launcher that unpacked a bundled Java got a few small-vendor detections.
 
-So the Windows installer is now a native Win32 app written in Go (`keystone-installer/src/native`, GUI with `lxn/walk`), cross-compiled on Linux.
+So the Windows installer is now a native Win32 app written in Rust (`keystone-installer/src/native-rs`), cross-compiled on Linux with mingw-w64. The Go sources in `src/native` are the previous implementation and are no longer built.
 * No Java, no packer, no self-extraction. It writes no executables and starts no programs (except Explorer, when you click "Open folder").
-* The Keystone jars and the example mod are embedded as plain files (`go:embed`) and only written where you install.
-* The window runs its message loop on the locked main thread. The install runs on a goroutine and reports back through posted messages, so the window keeps painting.
-* It has the same features as the jar: Client tab (Minecraft Launcher profile / Prism instance / Prism zip), Server tab, version list, Browse, an example mod option, progress, log and a success page.
+* The Keystone jars and the example mods are embedded as plain files and only written where you install.
+* The window is custom-painted (not the stock Windows controls) in the site's dark stone-and-ember colours. Its message loop stays on the main thread. The install runs on a worker thread and reports back through posted messages.
+* It has the same features as the jar: Client tab (Minecraft Launcher profile / Prism instance / Prism zip), Server tab, version list, Browse, example mods, progress, log and a success page.
 * It finds `%APPDATA%\.minecraft` and Prism: `%APPDATA%\PrismLauncher`, portable installs (next to the installer, `%LOCALAPPDATA%\Programs\PrismLauncher`), and Scoop.
-* It warns when Java 25 isn't found (it reads the `release` files of installed JDKs; nothing is run).
+* It warns when the Java version that Minecraft needs isn't found (it reads the `release` files of installed JDKs; nothing is run).
 * The server download comes from Mojang and is SHA-1 checked.
-* There's no dark theme (it uses the normal Windows controls).
 * Command line: the same flags as the jar (`Keystone-Installer.exe --prism-zip --dir C:\x.zip --example`); output goes to the console it was started from.
 * Log: `%LOCALAPPDATA%\Keystone\installer.log` (startup, Java found, every install step, errors, crashes). Please send it if something fails.
+* The icon, manifest and version info are embedded at link time (`build.rs` / windres). There is no post-build PE edit, so the old checksum rewrite is not applied.
+* The screenshots below are the previous Go window. This Rust build has not been run under Wine or on real Windows.
 
 ![client tab](img/installer-windows-client.png)
 ![server tab](img/installer-windows-server.png)
 ![done](img/installer-windows-success.png)
 
-Tests (`./gradlew :keystone-installer:nativeTest`, part of `check`):
-* The Go installer and the Java jar install into temp folders, and every file must be identical (timestamps aside):
+Tests (`./gradlew :keystone-installer:nativeTest`, part of `check`; also `cargo test` in `src/native-rs`):
+* The Rust installer and the Java jar install into temp folders, and every file must be identical (timestamps aside):
   * official: existing profiles run twice (no duplicate, backup written), no profiles file, empty profiles, `--no-profile`
   * Prism instance run twice (makes "(2)")
-  * Prism zip with and without the example mod
+  * Prism zip with and without the example mods
   * server with a pre-seeded game jar
 * Missing folders and a bad `launcher_profiles.json` give the same messages.
 * A fake Mojang server checks the server download, the SHA-1 mismatch case and `--if-missing`.
 * The Windows default paths (Prism portable) and Java detection are tested on Linux through a fake environment.
-* By hand: a real `--server` download from Mojang (62 MB, SHA-1 OK).
-* In Wine 10 (a portable build in `/tmp`, not part of the build), the window painted correctly, an official install with the example mod worked, and the CLI wrote a Prism zip.
+* Every supported Minecraft version's Prism zip matches the jar, including the Java 25 native-access flags.
 
-PE check (pefile): x64, GUI subsystem, ASLR/DEP, valid checksum, no overlay, normal entropy (no packed data).
-It imports only `kernel32.dll`, and has an icon, a manifest (common controls v6, per-monitor DPI v2, `asInvoker`) and version info (company "Keystone Project", product "Keystone", "Keystone Installer", 0.1.0-SNAPSHOT).
+The exe is x64, GUI subsystem, with an icon, a manifest (common controls v6, per-monitor DPI v2, `asInvoker`) and version info (company "Keystone Project", product "Keystone", "Keystone Installer"). It is statically linked against the mingw runtime so it does not need `libgcc_s_seh-1.dll` or `libwinpthread-1.dll`.
 
 **Not signed.** A new unsigned exe can still get a Windows SmartScreen "unrecognized app" warning or a Norton reputation check until it's code-signed or has been downloaded enough.
 VirusTotal hasn't been rerun on this build (no API key on the box).
