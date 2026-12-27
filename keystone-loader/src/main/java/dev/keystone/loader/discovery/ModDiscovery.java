@@ -31,18 +31,27 @@ public final class ModDiscovery {
         private final List<Candidate> mods = new ArrayList<Candidate>();
         private final List<String> fatal = new ArrayList<String>();
         private final List<String> warnings = new ArrayList<String>();
+        private final List<String> skipped = new ArrayList<String>();
         /** @return mods that will load */ public List<Candidate> mods() { return mods; }
-        /** @return errors that stop the game */ public List<String> fatal() { return fatal; }
+        /** @return errors that stop a dedicated server (missing dependency, wrong Minecraft version, duplicate id) */ public List<String> fatal() { return fatal; }
         /** @return warnings */ public List<String> warnings() { return warnings; }
+        /**
+         * Mods that were not loaded because the jar could not be read or the manifest was invalid.
+         * The other mods still load.
+         * @return skip messages, each naming the jar
+         */
+        public List<String> skipped() { return skipped; }
         /** @return jars to put on the game class path */
         public List<File> jars() { List<File> r = new ArrayList<File>(); for (Candidate c : mods) r.add(c.jar); return r; }
         /** Prints the report (the in-game error screen comes later). */
         public void printReport() {
             for (String w : warnings) KeystoneLoader.log("WARNING: " + w);
+            for (String s : skipped) KeystoneLoader.log("SKIPPED: " + s);
             for (String e : fatal) KeystoneLoader.log("ERROR: " + e);
             StringBuilder b = new StringBuilder();
             for (Candidate c : mods) b.append(b.length() == 0 ? "" : ", ").append(c.manifest.id()).append(' ').append(c.manifest.version());
-            KeystoneLoader.log("Loading " + mods.size() + " mod(s)" + (mods.isEmpty() ? "" : ": " + b));
+            String extra = skipped.isEmpty() ? "" : "; skipped " + skipped.size() + " broken mod(s)";
+            KeystoneLoader.log("Loading " + mods.size() + " mod(s)" + (mods.isEmpty() ? "" : ": " + b) + extra);
         }
     }
 
@@ -73,6 +82,8 @@ public final class ModDiscovery {
     public static Result scan(File modsDir, String gameVersion, String apiVersion, Set<String> modules,
                               java.util.function.Function<File, dev.keystone.loader.compat.ConvertedMod> converter) throws IOException {
         Result r = new Result();
+        String safe = safeModeReason(modsDir);
+        if (safe != null) { r.warnings.add(safe); return r; }
         if (!modsDir.isDirectory() && !modsDir.mkdirs()) throw new IOException("Cannot create " + modsDir);
         File[] listed = modsDir.listFiles((d, n) -> n.endsWith(".jar"));
         if (listed == null) return r;
@@ -80,11 +91,15 @@ public final class ModDiscovery {
         List<File> files = new ArrayList<File>();
         Set<File> nested = new HashSet<File>();
         for (File f : listed) {
-            if (converter != null && dev.keystone.loader.compat.ModConverter.detect(f) != null) {
-                dev.keystone.loader.compat.ConvertedMod c = converter.apply(f);
-                dev.keystone.loader.compat.CompatSupport.record(c);
-                addConverted(c, files, nested, r, false);
-            } else files.add(f);
+            try {
+                if (converter != null && dev.keystone.loader.compat.ModConverter.detect(f) != null) {
+                    dev.keystone.loader.compat.ConvertedMod c = converter.apply(f);
+                    dev.keystone.loader.compat.CompatSupport.record(c);
+                    addConverted(c, files, nested, r, false);
+                } else files.add(f);
+            } catch (RuntimeException ex) {
+                r.skipped.add(f.getName() + " could not be read (" + detail(ex) + ") and was skipped.");
+            }
         }
         Map<String, ModManifest> byId = new LinkedHashMap<String, ModManifest>();
         Map<String, File> jarOf = new HashMap<String, File>();
@@ -101,8 +116,17 @@ public final class ModDiscovery {
                 }
                 try (Reader rd = new InputStreamReader(zip.getInputStream(e), StandardCharsets.UTF_8)) {
                     ManifestParser.Result pr = ManifestParser.parse(rd);
-                    for (Problem p : pr.problems()) (p.severity() == Problem.Severity.ERROR ? r.fatal : r.warnings).add(f.getName() + ": " + p);
-                    if (pr.manifest() == null) continue;
+                    boolean manifestError = false;
+                    for (Problem p : pr.problems()) {
+                        if (p.severity() == Problem.Severity.ERROR) {
+                            manifestError = true;
+                            r.skipped.add(f.getName() + ": " + p + " The mod was skipped.");
+                        } else r.warnings.add(f.getName() + ": " + p);
+                    }
+                    if (pr.manifest() == null || manifestError) {
+                        if (!manifestError) r.skipped.add(f.getName() + " has an invalid keystone.mod.json and was skipped.");
+                        continue;
+                    }
                     ModManifest m = pr.manifest();
                     // Python off: drop the whole mod before it can satisfy dependencies or join the class path.
                     // Mod packs, the mods list and Mods.isLoaded all read this result, so leaving it out
@@ -125,6 +149,10 @@ public final class ModDiscovery {
                     }
                     byId.put(m.id(), m); jarOf.put(m.id(), f);
                 }
+            } catch (IOException ex) {
+                r.skipped.add(f.getName() + " could not be read (" + detail(ex) + ") and was skipped.");
+            } catch (RuntimeException ex) {
+                r.skipped.add(f.getName() + " could not be read (" + detail(ex) + ") and was skipped.");
             }
         }
         Map<String, String> installed = new HashMap<String, String>();
@@ -137,6 +165,54 @@ public final class ModDiscovery {
             if (o.canLoad()) r.mods.add(new Candidate(jarOf.get(m.id()), m, o));
         }
         return r;
+    }
+
+    /**
+     * Why mods should not be loaded, or null when they should.
+     * {@code -Dkeystone.safeMode=true}, or a file named {@code keystone-safe-mode} in the game
+     * directory or in the mods folder. The game directory is {@code -Dkeystone.gameDir} when that is
+     * set (the launcher copies {@code --gameDir} into it), otherwise the folder that contains the mods
+     * folder.
+     * @param modsDir mods folder (may be null)
+     * @return player-facing reason, or null
+     */
+    public static String safeModeReason(File modsDir) {
+        if (Boolean.getBoolean("keystone.safeMode"))
+            return "Safe mode is on (-Dkeystone.safeMode=true). No mods were loaded. Remove that flag to load mods again.";
+        File inGame = new File(gameDirectory(modsDir), "keystone-safe-mode");
+        if (inGame.isFile())
+            return "Safe mode is on because " + inGame.getPath() + " exists. No mods were loaded. Delete that file to load mods again.";
+        if (modsDir != null) {
+            File inMods = new File(modsDir, "keystone-safe-mode");
+            if (inMods.isFile())
+                return "Safe mode is on because " + inMods.getPath() + " exists. No mods were loaded. Delete that file to load mods again.";
+        }
+        return null;
+    }
+
+    /**
+     * Folder the game runs from. {@code --gameDir} wins when the launcher has copied it to
+     * {@code keystone.gameDir}; otherwise the parent of the mods folder.
+     * @param modsDir mods folder, or null
+     * @return game directory
+     */
+    static File gameDirectory(File modsDir) {
+        String prop = System.getProperty("keystone.gameDir");
+        if (prop != null && !prop.isEmpty()) return new File(prop);
+        if (modsDir != null) {
+            File parent = modsDir.getAbsoluteFile().getParentFile();
+            if (parent != null) return parent;
+        }
+        return new File(System.getProperty("user.dir", "."));
+    }
+
+    private static String detail(Throwable t) {
+        Throwable r = t;
+        while (r.getCause() != null && r.getCause() != r) r = r.getCause();
+        String m = r.getMessage();
+        String n = r.getClass().getSimpleName();
+        if (m == null || m.isEmpty()) return n;
+        return n + ": " + m;
     }
 
     private static boolean newer(String a, String b) {

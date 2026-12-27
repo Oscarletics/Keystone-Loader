@@ -3,14 +3,12 @@ package dev.keystone.adapter.v1201;
 import dev.keystone.api.gui.HudContext;
 import dev.keystone.api.gui.HudOverlay;
 import dev.keystone.api.text.Text;
-import dev.keystone.loader.KeystoneLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 
 /** Dispatches registered HUD overlays from a {@code Gui.render} mixin. */
 public final class HudHooks {
     private HudHooks() {}
-    private static boolean loggedError;
 
     public static void renderGraphics(GuiGraphics g) {
         Minecraft mc = Minecraft.getInstance();
@@ -31,10 +29,8 @@ public final class HudHooks {
         for (HudOverlay o : Menus1201.overlays()) {
             try { o.render(ctx); }
             catch (Throwable t) {
-                if (!loggedError) {
-                    loggedError = true;
-                    KeystoneLoader.log("HUD overlay failed: " + t);
-                }
+                dev.keystone.loader.failure.HandlerGuard.rethrowIfFatal(t);
+                dev.keystone.loader.failure.HandlerGuard.onFailure("HUD overlay", o, t);
             }
         }
     }

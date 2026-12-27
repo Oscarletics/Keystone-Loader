@@ -111,7 +111,7 @@ public final class NeoForgeRuntime implements CompatRuntime {
             try { c.bus.post(f.apply(c)); }
             catch (VirtualMachineError t) { throw t; }
             catch (RuntimeException | Error t) {
-                // this mod fails (the server refuses to start, the client lists it); the others still load
+                // this mod is skipped and listed; the others still load, and a dedicated server continues
                 FAILED.add(c.getModId());
                 dev.keystone.loader.KeystoneLoader.compatFailure(c.getModId(), c.getModId(), "", "run its NeoForge setup events", t);
             } finally { ModLoadingContext.keystone$setActive(null); }

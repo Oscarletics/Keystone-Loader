@@ -40,9 +40,8 @@ public final class Hooks {
         KeystoneLoader.initMods(m -> { Runtime1211.currentMod = m.id(); return new Context1211(m); });
         Runtime1211.currentMod = "minecraft";
         if (Context1211.SIDE == dev.keystone.api.Side.SERVER && !KeystoneLoader.failures().isEmpty()) {
-            KeystoneLoader.logError("Refusing to start the server: " + KeystoneLoader.failures().size() + " mod(s) failed to load (see above and "
-                    + KeystoneLoader.lastReport() + ")");
-            Runtime.getRuntime().halt(1);
+            KeystoneLoader.logError(KeystoneLoader.failures().size() + " mod(s) failed to load and were skipped. The server is continuing with the mods that loaded. See "
+                    + KeystoneLoader.lastReport());
         }
         Runtime1211.bindAll();
         initModBlockCaches();

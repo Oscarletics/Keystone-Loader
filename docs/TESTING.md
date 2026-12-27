@@ -135,8 +135,9 @@ F3 and the server list brand show `keystone`.
 
 If a mod throws during start-up, the game still opens and shows which mod failed and why. A report with the full stack
 trace goes to `crash-reports/keystone-<date>.txt`; the log gets one ERROR line plus the trace. In the Mods screen, the
-failed mod is shown in red. A dedicated server with a failed mod logs the same report and stops (exit code 1)
-instead of running half-loaded.
+failed mod is shown in red. A dedicated server with a failed mod logs the same report and continues with the
+mods that loaded. It still stops (exit code 1) when a dependency, Minecraft version or duplicate mod id check fails,
+so a world is not opened with the wrong mod set.
 
 ![error](img/error-screen.png) ![failed](img/mods-screen-failed.png)
 
